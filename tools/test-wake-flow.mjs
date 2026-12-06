@@ -14,12 +14,28 @@
 // --timing plays as a median first-time player would (no cinematic skipped, a few seconds' reading
 // at each new objective, each puzzle held open for as long as §5 of the brief expects it to take)
 // and prints the time per beat; the run after the title must land between 3:00 and 4:30.
+//
+// Measuring (tools/perf-suite.mjs, `npm run perf`, passes these):
+//   --perf=<file.json>   record every frame with tools/lib/perf-probe.mjs and write it out
+//   --cpu=<n>            Chrome's processor throttle, from before the page loads
+//   --size=<w>x<h>       window size (device pixel ratio 1)
+//   --novsync            frames as fast as they can be drawn (their real cost)
+//   --gpu=<angle>        d3d11 (default with --perf), swiftshader, or default
+//   --loops=<n>          play the whole game n times in one page (memory across playthroughs)
+import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { installProbe } from './lib/perf-probe.mjs';
 
 const args = process.argv.slice(2);
 const BASE = args.find((a) => !a.startsWith('--') && a.startsWith('http')) || 'http://localhost:4180/kethra-adventure/';
 const TIMING = args.includes('--timing');
 const tier = args.includes('--tier') ? args[args.indexOf('--tier') + 1] : null;
+const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
+const PERF = opt('perf', null);
+const CPU = Number(opt('cpu', 1));
+const [W, H] = opt('size', '1280x720').split('x').map(Number);
+const LOOPS = Number(opt('loops', 1));
+const GPU = opt('gpu', PERF ? 'd3d11' : 'default');
 
 /** What a first-time player spends inside each puzzle, from §5 (seconds), and reading a new objective. */
 const PLAYER = { read: 3.5, relink: 42, bypassA: 25, clearance: 40, bypassB: 30 };
@@ -31,11 +47,20 @@ function check(name, ok, detail = '') {
 }
 
 const browser = await chromium.launch({
-  channel: process.env.PW_CHANNEL || undefined,
+  channel: process.env.PW_CHANNEL || (PERF ? 'chrome' : undefined),
   headless: !args.includes('--headed'),
-  args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required'],
+  args: [
+    ...(GPU === 'd3d11' ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] : GPU === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle', '--enable-unsafe-swiftshader']),
+    ...(args.includes('--novsync') ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []),
+    ...(PERF ? ['--enable-precise-memory-info', '--js-flags=--expose-gc'] : []),
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required',
+  ],
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+if (PERF) await page.addInitScript(installProbe);
+if (CPU > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU });
+/** Names the moment for the probe (no-op when not measuring). */
+const tag = (name) => (PERF ? page.evaluate((n) => (n ? window.__perf?.tag(n) : window.__perf?.untag()), name).catch(() => {}) : Promise.resolve());
 const problems = [];
 page.on('pageerror', (e) => problems.push(`error: ${e.message}`));
 page.on('console', (m) => {
@@ -71,8 +96,10 @@ const state = () =>
     };
   });
 
+// Measured runs wait longer: a cold, throttled machine is what they are there to find.
+const SLOW = Math.max(PERF ? 3 : 1, CPU / 2);
 async function until(what, test, seconds = 60) {
-  const end = Date.now() + seconds * 1000;
+  const end = Date.now() + seconds * 1000 * SLOW;
   for (;;) {
     const s = await state();
     if (test(s)) return s;
@@ -102,7 +129,7 @@ async function face(x, z, tolerance = 0.07) {
 
 /** Walks to within `near` of (x, z) with W, turning to it first and again whenever it drifts off line. */
 async function walkTo(x, z, near = 0.4, seconds = 30) {
-  const end = Date.now() + seconds * 1000;
+  const end = Date.now() + seconds * 1000 * SLOW;
   for (;;) {
     let s = await state();
     if (Math.hypot(x - s.x, z - s.z) <= near) return;
@@ -162,9 +189,24 @@ async function atBeat(beat, seconds = 60) {
 }
 
 // ---------------------------------------------------------------------------------- the run
-try {
-  await page.goto(BASE + (tier ? `?tier=${tier}` : ''), { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.waitForSelector('.title-btn', { timeout: 60000 });
+const loopMemory = [];
+// "Back to title" reloads the page, and the probe with it: each page's recording is collected first.
+const dumps = [];
+const collect = async () => {
+  if (PERF) dumps.push(await page.evaluate(() => window.__perf.dump()));
+};
+async function playthrough(loop) {
+  if (loop === 0) await page.goto(BASE + (tier ? `?tier=${tier}` : ''), { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForSelector('.title-btn', { timeout: 60000 * SLOW });
+  if (PERF) {
+    // The title idles 10 s (its own beat), then the heap is read after a full collection.
+    await hold(10);
+    loopMemory.push(await page.evaluate(() => {
+      window.gc?.();
+      return window.__perf.memory();
+    }));
+    await page.evaluate(() => window.__perf.newGame(true));
+  }
   check('S0: the title has no Chapters button (the hidden levels are unreachable)', (await page.getByRole('button', { name: 'Chapters' }).count()) === 0);
   check('S0: Continue is off with no save from this game', await page.getByRole('button', { name: /Continue/ }).isDisabled());
   await page.getByRole('button', { name: 'New game' }).click();
@@ -235,6 +277,7 @@ try {
   if (TIMING) await hold(PLAYER.bypassA);
   else await hold(0.8);
   check('S7: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
+  await tag('door A opening');
   s = await atBeat('gunner', 10);
   lap('S7 Bypass, door A');
   check('S7: Perception went up (§8)', (await page.evaluate(() => window.__DEBUG__.gameState.data.attributes.perception)) === 2);
@@ -259,14 +302,17 @@ try {
   await read();
 
   // S9: into the room and the seat.
+  await tag('turret room walk');
   await walkTo(2.6, 5.4);
   await walkTo(-2.6, 5.4);
   await walkTo(-3, 6.6);
   await walkTo(-3, 10.2);
   await walkTo(-3, 12.6, 0.5);
   await face(-3, 14);
+  await tag('sit glide');
   await press('KeyE');
   await atBeat('clearance', 10);
+  await tag('Clearance');
   lap('S9 the gunner’s seat');
 
   // S10: Clearance.
@@ -274,7 +320,9 @@ try {
   if (TIMING) await hold(PLAYER.clearance);
   else await hold(3);
   check('S10: the hull can be cleared', await page.evaluate(() => window.__kethra.solve('clearance')));
+  await tag('stand up');
   s = await atBeat('doorB', 20);
+  await tag(null);
   lap('S10 Clearance');
   check('S10: the cabin is drawn again', await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('cabin').visible));
   check('S11: the arrow is over door B', s.target !== null && s.target[0] > 2 && s.target[2] > 7);
@@ -302,17 +350,20 @@ try {
   if (TIMING) await hold(PLAYER.bypassB);
   else await hold(0.8);
   check('S12: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
+  await tag('door B opening');
   await atBeat('pilot', 10);
   lap('S12 Bypass, door B');
 
   // S13, S14: the pilot room and the seat.
   await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().aft.doors.B.door.isOpen, undefined, { timeout: 8000 });
   lap('S13 door B opens');
+  await tag('pilot room');
   await read();
   await walkTo(3, 6.6);
   await walkTo(3, 10.2);
   await walkTo(3, 11.4, 0.5);
   await face(3, 14);
+  await tag('log and helm');
   await press('KeyE');
   lap('S14 the pilot’s seat');
 
@@ -329,6 +380,7 @@ try {
   await page.getByRole('button', { name: 'Credits' }).click();
   check('S16: Credits shows the CC BY attribution', await page.getByText('CC BY 4.0').isVisible());
   await page.keyboard.press('Escape');
+  await collect();
   await page.getByRole('button', { name: 'Back to title' }).click();
   await page.waitForSelector('.title-btn', { timeout: 60000 });
   lap('S16 the end card');
@@ -339,6 +391,21 @@ try {
   for (const [name, seconds] of times) console.log(`  ${name.padEnd(34)} ${seconds.toFixed(1).padStart(6)}`);
   console.log(`  ${'total after the title'.padEnd(34)} ${total.toFixed(1).padStart(6)}  (${Math.floor(total / 60)}:${String(Math.round(total % 60)).padStart(2, '0')})`);
   if (TIMING) check('the run lands between 3:00 and 4:30 (§3)', total >= 180 && total <= 270, `${total.toFixed(0)} s`);
+  if (PERF) await page.evaluate(() => window.__perf.loopDone());
+}
+
+try {
+  for (let loop = 0; loop < LOOPS; loop++) {
+    times.length = 0;
+    await playthrough(loop);
+  }
+  if (PERF) {
+    await hold(10);
+    loopMemory.push(await page.evaluate(() => {
+      window.gc?.();
+      return window.__perf.memory();
+    }));
+  }
 } catch (err) {
   // What is on top in the middle of the screen says most about a click that never landed.
   const top = await page
@@ -350,6 +417,12 @@ try {
   check('the run completed', false, `${err.message.split('\n')[0]} (on top at the middle of the screen: ${top})`);
 }
 
+if (PERF) {
+  await collect().catch(() => {});
+  const engine = await page.evaluate(() => window.__DEBUG__?.engine.getPacingState?.()).catch(() => null);
+  writeFileSync(PERF, JSON.stringify({ args, failed, problems: [...new Set(problems)], loopMemory, engine, times, dumps }));
+  console.log(`perf data written to ${PERF}`);
+}
 const unique = [...new Set(problems)];
 check('no console error or warning, and no missing file, through the run', unique.length === 0, unique.slice(0, 6).join(' | '));
 await browser.close();

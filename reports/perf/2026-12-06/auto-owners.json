@@ -1,0 +1,7179 @@
+{
+ "profile": "auto",
+ "label": "owners",
+ "base": "http://127.0.0.1:4194/kethra-adventure/",
+ "flowFailed": 0,
+ "problems": [],
+ "engine": {
+  "tier": "low",
+  "auto": true,
+  "renderScale": 1,
+  "capped": false,
+  "benchmarkMs": null
+ },
+ "times": [
+  [
+   "S1 the ship in unknown space",
+   29.472
+  ],
+  [
+   "S2 waking on the floor",
+   7.079
+  ],
+  [
+   "S3 the walk to the console",
+   1.751
+  ],
+  [
+   "S4 Relink",
+   3.021
+  ],
+  [
+   "S5 the lights return",
+   4.644
+  ],
+  [
+   "S6 door A is sealed",
+   4.214
+  ],
+  [
+   "S7 Bypass, door A",
+   4.4
+  ],
+  [
+   "S8 door A opens",
+   7.957
+  ],
+  [
+   "S9 the gunner’s seat",
+   10.848
+  ],
+  [
+   "S10 Clearance",
+   6.637
+  ],
+  [
+   "S11 door B is sealed",
+   7.05
+  ],
+  [
+   "S12 Bypass, door B",
+   4.016
+  ],
+  [
+   "S13 door B opens",
+   1.52
+  ],
+  [
+   "S14 the pilot’s seat",
+   4.686
+  ],
+  [
+   "S15 the pull-out",
+   10.865
+  ],
+  [
+   "S16 the end card",
+   5.351
+  ]
+ ],
+ "beats": [
+  {
+   "beat": "boot",
+   "seconds": 12.6,
+   "frames": 291,
+   "median": 17.6,
+   "p95": 125.4,
+   "p99": 662.3,
+   "max": 1106,
+   "over33": 69,
+   "over50": 59,
+   "over100": 32,
+   "callsAvg": 0,
+   "callsPeak": 26,
+   "trisAvgK": 0,
+   "trisPeakK": 1,
+   "newPrograms": 64,
+   "uploads": 42,
+   "shaderMs": 29,
+   "uploadMs": 537
+  },
+  {
+   "beat": "title",
+   "seconds": 5.6,
+   "frames": 361,
+   "median": 13.7,
+   "p95": 22.8,
+   "p99": 42,
+   "max": 330,
+   "over33": 8,
+   "over50": 1,
+   "over100": 1,
+   "callsAvg": 26,
+   "callsPeak": 53,
+   "trisAvgK": 106,
+   "trisPeakK": 212,
+   "newPrograms": 4,
+   "uploads": 0,
+   "shaderMs": 79,
+   "uploadMs": 0
+  },
+  {
+   "beat": "black hole",
+   "seconds": 8.7,
+   "frames": 248,
+   "median": 31.5,
+   "p95": 52.7,
+   "p99": 72.1,
+   "max": 1125,
+   "over33": 105,
+   "over50": 22,
+   "over100": 1,
+   "callsAvg": 27,
+   "callsPeak": 28,
+   "trisAvgK": 105,
+   "trisPeakK": 106,
+   "newPrograms": 1,
+   "uploads": 0,
+   "shaderMs": 10,
+   "uploadMs": 0
+  },
+  {
+   "beat": "cold open",
+   "seconds": 28.8,
+   "frames": 1157,
+   "median": 7.3,
+   "p95": 64.3,
+   "p99": 114.6,
+   "max": 3067,
+   "over33": 114,
+   "over50": 81,
+   "over100": 16,
+   "callsAvg": 8,
+   "callsPeak": 426,
+   "trisAvgK": 7,
+   "trisPeakK": 426,
+   "newPrograms": 58,
+   "uploads": 173,
+   "shaderMs": 130,
+   "uploadMs": 1188
+  },
+  {
+   "beat": "wake",
+   "seconds": 7.8,
+   "frames": 99,
+   "median": 56.5,
+   "p95": 270.5,
+   "p99": 686.9,
+   "max": 687,
+   "over33": 84,
+   "over50": 58,
+   "over100": 11,
+   "callsAvg": 113,
+   "callsPeak": 167,
+   "trisAvgK": 129,
+   "trisPeakK": 143,
+   "newPrograms": 4,
+   "uploads": 1,
+   "shaderMs": 7,
+   "uploadMs": 24
+  },
+  {
+   "beat": "walk to console",
+   "seconds": 1.9,
+   "frames": 20,
+   "median": 96.4,
+   "p95": 139.3,
+   "p99": 139.3,
+   "max": 139,
+   "over33": 20,
+   "over50": 20,
+   "over100": 9,
+   "callsAvg": 130,
+   "callsPeak": 134,
+   "trisAvgK": 141,
+   "trisPeakK": 141,
+   "newPrograms": 2,
+   "uploads": 0,
+   "shaderMs": 2,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Relink",
+   "seconds": 2.7,
+   "frames": 150,
+   "median": 16.9,
+   "p95": 33.9,
+   "p99": 60.6,
+   "max": 228,
+   "over33": 9,
+   "over50": 2,
+   "over100": 1,
+   "callsAvg": 1,
+   "callsPeak": 128,
+   "trisAvgK": 1,
+   "trisPeakK": 141,
+   "newPrograms": 2,
+   "uploads": 0,
+   "shaderMs": 5,
+   "uploadMs": 0
+  },
+  {
+   "beat": "lights return",
+   "seconds": 4.8,
+   "frames": 65,
+   "median": 62.4,
+   "p95": 192.9,
+   "p99": 239.3,
+   "max": 239,
+   "over33": 65,
+   "over50": 49,
+   "over100": 6,
+   "callsAvg": 125,
+   "callsPeak": 129,
+   "trisAvgK": 141,
+   "trisPeakK": 141,
+   "newPrograms": 5,
+   "uploads": 0,
+   "shaderMs": 7,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door A locked",
+   "seconds": 6.2,
+   "frames": 133,
+   "median": 42.8,
+   "p95": 99.9,
+   "p99": 114.1,
+   "max": 115,
+   "over33": 89,
+   "over50": 50,
+   "over100": 6,
+   "callsAvg": 72,
+   "callsPeak": 131,
+   "trisAvgK": 104,
+   "trisPeakK": 139,
+   "newPrograms": 5,
+   "uploads": 0,
+   "shaderMs": 11,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Bypass A",
+   "seconds": 1.1,
+   "frames": 57,
+   "median": 15.6,
+   "p95": 32.3,
+   "p99": 223.7,
+   "max": 224,
+   "over33": 2,
+   "over50": 2,
+   "over100": 1,
+   "callsAvg": 1,
+   "callsPeak": 64,
+   "trisAvgK": 2,
+   "trisPeakK": 105,
+   "newPrograms": 1,
+   "uploads": 0,
+   "shaderMs": 2,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door A opening",
+   "seconds": 9.4,
+   "frames": 330,
+   "median": 17.9,
+   "p95": 88,
+   "p99": 137.9,
+   "max": 268,
+   "over33": 109,
+   "over50": 64,
+   "over100": 10,
+   "callsAvg": 41,
+   "callsPeak": 152,
+   "trisAvgK": 56,
+   "trisPeakK": 157,
+   "newPrograms": 8,
+   "uploads": 0,
+   "shaderMs": 20,
+   "uploadMs": 0
+  },
+  {
+   "beat": "turret room walk",
+   "seconds": 8.9,
+   "frames": 201,
+   "median": 38.1,
+   "p95": 106.9,
+   "p99": 186.6,
+   "max": 266,
+   "over33": 112,
+   "over50": 65,
+   "over100": 13,
+   "callsAvg": 71,
+   "callsPeak": 156,
+   "trisAvgK": 88,
+   "trisPeakK": 162,
+   "newPrograms": 9,
+   "uploads": 0,
+   "shaderMs": 24,
+   "uploadMs": 0
+  },
+  {
+   "beat": "sit glide",
+   "seconds": 1.9,
+   "frames": 130,
+   "median": 14.4,
+   "p95": 34.7,
+   "p99": 62.6,
+   "max": 89,
+   "over33": 7,
+   "over50": 2,
+   "over100": 0,
+   "callsAvg": 10,
+   "callsPeak": 31,
+   "trisAvgK": 7,
+   "trisPeakK": 21,
+   "newPrograms": 2,
+   "uploads": 0,
+   "shaderMs": 6,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Clearance",
+   "seconds": 3.1,
+   "frames": 177,
+   "median": 14,
+   "p95": 40.3,
+   "p99": 67.1,
+   "max": 70,
+   "over33": 19,
+   "over50": 3,
+   "over100": 0,
+   "callsAvg": 17,
+   "callsPeak": 25,
+   "trisAvgK": 5,
+   "trisPeakK": 9,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 1,
+   "uploadMs": 0
+  },
+  {
+   "beat": "stand up",
+   "seconds": 3.5,
+   "frames": 199,
+   "median": 13.6,
+   "p95": 46.3,
+   "p99": 84.8,
+   "max": 96,
+   "over33": 17,
+   "over50": 7,
+   "over100": 0,
+   "callsAvg": 33,
+   "callsPeak": 174,
+   "trisAvgK": 19,
+   "trisPeakK": 150,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 3,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door B",
+   "seconds": 8.7,
+   "frames": 399,
+   "median": 19.9,
+   "p95": 54.9,
+   "p99": 63.1,
+   "max": 68,
+   "over33": 67,
+   "over50": 29,
+   "over100": 0,
+   "callsAvg": 56,
+   "callsPeak": 174,
+   "trisAvgK": 67,
+   "trisPeakK": 149,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 3,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Bypass B",
+   "seconds": 1,
+   "frames": 64,
+   "median": 14.4,
+   "p95": 29,
+   "p99": 161.9,
+   "max": 162,
+   "over33": 2,
+   "over50": 2,
+   "over100": 1,
+   "callsAvg": 1,
+   "callsPeak": 64,
+   "trisAvgK": 2,
+   "trisPeakK": 105,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door B opening",
+   "seconds": 2.9,
+   "frames": 213,
+   "median": 4.2,
+   "p95": 48,
+   "p99": 95.6,
+   "max": 422,
+   "over33": 21,
+   "over50": 7,
+   "over100": 2,
+   "callsAvg": 8,
+   "callsPeak": 87,
+   "trisAvgK": 12,
+   "trisPeakK": 114,
+   "newPrograms": 6,
+   "uploads": 3,
+   "shaderMs": 3,
+   "uploadMs": 16
+  },
+  {
+   "beat": "pilot room",
+   "seconds": 4.6,
+   "frames": 145,
+   "median": 29.7,
+   "p95": 78.1,
+   "p99": 80.2,
+   "max": 93,
+   "over33": 45,
+   "over50": 21,
+   "over100": 0,
+   "callsAvg": 54,
+   "callsPeak": 143,
+   "trisAvgK": 59,
+   "trisPeakK": 145,
+   "newPrograms": 1,
+   "uploads": 4,
+   "shaderMs": 1,
+   "uploadMs": 1
+  },
+  {
+   "beat": "log and helm",
+   "seconds": 5.3,
+   "frames": 377,
+   "median": 12.7,
+   "p95": 31,
+   "p99": 32.1,
+   "max": 33,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 7,
+   "callsPeak": 23,
+   "trisAvgK": 2,
+   "trisPeakK": 6,
+   "newPrograms": 0,
+   "uploads": 9,
+   "shaderMs": 0,
+   "uploadMs": 40
+  },
+  {
+   "beat": "outro",
+   "seconds": 5.5,
+   "frames": 574,
+   "median": 8.9,
+   "p95": 13,
+   "p99": 28.7,
+   "max": 86,
+   "over33": 3,
+   "over50": 1,
+   "over100": 0,
+   "callsAvg": 12,
+   "callsPeak": 30,
+   "trisAvgK": 4,
+   "trisPeakK": 6,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 7,
+   "uploadMs": 0
+  },
+  {
+   "beat": "end card",
+   "seconds": 3.6,
+   "frames": 299,
+   "median": 10.6,
+   "p95": 18.1,
+   "p99": 58,
+   "max": 60,
+   "over33": 7,
+   "over50": 4,
+   "over100": 0,
+   "callsAvg": 15,
+   "callsPeak": 16,
+   "trisAvgK": 5,
+   "trisPeakK": 6,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 2,
+   "uploadMs": 0
+  },
+  {
+   "beat": "return to title",
+   "seconds": 7,
+   "frames": 365,
+   "median": 16,
+   "p95": 40.6,
+   "p99": 78.8,
+   "max": 312,
+   "over33": 35,
+   "over50": 5,
+   "over100": 3,
+   "callsAvg": 26,
+   "callsPeak": 53,
+   "trisAvgK": 106,
+   "trisPeakK": 212,
+   "newPrograms": 10,
+   "uploads": 1,
+   "shaderMs": 52,
+   "uploadMs": 1
+  }
+ ],
+ "totals": {
+  "programsAll": 182,
+  "programsAfterBlackHole": 148,
+  "uploadsAfterBlackHole": 196,
+  "framesOver100AfterTitle": 95,
+  "longestStall": 3067,
+  "heapPerLoop": [
+   16341408,
+   27744419
+  ],
+  "memoryPerLoop": [
+   {
+    "t": 12754.10000000894,
+    "beat": "title",
+    "heap": 16341408,
+    "geometries": 25,
+    "textures": 19,
+    "programs": 28
+   },
+   {
+    "t": 11357.39999999106,
+    "beat": "return to title",
+    "heap": 27744419,
+    "geometries": 25,
+    "textures": 19,
+    "programs": 28
+   }
+  ]
+ },
+ "hitches": [
+  {
+   "t": 276,
+   "ms": 99,
+   "beat": "boot",
+   "causes": [
+    "spans: main:webglProbe 15ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 347,
+   "ms": 53,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 430,
+   "ms": 52,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1536,
+   "ms": 1106,
+   "beat": "boot",
+   "causes": [
+    "script/GC/layout (long task 1065ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1655,
+   "ms": 120,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 2349,
+   "ms": 694,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 2545,
+   "ms": 196,
+   "beat": "boot",
+   "causes": [
+    "script/GC/layout (long task 143ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 2670,
+   "ms": 114,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 2795,
+   "ms": 72,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 3444,
+   "ms": 591,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms, boot:engine 259ms, engine:renderer 187ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 3536,
+   "ms": 92,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 3680,
+   "ms": 112,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 3838,
+   "ms": 97,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 3919,
+   "ms": 81,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 3983,
+   "ms": 63,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4109,
+   "ms": 126,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4228,
+   "ms": 119,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4371,
+   "ms": 143,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4487,
+   "ms": 116,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:bakes 1267ms, title:planets 256ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4639,
+   "ms": 151,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms, title:planets 256ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4733,
+   "ms": 94,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4887,
+   "ms": 153,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4991,
+   "ms": 104,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5092,
+   "ms": 102,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5154,
+   "ms": 62,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5249,
+   "ms": 95,
+   "beat": "boot",
+   "causes": [
+    "6 new program(s)",
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5374,
+   "ms": 125,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms, engine:environment 1088ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5467,
+   "ms": 93,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms, engine:environment 1088ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5529,
+   "ms": 62,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms, engine:environment 1088ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5645,
+   "ms": 115,
+   "beat": "boot",
+   "causes": [
+    "1 upload(s) 0ms",
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms, engine:environment 1088ms"
+   ],
+   "uploads": [
+    "16x16 Uint16Array (sub) 0.3ms"
+   ]
+  },
+  {
+   "t": 5733,
+   "ms": 88,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms, engine:environment 1088ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5970,
+   "ms": 237,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 2931ms, title:rocks 1331ms, engine:environment 1088ms, title:ship 29ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 7018,
+   "ms": 58,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:upload 463ms, upload:slow lichen_rock/nor_gl.jpg 1024x1024 58ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 7441,
+   "ms": 330,
+   "beat": "title",
+   "causes": [
+    "spans: TitleScene:firstDraw 195ms, TitleScene:warmup 121ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 12757,
+   "ms": 51,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 12818,
+   "ms": 52,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 14132,
+   "ms": 1125,
+   "beat": "black hole",
+   "causes": [
+    "script/GC/layout (long task 1077ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 14299,
+   "ms": 59,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 14623,
+   "ms": 68,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 14986,
+   "ms": 53,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 15156,
+   "ms": 52,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 15373,
+   "ms": 58,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 15606,
+   "ms": 53,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 16006,
+   "ms": 53,
+   "beat": "black hole",
+   "causes": [
+    "script/GC/layout (long task 51ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 16507,
+   "ms": 79,
+   "beat": "black hole",
+   "causes": [
+    "script/GC/layout (long task 74ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 17486,
+   "ms": 58,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 17544,
+   "ms": 58,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 17859,
+   "ms": 53,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 18262,
+   "ms": 50,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 18434,
+   "ms": 59,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 18535,
+   "ms": 72,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 18739,
+   "ms": 53,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 19193,
+   "ms": 55,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 19344,
+   "ms": 51,
+   "beat": "black hole",
+   "causes": [
+    "script/GC/layout (long task 56ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 19406,
+   "ms": 62,
+   "beat": "black hole",
+   "causes": [
+    "script/GC/layout (long task 56ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 19519,
+   "ms": 52,
+   "beat": "black hole",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 22117,
+   "ms": 662,
+   "beat": "boot",
+   "causes": [
+    "3 new program(s)",
+    "spans: IntroScene:compile 989ms, IntroScene:init 612ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 22226,
+   "ms": 108,
+   "beat": "boot",
+   "causes": [
+    "3 new program(s)",
+    "spans: IntroScene:compile 989ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 22299,
+   "ms": 74,
+   "beat": "boot",
+   "causes": [
+    "spans: IntroScene:compile 989ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 23220,
+   "ms": 109,
+   "beat": "cold open",
+   "causes": [
+    "spans: IntroScene:firstDraw 102ms, IntroScene:warmup 11ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 23290,
+   "ms": 51,
+   "beat": "cold open",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 25578,
+   "ms": 732,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:floor 695ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 26305,
+   "ms": 727,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 27505,
+   "ms": 1200,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:ceiling 488ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 29315,
+   "ms": 1810,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:starfieldWindow 1056ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 30917,
+   "ms": 1602,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:console 1232ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 31547,
+   "ms": 630,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:suspendedDisplay 311ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 31635,
+   "ms": 88,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:lighting 46ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 34070,
+   "ms": 2435,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:walls 1883ms, ship:aftWall 1809ms, ship:pbrTextures 865ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 37136,
+   "ms": 3067,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:batch 2817ms, ship:colliders 55ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 37574,
+   "ms": 438,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 12879ms, ship:sideRooms 367ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 37872,
+   "ms": 263,
+   "beat": "cold open",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:init 12879ms, ShipInteriorScene:compile 9486ms, ship:downscaleCanvases 9ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 38059,
+   "ms": 51,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 38204,
+   "ms": 73,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 38518,
+   "ms": 62,
+   "beat": "cold open",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 38713,
+   "ms": 54,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 38788,
+   "ms": 75,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 38870,
+   "ms": 82,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 38921,
+   "ms": 51,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 39246,
+   "ms": 56,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 40089,
+   "ms": 53,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 43611,
+   "ms": 52,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 43888,
+   "ms": 74,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 44405,
+   "ms": 60,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 45916,
+   "ms": 65,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 46990,
+   "ms": 68,
+   "beat": "cold open",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:compile 9486ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 47296,
+   "ms": 55,
+   "beat": "cold open",
+   "causes": [
+    "6 upload(s) 33ms",
+    "spans: ShipInteriorScene:compile 9486ms, ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "512x512 HTMLCanvasElement (sub) 16.3ms",
+    "512x512 HTMLCanvasElement (sub) 9.9ms",
+    "256x256 HTMLCanvasElement (sub) 1.9ms",
+    "256x256 HTMLCanvasElement (sub) 1.4ms",
+    "256x256 HTMLCanvasElement (sub) 1.4ms",
+    "256x256 HTMLCanvasElement (sub) 1.7ms"
+   ]
+  },
+  {
+   "t": 47351,
+   "ms": 55,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 47427,
+   "ms": 71,
+   "beat": "cold open",
+   "causes": [
+    "6 upload(s) 42ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "1024x280 HTMLCanvasElement (sub) 9.4ms",
+    "1024x280 HTMLCanvasElement (sub) 9.5ms",
+    "128x128 HTMLCanvasElement (sub) 0.4ms",
+    "512x512 HTMLCanvasElement (sub) 7.1ms",
+    "192x128 HTMLCanvasElement (sub) 3.5ms",
+    "1024x320 HTMLCanvasElement (sub) 12.5ms"
+   ]
+  },
+  {
+   "t": 47497,
+   "ms": 70,
+   "beat": "cold open",
+   "causes": [
+    "17 upload(s) 29ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "1x1 Uint8Array (sub) 0.2ms",
+    "128x128 HTMLCanvasElement (sub) 0.6ms",
+    "1024x512 HTMLCanvasElement (sub) 0.0ms",
+    "512x512 HTMLCanvasElement (sub) 7.6ms",
+    "384x384 HTMLCanvasElement (sub) 4.0ms",
+    "768x384 HTMLCanvasElement (sub) 9.9ms"
+   ]
+  },
+  {
+   "t": 47554,
+   "ms": 58,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 47643,
+   "ms": 51,
+   "beat": "cold open",
+   "causes": [
+    "4 upload(s) 39ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "1024x1024 ImageBitmap (sub) 12.7ms",
+    "1024x192 HTMLCanvasElement (sub) 10.2ms",
+    "1024x192 HTMLCanvasElement (sub) 10.1ms",
+    "1024x192 HTMLCanvasElement (sub) 5.8ms"
+   ]
+  },
+  {
+   "t": 47713,
+   "ms": 70,
+   "beat": "cold open",
+   "causes": [
+    "3 upload(s) 47ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "1024x192 HTMLCanvasElement (sub) 2.7ms",
+    "1024x192 HTMLCanvasElement (sub) 2.4ms",
+    "2004x792 HTMLCanvasElement (sub) 42.2ms"
+   ]
+  },
+  {
+   "t": 47766,
+   "ms": 53,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms, upload:slow HTMLCanvasElement 2004x792 43ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 47896,
+   "ms": 113,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms, upload:slow HTMLCanvasElement 2016x1148 77ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 48004,
+   "ms": 98,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms, upload:slow HTMLCanvasElement 1840x1812 86ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 48080,
+   "ms": 67,
+   "beat": "cold open",
+   "causes": [
+    "6 upload(s) 36ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "512x512 HTMLCanvasElement (sub) 6.2ms",
+    "512x512 ImageBitmap (sub) 2.5ms",
+    "512x512 ImageBitmap (sub) 2.7ms",
+    "512x512 ImageBitmap (sub) 2.4ms",
+    "512x512 HTMLCanvasElement (sub) 8.1ms",
+    "512x512 HTMLCanvasElement (sub) 14.6ms"
+   ]
+  },
+  {
+   "t": 48228,
+   "ms": 109,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms, upload:slow HTMLCanvasElement 1904x1584 86ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 48294,
+   "ms": 59,
+   "beat": "cold open",
+   "causes": [
+    "7 upload(s) 35ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "512x512 HTMLCanvasElement (sub) 7.1ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms",
+    "256x256 HTMLCanvasElement (sub) 1.2ms",
+    "512x512 HTMLCanvasElement (sub) 8.1ms",
+    "512x512 HTMLCanvasElement (sub) 8.5ms"
+   ]
+  },
+  {
+   "t": 48355,
+   "ms": 61,
+   "beat": "cold open",
+   "causes": [
+    "18 upload(s) 23ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "128x128 HTMLCanvasElement (sub) 0.3ms",
+    "128x128 HTMLCanvasElement (sub) 1.1ms",
+    "256x256 HTMLCanvasElement (sub) 2.9ms"
+   ]
+  },
+  {
+   "t": 48413,
+   "ms": 58,
+   "beat": "cold open",
+   "causes": [
+    "12 upload(s) 32ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "512x512 HTMLCanvasElement (sub) 6.3ms",
+    "512x512 HTMLCanvasElement (sub) 6.1ms",
+    "512x512 HTMLCanvasElement (sub) 7.4ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 0.6ms"
+   ]
+  },
+  {
+   "t": 48477,
+   "ms": 64,
+   "beat": "cold open",
+   "causes": [
+    "19 upload(s) 26ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "128x256 HTMLCanvasElement (sub) 0.5ms",
+    "64x64 HTMLCanvasElement (sub) 0.0ms",
+    "256x256 HTMLCanvasElement (sub) 1.5ms",
+    "256x256 HTMLCanvasElement (sub) 1.5ms",
+    "256x256 HTMLCanvasElement (sub) 0.6ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms"
+   ]
+  },
+  {
+   "t": 48602,
+   "ms": 89,
+   "beat": "cold open",
+   "causes": [
+    "2 upload(s) 48ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "1024x1024 HTMLCanvasElement (sub) 22.8ms",
+    "1024x1024 HTMLCanvasElement (sub) 24.8ms"
+   ]
+  },
+  {
+   "t": 48681,
+   "ms": 79,
+   "beat": "cold open",
+   "causes": [
+    "2 upload(s) 52ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "1024x1024 HTMLCanvasElement (sub) 24.3ms",
+    "1024x1024 HTMLCanvasElement (sub) 27.3ms"
+   ]
+  },
+  {
+   "t": 48736,
+   "ms": 55,
+   "beat": "cold open",
+   "causes": [
+    "4 upload(s) 33ms",
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": [
+    "256x128 HTMLCanvasElement (sub) 0.5ms",
+    "1024x1024 ImageBitmap (sub) 11.2ms",
+    "1024x1024 ImageBitmap (sub) 10.8ms",
+    "1024x1024 ImageBitmap (sub) 10.3ms"
+   ]
+  },
+  {
+   "t": 48806,
+   "ms": 70,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 48953,
+   "ms": 66,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:upload 1940ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49066,
+   "ms": 92,
+   "beat": "cold open",
+   "causes": [
+    "1 upload(s) 66ms",
+    "spans: ShipInteriorScene:upload 1940ms, upload:slow lichen_rock/diff.jpg 1024x1024 62ms"
+   ],
+   "uploads": [
+    "1024x1024 HTMLImageElement (sub) 65.7ms"
+   ]
+  },
+  {
+   "t": 49145,
+   "ms": 78,
+   "beat": "cold open",
+   "causes": [
+    "5 upload(s) 17ms",
+    "spans: ShipInteriorScene:upload 1940ms, upload:slow lichen_rock/nor_gl.jpg 1024x1024 67ms"
+   ],
+   "uploads": [
+    "128x128 HTMLCanvasElement (sub) 0.4ms",
+    "512x284 HTMLCanvasElement (sub) 1.8ms",
+    "512x284 HTMLCanvasElement (sub) 2.1ms",
+    "512x284 HTMLCanvasElement (sub) 1.6ms",
+    "1036x408 HTMLCanvasElement (sub) 11.3ms"
+   ]
+  },
+  {
+   "t": 49290,
+   "ms": 96,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49376,
+   "ms": 86,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49464,
+   "ms": 88,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49613,
+   "ms": 149,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49714,
+   "ms": 101,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49803,
+   "ms": 89,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49875,
+   "ms": 72,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49978,
+   "ms": 80,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 738ms, ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50036,
+   "ms": 58,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50092,
+   "ms": 56,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50165,
+   "ms": 73,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50300,
+   "ms": 96,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50420,
+   "ms": 80,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50471,
+   "ms": 51,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50585,
+   "ms": 115,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms, ship:benchmark 602ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50683,
+   "ms": 98,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50768,
+   "ms": 85,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50838,
+   "ms": 70,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50912,
+   "ms": 74,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51001,
+   "ms": 89,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51054,
+   "ms": 54,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51124,
+   "ms": 69,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51243,
+   "ms": 87,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51326,
+   "ms": 83,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51405,
+   "ms": 79,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51543,
+   "ms": 95,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51613,
+   "ms": 69,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51694,
+   "ms": 82,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51751,
+   "ms": 56,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51834,
+   "ms": 84,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51905,
+   "ms": 70,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51977,
+   "ms": 72,
+   "beat": "wake",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 52664,
+   "ms": 687,
+   "beat": "wake",
+   "causes": [
+    "spans: ship:fitRenderScale 1458ms, ShipInteriorScene:warmup 34ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 52775,
+   "ms": 63,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 73ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 52838,
+   "ms": 63,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 73ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 52979,
+   "ms": 69,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 52ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 53372,
+   "ms": 392,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 52ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 53817,
+   "ms": 446,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 50ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 54088,
+   "ms": 271,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 54628,
+   "ms": 493,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 62ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 54852,
+   "ms": 71,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 57ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 54917,
+   "ms": 65,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 57+71ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 54980,
+   "ms": 63,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 71+68ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 55060,
+   "ms": 80,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 68+63ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 55123,
+   "ms": 63,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 63+56ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 55265,
+   "ms": 111,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 96ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 55329,
+   "ms": 64,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 96+67ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 55400,
+   "ms": 71,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 67+89ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 55481,
+   "ms": 81,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 89+59ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56097,
+   "ms": 56,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56232,
+   "ms": 88,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56289,
+   "ms": 57,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56421,
+   "ms": 132,
+   "beat": "wake",
+   "causes": [
+    "1 upload(s) 24ms",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": [
+    "1024x464 HTMLCanvasElement (sub) 24.4ms"
+   ]
+  },
+  {
+   "t": 56483,
+   "ms": 62,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56576,
+   "ms": 53,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56699,
+   "ms": 123,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56778,
+   "ms": 79,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56876,
+   "ms": 98,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 56985,
+   "ms": 110,
+   "beat": "wake",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57065,
+   "ms": 80,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57122,
+   "ms": 56,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57195,
+   "ms": 73,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57259,
+   "ms": 64,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57392,
+   "ms": 83,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57509,
+   "ms": 117,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57769,
+   "ms": 78,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57831,
+   "ms": 61,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 57889,
+   "ms": 59,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58031,
+   "ms": 99,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58098,
+   "ms": 67,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58148,
+   "ms": 51,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58228,
+   "ms": 80,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58295,
+   "ms": 67,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58354,
+   "ms": 59,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58437,
+   "ms": 83,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58581,
+   "ms": 54,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58674,
+   "ms": 93,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58734,
+   "ms": 60,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58785,
+   "ms": 51,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58871,
+   "ms": 86,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 58950,
+   "ms": 79,
+   "beat": "wake",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59020,
+   "ms": 70,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59126,
+   "ms": 106,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59180,
+   "ms": 55,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59252,
+   "ms": 72,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59324,
+   "ms": 72,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59451,
+   "ms": 83,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59600,
+   "ms": 61,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59657,
+   "ms": 57,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59761,
+   "ms": 104,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59878,
+   "ms": 117,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 59969,
+   "ms": 91,
+   "beat": "walk to console",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60066,
+   "ms": 96,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60176,
+   "ms": 110,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60266,
+   "ms": 90,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60376,
+   "ms": 110,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60469,
+   "ms": 92,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60608,
+   "ms": 139,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60695,
+   "ms": 87,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60813,
+   "ms": 118,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60906,
+   "ms": 94,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 60980,
+   "ms": 74,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61094,
+   "ms": 114,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61208,
+   "ms": 114,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61279,
+   "ms": 71,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61343,
+   "ms": 65,
+   "beat": "walk to console",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61444,
+   "ms": 101,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61517,
+   "ms": 73,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61580,
+   "ms": 62,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61807,
+   "ms": 228,
+   "beat": "Relink",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61902,
+   "ms": 61,
+   "beat": "Relink",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 64543,
+   "ms": 239,
+   "beat": "lights return",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 64736,
+   "ms": 194,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 64888,
+   "ms": 152,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 64984,
+   "ms": 95,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65060,
+   "ms": 76,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65133,
+   "ms": 73,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65194,
+   "ms": 61,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65273,
+   "ms": 80,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65354,
+   "ms": 80,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65426,
+   "ms": 72,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65532,
+   "ms": 66,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65583,
+   "ms": 52,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65659,
+   "ms": 76,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65792,
+   "ms": 133,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65845,
+   "ms": 54,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65908,
+   "ms": 63,
+   "beat": "lights return",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65969,
+   "ms": 60,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66025,
+   "ms": 56,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66099,
+   "ms": 75,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66333,
+   "ms": 234,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66384,
+   "ms": 51,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66446,
+   "ms": 62,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66537,
+   "ms": 51,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66863,
+   "ms": 193,
+   "beat": "lights return",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 66925,
+   "ms": 62,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67038,
+   "ms": 71,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67104,
+   "ms": 66,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67188,
+   "ms": 84,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67247,
+   "ms": 59,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67371,
+   "ms": 80,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67513,
+   "ms": 54,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67615,
+   "ms": 62,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67769,
+   "ms": 61,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67829,
+   "ms": 60,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67959,
+   "ms": 87,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68030,
+   "ms": 72,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68094,
+   "ms": 64,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68160,
+   "ms": 65,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68253,
+   "ms": 94,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68324,
+   "ms": 70,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68399,
+   "ms": 75,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68460,
+   "ms": 61,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68540,
+   "ms": 80,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68610,
+   "ms": 70,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68668,
+   "ms": 57,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68800,
+   "ms": 84,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 68920,
+   "ms": 80,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69017,
+   "ms": 50,
+   "beat": "lights return",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69073,
+   "ms": 55,
+   "beat": "lights return",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69174,
+   "ms": 101,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69263,
+   "ms": 89,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69328,
+   "ms": 65,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69419,
+   "ms": 91,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69519,
+   "ms": 100,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69581,
+   "ms": 62,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69645,
+   "ms": 64,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69704,
+   "ms": 59,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69781,
+   "ms": 77,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69894,
+   "ms": 75,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 69974,
+   "ms": 79,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70073,
+   "ms": 99,
+   "beat": "door A locked",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70152,
+   "ms": 79,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70215,
+   "ms": 63,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70272,
+   "ms": 57,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70345,
+   "ms": 74,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70406,
+   "ms": 61,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70515,
+   "ms": 61,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70581,
+   "ms": 66,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70683,
+   "ms": 55,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70815,
+   "ms": 52,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70879,
+   "ms": 64,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 70939,
+   "ms": 60,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 71110,
+   "ms": 78,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 71297,
+   "ms": 56,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 71454,
+   "ms": 56,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 71642,
+   "ms": 64,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 71757,
+   "ms": 115,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 71941,
+   "ms": 65,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72031,
+   "ms": 57,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72145,
+   "ms": 114,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72314,
+   "ms": 78,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72373,
+   "ms": 60,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72613,
+   "ms": 110,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72668,
+   "ms": 56,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72741,
+   "ms": 73,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 72982,
+   "ms": 51,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 73035,
+   "ms": 53,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 73256,
+   "ms": 64,
+   "beat": "door A locked",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 73367,
+   "ms": 64,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 73722,
+   "ms": 55,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 73848,
+   "ms": 51,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 73955,
+   "ms": 107,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 74020,
+   "ms": 65,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 74090,
+   "ms": 70,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 74212,
+   "ms": 76,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 74319,
+   "ms": 107,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 74473,
+   "ms": 66,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 74949,
+   "ms": 60,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 75142,
+   "ms": 93,
+   "beat": "door A locked",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 75487,
+   "ms": 224,
+   "beat": "Bypass A",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 75553,
+   "ms": 66,
+   "beat": "Bypass A",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 76407,
+   "ms": 67,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 77804,
+   "ms": 241,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 77956,
+   "ms": 152,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78086,
+   "ms": 130,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78156,
+   "ms": 70,
+   "beat": "door A opening",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78244,
+   "ms": 88,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78295,
+   "ms": 51,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78490,
+   "ms": 73,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78624,
+   "ms": 65,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78733,
+   "ms": 70,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 78903,
+   "ms": 53,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79048,
+   "ms": 56,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79115,
+   "ms": 67,
+   "beat": "door A opening",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79170,
+   "ms": 56,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79279,
+   "ms": 64,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79383,
+   "ms": 67,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79437,
+   "ms": 54,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79510,
+   "ms": 73,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79742,
+   "ms": 63,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79840,
+   "ms": 60,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 79983,
+   "ms": 54,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80245,
+   "ms": 82,
+   "beat": "door A opening",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80319,
+   "ms": 75,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80410,
+   "ms": 91,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80473,
+   "ms": 63,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80555,
+   "ms": 82,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80742,
+   "ms": 138,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80793,
+   "ms": 51,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 80903,
+   "ms": 110,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81170,
+   "ms": 268,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81232,
+   "ms": 62,
+   "beat": "door A opening",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81337,
+   "ms": 105,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81390,
+   "ms": 52,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81480,
+   "ms": 90,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81534,
+   "ms": 55,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81626,
+   "ms": 92,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81720,
+   "ms": 51,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 81772,
+   "ms": 52,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 82064,
+   "ms": 56,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 82124,
+   "ms": 60,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 82183,
+   "ms": 58,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 82317,
+   "ms": 80,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 82465,
+   "ms": 55,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 82561,
+   "ms": 58,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 82625,
+   "ms": 64,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83082,
+   "ms": 125,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83184,
+   "ms": 71,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83335,
+   "ms": 57,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83441,
+   "ms": 106,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83572,
+   "ms": 54,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83673,
+   "ms": 58,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83734,
+   "ms": 61,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83829,
+   "ms": 95,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83892,
+   "ms": 63,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 83965,
+   "ms": 73,
+   "beat": "door A opening",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 84028,
+   "ms": 63,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 84260,
+   "ms": 57,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 84475,
+   "ms": 111,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 84693,
+   "ms": 56,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 84743,
+   "ms": 51,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 84960,
+   "ms": 97,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 85078,
+   "ms": 77,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 85598,
+   "ms": 51,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 85770,
+   "ms": 96,
+   "beat": "door A opening",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 85824,
+   "ms": 55,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 85963,
+   "ms": 51,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86014,
+   "ms": 52,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86110,
+   "ms": 58,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86267,
+   "ms": 63,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86330,
+   "ms": 63,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86463,
+   "ms": 87,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86701,
+   "ms": 64,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86760,
+   "ms": 59,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86827,
+   "ms": 67,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86893,
+   "ms": 66,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 86956,
+   "ms": 62,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 87022,
+   "ms": 67,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 87209,
+   "ms": 187,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 87460,
+   "ms": 138,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 87602,
+   "ms": 101,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 87868,
+   "ms": 266,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88058,
+   "ms": 190,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88217,
+   "ms": 159,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88338,
+   "ms": 82,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88411,
+   "ms": 73,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88537,
+   "ms": 79,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88609,
+   "ms": 73,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88671,
+   "ms": 61,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88740,
+   "ms": 70,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88799,
+   "ms": 58,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88862,
+   "ms": 64,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 88951,
+   "ms": 51,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89052,
+   "ms": 52,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89121,
+   "ms": 70,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89181,
+   "ms": 60,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89288,
+   "ms": 107,
+   "beat": "turret room walk",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89393,
+   "ms": 105,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89498,
+   "ms": 57,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89579,
+   "ms": 82,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89676,
+   "ms": 96,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89855,
+   "ms": 141,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 89933,
+   "ms": 79,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90020,
+   "ms": 87,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90081,
+   "ms": 61,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90160,
+   "ms": 79,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90319,
+   "ms": 114,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90441,
+   "ms": 122,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90529,
+   "ms": 87,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90655,
+   "ms": 53,
+   "beat": "turret room walk",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90791,
+   "ms": 56,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90886,
+   "ms": 94,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 90943,
+   "ms": 58,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 91028,
+   "ms": 84,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 91283,
+   "ms": 72,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 91383,
+   "ms": 64,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 91698,
+   "ms": 74,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 91810,
+   "ms": 65,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 91866,
+   "ms": 56,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 91917,
+   "ms": 51,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 92010,
+   "ms": 52,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 92420,
+   "ms": 67,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 92512,
+   "ms": 52,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 92583,
+   "ms": 71,
+   "beat": "turret room walk",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 92654,
+   "ms": 71,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 93191,
+   "ms": 160,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 93300,
+   "ms": 109,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 93378,
+   "ms": 78,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 93488,
+   "ms": 61,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 93677,
+   "ms": 81,
+   "beat": "turret room walk",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 96465,
+   "ms": 63,
+   "beat": "sit glide",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 96555,
+   "ms": 89,
+   "beat": "sit glide",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 96665,
+   "ms": 67,
+   "beat": "Clearance",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 97492,
+   "ms": 70,
+   "beat": "Clearance",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 97554,
+   "ms": 62,
+   "beat": "Clearance",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 42301ms, upgradeQuickLights:compile 41651ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 102427,
+   "ms": 85,
+   "beat": "stand up",
+   "causes": [
+    "script/GC/layout (long task 80ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 102523,
+   "ms": 96,
+   "beat": "stand up",
+   "causes": [
+    "script/GC/layout (long task 80+83ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 102627,
+   "ms": 65,
+   "beat": "stand up",
+   "causes": [
+    "script/GC/layout (long task 61ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 102724,
+   "ms": 51,
+   "beat": "stand up",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 102995,
+   "ms": 62,
+   "beat": "stand up",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103086,
+   "ms": 67,
+   "beat": "stand up",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103197,
+   "ms": 69,
+   "beat": "stand up",
+   "causes": [
+    "script/GC/layout (long task 57+53ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103297,
+   "ms": 51,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103349,
+   "ms": 52,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103400,
+   "ms": 51,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103457,
+   "ms": 57,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103616,
+   "ms": 63,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 61ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103672,
+   "ms": 56,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 61ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103771,
+   "ms": 68,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103917,
+   "ms": 63,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 103972,
+   "ms": 55,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104034,
+   "ms": 62,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104094,
+   "ms": 60,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104153,
+   "ms": 59,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104338,
+   "ms": 64,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104620,
+   "ms": 52,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104699,
+   "ms": 50,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104758,
+   "ms": 59,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 104893,
+   "ms": 60,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 105013,
+   "ms": 55,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 105271,
+   "ms": 54,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 105411,
+   "ms": 55,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 105493,
+   "ms": 63,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 105601,
+   "ms": 66,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 57ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 105801,
+   "ms": 55,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 105945,
+   "ms": 55,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 106063,
+   "ms": 53,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 106187,
+   "ms": 54,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 106258,
+   "ms": 53,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 106645,
+   "ms": 63,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 61ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 110604,
+   "ms": 56,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 112049,
+   "ms": 162,
+   "beat": "Bypass B",
+   "causes": [
+    "script/GC/layout (long task 189ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 112113,
+   "ms": 65,
+   "beat": "Bypass B",
+   "causes": [
+    "script/GC/layout (long task 189ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 114308,
+   "ms": 228,
+   "beat": "door B opening",
+   "causes": [
+    "3 upload(s) 16ms"
+   ],
+   "uploads": [
+    "512x284 HTMLCanvasElement (sub) 3.3ms",
+    "512x284 HTMLCanvasElement (sub) 5.8ms",
+    "512x284 HTMLCanvasElement (sub) 7.0ms"
+   ]
+  },
+  {
+   "t": 114385,
+   "ms": 78,
+   "beat": "door B opening",
+   "causes": [
+    "script/GC/layout (long task 243+55ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 114481,
+   "ms": 96,
+   "beat": "door B opening",
+   "causes": [
+    "script/GC/layout (long task 55+77ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 114903,
+   "ms": 422,
+   "beat": "door B opening",
+   "causes": [
+    "1 new program(s)",
+    "spans: WakeOutroScene:compile 1482ms, WakeOutroScene:init 355ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 115318,
+   "ms": 76,
+   "beat": "door B opening",
+   "causes": [
+    "spans: WakeOutroScene:compile 1482ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 115540,
+   "ms": 63,
+   "beat": "door B opening",
+   "causes": [
+    "spans: WakeOutroScene:compile 1482ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 115787,
+   "ms": 77,
+   "beat": "door B opening",
+   "causes": [
+    "spans: WakeOutroScene:compile 1482ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116084,
+   "ms": 62,
+   "beat": "pilot room",
+   "causes": [
+    "spans: WakeOutroScene:compile 1482ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116210,
+   "ms": 78,
+   "beat": "pilot room",
+   "causes": [
+    "spans: WakeOutroScene:compile 1482ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116320,
+   "ms": 54,
+   "beat": "pilot room",
+   "causes": [
+    "1 upload(s) 0ms",
+    "spans: WakeOutroScene:compile 1482ms"
+   ],
+   "uploads": [
+    "512x512 HTMLCanvasElement (sub) 0.3ms"
+   ]
+  },
+  {
+   "t": 116476,
+   "ms": 78,
+   "beat": "pilot room",
+   "causes": [
+    "spans: WakeOutroScene:firstDraw 76ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116616,
+   "ms": 93,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 52+65ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116710,
+   "ms": 62,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 55ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116961,
+   "ms": 79,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 61ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117179,
+   "ms": 77,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 52ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117381,
+   "ms": 62,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 52+53ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117458,
+   "ms": 77,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 53ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117552,
+   "ms": 62,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 53ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117675,
+   "ms": 78,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 57ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117786,
+   "ms": 79,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 60+58ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117896,
+   "ms": 78,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 53ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118179,
+   "ms": 78,
+   "beat": "pilot room",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118367,
+   "ms": 62,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 50ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118447,
+   "ms": 80,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 59ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118509,
+   "ms": 62,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 59+60ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118572,
+   "ms": 63,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 60ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118681,
+   "ms": 78,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 67ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118838,
+   "ms": 79,
+   "beat": "pilot room",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 125778,
+   "ms": 86,
+   "beat": "outro",
+   "causes": [
+    "spans: WakeOutroScene:warmup 10ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 131255,
+   "ms": 60,
+   "beat": "end card",
+   "causes": [
+    "script/GC/layout (long task 67ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 132406,
+   "ms": 56,
+   "beat": "end card",
+   "causes": [
+    "script/GC/layout (long task 58ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 132464,
+   "ms": 58,
+   "beat": "end card",
+   "causes": [
+    "script/GC/layout (long task 58+59ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 134730,
+   "ms": 58,
+   "beat": "end card",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 136234,
+   "ms": 94,
+   "beat": "boot",
+   "causes": [
+    "spans: main:webglProbe 12ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 136533,
+   "ms": 238,
+   "beat": "boot",
+   "causes": [
+    "script/GC/layout (long task 221ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 136801,
+   "ms": 268,
+   "beat": "boot",
+   "causes": [
+    "script/GC/layout (long task 220ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 137017,
+   "ms": 77,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 137660,
+   "ms": 105,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:bakes 316ms, boot:engine 49ms, engine:postfx 23ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 137715,
+   "ms": 55,
+   "beat": "boot",
+   "causes": [
+    "1 upload(s) 0ms",
+    "spans: TitleScene:init 1085ms, title:bakes 316ms"
+   ],
+   "uploads": [
+    "1024x512 HTMLCanvasElement (sub) 0.2ms"
+   ]
+  },
+  {
+   "t": 137769,
+   "ms": 54,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:bakes 316ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 137941,
+   "ms": 85,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:bakes 316ms, title:planets 101ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 138042,
+   "ms": 101,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:rocks 646ms, title:planets 101ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 138124,
+   "ms": 82,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:rocks 646ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 138225,
+   "ms": 102,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:rocks 646ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 138290,
+   "ms": 65,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:rocks 646ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 138341,
+   "ms": 50,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:rocks 646ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 138466,
+   "ms": 125,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:rocks 646ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 138655,
+   "ms": 119,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1085ms, title:rocks 646ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 139224,
+   "ms": 83,
+   "beat": "boot",
+   "causes": [
+    "1 upload(s) 27ms",
+    "spans: TitleScene:upload 1106ms"
+   ],
+   "uploads": [
+    "1024x512 HTMLImageElement (sub) 27.4ms"
+   ]
+  },
+  {
+   "t": 139347,
+   "ms": 124,
+   "beat": "boot",
+   "causes": [
+    "1 upload(s) 27ms",
+    "spans: TitleScene:upload 1106ms"
+   ],
+   "uploads": [
+    "1024x512 HTMLImageElement (sub) 27.0ms"
+   ]
+  },
+  {
+   "t": 139442,
+   "ms": 94,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:upload 1106ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 139559,
+   "ms": 117,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:upload 1106ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 139668,
+   "ms": 109,
+   "beat": "boot",
+   "causes": [
+    "1 upload(s) 5ms",
+    "spans: TitleScene:upload 1106ms"
+   ],
+   "uploads": [
+    "1024x63 HTMLImageElement (sub) 4.5ms"
+   ]
+  },
+  {
+   "t": 139755,
+   "ms": 87,
+   "beat": "boot",
+   "causes": [
+    "1 upload(s) 81ms",
+    "spans: TitleScene:upload 1106ms"
+   ],
+   "uploads": [
+    "1024x1024 HTMLImageElement (sub) 80.8ms"
+   ]
+  },
+  {
+   "t": 139925,
+   "ms": 169,
+   "beat": "boot",
+   "causes": [
+    "1 upload(s) 75ms",
+    "spans: TitleScene:upload 1106ms, upload:slow lichen_rock/diff.jpg 1024x1024 83ms"
+   ],
+   "uploads": [
+    "1024x1024 HTMLImageElement (sub) 75.3ms"
+   ]
+  },
+  {
+   "t": 140079,
+   "ms": 154,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:upload 1106ms, upload:slow lichen_rock/nor_gl.jpg 1024x1024 76ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 140422,
+   "ms": 312,
+   "beat": "return to title",
+   "causes": [
+    "spans: TitleScene:upload 1106ms, TitleScene:firstDraw 181ms, TitleScene:warmup 67ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 140486,
+   "ms": 64,
+   "beat": "return to title",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 140707,
+   "ms": 128,
+   "beat": "return to title",
+   "causes": [
+    "6 new program(s)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 140813,
+   "ms": 106,
+   "beat": "return to title",
+   "causes": [
+    "spans: engine:environment 494ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 140938,
+   "ms": 79,
+   "beat": "return to title",
+   "causes": [
+    "spans: engine:environment 494ms"
+   ],
+   "uploads": []
+  }
+ ],
+ "lateProgs": [
+  {
+   "beat": "black hole",
+   "name": "",
+   "owners": [],
+   "key": "40,46,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "47,48,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "49,50,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "points,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-paint",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-windows",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-bells",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-stern",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-stencil",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "points,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "51,52,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_01",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-tints",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-tints",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_03",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Decal_Red",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_03_Cables_Blue",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "M_Decal_Screen",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_01",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "M_Black",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_02-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "M_Light-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_01",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "53,54,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "points,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "47,48,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "49,50,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "walk to console",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "walk to console",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "lights return",
+   "name": "",
+   "owners": [
+    "cabin/drive-throttle/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "lights return",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "lights return",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "lights return",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "lights return",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door A locked",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]",
+    "cabin/door-A/Mesh [MeshStandardMaterial]",
+    "cabin/door-A/Mesh [MeshStandardMaterial]",
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door A locked",
+   "name": "MI_Trim_01",
+   "owners": [
+    "cabin/door-A/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "cabin/door-A/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "cabin/door-B/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "cabin/door-B/Mesh [MeshPhysicalMaterial MI_Trim_01]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "door A locked",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door A locked",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door A locked",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Bypass A",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door A opening",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial canvas-atlas-0-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door A opening",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial canvas-atlas-0-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door A opening",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door A opening",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door A opening",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door A opening",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshPhysicalMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "door A opening",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door A opening",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "MI_Trim_03",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial MI_Trim_03]",
+    "gunner-room/Mesh [MeshStandardMaterial MI_Trim_03]",
+    "pilot-room/Mesh [MeshStandardMaterial MI_Trim_03]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "MI_Decal_Red",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial MI_Decal_Red]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "MI_Trim_03_Cables_Blue",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial MI_Trim_03_Cables_Blue]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "M_Decal_Screen",
+   "owners": [
+    "gunner-room/Scene/Prop_Computer/Plane097 [MeshStandardMaterial M_Decal_Screen]",
+    "pilot-room/Scene/Prop_Computer/Plane097 [MeshStandardMaterial M_Decal_Screen]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "MI_Trim_01",
+   "owners": [
+    "gunner-room/Scene/Prop_Computer/Plane097_1 [MeshPhysicalMaterial MI_Trim_01]",
+    "pilot-room/Scene/Prop_Computer/Plane097_1 [MeshPhysicalMaterial MI_Trim_01]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "M_Black",
+   "owners": [
+    "gunner-room/Scene/Prop_Computer/Plane097_2 [MeshStandardMaterial M_Black]",
+    "pilot-room/Scene/Prop_Computer/Plane097_2 [MeshStandardMaterial M_Black]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "MI_Trim_02-surfaces",
+   "owners": [
+    "gunner-room/Mesh [MeshStandardMaterial MI_Trim_02-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "turret room walk",
+   "name": "M_Light-surfaces",
+   "owners": [
+    "gunner-room/Mesh [MeshStandardMaterial M_Light-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "sit glide",
+   "name": "MI_Trim_01",
+   "owners": [
+    "gunner-room/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "pilot-room/Mesh [MeshPhysicalMaterial MI_Trim_01]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "sit glide",
+   "name": "",
+   "owners": [
+    "gunner-room/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door B opening",
+   "name": "",
+   "owners": [],
+   "key": "47,48,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door B opening",
+   "name": "",
+   "owners": [],
+   "key": "49,50,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-paint",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-windows",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-bells",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-stern",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "pilot room",
+   "name": "hull-stencil",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "0,1,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "0,2,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "0,3,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "4,5,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "6,7,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "6,8,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "9,10,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "11,12,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "13,14,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "15,16,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "17,18,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "19,18,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "20,21,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "20,21,DECAL,1,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "22,23,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "24,25,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "24,26,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "27,28,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "29,30,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "31,32,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "33,34,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "35,36,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "37,38,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "37,39,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "37,40,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "OutputShader",
+   "owners": [],
+   "key": "41,42,SRGB_TRANSFER,,ACES_FILMIC_TONE_MAPPING,,onBeforeCompile(){}"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "lambert,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "return to title",
+   "name": "SphericalGaussianBlur",
+   "owners": [],
+   "key": "43,44,n,20,CUBEUV_TEXEL_WIDTH,0.0013020833333333333,CUBEUV_TEXEL_HEIGHT,0.0009765625,CUBEUV_MAX_MIP,8.0,highp,srgb-linear,false,,false,false,false,false,false,f"
+  },
+  {
+   "beat": "return to title",
+   "name": "PMREMGGXConvolution",
+   "owners": [],
+   "key": "43,45,GGX_SAMPLES,256,CUBEUV_TEXEL_WIDTH,0.0013020833333333333,CUBEUV_TEXEL_HEIGHT,0.0009765625,CUBEUV_MAX_MIP,8.0,highp,srgb-linear,false,,false,false,false,fa"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  }
+ ],
+ "lateUploads": [
+  {
+   "t": 23062.8,
+   "beat": "boot",
+   "list": [
+    "64x64 HTMLCanvasElement (sub) 0.4ms",
+    "512x512 HTMLCanvasElement (sub) 0.3ms",
+    "512x512 HTMLCanvasElement (sub) 0.2ms",
+    "512x512 HTMLCanvasElement (sub) 0.0ms",
+    "1024x256 HTMLCanvasElement (sub) 0.0ms"
+   ],
+   "n": 5,
+   "ms": 0.8999999910593033
+  },
+  {
+   "t": 47240.9,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 10.9ms",
+    "512x512 HTMLCanvasElement (sub) 12.7ms",
+    "256x256 HTMLCanvasElement (sub) 3.3ms"
+   ],
+   "n": 3,
+   "ms": 26.900000020861626
+  },
+  {
+   "t": 47295.9,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 16.3ms",
+    "512x512 HTMLCanvasElement (sub) 9.9ms",
+    "256x256 HTMLCanvasElement (sub) 1.9ms",
+    "256x256 HTMLCanvasElement (sub) 1.4ms",
+    "256x256 HTMLCanvasElement (sub) 1.4ms",
+    "256x256 HTMLCanvasElement (sub) 1.7ms"
+   ],
+   "n": 6,
+   "ms": 32.599999994039536
+  },
+  {
+   "t": 47356.3,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 9.0ms",
+    "512x512 HTMLCanvasElement (sub) 10.0ms",
+    "512x512 HTMLCanvasElement (sub) 8.1ms",
+    "256x256 HTMLCanvasElement (sub) 1.3ms",
+    "256x256 HTMLCanvasElement (sub) 1.1ms",
+    "256x256 HTMLCanvasElement (sub) 1.5ms",
+    "1024x280 HTMLCanvasElement (sub) 0.9ms",
+    "1024x280 HTMLCanvasElement (sub) 14.8ms"
+   ],
+   "n": 8,
+   "ms": 46.70000000298023
+  },
+  {
+   "t": 47427.1,
+   "beat": "cold open",
+   "list": [
+    "1024x280 HTMLCanvasElement (sub) 9.4ms",
+    "1024x280 HTMLCanvasElement (sub) 9.5ms",
+    "128x128 HTMLCanvasElement (sub) 0.4ms",
+    "512x512 HTMLCanvasElement (sub) 7.1ms",
+    "192x128 HTMLCanvasElement (sub) 3.5ms",
+    "1024x320 HTMLCanvasElement (sub) 12.5ms"
+   ],
+   "n": 6,
+   "ms": 42.3999999910593
+  },
+  {
+   "t": 47496.6,
+   "beat": "cold open",
+   "list": [
+    "1x1 Uint8Array (sub) 0.2ms",
+    "128x128 HTMLCanvasElement (sub) 0.6ms",
+    "1024x512 HTMLCanvasElement (sub) 0.0ms",
+    "512x512 HTMLCanvasElement (sub) 7.6ms",
+    "384x384 HTMLCanvasElement (sub) 4.0ms",
+    "768x384 HTMLCanvasElement (sub) 9.9ms",
+    "1024x512 HTMLCanvasElement (sub) 0.3ms",
+    "128x64 HTMLCanvasElement (sub) 0.4ms",
+    "256x64 HTMLCanvasElement (sub) 0.2ms",
+    "128x128 HTMLCanvasElement (sub) 0.3ms",
+    "256x64 HTMLCanvasElement (sub) 0.2ms",
+    "256x64 HTMLCanvasElement (sub) 0.3ms"
+   ],
+   "n": 17,
+   "ms": 28.700000017881393
+  },
+  {
+   "t": 47591.9,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 1.1ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms",
+    "256x256 HTMLCanvasElement (sub) 1.3ms",
+    "256x256 HTMLCanvasElement (sub) 1.1ms",
+    "1024x1024 ImageBitmap (sub) 12.6ms",
+    "1024x1024 ImageBitmap (sub) 25.3ms"
+   ],
+   "n": 6,
+   "ms": 42.3999999910593
+  },
+  {
+   "t": 47643.3,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 ImageBitmap (sub) 12.7ms",
+    "1024x192 HTMLCanvasElement (sub) 10.2ms",
+    "1024x192 HTMLCanvasElement (sub) 10.1ms",
+    "1024x192 HTMLCanvasElement (sub) 5.8ms"
+   ],
+   "n": 4,
+   "ms": 38.79999998211861
+  },
+  {
+   "t": 47713,
+   "beat": "cold open",
+   "list": [
+    "1024x192 HTMLCanvasElement (sub) 2.7ms",
+    "1024x192 HTMLCanvasElement (sub) 2.4ms",
+    "2004x792 HTMLCanvasElement (sub) 42.2ms"
+   ],
+   "n": 3,
+   "ms": 47.30000001192093
+  },
+  {
+   "t": 47782.4,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 1.9ms",
+    "256x256 HTMLCanvasElement (sub) 2.2ms",
+    "256x256 HTMLCanvasElement (sub) 1.3ms",
+    "1072x268 HTMLCanvasElement (sub) 6.9ms",
+    "256x256 HTMLCanvasElement (sub) 1.7ms",
+    "256x256 HTMLCanvasElement (sub) 1.2ms",
+    "256x128 HTMLCanvasElement (sub) 1.0ms",
+    "256x128 HTMLCanvasElement (sub) 0.9ms",
+    "128x128 HTMLCanvasElement (sub) 0.6ms",
+    "2016x1148 HTMLCanvasElement (sub) 76.7ms"
+   ],
+   "n": 10,
+   "ms": 94.40000003576279
+  },
+  {
+   "t": 47906,
+   "beat": "cold open",
+   "list": [
+    "1840x1812 HTMLCanvasElement (sub) 83.7ms"
+   ],
+   "n": 1,
+   "ms": 83.70000000298023
+  },
+  {
+   "t": 48013.2,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 6.4ms",
+    "512x512 HTMLCanvasElement (sub) 6.0ms",
+    "512x512 HTMLCanvasElement (sub) 7.9ms",
+    "512x512 HTMLCanvasElement (sub) 6.2ms",
+    "512x512 HTMLCanvasElement (sub) 10.1ms"
+   ],
+   "n": 5,
+   "ms": 36.6000000089407
+  },
+  {
+   "t": 48080.1,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 6.2ms",
+    "512x512 ImageBitmap (sub) 2.5ms",
+    "512x512 ImageBitmap (sub) 2.7ms",
+    "512x512 ImageBitmap (sub) 2.4ms",
+    "512x512 HTMLCanvasElement (sub) 8.1ms",
+    "512x512 HTMLCanvasElement (sub) 14.6ms"
+   ],
+   "n": 6,
+   "ms": 36.49999997019768
+  },
+  {
+   "t": 48119.4,
+   "beat": "cold open",
+   "list": [
+    "1904x1584 HTMLCanvasElement (sub) 85.7ms"
+   ],
+   "n": 1,
+   "ms": 85.70000000298023
+  },
+  {
+   "t": 48235.1,
+   "beat": "cold open",
+   "list": [
+    "256x128 HTMLCanvasElement (sub) 0.8ms",
+    "512x512 HTMLCanvasElement (sub) 6.4ms",
+    "512x512 HTMLCanvasElement (sub) 5.9ms",
+    "512x512 HTMLCanvasElement (sub) 7.8ms",
+    "128x128 HTMLCanvasElement (sub) 0.4ms",
+    "512x512 HTMLCanvasElement (sub) 12.3ms",
+    "512x512 HTMLCanvasElement (sub) 5.6ms"
+   ],
+   "n": 7,
+   "ms": 39.19999998807907
+  },
+  {
+   "t": 48294.1,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 7.1ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms",
+    "256x256 HTMLCanvasElement (sub) 1.2ms",
+    "512x512 HTMLCanvasElement (sub) 8.1ms",
+    "512x512 HTMLCanvasElement (sub) 8.5ms",
+    "512x512 HTMLCanvasElement (sub) 8.3ms"
+   ],
+   "n": 7,
+   "ms": 34.900000005960464
+  },
+  {
+   "t": 48355.1,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "128x128 HTMLCanvasElement (sub) 0.3ms",
+    "128x128 HTMLCanvasElement (sub) 1.1ms",
+    "256x256 HTMLCanvasElement (sub) 2.9ms",
+    "256x256 HTMLCanvasElement (sub) 1.7ms",
+    "256x256 HTMLCanvasElement (sub) 1.1ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms"
+   ],
+   "n": 18,
+   "ms": 23.30000001192093
+  },
+  {
+   "t": 48412.8,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 6.3ms",
+    "512x512 HTMLCanvasElement (sub) 6.1ms",
+    "512x512 HTMLCanvasElement (sub) 7.4ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 0.6ms",
+    "128x128 HTMLCanvasElement (sub) 0.4ms",
+    "128x128 HTMLCanvasElement (sub) 0.5ms",
+    "128x128 HTMLCanvasElement (sub) 0.8ms",
+    "192x192 HTMLCanvasElement (sub) 1.8ms",
+    "256x192 HTMLCanvasElement (sub) 3.1ms",
+    "256x256 HTMLCanvasElement (sub) 3.4ms"
+   ],
+   "n": 12,
+   "ms": 32.00000001490116
+  },
+  {
+   "t": 48477.1,
+   "beat": "cold open",
+   "list": [
+    "128x256 HTMLCanvasElement (sub) 0.5ms",
+    "64x64 HTMLCanvasElement (sub) 0.0ms",
+    "256x256 HTMLCanvasElement (sub) 1.5ms",
+    "256x256 HTMLCanvasElement (sub) 1.5ms",
+    "256x256 HTMLCanvasElement (sub) 0.6ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 2.9ms",
+    "256x256 HTMLCanvasElement (sub) 2.5ms",
+    "256x256 HTMLCanvasElement (sub) 2.5ms"
+   ],
+   "n": 19,
+   "ms": 26
+  },
+  {
+   "t": 48513.2,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 1.5ms",
+    "256x64 HTMLCanvasElement (sub) 0.4ms",
+    "256x256 HTMLCanvasElement (sub) 0.9ms",
+    "256x256 HTMLCanvasElement (sub) 0.6ms",
+    "256x256 HTMLCanvasElement (sub) 0.9ms",
+    "1024x1024 HTMLCanvasElement (sub) 27.3ms",
+    "1024x1024 HTMLCanvasElement (sub) 22.9ms"
+   ],
+   "n": 7,
+   "ms": 54.5
+  },
+  {
+   "t": 48602.4,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 22.8ms",
+    "1024x1024 HTMLCanvasElement (sub) 24.8ms"
+   ],
+   "n": 2,
+   "ms": 47.6000000089407
+  },
+  {
+   "t": 48681.3,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 24.3ms",
+    "1024x1024 HTMLCanvasElement (sub) 27.3ms"
+   ],
+   "n": 2,
+   "ms": 51.6000000089407
+  },
+  {
+   "t": 48735.9,
+   "beat": "cold open",
+   "list": [
+    "256x128 HTMLCanvasElement (sub) 0.5ms",
+    "1024x1024 ImageBitmap (sub) 11.2ms",
+    "1024x1024 ImageBitmap (sub) 10.8ms",
+    "1024x1024 ImageBitmap (sub) 10.3ms"
+   ],
+   "n": 4,
+   "ms": 32.79999999701977
+  },
+  {
+   "t": 48816.3,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 ImageBitmap (sub) 11.1ms"
+   ],
+   "n": 1,
+   "ms": 11.099999994039536
+  },
+  {
+   "t": 48840.7,
+   "beat": "cold open",
+   "list": [
+    "512x256 HTMLCanvasElement (sub) 1.4ms",
+    "512x200 HTMLCanvasElement (sub) 2.2ms",
+    "128x128 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms",
+    "256x256 HTMLCanvasElement (sub) 0.6ms",
+    "256x256 HTMLCanvasElement (sub) 0.8ms"
+   ],
+   "n": 6,
+   "ms": 6.0999999940395355
+  },
+  {
+   "t": 48877.8,
+   "beat": "cold open",
+   "list": [
+    "512x318 HTMLCanvasElement (sub) 2.7ms"
+   ],
+   "n": 1,
+   "ms": 2.7000000029802322
+  },
+  {
+   "t": 48886.3,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 ImageBitmap (sub) 9.8ms",
+    "1024x1024 ImageBitmap (sub) 11.1ms",
+    "1024x1024 ImageBitmap (sub) 10.5ms"
+   ],
+   "n": 3,
+   "ms": 31.399999991059303
+  },
+  {
+   "t": 48974.2,
+   "beat": "cold open",
+   "list": [
+    "1036x408 HTMLCanvasElement (sub) 8.2ms",
+    "1024x1024 HTMLImageElement (sub) 60.9ms"
+   ],
+   "n": 2,
+   "ms": 69.1000000089407
+  },
+  {
+   "t": 49066.4,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLImageElement (sub) 65.7ms"
+   ],
+   "n": 1,
+   "ms": 65.70000000298023
+  },
+  {
+   "t": 49144.8,
+   "beat": "cold open",
+   "list": [
+    "128x128 HTMLCanvasElement (sub) 0.4ms",
+    "512x284 HTMLCanvasElement (sub) 1.8ms",
+    "512x284 HTMLCanvasElement (sub) 2.1ms",
+    "512x284 HTMLCanvasElement (sub) 1.6ms",
+    "1036x408 HTMLCanvasElement (sub) 11.3ms"
+   ],
+   "n": 5,
+   "ms": 17.200000017881393
+  },
+  {
+   "t": 56420.5,
+   "beat": "wake",
+   "list": [
+    "1024x464 HTMLCanvasElement (sub) 24.4ms"
+   ],
+   "n": 1,
+   "ms": 24.400000005960464
+  },
+  {
+   "t": 114307.6,
+   "beat": "door B opening",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 3.3ms",
+    "512x284 HTMLCanvasElement (sub) 5.8ms",
+    "512x284 HTMLCanvasElement (sub) 7.0ms"
+   ],
+   "n": 3,
+   "ms": 16.099999994039536
+  },
+  {
+   "t": 116319.7,
+   "beat": "pilot room",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 0.3ms"
+   ],
+   "n": 1,
+   "ms": 0.29999999701976776
+  },
+  {
+   "t": 116350.8,
+   "beat": "pilot room",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 0.2ms",
+    "512x512 HTMLCanvasElement (sub) 0.0ms",
+    "1024x256 HTMLCanvasElement (sub) 0.3ms"
+   ],
+   "n": 3,
+   "ms": 0.5
+  },
+  {
+   "t": 122699.9,
+   "beat": "log and helm",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 8.8ms",
+    "512x284 HTMLCanvasElement (sub) 2.0ms",
+    "512x284 HTMLCanvasElement (sub) 1.6ms"
+   ],
+   "n": 3,
+   "ms": 12.400000020861626
+  },
+  {
+   "t": 123192.2,
+   "beat": "log and helm",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 2.3ms",
+    "512x284 HTMLCanvasElement (sub) 5.4ms",
+    "512x284 HTMLCanvasElement (sub) 3.6ms"
+   ],
+   "n": 3,
+   "ms": 11.299999982118607
+  },
+  {
+   "t": 123686.5,
+   "beat": "log and helm",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 12.0ms",
+    "512x284 HTMLCanvasElement (sub) 1.9ms",
+    "512x284 HTMLCanvasElement (sub) 2.5ms"
+   ],
+   "n": 3,
+   "ms": 16.399999991059303
+  },
+  {
+   "t": 140859.1,
+   "beat": "return to title",
+   "list": [
+    "16x16 Uint16Array (sub) 0.7ms"
+   ],
+   "n": 1,
+   "ms": 0.7000000029802322
+  }
+ ],
+ "table": "| Beat | s | median | p95 | p99 | max | >33 | >50 | >100 | calls avg/peak | tris k avg/peak | new progs | uploads |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| boot | 12.6 | 17.6 | **125.4** | **662.3** | 1106 | 69 | **59** | 32 | 0/26 | 0/1 | 64 | 42 |\n| title | 5.6 | 13.7 | 22.8 | **42** | 330 | 8 | 1 | 1 | 26/53 | 106/**212** | 4 | 0 |\n| black hole | 8.7 | **31.5** | **52.7** | **72.1** | 1125 | 105 | **22** | 1 | 27/28 | 105/106 | 1 | 0 |\n| cold open | 28.8 | 7.3 | **64.3** | **114.6** | 3067 | 114 | **81** | 16 | 8/**426** | 7/**426** | 58 | 173 |\n| wake | 7.8 | **56.5** | **270.5** | **686.9** | 687 | 84 | **58** | 11 | 113/**167** | 129/143 | 4 | 1 |\n| walk to console | 1.9 | **96.4** | **139.3** | **139.3** | 139 | 20 | **20** | 9 | 130/134 | 141/141 | 2 | 0 |\n| Relink | 2.7 | 16.9 | **33.9** | **60.6** | 228 | 9 | **2** | 1 | 1/128 | 1/141 | 2 | 0 |\n| lights return | 4.8 | **62.4** | **192.9** | **239.3** | 239 | 65 | **49** | 6 | 125/129 | 141/141 | 5 | 0 |\n| door A locked | 6.2 | **42.8** | **99.9** | **114.1** | 115 | 89 | **50** | 6 | 72/131 | 104/139 | 5 | 0 |\n| Bypass A | 1.1 | 15.6 | 32.3 | **223.7** | 224 | 2 | **2** | 1 | 1/64 | 2/105 | 1 | 0 |\n| door A opening | 9.4 | 17.9 | **88** | **137.9** | 268 | 109 | **64** | 10 | 41/**152** | 56/**157** | 8 | 0 |\n| turret room walk | 8.9 | **38.1** | **106.9** | **186.6** | 266 | 112 | **65** | 13 | 71/**156** | 88/**162** | 9 | 0 |\n| sit glide | 1.9 | 14.4 | **34.7** | **62.6** | 89 | 7 | **2** | 0 | 10/31 | 7/21 | 2 | 0 |\n| Clearance | 3.1 | 14 | **40.3** | **67.1** | 70 | 19 | **3** | 0 | 17/25 | 5/9 | 0 | 0 |\n| stand up | 3.5 | 13.6 | **46.3** | **84.8** | 96 | 17 | **7** | 0 | 33/**174** | 19/150 | 0 | 0 |\n| door B | 8.7 | 19.9 | **54.9** | **63.1** | 68 | 67 | **29** | 0 | 56/**174** | 67/149 | 0 | 0 |\n| Bypass B | 1 | 14.4 | 29 | **161.9** | 162 | 2 | **2** | 1 | 1/64 | 2/105 | 0 | 0 |\n| door B opening | 2.9 | 4.2 | **48** | **95.6** | 422 | 21 | **7** | 2 | 8/87 | 12/114 | 6 | 3 |\n| pilot room | 4.6 | **29.7** | **78.1** | **80.2** | 93 | 45 | **21** | 0 | 54/143 | 59/145 | 1 | 4 |\n| log and helm | 5.3 | 12.7 | 31 | 32.1 | 33 | 0 | 0 | 0 | 7/23 | 2/6 | 0 | 9 |\n| outro | 5.5 | 8.9 | 13 | 28.7 | 86 | 3 | 1 | 0 | 12/30 | 4/6 | 0 | 0 |\n| end card | 3.6 | 10.6 | 18.1 | **58** | 60 | 7 | **4** | 0 | 15/16 | 5/6 | 0 | 0 |\n| return to title | 7 | 16 | **40.6** | **78.8** | 312 | 35 | **5** | 3 | 26/53 | 106/**212** | 10 | 1 |\n\nPrograms in all: 182; compiled after the black hole started: **148**; textures uploaded after it: **196**; frames over 100 ms after the title's first frame: **95**; longest stall: 3067 ms; heap per playthrough (MB): 16 → 28; engine at the end: {\"tier\":\"low\",\"auto\":true,\"renderScale\":1,\"capped\":false,\"benchmarkMs\":null}."
+}

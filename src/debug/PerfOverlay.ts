@@ -99,11 +99,20 @@ export class PerfOverlay {
       `draw calls ${this.calls}   triangles ${(this.tris / 1000).toFixed(0)}k`,
       `textures ${info.memory.textures}   geometries ${info.memory.geometries}   programs ${info.programs?.length ?? '-'}`,
       `JS heap ${mem ? `${(mem.usedJSHeapSize / 1048576).toFixed(0)} MB` : 'n/a (Chrome only)'}`,
-      `${tierName}${pacing.auto ? ' (Auto)' : ''}   render scale ${Math.round(pacing.renderScale * 100)}%${pacing.capped ? '   capped at 30' : ''}`,
+      `${tierName}${pacing.auto ? ' (Auto)' : ''}   DPR ${this.engine.renderer.getPixelRatio().toFixed(2)}   render scale ${Math.round(pacing.renderScale * 100)}%${pacing.capped ? '   capped at 30' : ''}`,
+      `where: ${where()}`,
       `start-up benchmark ${pacing.benchmarkMs ?? '-'} ms   ${this.gpu}`,
       'press ` to close',
     ].join('\n');
   }
+}
+
+/** The scene and, aboard, the beat of the story: so a number read off a real laptop says when it was read. */
+function where(): string {
+  const d = (window as unknown as { __DEBUG__?: { engine?: Engine; flow?: { director?: { beat?: string } } } }).__DEBUG__;
+  const kind = (d?.engine?.getCurrentScene() as { kind?: string } | null)?.kind ?? '-';
+  const beat = d?.flow?.director?.beat;
+  return beat && kind === 'ShipInteriorScene' ? `${kind} / ${beat}` : kind;
 }
 
 let overlay: PerfOverlay | null = null;

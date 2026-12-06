@@ -162,7 +162,7 @@ export function startGame(): void {
       const target = e.target as HTMLElement | null;
       if (e.code === 'Backquote' && !e.repeat && !(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable))) togglePerf();
     });
-    if (params.has('fps')) togglePerf();
+    if (params.has('fps') || params.has('perf')) togglePerf();
   }
 
   if (bootFlags) {

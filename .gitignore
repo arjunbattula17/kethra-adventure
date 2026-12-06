@@ -30,3 +30,7 @@ desktop.ini
 
 # Scene-audit dumps (regenerate with tools/interior-audit.mjs)
 reports/interior-*.json
+
+# Raw frame recordings from npm run perf (summaries are kept)
+reports/perf/**/*.raw.json
+dist-prof
