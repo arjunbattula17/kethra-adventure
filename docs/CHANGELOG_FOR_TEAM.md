@@ -6,6 +6,39 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Bypass becomes the lock's hotwire box (2026-12-06)
+
+Details: DECISIONS D-46. On the branch `feat/relink-blueprint`, not merged.
+- **What a player meets:** a riveted box with its cover open: the wiring diagram inside the cover,
+  the lock's feed hanging from the cabin bus, the door's parts on rating plates (lock solenoid 12 V,
+  door motor 48 V, frame lamp 24 V, door display 5 V), a BUS STABILITY gauge and a bolt with three
+  notch lamps. Touch the feed to the lock's wire, spark it while the needle is in the green, three
+  times. Door B's wires are blackened and tangled and its labels burnt off.
+- **Why:** the old box asked the player to probe wires with a voltmeter; this one shows what each
+  wire powers, and a wrong spark makes that part answer, so the box teaches itself.
+- **Say to a judge:** "The door lock is a real hotwire job: find the solenoid's wire, then time the
+  spark on the stability gauge. The second door is the same box after a fire, so you have to trace
+  the wire by eye."
+
+---
+
+## Relink becomes the cabin power bus (2026-12-06)
+
+Details: DECISIONS D-45. On the branch `feat/relink-blueprint`, not merged.
+- **What a player meets:** a blueprint of the cabin. Five breakers round a sub-deck junction, each
+  to be wired to the system it powers: screens, radio, lights, air plant, doors. Wires cannot cross,
+  cannot go through the junction or the two scorched cells, and each breaker has a run meter
+  ("used / max") for how much cable it can lay. Joined systems light up: the screens show readouts,
+  the fan spins, the light tube glows.
+- **Why:** the old board (join pairs, fill every cell) was abstract; this one says what the wires do,
+  and the run meters turn "find any path" into a small plan: red must go round the scorch, so the
+  others must leave it room.
+- **Say to a judge:** "The lighting board is a map of the cabin's power bus: you route each breaker
+  to its system with limited cable. It's drawn entirely in code, and every system you power comes
+  on as you do it."
+
+---
+
 ## The ship redesign: "Wake the Ship" (2026-12-05)
 
 The game is now one short piece, about three and a half minutes, all inside the Wren. Details:

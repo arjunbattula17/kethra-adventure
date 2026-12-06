@@ -81,24 +81,33 @@ const GROUPS = {
     await shot(page, 'relink-1-scrambled');
     await wait(page, 2.2);
     await shot(page, 'relink-2-board');
-    // One wire by hand, with the mouse: blue, from (1,4) to (3,3).
+    // Wires by hand, with the mouse. The canvas says where its grid is (RelinkPanel.size).
     const board = await page.evaluate(() => {
       const c = document.querySelector('.panel-overlay.visible canvas');
       const r = c.getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height };
+      const grid = JSON.parse(c.dataset.grid);
+      const scale = r.width / parseFloat(c.style.width);
+      return { x: r.x + grid.x * scale, y: r.y + grid.y * scale, cell: grid.cell * scale };
     });
-    const cell = (row, col) => [board.x + ((col + 0.5) * board.w) / 6, board.y + ((row + 0.5) * board.h) / 6];
-    const path = [[1, 4], [2, 4], [2, 3], [3, 3]];
-    await page.mouse.move(...cell(...path[0]));
-    await page.mouse.down();
-    for (const p of path.slice(1)) await page.mouse.move(...cell(...p), { steps: 6 });
-    await page.mouse.up();
-    // And a refusal: red tries to cross it.
-    await page.mouse.move(...cell(0, 2));
-    await page.mouse.down();
-    for (const p of [[1, 2], [2, 2], [2, 3]]) await page.mouse.move(...cell(...p), { steps: 6 });
+    const cell = (row, col) => [board.x + (col + 0.5) * board.cell, board.y + (row + 0.5) * board.cell];
+    const drag = async (path, release = true) => {
+      await page.mouse.move(...cell(...path[0]));
+      await page.mouse.down();
+      for (const p of path.slice(1)) await page.mouse.move(...cell(...p), { steps: 6 });
+      if (release) await page.mouse.up();
+    };
+    // Blue to the lights, joined; yellow the wrong way, through the cell red needs.
+    await drag([[3, 1], [4, 1], [5, 1], [5, 0]]);
+    await drag([[4, 2], [5, 2], [5, 3]]);
+    // And a refusal: red tries to take the cell yellow is in.
+    await drag([[4, 3], [5, 3]], false);
     await wait(page, 0.05);
     await shot(page, 'relink-3-drawn-and-refused');
+    await page.mouse.up();
+    // Out of cable: yellow, from scratch, wanders until its run meter is spent.
+    await drag([[4, 2], [5, 2], [6, 2], [6, 1], [6, 0]], false);
+    await wait(page, 0.05);
+    await shot(page, 'relink-3b-out-of-cable');
     await page.mouse.up();
     await page.evaluate(() => window.__kethra.solve('wiring'));
     await wait(page, 0.7);
@@ -114,7 +123,8 @@ const GROUPS = {
     await page.close();
   },
   async bypass() {
-    for (const [id, beat, x] of [['a', 'bypassA', -4.3], ['b', 'bypassB', 4.3]]) {
+    // The live wire is key 1 on door A and key 4 on door B (BYPASS.*.volts); key 2 is a wrong one on both.
+    for (const [id, beat, x, live] of [['a', 'bypassA', -4.3, 'Digit1'], ['b', 'bypassB', 4.3, 'Digit4']]) {
       const page = await open(beat);
       await stand(page, x, 6.3, 180, 0);
       await wait(page, 0.8);
@@ -122,17 +132,20 @@ const GROUPS = {
       await page.keyboard.press('KeyE');
       await wait(page, 0.9);
       await shot(page, `bypass-${id}-2-panel`);
-      await page.keyboard.press('Digit3');
+      await page.keyboard.press('Digit2');
       await wait(page, 0.6);
-      await shot(page, `bypass-${id}-3-probed`);
+      await shot(page, `bypass-${id}-3-wrong-wire`);
       await page.keyboard.press('Space');
-      await wait(page, 0.15);
-      await shot(page, `bypass-${id}-4-sparked`);
-      await page.evaluate(() => window.__kethra.solve('bypass'));
+      await wait(page, 0.1);
+      await shot(page, `bypass-${id}-4-wrong-spark`);
+      await page.keyboard.press(live);
       await wait(page, 0.6);
-      await shot(page, `bypass-${id}-5-solved`);
+      await shot(page, `bypass-${id}-5-on-the-lock`);
+      await page.evaluate(() => window.__kethra.solve('bypass'));
+      await wait(page, 0.25);
+      await shot(page, `bypass-${id}-6-solved`);
       await wait(page, 2.4);
-      await shot(page, `bypass-${id}-6-door-open`);
+      await shot(page, `bypass-${id}-7-door-open`);
       await page.close();
     }
   },

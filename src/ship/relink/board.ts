@@ -1,19 +1,29 @@
 /**
- * Relink's board (DECISIONS D-44): the lighting bus inside the navigation console. A 6 x 6 grid
- * and five wires, each a pair of terminals to join. Rows count from the top, columns from the left.
+ * Relink's board: the cabin power bus inside the navigation console, drawn as a blueprint of the
+ * cabin. An even grid of 6 columns by 7 rows; cells are [row, column], counted from the top left.
  *
- *        c0 c1 c2 c3 c4 c5          the one solution
- *   r0    .  .  R  .  .  .          R  R  R  G  G  G
- *   r1    .  V  .  G  B  .          R  V  V  G  B  G
- *   r2    .  Y  .  .  .  .          R  Y  V  B  B  G
- *   r3    .  .  V  B  Y  .          R  Y  V  B  Y  G
- *   r4    .  .  .  .  .  .          R  Y  Y  Y  Y  G
- *   r5    .  .  .  R  G  .          R  R  R  R  G  G
+ *        c0 c1 c2 c3 c4 c5          the stored solution
+ *   r0    .  .  S  .  .  .          .  .  G  G  G  .
+ *   r1    .  .  .  .  .  A          .  .  .  .  G  R
+ *   r2    R  .  .  v  .  .          V  V  V  V  G  R
+ *   r3    .  b  J  J  g  .          .  B  J  J  G  R
+ *   r4    #  .  y  r  #  .          #  B  Y  R  #  R
+ *   r5    L  .  .  .  .  .          B  B  Y  R  R  R
+ *   r6    .  .  .  D  .  .          .  .  Y  Y  .  .
  *
- * With every cell used and no wire crossing another there is exactly one way to join them all:
- * tools/test-relink.mjs proves it with the solver in rules.ts, and must be run after any change
- * here. The stored paths are what the hints show; the rules accept any board that is joined and
- * full, so they never need to know these.
+ *   J  the sub-deck junction, (3,2) and (3,3): the breakers' housing, never a wire
+ *   #  scorched cells, (4,0) and (4,4): burnt through, never a wire
+ *   lower case: the breaker taps, where each wire leaves the junction
+ *     g green (3,4)  v violet (2,3)  b blue (3,1)  y yellow (4,2)  r red (4,3)
+ *   upper case: the systems, where each wire lands
+ *     S SCREENS (0,2)  R RADIO (2,0)  L LIGHTS (5,0)  A AIR PLANT (1,5)  D DOORS (6,3)
+ *
+ * Each breaker has a run: the most cable it can lay, counted in steps from cell to cell. The board
+ * is solved when every breaker reaches its system, no wire crossing another and none over its run;
+ * empty cells may stay empty. The runs are what make it a puzzle: red's 7 is exactly its one way
+ * round the scorch, so yellow must not take (5,3) and green must stay out of the right-hand column.
+ * tools/test-relink.mjs checks the board with the solver in rules.ts and must be run after any
+ * change here. The stored paths are what the hints show; the rules accept any joined board.
  *
  * Every wire has a symbol as well as a colour, so the board reads without colour vision.
  *
@@ -21,6 +31,8 @@
  */
 export type WireId = 'R' | 'G' | 'B' | 'Y' | 'V';
 export type WireSymbol = 'triangle' | 'circle' | 'square' | 'star' | 'diamond';
+/** The hardware a wire powers, which decides how the panel draws it. */
+export type SystemKind = 'screens' | 'radio' | 'lights' | 'air' | 'doors';
 /** A cell as [row, column]. */
 export type Cell = readonly [number, number];
 
@@ -29,58 +41,86 @@ export interface WireDef {
   /** The wire's colour, as a CSS hex colour. */
   color: string;
   symbol: WireSymbol;
-  /** Its two terminals. */
+  /** The breaker's stencilled number, as on its tag. */
+  breaker: string;
+  system: SystemKind;
+  /** The most cable the breaker can lay, in steps from cell to cell. */
+  run: number;
+  /** Its two terminals: the breaker's tap first, then the system. */
   ends: readonly [Cell, Cell];
-  /** Its path in the one solution, from the first terminal to the second. */
+  /** Its path in the stored solution, from the tap to the system. */
   solution: readonly Cell[];
 }
 
 export interface Board {
-  /** Cells along a side. */
-  size: number;
+  rows: number;
+  cols: number;
+  /** The junction's cells: the breakers' housing. */
+  junction: readonly Cell[];
+  /** Burnt-through cells. */
+  scorched: readonly Cell[];
+  /** In breaker order, CB-1 first. */
   wires: readonly WireDef[];
   /** The order the hints offer wires in: the one with the fewest options first. */
   hintOrder: readonly WireId[];
 }
 
 export const BOARD: Board = {
-  size: 6,
+  rows: 7,
+  cols: 6,
+  junction: [[3, 2], [3, 3]],
+  scorched: [[4, 0], [4, 4]],
   wires: [
-    {
-      id: 'R',
-      color: '#e5484d',
-      symbol: 'triangle',
-      ends: [[0, 2], [5, 3]],
-      solution: [[0, 2], [0, 1], [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [5, 1], [5, 2], [5, 3]],
-    },
     {
       id: 'G',
       color: '#46c27a',
       symbol: 'circle',
-      ends: [[1, 3], [5, 4]],
-      solution: [[1, 3], [0, 3], [0, 4], [0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [5, 4]],
-    },
-    {
-      id: 'B',
-      color: '#3d8bfd',
-      symbol: 'square',
-      ends: [[1, 4], [3, 3]],
-      solution: [[1, 4], [2, 4], [2, 3], [3, 3]],
-    },
-    {
-      id: 'Y',
-      color: '#f5c518',
-      symbol: 'star',
-      ends: [[2, 1], [3, 4]],
-      solution: [[2, 1], [3, 1], [4, 1], [4, 2], [4, 3], [4, 4], [3, 4]],
+      breaker: 'CB-1',
+      system: 'screens',
+      run: 7,
+      ends: [[3, 4], [0, 2]],
+      solution: [[3, 4], [2, 4], [1, 4], [0, 4], [0, 3], [0, 2]],
     },
     {
       id: 'V',
       color: '#a78bfa',
       symbol: 'diamond',
-      ends: [[1, 1], [3, 2]],
-      solution: [[1, 1], [1, 2], [2, 2], [3, 2]],
+      breaker: 'CB-2',
+      system: 'radio',
+      run: 3,
+      ends: [[2, 3], [2, 0]],
+      solution: [[2, 3], [2, 2], [2, 1], [2, 0]],
+    },
+    {
+      id: 'B',
+      color: '#3d8bfd',
+      symbol: 'square',
+      breaker: 'CB-3',
+      system: 'lights',
+      run: 3,
+      ends: [[3, 1], [5, 0]],
+      solution: [[3, 1], [4, 1], [5, 1], [5, 0]],
+    },
+    {
+      id: 'Y',
+      color: '#f5c518',
+      symbol: 'star',
+      breaker: 'CB-4',
+      system: 'doors',
+      run: 3,
+      ends: [[4, 2], [6, 3]],
+      solution: [[4, 2], [5, 2], [6, 2], [6, 3]],
+    },
+    {
+      id: 'R',
+      color: '#e5484d',
+      symbol: 'triangle',
+      breaker: 'CB-5',
+      system: 'air',
+      run: 7,
+      ends: [[4, 3], [1, 5]],
+      solution: [[4, 3], [5, 3], [5, 4], [5, 5], [4, 5], [3, 5], [2, 5], [1, 5]],
     },
   ],
-  hintOrder: ['B', 'V', 'Y', 'G', 'R'],
+  hintOrder: ['R', 'Y', 'B', 'V', 'G'],
 };

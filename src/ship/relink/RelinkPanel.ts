@@ -1,11 +1,14 @@
 import './relink.css';
 import { BOARD } from './board';
-import type { Cell, WireDef, WireId, WireSymbol } from './board';
+import type { Cell, SystemKind, WireDef, WireId } from './board';
 import { HintLadder, RelinkGame, hintTimes } from './rules';
 import type { MoveResult } from './rules';
+import { ACROSS, DOWN, cellCentre, geometry, paintBreaker, paintJunctionLamps, paintStatic, paintSystemsLive, paintWire, rgba, traceSymbol } from './art';
+import type { Geo, Labels, Live } from './art';
 import { RELINK, THEME_STATS } from '../../content/tuning';
 import { BINDINGS } from '../../content/controls';
 import { t } from '../../content/strings';
+import type { StringKey } from '../../content/strings';
 import { PanelManager } from '../../ui/PanelManager';
 import { ControlsPanel } from '../../ui/ControlsPanel';
 import { orionSays } from '../../ui/orion';
@@ -15,11 +18,11 @@ import { registerMiniGame, registerSolver } from '../../debug/hooks';
 import { mulberry32 } from '../../core/rng';
 
 /**
- * Relink: the lighting board inside the navigation console (DECISIONS D-44). Five pairs of
- * terminals on a 6 x 6 grid; join each pair with a wire, never crossing another, until every cell
- * carries current. This file is the panel: it draws the board (rules.ts) on a canvas and turns the
- * mouse, a finger and the keys into moves. The board's state lives here between openings, so Esc
- * closes the panel and keeps what was drawn.
+ * Relink: the cabin power bus inside the navigation console. Five breakers round the sub-deck
+ * junction on a 6 x 7 grid; run each one's cable to the system it powers, never crossing another
+ * wire and never laying more than its run meter allows. This file is the panel: it draws the board
+ * (rules.ts, art.ts) on a canvas and turns the mouse, a finger and the keys into moves. The board's
+ * state lives here between openings, so Esc closes the panel and keeps what was drawn.
  *
  * It opens through PanelManager, which pauses the game clock, so everything here that moves runs
  * on the ui clock.
@@ -31,40 +34,15 @@ const RETRACT_SECONDS = 0.25;
 const POINT_SECONDS = 5;
 /** The run of light along every wire when the board is solved. */
 const SOLVED_RUN_SECONDS = 0.7;
+/** How long a run meter flashes red when a wire is refused for want of cable. */
+const METER_FLASH_SECONDS = 0.45;
 /** The ticker's period: shorter than any display's frame, so it fires on every one. */
 const EVERY_FRAME = 1 / 240;
 
 const same = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 const WIRES = new Map<WireId, WireDef>(BOARD.wires.map((w) => [w.id, w]));
-
-/** A wire's symbol as a path centred on (x, y), `r` from centre to edge. */
-function traceSymbol(ctx: CanvasRenderingContext2D, symbol: WireSymbol, x: number, y: number, r: number): void {
-  ctx.beginPath();
-  if (symbol === 'circle') {
-    ctx.arc(x, y, r * 0.82, 0, Math.PI * 2);
-  } else if (symbol === 'square') {
-    ctx.rect(x - r * 0.72, y - r * 0.72, r * 1.44, r * 1.44);
-  } else if (symbol === 'triangle') {
-    ctx.moveTo(x, y - r);
-    ctx.lineTo(x + r * 0.92, y + r * 0.68);
-    ctx.lineTo(x - r * 0.92, y + r * 0.68);
-    ctx.closePath();
-  } else if (symbol === 'diamond') {
-    ctx.moveTo(x, y - r);
-    ctx.lineTo(x + r * 0.8, y);
-    ctx.lineTo(x, y + r);
-    ctx.lineTo(x - r * 0.8, y);
-    ctx.closePath();
-  } else {
-    for (let i = 0; i < 10; i++) {
-      const radius = i % 2 === 0 ? r : r * 0.44;
-      const a = -Math.PI / 2 + (i * Math.PI) / 5;
-      if (i === 0) ctx.moveTo(x + Math.cos(a) * radius, y + Math.sin(a) * radius);
-      else ctx.lineTo(x + Math.cos(a) * radius, y + Math.sin(a) * radius);
-    }
-    ctx.closePath();
-  }
-}
+/** The wiring-standard plate lists the wires by voltage, highest first, as ARK Ltd prints it. */
+const PLATE_ORDER: readonly WireId[] = ['R', 'B', 'Y', 'G', 'V'];
 
 /** A tangled stub for the opening: a short broken wire from a terminal, in cell units from it. */
 interface Stub {
@@ -96,13 +74,27 @@ function tangle(): Stub[] {
   return stubs;
 }
 
-/** Colours the canvas shares with the stylesheet, read from its tokens when the panel opens. */
-interface Palette {
-  void: string;
-  steel: string;
-  ink: string;
-  accent: string;
-  warn: string;
+/** The hardware's stencils, from the string table. */
+function labels(): Labels {
+  const system = {} as Record<SystemKind, string>;
+  const rating = {} as Record<WireId, string>;
+  for (const wire of BOARD.wires) {
+    system[wire.system] = t(`relink.system.${wire.system}` as StringKey);
+    rating[wire.id] = t(`relink.rating.${wire.id}` as StringKey);
+  }
+  return { system, rating, junction: [t('relink.junction.1'), t('relink.junction.2')], navigation: t('relink.navigation') };
+}
+
+/** A wire's symbol as a small inline SVG, for the wiring-standard plate. */
+function symbolSvg(wire: WireDef): string {
+  const shapes: Record<string, string> = {
+    circle: '<circle cx="8" cy="8" r="4.2"/>',
+    square: '<rect x="4.2" y="4.2" width="7.6" height="7.6"/>',
+    triangle: '<path d="M8 3 L13 12 L3 12 Z"/>',
+    diamond: '<path d="M8 2.6 L12.4 8 L8 13.4 L3.6 8 Z"/>',
+    star: '<path d="M8 2.5 L9.5 6.4 L13.6 6.6 L10.4 9.2 L11.5 13.2 L8 10.9 L4.5 13.2 L5.6 9.2 L2.4 6.6 L6.5 6.4 Z"/>',
+  };
+  return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">${shapes[wire.symbol]}</svg>`;
 }
 
 export class RelinkPanel {
@@ -124,8 +116,11 @@ export class RelinkPanel {
   private titleEl: HTMLElement | null = null;
   private statusEl: HTMLElement | null = null;
   private showOne: HTMLButtonElement | null = null;
-  private palette: Palette = { void: '#07080a', steel: '#5d666f', ink: '#eae2d0', accent: '#d9a441', warn: '#d06a5c' };
-  private pixels: number = RELINK.BOARD_PX;
+  private geo: Geo = geometry(RELINK.MIN_CELL);
+  private ratio = 1;
+  /** Everything that never moves, painted once per size. */
+  private staticLayer: HTMLCanvasElement | null = null;
+  private words: Labels | null = null;
   private ticker: { cancel(): void } | null = null;
   private closeTimer: { cancel(): void } | null = null;
   private lastFrame = 0;
@@ -145,6 +140,10 @@ export class RelinkPanel {
   private introAt = -1;
   private solvedAt = -1;
   private readonly refused = new Map<number, number>();
+  /** Run meters flashing red, until a ui-clock time. */
+  private readonly meterFlash = new Map<WireId, number>();
+  /** The status line says the run is spent until the next move that lays or lifts cable. */
+  private outOfCable = false;
   private ghost: WireId | null = null;
   private pointed: { id: WireId; until: number } | null = null;
   private buttonOffered = false;
@@ -238,10 +237,16 @@ export class RelinkPanel {
   private build(): void {
     const root = document.createElement('div');
     root.className = 'panel relink-panel';
-    root.innerHTML = `<div class="eyebrow relink-title"></div>
-      <div class="relink-frame"><canvas class="relink-board" tabindex="0"></canvas></div>
-      <div class="relink-row"><div class="relink-status" role="status"></div><button type="button" class="btn secondary relink-show-one" hidden></button></div>
-      <div class="panel-foot relink-foot"><span><span class="keycap"></span><span class="relink-foot-reset"></span></span><span><span class="keycap">Esc</span><span class="relink-foot-close"></span></span></div>`;
+    root.innerHTML = `<div class="relink-head"><h2 class="relink-title"></h2></div>
+      <div class="relink-body">
+        <div class="relink-frame"><canvas class="relink-board" tabindex="0"></canvas></div>
+        <aside class="relink-plate"><div class="relink-plate-maker"></div><div class="relink-plate-title"></div><ul></ul></aside>
+      </div>
+      <div class="relink-row">
+        <div class="relink-status" role="status"></div>
+        <button type="button" class="btn secondary relink-show-one" hidden></button>
+        <div class="relink-keys"><span><span class="keycap"></span><span class="relink-foot-reset"></span></span><span class="relink-keys-rule" aria-hidden="true"></span><span><span class="keycap">Esc</span><span class="relink-foot-close"></span></span></div>
+      </div>`;
     this.root = root;
     this.titleEl = root.querySelector('.relink-title');
     this.statusEl = root.querySelector('.relink-status');
@@ -251,9 +256,25 @@ export class RelinkPanel {
     this.showOne!.textContent = t('relink.showOne');
     this.showOne!.hidden = !this.buttonOffered;
     this.showOne!.addEventListener('click', () => this.drawOne());
-    (root.querySelector('.relink-foot .keycap') as HTMLElement).textContent = BINDINGS.relinkReset.keys[0];
+    (root.querySelector('.relink-keys .keycap') as HTMLElement).textContent = BINDINGS.relinkReset.keys[0];
     (root.querySelector('.relink-foot-reset') as HTMLElement).textContent = t('controls.word.reset');
     (root.querySelector('.relink-foot-close') as HTMLElement).textContent = t('controls.word.close');
+
+    // The wiring standard, as the hull's builder printed it.
+    this.words = labels();
+    const plate = root.querySelector('.relink-plate') as HTMLElement;
+    plate.setAttribute('aria-label', `${t('relink.plate.maker')} ${t('relink.plate.title')}`);
+    (plate.querySelector('.relink-plate-maker') as HTMLElement).textContent = t('relink.plate.maker');
+    (plate.querySelector('.relink-plate-title') as HTMLElement).textContent = t('relink.plate.title');
+    const list = plate.querySelector('ul')!;
+    for (const id of PLATE_ORDER) {
+      const wire = WIRES.get(id)!;
+      const item = document.createElement('li');
+      item.innerHTML = `<span class="relink-swatch" style="--wire: ${wire.color}">${symbolSvg(wire)}</span><span class="relink-rating"></span><span class="relink-system"></span>`;
+      (item.querySelector('.relink-rating') as HTMLElement).textContent = this.words.rating[id];
+      (item.querySelector('.relink-system') as HTMLElement).textContent = this.words.system[wire.system];
+      list.appendChild(item);
+    }
 
     const canvas = this.canvas!;
     canvas.setAttribute('aria-label', `${t('relink.header')}. ${t('relink.how')}`);
@@ -263,34 +284,47 @@ export class RelinkPanel {
     canvas.addEventListener('pointercancel', this.onPointerUp);
     // Right click clears a wire; the browser's own menu would cover the board.
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-    const css = getComputedStyle(document.documentElement);
-    const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-    this.palette = {
-      void: token('--void', this.palette.void),
-      steel: token('--steel', this.palette.steel),
-      ink: token('--ink', this.palette.ink),
-      accent: token('--accent', this.palette.accent),
-      warn: token('--warn', this.palette.warn),
-    };
     this.size();
   }
 
   /**
-   * The board's size on screen: 480 px at 1080p, scaling with the window's height, never with a
-   * cell under 56 px unless the window itself is too small to hold that.
+   * The board's size on screen: a cell of CELL_PX at 1080p, scaling with the window's height, never
+   * under MIN_CELL unless the window itself is too small to hold that. The wiring-standard plate
+   * stands beside the board, or under it in a narrow window.
    */
   private size(): void {
     const canvas = this.canvas;
     if (!canvas) return;
-    const ideal = RELINK.BOARD_PX * (window.innerHeight / 1080);
-    const room = Math.min(window.innerWidth - 120, window.innerHeight - 250);
-    this.pixels = Math.round(Math.min(room, Math.max(ideal, RELINK.MIN_CELL * BOARD.size)));
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    canvas.style.width = `${this.pixels}px`;
-    canvas.style.height = `${this.pixels}px`;
-    canvas.width = Math.round(this.pixels * ratio);
-    canvas.height = Math.round(this.pixels * ratio);
+    const stacked = window.innerWidth < RELINK.STACK_BELOW;
+    const ideal = RELINK.CELL_PX * (window.innerHeight / 1080);
+    const roomW = (window.innerWidth - (stacked ? RELINK.SIDE_PX : RELINK.SIDE_PX + RELINK.PLATE_PX)) / ACROSS;
+    const roomH = (window.innerHeight - RELINK.CHROME_PX - (stacked ? RELINK.PLATE_STACKED_PX : 0)) / DOWN;
+    const cell = Math.max(24, Math.floor(Math.min(roomW, roomH, Math.max(ideal, RELINK.MIN_CELL))));
+    this.geo = geometry(cell);
+    this.ratio = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(this.geo.w);
+    const h = Math.round(this.geo.h);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    canvas.width = Math.round(w * this.ratio);
+    canvas.height = Math.round(h * this.ratio);
+    // For the tests and capture tools: where the grid is, in CSS pixels from the canvas's corner.
+    canvas.dataset.grid = JSON.stringify({ x: this.geo.gx, y: this.geo.gy, cell, rows: BOARD.rows, cols: BOARD.cols });
+    this.paintStaticLayer();
+  }
+
+  private paintStaticLayer(): void {
+    if (!this.canvas || !this.words) return;
+    const layer = this.staticLayer ?? document.createElement('canvas');
+    layer.width = this.canvas.width;
+    layer.height = this.canvas.height;
+    const ctx = layer.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    paintStatic(ctx, this.geo, this.words);
+    this.staticLayer = layer;
   }
 
   private closed(): void {
@@ -311,7 +345,9 @@ export class RelinkPanel {
     this.stubs = null;
     this.ghost = null;
     this.refused.clear();
+    this.meterFlash.clear();
     this.root = this.canvas = null;
+    this.staticLayer = null;
     this.titleEl = this.statusEl = this.showOne = null;
     if (this.isSolved && !this.reported) {
       this.reported = true;
@@ -360,13 +396,25 @@ export class RelinkPanel {
     if (kind === 'extended') ShipSounds.cell();
     // The chord rises with each wire joined: the first plays its lowest note.
     else if (kind === 'connected') ShipSounds.wire(this.game.connectedCount - 1);
+    if (kind !== 'none') this.outOfCable = false;
     this.changed();
   }
 
-  /** A refused cell flashes red and buzzes. A wire that is simply finished, or out of reach, stays quiet. */
-  private refuse(result: MoveResult): void {
-    if (result.ok || (result.reason !== 'occupied' && result.reason !== 'terminal')) return;
-    this.refused.set(result.cell[0] * BOARD.size + result.cell[1], this.now() + RELINK.REFUSE_SECONDS);
+  /**
+   * A refused cell flashes red and buzzes; a wire out of cable flashes its run meter and says so.
+   * A wire that is simply finished, or a cell out of reach, stays quiet.
+   */
+  private refuse(result: MoveResult, id: WireId): void {
+    if (result.ok) return;
+    if (result.reason === 'long') {
+      this.meterFlash.set(id, this.now() + METER_FLASH_SECONDS);
+      this.outOfCable = true;
+      this.refreshStatus();
+      ShipSounds.refuse();
+      return;
+    }
+    if (result.reason !== 'occupied' && result.reason !== 'terminal' && result.reason !== 'blocked') return;
+    this.refused.set(result.cell[0] * BOARD.cols + result.cell[1], this.now() + RELINK.REFUSE_SECONDS);
     ShipSounds.refuse();
   }
 
@@ -378,14 +426,14 @@ export class RelinkPanel {
 
   private refreshStatus(): void {
     if (!this.statusEl || this.isSolved) return;
-    const unfilled = this.game.connectedCount === BOARD.wires.length && !this.game.filled;
-    this.statusEl.textContent = t(unfilled ? 'relink.unfilled' : 'relink.how');
-    this.statusEl.classList.toggle('unfilled', unfilled);
+    this.statusEl.textContent = t(this.outOfCable ? 'relink.long' : 'relink.how');
+    this.statusEl.classList.toggle('warn', this.outOfCable);
   }
 
   private reset(): void {
     this.letGo();
     this.game.reset();
+    this.outOfCable = false;
     ShipSounds.zip();
     this.changed();
   }
@@ -395,6 +443,7 @@ export class RelinkPanel {
     if (this.drag?.id === id) this.drag = null;
     if (this.carrying === id) this.carrying = null;
     this.game.clear(id);
+    this.outOfCable = false;
     ShipSounds.cell();
     this.changed();
   }
@@ -419,11 +468,13 @@ export class RelinkPanel {
     this.carrying = null;
     this.ghost = null;
     this.pointed = null;
+    this.outOfCable = false;
+    this.meterFlash.clear();
     this.root?.classList.add('solved');
     if (this.titleEl) this.titleEl.textContent = t('relink.solved');
     if (this.statusEl) {
       this.statusEl.textContent = '';
-      this.statusEl.classList.remove('unfilled');
+      this.statusEl.classList.remove('warn');
     }
     if (this.showOne) this.showOne.hidden = true;
     ShipSounds.relinkSolved();
@@ -436,9 +487,10 @@ export class RelinkPanel {
 
   private cellAt(e: PointerEvent): Cell | null {
     const rect = this.canvas!.getBoundingClientRect();
-    const col = Math.floor(((e.clientX - rect.left) / rect.width) * BOARD.size);
-    const row = Math.floor(((e.clientY - rect.top) / rect.height) * BOARD.size);
-    return row >= 0 && col >= 0 && row < BOARD.size && col < BOARD.size ? [row, col] : null;
+    const scale = rect.width / this.geo.w;
+    const col = Math.floor(((e.clientX - rect.left) / scale - this.geo.gx) / this.geo.c);
+    const row = Math.floor(((e.clientY - rect.top) / scale - this.geo.gy) / this.geo.c);
+    return row >= 0 && col >= 0 && row < BOARD.rows && col < BOARD.cols ? [row, col] : null;
   }
 
   private onPointerDown = (e: PointerEvent): void => {
@@ -458,6 +510,7 @@ export class RelinkPanel {
       this.drag = { id, pointer: e.pointerId, cell };
       this.canvas!.setPointerCapture(e.pointerId);
       this.cursor = cell;
+      this.outOfCable = false;
     }
     this.changed();
   };
@@ -482,11 +535,12 @@ export class RelinkPanel {
   /**
    * Runs a wire toward the cell under the pointer, a neighbour at a time. A fast drag skips cells
    * and a slanting one clips corners, so the wire takes the steps between: the longer way first,
-   * the other if that is shut. Only the cell the pointer is actually in can be refused out loud;
-   * a corner the wire could not cut is not the player's mistake.
+   * the other if that is shut. Only the cell the pointer is actually in can be refused out loud
+   * (and a wire out of cable, wherever the pointer is); a corner the wire could not cut is not the
+   * player's mistake.
    */
   private dragTo(id: WireId, target: Cell): void {
-    for (let steps = BOARD.size * 2; steps > 0; steps--) {
+    for (let steps = (BOARD.rows + BOARD.cols) * 2; steps > 0; steps--) {
       const head = this.game.head(id);
       if (!head || same(head, target)) return;
       const dr = target[0] - head[0];
@@ -504,11 +558,11 @@ export class RelinkPanel {
           took = true;
           break;
         }
-        if (same(option, target)) shut = result;
+        if (same(option, target) || result.reason === 'long') shut ??= result;
       }
       if (this.isSolved) return;
       if (!took) {
-        if (shut) this.refuse(shut);
+        if (shut) this.refuse(shut, id);
         this.draw();
         return;
       }
@@ -544,15 +598,16 @@ export class RelinkPanel {
   private stepCursor(dr: number, dc: number): void {
     this.cursorShown = true;
     const next: Cell = [this.cursor[0] + dr, this.cursor[1] + dc];
-    if (next[0] < 0 || next[1] < 0 || next[0] >= BOARD.size || next[1] >= BOARD.size) return;
+    if (next[0] < 0 || next[1] < 0 || next[0] >= BOARD.rows || next[1] >= BOARD.cols) return;
     if (!this.carrying) {
       this.cursor = next;
       this.draw();
       return;
     }
-    const result = this.game.extend(this.carrying, next[0], next[1]);
+    const id = this.carrying;
+    const result = this.game.extend(id, next[0], next[1]);
     if (!result.ok) {
-      this.refuse(result);
+      this.refuse(result, id);
       this.draw();
       return;
     }
@@ -570,7 +625,10 @@ export class RelinkPanel {
       this.carrying = null;
     } else {
       this.carrying = this.game.pickUp(this.cursor[0], this.cursor[1]);
-      if (this.carrying) ShipSounds.cell();
+      if (this.carrying) {
+        this.outOfCable = false;
+        ShipSounds.cell();
+      }
     }
     this.changed();
   }
@@ -596,147 +654,99 @@ export class RelinkPanel {
   private draw(): void {
     const canvas = this.canvas;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    if (!canvas || !ctx || !this.words) return;
     const now = this.now();
-    const cell = this.pixels / BOARD.size;
-    const centre = (c: Cell): [number, number] => [(c[1] + 0.5) * cell, (c[0] + 0.5) * cell];
+    const g = this.geo;
+    const c = g.c;
     const still = motion.reduced;
-    const p = this.palette;
-    ctx.setTransform(canvas.width / this.pixels, 0, 0, canvas.height / this.pixels, 0, 0);
-    ctx.clearRect(0, 0, this.pixels, this.pixels);
+    const live: Live = { now, still, on: (id) => this.isSolved || this.game.isConnected(id) };
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (this.staticLayer) ctx.drawImage(this.staticLayer, 0, 0);
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // The plate: a cell is a shallow socket with a hairline edge.
-    const allJoined = this.game.connectedCount === BOARD.wires.length;
-    for (let r = 0; r < BOARD.size; r++) {
-      for (let c = 0; c < BOARD.size; c++) {
-        const x = c * cell;
-        const y = r * cell;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.028)';
-        ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
-        ctx.strokeStyle = p.steel;
-        ctx.globalAlpha = 0.38;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x + 2.5, y + 2.5, cell - 5, cell - 5);
-        ctx.globalAlpha = 1;
-        // Joined but not full: the cells still dark pulse softly, so the eye finds them.
-        if (allJoined && !this.isSolved && this.game.wireAt(r, c) === null) {
-          ctx.fillStyle = p.accent;
-          ctx.globalAlpha = still ? 0.16 : 0.12 + 0.08 * Math.sin(now * 4.2);
-          ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
-          ctx.globalAlpha = 1;
-        }
-        const until = this.refused.get(r * BOARD.size + c);
-        if (until !== undefined) {
-          if (now >= until) this.refused.delete(r * BOARD.size + c);
-          else {
-            ctx.fillStyle = p.warn;
-            ctx.globalAlpha = 0.55;
-            ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
-            ctx.globalAlpha = 1;
-          }
-        }
+    // Refused cells flash red.
+    const pad = Math.max(2, c * 0.04);
+    for (const [key, until] of this.refused) {
+      if (now >= until) {
+        this.refused.delete(key);
+        continue;
       }
+      const r = Math.floor(key / BOARD.cols);
+      const col = key % BOARD.cols;
+      ctx.fillStyle = 'rgba(208, 106, 92, 0.6)';
+      ctx.fillRect(g.gx + col * c + pad, g.gy + r * c + pad, c - 2 * pad, c - 2 * pad);
     }
 
     // A hint's ghost: the stored path of one wire, faint and dotted, under whatever is drawn.
     if (this.ghost) {
       const wire = WIRES.get(this.ghost)!;
-      ctx.strokeStyle = wire.color;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = cell * 0.1;
-      ctx.setLineDash([cell * 0.02, cell * 0.2]);
+      ctx.strokeStyle = rgba(wire.color, 0.6);
+      ctx.lineWidth = c * 0.1;
+      ctx.setLineDash([c * 0.02, c * 0.2]);
       ctx.beginPath();
-      wire.solution.forEach((c, i) => (i ? ctx.lineTo(...centre(c)) : ctx.moveTo(...centre(c))));
+      wire.solution.forEach((cell, i) => (i ? ctx.lineTo(...cellCentre(g, cell)) : ctx.moveTo(...cellCentre(g, cell))));
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
     }
 
-    // Wires: colour, and the wire's symbol stamped on every cell it crosses.
+    // Wires: braided cable, the wire's symbol stamped on every cell it crosses.
     const sinceSolved = this.solvedAt >= 0 ? now - this.solvedAt : -1;
     for (const wire of BOARD.wires) {
       const path = this.game.path(wire.id);
       if (path.length < 2) continue;
       const joined = this.game.isConnected(wire.id);
-      ctx.strokeStyle = wire.color;
-      ctx.lineWidth = cell * 0.3;
-      ctx.shadowColor = wire.color;
-      ctx.shadowBlur = joined ? cell * 0.28 : 0;
-      ctx.globalAlpha = joined ? 1 : 0.82;
-      ctx.beginPath();
-      path.forEach((c, i) => (i ? ctx.lineTo(...centre(c)) : ctx.moveTo(...centre(c))));
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = p.void;
-      for (const c of path.slice(1, joined ? -1 : undefined)) {
-        const [x, y] = centre(c);
-        traceSymbol(ctx, wire.symbol, x, y, cell * 0.085);
+      const points = path.map((cell) => cellCentre(g, cell));
+      paintWire(ctx, g, wire, points, joined);
+      ctx.fillStyle = 'rgba(7, 9, 11, 0.85)';
+      for (const cell of path.slice(1, joined ? -1 : undefined)) {
+        const [x, y] = cellCentre(g, cell);
+        traceSymbol(ctx, wire.symbol, x, y, c * 0.06);
         ctx.fill();
       }
-      // Solved: light runs along every wire at once, from both terminals to the middle.
+      // Solved: light runs along every wire at once, from both ends to the middle.
       if (sinceSolved >= 0 && sinceSolved < SOLVED_RUN_SECONDS && !still) {
         const k = sinceSolved / SOLVED_RUN_SECONDS;
         const along = (k * (path.length - 1)) / 2;
-        ctx.fillStyle = p.ink;
+        ctx.fillStyle = '#f4f1e8';
+        ctx.shadowColor = wire.color;
+        ctx.shadowBlur = c * 0.3;
         for (const at of [along, path.length - 1 - along]) {
           const i = Math.min(path.length - 2, Math.floor(at));
-          const [ax, ay] = centre(path[i]);
-          const [bx, by] = centre(path[i + 1]);
+          const [ax, ay] = points[i];
+          const [bx, by] = points[i + 1];
           ctx.beginPath();
-          ctx.arc(ax + (bx - ax) * (at - i), ay + (by - ay) * (at - i), cell * 0.17, 0, Math.PI * 2);
+          ctx.arc(ax + (bx - ax) * (at - i), ay + (by - ay) * (at - i), c * 0.12, 0, Math.PI * 2);
           ctx.fill();
         }
-      }
-    }
-
-    // Terminals: a disc in the wire's colour with its symbol cut in; a ring once the pair is joined.
-    for (const wire of BOARD.wires) {
-      const joined = this.game.isConnected(wire.id);
-      for (const end of wire.ends) {
-        const [x, y] = centre(end);
-        if (this.pointed?.id === wire.id) {
-          ctx.strokeStyle = wire.color;
-          ctx.lineWidth = 2;
-          ctx.globalAlpha = still ? 0.8 : 0.45 + 0.4 * Math.sin(now * 6);
-          ctx.beginPath();
-          ctx.arc(x, y, cell * (still ? 0.42 : 0.4 + 0.04 * Math.sin(now * 6)), 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
-        ctx.fillStyle = wire.color;
-        ctx.shadowColor = wire.color;
-        ctx.shadowBlur = joined ? cell * 0.35 : 0;
-        ctx.beginPath();
-        ctx.arc(x, y, cell * 0.31, 0, Math.PI * 2);
-        ctx.fill();
         ctx.shadowBlur = 0;
-        ctx.fillStyle = p.void;
-        traceSymbol(ctx, wire.symbol, x, y, cell * 0.17);
-        ctx.fill();
-        if (joined) {
-          ctx.strokeStyle = p.ink;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(x, y, cell * 0.36, 0, Math.PI * 2);
-          ctx.stroke();
-        }
       }
     }
 
-    this.drawTangle(ctx, cell, now);
+    // The hardware's lights, the ports, the junction's lamps, and the breakers over their cables.
+    const pointed = this.pointed?.id ?? null;
+    paintSystemsLive(ctx, g, live, pointed);
+    paintJunctionLamps(ctx, g, live);
+    for (const wire of BOARD.wires) {
+      const flashUntil = this.meterFlash.get(wire.id);
+      const flash = flashUntil !== undefined && now < flashUntil && (still || Math.floor((flashUntil - now) * 10) % 2 === 0);
+      if (flashUntil !== undefined && now >= flashUntil) this.meterFlash.delete(wire.id);
+      paintBreaker(ctx, g, wire, this.words.rating[wire.id], { used: this.game.used(wire.id), joined: live.on(wire.id), flash, pointed: pointed === wire.id }, live);
+    }
+
+    this.drawTangle(ctx, now);
 
     // The keyboard's cursor: corner ticks round a cell, in the colour of the wire it carries.
     if (this.cursorShown && !this.isSolved) {
-      const x = this.cursor[1] * cell;
-      const y = this.cursor[0] * cell;
-      const tick = cell * 0.24;
-      ctx.strokeStyle = this.carrying ? WIRES.get(this.carrying)!.color : p.ink;
+      const x = g.gx + this.cursor[1] * c;
+      const y = g.gy + this.cursor[0] * c;
+      const tick = c * 0.22;
+      ctx.strokeStyle = this.carrying ? WIRES.get(this.carrying)!.color : '#eae2d0';
       ctx.lineWidth = this.carrying ? 3 : 2;
       ctx.beginPath();
-      for (const [cx, cy, sx, sy] of [[x + 4, y + 4, 1, 1], [x + cell - 4, y + 4, -1, 1], [x + 4, y + cell - 4, 1, -1], [x + cell - 4, y + cell - 4, -1, -1]]) {
+      for (const [cx, cy, sx, sy] of [[x + 3, y + 3, 1, 1], [x + c - 3, y + 3, -1, 1], [x + 3, y + c - 3, 1, -1], [x + c - 3, y + c - 3, -1, -1]]) {
         ctx.moveTo(cx + sx * tick, cy);
         ctx.lineTo(cx, cy);
         ctx.lineTo(cx, cy + sy * tick);
@@ -746,8 +756,9 @@ export class RelinkPanel {
   }
 
   /** The opening's tangled stubs: held, sparking, then drawn back into their terminals. */
-  private drawTangle(ctx: CanvasRenderingContext2D, cell: number, now: number): void {
+  private drawTangle(ctx: CanvasRenderingContext2D, now: number): void {
     if (!this.stubs || this.introAt < 0) return;
+    const c = this.geo.c;
     const elapsed = now - this.introAt;
     if (elapsed >= RELINK.SCRAMBLE_SECONDS + RETRACT_SECONDS) {
       this.stubs = null;
@@ -759,23 +770,25 @@ export class RelinkPanel {
     // Sparks are decided per twelfth of a second, so they flicker at one rate on any display.
     const slot = Math.floor(elapsed * 12);
     this.stubs.forEach((stub, n) => {
-      const x0 = (stub.from[1] + 0.5) * cell;
-      const y0 = (stub.from[0] + 0.5) * cell;
+      const [x0, y0] = cellCentre(this.geo, stub.from);
       ctx.strokeStyle = stub.wire.color;
-      ctx.lineWidth = cell * 0.14;
-      ctx.setLineDash([cell * 0.16, cell * 0.12]);
+      ctx.lineWidth = c * 0.12;
+      ctx.setLineDash([c * 0.16, c * 0.12]);
       ctx.beginPath();
       ctx.moveTo(x0, y0);
-      for (const [dx, dy] of stub.points) ctx.lineTo(x0 + dx * cell * out, y0 + dy * cell * out);
+      for (const [dx, dy] of stub.points) ctx.lineTo(x0 + dx * c * out, y0 + dy * c * out);
       ctx.stroke();
       ctx.setLineDash([]);
       const spark = Math.sin((slot + 1) * 12.9898 + n * 78.233) * 43758.5453;
       if (out === 1 && spark - Math.floor(spark) < 0.4) {
         const [dx, dy] = stub.points[stub.points.length - 1];
-        ctx.fillStyle = this.palette.ink;
+        ctx.fillStyle = '#fff4d6';
+        ctx.shadowColor = '#ffb347';
+        ctx.shadowBlur = c * 0.2;
         ctx.beginPath();
-        ctx.arc(x0 + dx * cell, y0 + dy * cell, cell * 0.05, 0, Math.PI * 2);
+        ctx.arc(x0 + dx * c, y0 + dy * c, c * 0.05, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
       }
     });
   }

@@ -40,10 +40,11 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   await page.keyboard.press('KeyE');
   await wait(page, 1.6);
   check('relink: E twice opens one board', (await page.locator('.panel-overlay.visible canvas').count()) === 1);
-  // Blue, with the keyboard: to its terminal at row 1, column 4, pick it up, draw down, left, down.
+  // Green, with the keyboard: the cursor starts on its breaker (CB-1, row 3, column 4); pick it up,
+  // draw up two cells, put it down.
   const picture = () => page.evaluate(() => document.querySelector('.panel-overlay.visible canvas')?.toDataURL().length ?? 0);
   const empty = await picture();
-  for (const code of ['ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space', 'ArrowDown', 'ArrowLeft', 'ArrowDown', 'Space']) await page.keyboard.press(code);
+  for (const code of ['Space', 'ArrowUp', 'ArrowUp', 'Space']) await page.keyboard.press(code);
   await wait(page, 0.4);
   const drawn = await picture();
   check('relink: the keyboard draws a wire (§5.1, keyboard controls)', drawn !== empty);

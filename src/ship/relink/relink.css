@@ -1,55 +1,198 @@
-/* Relink, the lighting board inside the navigation console (src/ship/relink/RelinkPanel.ts): the
-   console's own plate, opened up. Hull plate with the panel's chamfered corners, a thin Steel frame,
-   the board in the middle. The five wire colours are the board's data (board.ts), drawn on the
-   canvas; nothing here names them. */
+/* Relink, the cabin power bus inside the navigation console (src/ship/relink/RelinkPanel.ts): the
+   console's service hatch, opened. A riveted gunmetal frame with a hazard-striped header and its
+   stencilled plate, the blueprint board lit from inside, ARK Ltd's wiring standard riveted beside
+   it. The board and its hardware are drawn on the canvas (art.ts); the five wire colours are the
+   board's data (board.ts) and reach this file only through each swatch's --wire. */
 .relink-panel {
-  --edge: var(--steel);
-  padding: 20px 24px 16px;
-  background-color: var(--hull);
+  --frame-hi: #2f353b;
+  --frame-lo: #121518;
+  --bolt: radial-gradient(circle at 40% 35%, #9aa1a7 0 1.5px, #4b5258 2.5px, #15181b 4.5px, transparent 5px);
+  padding: 12px 18px 12px;
+  border: 1px solid #050607;
+  border-radius: 6px;
+  background:
+    /* Grime pooled in the corners. */
+    radial-gradient(60% 40% at 0% 100%, rgba(60, 38, 20, 0.28), transparent 70%),
+    radial-gradient(50% 35% at 100% 0%, rgba(60, 38, 20, 0.22), transparent 70%),
+    /* Fine scratches. */
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, var(--frame-hi), #1a1e22 40%, var(--frame-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 0 2px #0b0d0f,
+    inset 0 0 0 3px #3a4148,
+    inset 0 0 40px rgba(0, 0, 0, 0.55),
+    0 24px 70px rgba(0, 0, 0, 0.65);
+  /* Never wider than the screen; the board inside is sized to fit (RelinkPanel.size). */
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 80px);
 }
-/* A stencilled hardware label, not a sentence: capitals, as on the console's own placards. */
+/* ORION speaks while the board is open, and a caption over a panel sits at the top of the screen
+   (style.css). This board is tall, so the caption moves up to the screen's edge and the strip it
+   needs (its accent rule and one line of text) is kept clear: the line never lands on the header. */
+body:has(.relink-panel) #cinematic-caption { top: 0; padding-top: 10px; }
+.panel-overlay:has(.relink-panel) { padding-top: calc(32px + 29px * var(--text-scale)); }
+/* Bolts in the frame's four corners. */
+.relink-panel::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  background: var(--bolt) 0 0 / 10px 10px no-repeat, var(--bolt) 100% 0 / 10px 10px no-repeat,
+    var(--bolt) 0 100% / 10px 10px no-repeat, var(--bolt) 100% 100% / 10px 10px no-repeat;
+}
+
+/* The header: a hazard-striped band with the stencilled name plate riveted across its middle. */
+.relink-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  margin: 0 8px 12px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.45)),
+    repeating-linear-gradient(-45deg, #c9962f 0 14px, #141619 14px 28px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 2px 6px rgba(0, 0, 0, 0.6);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+}
 .relink-panel .relink-title {
-  margin-bottom: 12px;
+  position: relative;
+  margin: 0;
+  padding: 3px 40px 2px;
   font-family: var(--font-display);
-  font-size: calc(15px * var(--text-scale));
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  font-size: calc(24px * var(--text-scale));
+  line-height: 1.25;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink);
+  color: #d4d8da;
+  text-shadow: 0 1px 0 #000, 0 0 12px rgba(160, 200, 230, 0.12);
+  background:
+    var(--bolt) 12px 50% / 10px 10px no-repeat,
+    var(--bolt) calc(100% - 12px) 50% / 10px 10px no-repeat,
+    linear-gradient(180deg, #4a5157, #2a2f34 55%, #1b1f23);
+  border: 1px solid #0b0d0f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(120, 130, 138, 0.35), 0 2px 6px rgba(0, 0, 0, 0.7);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  white-space: nowrap;
 }
+
+.relink-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+/* The board's bezel: lit from inside by the blueprint, a cold blue spill on the frame. */
 .relink-frame {
-  padding: 8px;
-  background: var(--void);
-  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 6px;
+  background: #050709;
+  border: 1px solid #000;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 1px #2c343b,
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 0 28px rgba(70, 150, 220, 0.16),
+    0 6px 18px rgba(0, 0, 0, 0.6);
   /* The canvas is a block; an inline line box under it would add a strip to the frame's foot. */
   line-height: 0;
 }
 /* The board takes the finger or the mouse itself: no scroll, no pinch, no text selection mid-drag. */
-.relink-board { display: block; touch-action: none; user-select: none; cursor: crosshair; outline: none; }
+.relink-board { display: block; touch-action: none; user-select: none; cursor: crosshair; outline: none; border-radius: 2px; }
 .relink-board:focus-visible { box-shadow: 0 0 0 1px var(--accent-dim); }
+
+/* ARK Ltd's wiring standard: a brushed steel plate, riveted at its corners, stamped in black. */
+.relink-plate {
+  position: relative;
+  flex: none;
+  width: 200px;
+  padding: 14px 16px 14px;
+  color: #191c1f;
+  background:
+    var(--bolt) 6px 6px / 10px 10px no-repeat, var(--bolt) calc(100% - 6px) 6px / 10px 10px no-repeat,
+    var(--bolt) 6px calc(100% - 6px) / 10px 10px no-repeat, var(--bolt) calc(100% - 6px) calc(100% - 6px) / 10px 10px no-repeat,
+    radial-gradient(70% 50% at 80% 90%, rgba(70, 45, 25, 0.35), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    linear-gradient(170deg, #9fa4a3, #7d8382 45%, #626867);
+  border: 1px solid #1a1d20;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 16px rgba(0, 0, 0, 0.6);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+.relink-plate-maker { font-size: calc(22px * var(--text-scale)); letter-spacing: 0.08em; text-align: center; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25); }
+.relink-plate-title {
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 2px solid rgba(20, 22, 24, 0.75);
+  font-size: calc(15px * var(--text-scale));
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.relink-plate ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.relink-plate li { display: grid; grid-template-columns: 26px auto 1fr; align-items: center; gap: 8px; font-size: calc(15px * var(--text-scale)); letter-spacing: 0.04em; }
+.relink-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 18px;
+  background: var(--wire);
+  border: 1px solid rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.3);
+  fill: rgba(10, 12, 14, 0.85);
+}
+.relink-rating { min-width: 2.6em; }
+
+/* One line under the board: what to do, the hint button, and the two keys. */
 .relink-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  gap: 8px 14px;
   /* Tall enough for the button from the start, so the panel does not jump when the hint offers it. */
-  min-height: 42px;
-  margin-top: 10px;
+  min-height: 40px;
+  margin: 10px 8px 0;
 }
-.relink-status { font-size: calc(14px * var(--text-scale)); color: var(--ink-dim); }
-/* "Every cell must carry current": something the player can act on, so the amber. */
-.relink-status.unfilled { color: var(--accent); }
+/* Its basis is 0, so a long line wraps rather than widening the panel (and a short one, or none,
+   never narrows it). */
+.relink-status { flex: 1 1 0; min-width: 220px; font-size: calc(14px * var(--text-scale)); color: var(--ink-dim); }
+/* Out of cable: something the player can act on, so the amber. */
+.relink-status.warn { color: var(--accent); }
 .relink-show-one { padding: 7px 12px; font-size: calc(14px * var(--text-scale)); }
 /* .btn sets display, which would otherwise show a button marked hidden. */
 .relink-show-one[hidden] { display: none; }
-.relink-foot { gap: 16px; margin-top: 8px; }
-.relink-foot > span { display: inline-flex; align-items: center; }
+.relink-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(16px * var(--text-scale));
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.relink-keys > span { display: inline-flex; align-items: center; }
+.relink-keys .keycap { font-size: calc(15px * var(--text-scale)); }
+.relink-keys-rule { width: 1px; height: 22px; background: var(--accent-dim); }
 
-/* Solved: the plate's edge and its label go green, and a band of green light crosses the panel once
-   (light travels: the game's signature motion). Under reduced motion the band is a blink too short to
-   see, and the green edge and label say it. */
-.relink-panel.solved { --edge: var(--success); --edge-tl: var(--success); }
-.relink-panel.solved .relink-title { color: var(--success); }
+/* A narrow window: the plate goes under the board, its rows across (RELINK.STACK_BELOW). */
+@media (max-width: 899px) {
+  .relink-body { flex-direction: column; gap: 10px; }
+  .relink-plate { width: auto; align-self: stretch; padding: 10px 14px; }
+  .relink-plate ul { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; }
+}
+
+/* Solved: the name plate and the frame's edge go green, and a band of green light crosses the panel
+   once (light travels: the game's signature motion). Under reduced motion the band is a blink too
+   short to see, and the green plate says it. */
+.relink-panel.solved .relink-title { color: var(--success); text-shadow: 0 1px 0 #000, 0 0 14px rgba(124, 191, 124, 0.5); }
+.relink-panel.solved { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 2px #0b0d0f, inset 0 0 0 3px var(--success), inset 0 0 40px rgba(0, 0, 0, 0.55), 0 24px 70px rgba(0, 0, 0, 0.65); }
 .relink-panel.solved::after {
   content: '';
   position: absolute;

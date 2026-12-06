@@ -1,9 +1,12 @@
-// Unit test of Relink's rules (src/ship/relink/rules.ts) and its board (board.ts) against what the
-// brief's §5.1 promises the player: one board with exactly one solution, wires that never cross
-// or overwrite each other, every cell used, any valid full board accepted, and a ladder of hints
-// that arrives at 25, 45 and 70 seconds of open panel. Loads the TypeScript straight into Node
-// (type stripping, Node 23.6+); no browser. The panel that draws these rules is played with the
-// mouse and keyboard by tools/test-wake-flow.mjs.
+// Unit test of Relink's rules (src/ship/relink/rules.ts) and its board (board.ts): the cabin power
+// bus, a 6 x 7 grid with a two-cell junction, two scorched cells, and five breakers each to be
+// wired to its system within its run of cable. Checks the board is the one specified, that it can
+// be solved and only as intended (every answer shares red's one route), that wires never cross,
+// enter the junction or a scorched cell, or outrun their breaker, that any joined board is accepted
+// with cells left empty, and that the ladder of hints arrives at 25, 45 and 70 seconds of open panel.
+// Loads the TypeScript straight into Node (type stripping, Node 23.6+); no browser. The panel that
+// draws these rules is played with the mouse and keyboard by tools/test-wake-flow.mjs and
+// stress_tests/s02-input.mjs.
 //
 //   node tools/test-relink.mjs
 import { BOARD } from '../src/ship/relink/board.ts';
@@ -17,6 +20,7 @@ function check(name, ok, detail = '') {
 }
 
 const wire = (id) => BOARD.wires.find((w) => w.id === id);
+const key = (cell) => String(cell);
 /** Draws a path cell by cell, as a drag would: picks up at the first cell, then extends. */
 function draw(game, id, cells) {
   const held = game.pickUp(cells[0][0], cells[0][1]);
@@ -24,59 +28,93 @@ function draw(game, id, cells) {
   return { held, results };
 }
 const drawSolution = (game, id) => draw(game, id, wire(id).solution);
+/** A small board for the solver: `rows` x `cols`, blocked cells, and wires as [ends, run]. */
+const small = (rows, cols, wires, blocked = []) => ({
+  rows,
+  cols,
+  junction: blocked,
+  scorched: [],
+  wires: wires.map(([ends, run], i) => ({ id: 'RGBYV'[i], color: '', symbol: 'circle', breaker: '', system: 'radio', run, ends, solution: [] })),
+  hintOrder: [],
+});
 
-// ---------------------------------------------------------------- the board (§5.1 "use exactly this one")
+// ---------------------------------------------------------------- the board, as specified
 {
-  check('§5.1 board: 6 x 6 with five wires', BOARD.size === 6 && BOARD.wires.length === 5);
-  const expected = { R: [[0, 2], [5, 3]], G: [[1, 3], [5, 4]], B: [[1, 4], [3, 3]], Y: [[2, 1], [3, 4]], V: [[1, 1], [3, 2]] };
-  check('§5.1 board: the terminals are the brief’s', BOARD.wires.every((w) => JSON.stringify(w.ends) === JSON.stringify(expected[w.id])));
+  check('board: 6 columns by 7 rows, five wires', BOARD.cols === 6 && BOARD.rows === 7 && BOARD.wires.length === 5);
+  check('board: the junction is (3,2) and (3,3) only', JSON.stringify(BOARD.junction) === '[[3,2],[3,3]]');
+  check('board: (4,0) and (4,4) are scorched', JSON.stringify(BOARD.scorched) === '[[4,0],[4,4]]');
+  const taps = { G: [3, 4], V: [2, 3], B: [3, 1], Y: [4, 2], R: [4, 3] };
+  const systems = { G: [0, 2, 'screens'], V: [2, 0, 'radio'], B: [5, 0, 'lights'], R: [1, 5, 'air'], Y: [6, 3, 'doors'] };
+  check('board: the taps are green (3,4), violet (2,3), blue (3,1), yellow (4,2), red (4,3)', BOARD.wires.every((w) => key(w.ends[0]) === key(taps[w.id])));
+  check('board: SCREENS (0,2), RADIO (2,0), LIGHTS (5,0), AIR PLANT (1,5), DOORS (6,3)', BOARD.wires.every((w) => key(w.ends[1]) === key(systems[w.id].slice(0, 2)) && w.system === systems[w.id][2]));
+  const taken = new Set([...BOARD.junction, ...BOARD.scorched, ...BOARD.wires.flatMap((w) => w.ends)].map(key));
+  check('board: no terminal sits on the junction, a scorched cell or another terminal', taken.size === BOARD.junction.length + BOARD.scorched.length + BOARD.wires.length * 2);
+  check('board: every tap is next to the junction', BOARD.wires.every((w) => BOARD.junction.some((j) => Math.abs(j[0] - w.ends[0][0]) + Math.abs(j[1] - w.ends[0][1]) === 1)));
   const colours = { R: '#e5484d', G: '#46c27a', B: '#3d8bfd', Y: '#f5c518', V: '#a78bfa' };
   const symbols = { R: 'triangle', G: 'circle', B: 'square', Y: 'star', V: 'diamond' };
-  check('§5.1 board: each wire has the brief’s colour and its own symbol', BOARD.wires.every((w) => w.color === colours[w.id] && w.symbol === symbols[w.id]));
-  check('§5.1 board: each stored path runs terminal to terminal through neighbours', BOARD.wires.every((w) => {
+  check('board: each wire keeps its colour and its own symbol', BOARD.wires.every((w) => w.color === colours[w.id] && w.symbol === symbols[w.id]));
+  check('board: breakers CB-1 to CB-5 in order', BOARD.wires.map((w) => w.breaker).join() === 'CB-1,CB-2,CB-3,CB-4,CB-5');
+  const blocked = new Set([...BOARD.junction, ...BOARD.scorched].map(key));
+  check('board: each stored path runs tap to system through neighbours, off the junction and the scorch', BOARD.wires.every((w) => {
     const s = w.solution;
     const joined = s.every((p, i) => i === 0 || Math.abs(p[0] - s[i - 1][0]) + Math.abs(p[1] - s[i - 1][1]) === 1);
-    return joined && String(s[0]) === String(w.ends[0]) && String(s[s.length - 1]) === String(w.ends[1]);
+    return joined && key(s[0]) === key(w.ends[0]) && key(s[s.length - 1]) === key(w.ends[1]) && s.every((p) => !blocked.has(key(p)));
   }));
-  const cells = BOARD.wires.flatMap((w) => w.solution.map(String));
-  check('§5.1 board: the stored solution uses all 36 cells, each once', cells.length === 36 && new Set(cells).size === 36);
-  check('§5.1 hints: wires are offered in the order B, V, Y, G, R', BOARD.hintOrder.join('') === 'BVYGR');
+  check('board: each stored path is within its run', BOARD.wires.every((w) => w.solution.length - 1 <= w.run), BOARD.wires.map((w) => `${w.id} ${w.solution.length - 1}/${w.run}`).join(', '));
+  const cells = BOARD.wires.flatMap((w) => w.solution.map(key));
+  check('board: no two stored paths share a cell', new Set(cells).size === cells.length);
+  check('hints: wires are offered in the order R, Y, B, V, G', BOARD.hintOrder.join('') === 'RYBVG');
 }
 
 // ---------------------------------------------------------------- the solver, on boards small enough to count by hand
 {
-  // One wire across the top of a 2 x 2: the only way to use all four cells is round the bottom.
-  const loop = { size: 2, wires: [{ id: 'R', ends: [[0, 0], [0, 1]], solution: [] }], hintOrder: [] };
-  check('solver: a 2 x 2 with one pair along an edge has 1 solution', countSolutions(loop, 9) === 1);
-  // Opposite corners of a 2 x 2: any path leaves a cell empty.
-  const diagonal = { size: 2, wires: [{ id: 'R', ends: [[0, 0], [1, 1]], solution: [] }], hintOrder: [] };
-  check('solver: a 2 x 2 with one pair on a diagonal has none', countSolutions(diagonal, 9) === 0);
-  // Opposite corners of a 3 x 3: the two S-shaped paths through all nine cells.
-  const snake = { size: 3, wires: [{ id: 'R', ends: [[0, 0], [2, 2]], solution: [] }], hintOrder: [] };
-  check('solver: a 3 x 3 with one pair on opposite corners has 2 solutions', countSolutions(snake, 9) === 2, `counted ${countSolutions(snake, 9)}`);
-  check('solver: stops counting at its limit', countSolutions(snake, 1) === 1);
-  // Two pairs on a 2 x 2, each along its own row: one solution, and none if they must cross.
-  const rows = { size: 2, wires: [{ id: 'R', ends: [[0, 0], [0, 1]], solution: [] }, { id: 'G', ends: [[1, 0], [1, 1]], solution: [] }], hintOrder: [] };
-  const crossed = { size: 2, wires: [{ id: 'R', ends: [[0, 0], [1, 1]], solution: [] }, { id: 'G', ends: [[0, 1], [1, 0]], solution: [] }], hintOrder: [] };
-  check('solver: two pairs side by side have 1 solution', countSolutions(rows, 9) === 1);
+  check('solver: a 1 x 3 strip with a run of 2 has 1 solution', countSolutions(small(1, 3, [[[[0, 0], [0, 2]], 2]]), 9) === 1);
+  check('solver: …and none with a run of 1', countSolutions(small(1, 3, [[[[0, 0], [0, 2]], 1]]), 9) === 0);
+  // A pair along the top of a 2 x 2: straight across, or (with cable to spare) round the bottom.
+  check('solver: a pair along a 2 x 2 edge with a run of 1 has 1 solution', countSolutions(small(2, 2, [[[[0, 0], [0, 1]], 1]]), 9) === 1);
+  check('solver: …and 2 with a run of 3', countSolutions(small(2, 2, [[[[0, 0], [0, 1]], 3]]), 9) === 2);
+  // A blocked cell between the pair forces the long way round.
+  const wall = (run) => small(2, 3, [[[[0, 0], [0, 2]], run]], [[0, 1]]);
+  check('solver: a blocked cell between a pair is gone round (run 4: 1 solution)', countSolutions(wall(4), 9) === 1);
+  check('solver: …and cannot be gone round on a run of 3', countSolutions(wall(3), 9) === 0);
+  const crossed = small(2, 2, [[[[0, 0], [1, 1]], 4], [[[0, 1], [1, 0]], 4]]);
   check('solver: two pairs that would have to cross have none', countSolutions(crossed, 9) === 0);
+  check('solver: stops counting at its limit', countSolutions(small(2, 2, [[[[0, 0], [0, 1]], 3]]), 1) === 1);
 }
 
-// ---------------------------------------------------------------- exactly one solution (§5.1 "it has exactly one solution")
+// ---------------------------------------------------------------- the real board's solutions
 {
   const started = performance.now();
-  const count = countSolutions(BOARD, 3);
+  const count = countSolutions(BOARD, 100);
   const ms = performance.now() - started;
-  check('§5.1 board: the solver finds exactly one solution', count === 1, `found ${count} in ${ms.toFixed(0)} ms`);
-  // The same answer whichever wire the search starts with, and whichever terminal of each.
+  check('board: it can be solved, in 5 ways (green has routes to spare)', count === 5, `found ${count} in ${ms.toFixed(1)} ms`);
   const reversed = { ...BOARD, wires: [...BOARD.wires].reverse().map((w) => ({ ...w, ends: [w.ends[1], w.ends[0]] })) };
-  check('§5.1 board: one solution with the wires searched in the other order too', countSolutions(reversed, 3) === 1);
+  check('board: the same 5 with the wires searched in the other order, from the other ends', countSolutions(reversed, 100) === 5);
+  // Every answer shares red, yellow, blue and violet: without green (its terminals still in the
+  // way), the other four have exactly one answer, and green's choices are all that is left.
+  const withoutGreen = { ...BOARD, scorched: [...BOARD.scorched, ...wire('G').ends], wires: BOARD.wires.filter((w) => w.id !== 'G') };
+  check('board: red, yellow, blue and violet each have one route in every answer', countSolutions(withoutGreen, 9) === 1);
+  // The runs are what make it a puzzle.
+  const shorter = (id, by) => ({ ...BOARD, wires: BOARD.wires.map((w) => (w.id === id ? { ...w, run: w.run - by } : w)) });
+  check('runs: red’s 7 is exactly enough (6 has no answer)', countSolutions(shorter('R', 1), 9) === 0);
+  check('runs: blue, yellow and violet have nothing to spare', ['B', 'Y', 'V'].every((id) => countSolutions(shorter(id, 1), 9) === 0));
+  // Yellow's other three-step route takes (5,3), the cell red must leave by.
+  const trap = new RelinkGame(BOARD);
+  draw(trap, 'Y', [[4, 2], [5, 2], [5, 3], [6, 3]]);
+  trap.pickUp(4, 3);
+  const redOut = trap.extend('R', 5, 3);
+  check('trap: yellow through (5,3) joins, and leaves red no way out', trap.isConnected('Y') && !redOut.ok && redOut.reason === 'occupied');
+  // Green can afford the right-hand column, which is red's only way up.
+  const greedy = new RelinkGame(BOARD);
+  draw(greedy, 'G', [[3, 4], [3, 5], [2, 5], [2, 4], [1, 4], [1, 3], [0, 3], [0, 2]]);
+  const redUp = (draw(greedy, 'R', [[4, 3], [5, 3], [5, 4], [5, 5], [4, 5]]), greedy.extend('R', 3, 5));
+  check('trap: green round the right-hand column joins within its run, and blocks red', greedy.isConnected('G') && greedy.used('G') === 7 && !redUp.ok && redUp.reason === 'occupied');
 }
 
 // ---------------------------------------------------------------- drawing and solving
 {
   const game = new RelinkGame(BOARD);
-  check('a new board: nothing connected, 36 cells empty, not solved', game.connectedCount === 0 && game.emptyCells().length === 36 && !game.solved);
+  check('a new board: nothing connected, no cable laid, not solved', game.connectedCount === 0 && BOARD.wires.every((w) => game.used(w.id) === 0) && !game.solved);
   let everyStep = true;
   const kinds = [];
   for (const w of BOARD.wires) {
@@ -85,140 +123,130 @@ const drawSolution = (game, id) => draw(game, id, wire(id).solution);
     kinds.push(results[results.length - 1].kind);
     if (w.id !== BOARD.wires[BOARD.wires.length - 1].id) everyStep &&= !game.solved;
   }
-  check('§5.1 rules: every step of the stored solution is allowed', everyStep);
-  check('§5.1 rules: a wire is connected when it reaches its matching terminal', kinds.every((k) => k === 'connected') && game.connectedCount === 5);
-  check('§5.1 rules: the stored solution, drawn, is solved (five connected, 36 cells used)', game.solved && game.filled && game.emptyCells().length === 0);
+  check('rules: every step of the stored solution is allowed', everyStep);
+  check('rules: a wire is connected when it reaches its system', kinds.every((k) => k === 'connected') && game.connectedCount === 5);
+  check('rules: the stored solution, drawn, is solved', game.solved);
+  check('rules: the run meters read the cable laid', BOARD.wires.every((w) => game.used(w.id) === w.solution.length - 1 && game.run(w.id) === w.run));
+  check('rules: a solved board may leave cells empty (no wire need fill the grid)', game.solved && BOARD.wires.reduce((n, w) => n + w.solution.length, 0) < BOARD.rows * BOARD.cols - 4);
   check('hints: every wire of the stored solution reads as correct', BOARD.wires.every((w) => game.isCorrect(w.id)) && game.nextHintWire() === null);
 }
 {
-  // A wire may be drawn from either terminal.
   const game = new RelinkGame(BOARD);
   for (const w of BOARD.wires) draw(game, w.id, [...w.solution].reverse());
-  check('§5.1 rules: a wire drawn from its other terminal counts the same (any valid answer)', game.solved && BOARD.wires.every((w) => game.isCorrect(w.id)));
+  check('rules: a wire drawn from its system back to its breaker counts the same', game.solved && BOARD.wires.every((w) => game.isCorrect(w.id)));
+}
+{
+  // Another way for green, within its run: any joined board is solved, not only the stored one.
+  const game = new RelinkGame(BOARD);
+  for (const id of ['R', 'Y', 'B', 'V']) drawSolution(game, id);
+  draw(game, 'G', [[3, 4], [2, 4], [1, 4], [1, 3], [1, 2], [0, 2]]);
+  check('rules: any joined board is accepted, not only the stored one', game.solved && !game.isCorrect('G'));
 }
 
-// ---------------------------------------------------------------- refusals (§5.1 "wires can never cross or overlap")
+// ---------------------------------------------------------------- refusals
 {
   const game = new RelinkGame(BOARD);
-  drawSolution(game, 'V'); // (1,1) (1,2) (2,2) (3,2)
-  // Yellow, from (2,1), tries to go right into violet's (2,2).
-  game.pickUp(2, 1);
+  drawSolution(game, 'V'); // (2,3) (2,2) (2,1) (2,0)
+  // Blue, from (3,1), tries to go up into violet's (2,1).
+  game.pickUp(3, 1);
   const before = JSON.stringify(game.path('V'));
-  const crossing = game.extend('Y', 2, 2);
-  check('§5.1 rules: dragging into a cell another wire uses is refused', !crossing.ok && crossing.reason === 'occupied' && String(crossing.cell) === '2,2');
-  check('§5.1 rules: a refused move overwrites nothing', JSON.stringify(game.path('V')) === before && game.wireAt(2, 2) === 'V' && game.path('Y').length === 1);
-  // Yellow tries to go up into violet's terminal at (1,1).
-  const ontoTerminal = game.extend('Y', 1, 1);
-  check('§5.1 rules: a wire may not enter another wire’s terminal', !ontoTerminal.ok && (ontoTerminal.reason === 'terminal' || ontoTerminal.reason === 'occupied'));
+  const crossing = game.extend('B', 2, 1);
+  check('rules: dragging into a cell another wire uses is refused', !crossing.ok && crossing.reason === 'occupied' && key(crossing.cell) === '2,1');
+  check('rules: a refused move overwrites nothing', JSON.stringify(game.path('V')) === before && game.wireAt(2, 1) === 'V' && game.path('B').length === 1);
+  const junction = game.extend('B', 3, 2);
+  check('rules: a wire may not enter the junction', !junction.ok && junction.reason === 'blocked');
   game.clear('V');
-  const freeTerminal = game.extend('Y', 1, 1);
-  check('§5.1 rules: nor that terminal while its own wire is not drawn', !freeTerminal.ok && freeTerminal.reason === 'terminal');
-  const diagonal = game.extend('Y', 3, 2);
-  check('§5.1 rules: no diagonals', !diagonal.ok && diagonal.reason === 'far');
-  const jump = game.extend('Y', 4, 1);
-  check('§5.1 rules: a wire only enters a neighbouring cell', !jump.ok && jump.reason === 'far');
-  const off = game.extend('Y', 2, -1);
+  draw(game, 'B', [[3, 1], [3, 0]]);
+  const scorched = game.extend('B', 4, 0);
+  check('rules: a wire may not enter a scorched cell', !scorched.ok && scorched.reason === 'blocked' && game.wireAt(4, 0) === null);
+  const ontoTerminal = game.extend('B', 2, 0);
+  check('rules: a wire may not enter another wire’s terminal (the radio)', !ontoTerminal.ok && ontoTerminal.reason === 'terminal');
+  const diagonal = game.extend('B', 4, 1);
+  check('rules: no diagonals', !diagonal.ok && diagonal.reason === 'far');
+  const jump = game.extend('B', 3, 2 + 1);
+  check('rules: a wire only enters a neighbouring cell', !jump.ok && jump.reason === 'far');
+  const off = game.extend('B', 3, -1);
   check('a move off the board is refused', !off.ok);
 }
+{
+  // Out of cable: yellow (run 3) wanders left and is stopped at its fourth step.
+  const game = new RelinkGame(BOARD);
+  const { results } = draw(game, 'Y', [[4, 2], [5, 2], [6, 2], [6, 1]]);
+  check('rules: a wire may lay its whole run', results.every((r) => r.ok) && game.used('Y') === 3);
+  const fourth = game.extend('Y', 6, 0);
+  check('rules: one step past its run is refused, and nothing changes', !fourth.ok && fourth.reason === 'long' && game.used('Y') === 3 && game.wireAt(6, 0) === null);
+  const back = game.extend('Y', 6, 2);
+  check('rules: drawing back gives the cable back', back.ok && back.kind === 'retraced' && game.used('Y') === 2);
+  const home = new RelinkGame(BOARD);
+  draw(home, 'Y', [[4, 2], [5, 2], [6, 2]]);
+  const last = home.extend('Y', 6, 3);
+  check('rules: the step onto its own system is within the run', last.ok && last.kind === 'connected' && home.used('Y') === 3);
+}
 
-// ---------------------------------------------------------------- retracing (§5.1 "dragging back over your own wire shortens it")
+// ---------------------------------------------------------------- retracing
 {
   const game = new RelinkGame(BOARD);
-  draw(game, 'Y', [[2, 1], [3, 1], [4, 1], [4, 2]]);
-  const back = game.extend('Y', 4, 1);
-  check('§5.1 rules: stepping back onto the last cell shortens the wire by one', back.ok && back.kind === 'retraced' && game.path('Y').length === 3 && game.wireAt(4, 2) === null);
-  // Round a square and back onto its own start: yellow from (2,1) goes left, down, right, and the
-  // next cell up is the terminal it started from.
+  draw(game, 'G', [[3, 4], [2, 4], [1, 4], [1, 3]]);
+  const back = game.extend('G', 1, 4);
+  check('rules: stepping back onto the last cell shortens the wire by one', back.ok && back.kind === 'retraced' && game.path('G').length === 3 && game.wireAt(1, 3) === null);
+  // Round a square and back onto its own start.
   const loop = new RelinkGame(BOARD);
-  draw(loop, 'Y', [[2, 1], [2, 0], [3, 0], [3, 1]]);
-  const cut = loop.extend('Y', 2, 1);
-  check('§5.1 rules: stepping onto an earlier cell of the same wire cuts it back to there', cut.ok && cut.kind === 'retraced' && loop.path('Y').length === 1 && loop.wireAt(2, 0) === null && loop.wireAt(3, 1) === null);
-  // A connected wire can still be shortened, and is then no longer connected.
+  draw(loop, 'G', [[3, 4], [3, 5], [2, 5], [2, 4]]);
+  const cut = loop.extend('G', 3, 4);
+  check('rules: stepping onto an earlier cell of the same wire cuts it back to there', cut.ok && cut.kind === 'retraced' && loop.path('G').length === 1 && loop.wireAt(3, 5) === null && loop.used('G') === 0);
   const joined = new RelinkGame(BOARD);
   drawSolution(joined, 'B');
-  const further = joined.extend('B', 3, 4);
+  const further = joined.extend('B', 6, 0);
   check('a connected wire does not grow past its terminal', !further.ok && joined.path('B').length === 4);
-  const undo = joined.extend('B', 2, 3);
-  check('§5.1 rules: a connected wire, retraced, is no longer connected', undo.ok && undo.kind === 'retraced' && !joined.isConnected('B') && joined.connectedCount === 0);
+  const undo = joined.extend('B', 5, 1);
+  check('rules: a connected wire, retraced, is no longer connected', undo.ok && undo.kind === 'retraced' && !joined.isConnected('B') && joined.connectedCount === 0);
 }
 
 // ---------------------------------------------------------------- picking up, clearing, resetting
 {
   const game = new RelinkGame(BOARD);
-  check('§5.1 rules: a wire starts at a terminal, not at an empty cell', game.pickUp(4, 4) === null && game.pickUp(2, 1) === 'Y');
+  check('rules: a wire starts at a terminal, not at an empty, junction or scorched cell', game.pickUp(0, 0) === null && game.pickUp(3, 2) === null && game.pickUp(4, 0) === null && game.pickUp(4, 2) === 'Y');
   game.putDown('Y');
-  check('a press and release on a terminal leaves no wire behind', game.path('Y').length === 0 && game.wireAt(2, 1) === null);
-  draw(game, 'Y', [[2, 1], [3, 1], [4, 1]]);
-  check('§5.1 rules: a wire can be picked up again by its loose end', game.pickUp(4, 1) === 'Y' && game.path('Y').length === 3);
-  check('the middle of a wire is not a handle', game.pickUp(3, 1) === null && game.path('Y').length === 3);
-  game.extend('Y', 4, 2);
-  check('…and carries on from there', game.path('Y').length === 4);
-  check('§5.1 rules: clicking a terminal of a partial wire clears it', (game.putDown(game.pickUp(2, 1)), game.path('Y').length === 0 && game.wireAt(4, 1) === null));
+  check('a press and release on a terminal leaves no wire behind', game.path('Y').length === 0 && game.wireAt(4, 2) === null);
+  check('rules: a wire may start from its system too', game.pickUp(6, 3) === 'Y');
+  game.putDown('Y');
+  draw(game, 'Y', [[4, 2], [5, 2]]);
+  check('rules: a wire can be picked up again by its loose end', game.pickUp(5, 2) === 'Y' && game.path('Y').length === 2);
+  check('the middle of a wire is not a handle', (draw(game, 'Y', [[5, 2], [6, 2]]), game.pickUp(5, 2) === null && game.path('Y').length === 3));
+  check('rules: clicking a terminal of a partial wire clears it', (game.putDown(game.pickUp(4, 2)), game.path('Y').length === 0 && game.wireAt(6, 2) === null));
   drawSolution(game, 'B');
-  game.putDown(game.pickUp(3, 3));
-  check('§5.1 rules: clicking a terminal of a connected wire clears it', game.path('B').length === 0 && game.connectedCount === 0);
+  game.putDown(game.pickUp(5, 0));
+  check('rules: clicking a terminal of a connected wire clears it', game.path('B').length === 0 && game.connectedCount === 0);
   drawSolution(game, 'B');
   drawSolution(game, 'V');
   game.clear('B');
-  check('§5.1 rules: clearing one wire leaves the others', game.path('B').length === 0 && game.isConnected('V') && game.wireAt(2, 4) === null);
+  check('rules: clearing one wire leaves the others', game.path('B').length === 0 && game.isConnected('V') && game.wireAt(4, 1) === null);
   game.reset();
-  check('§5.1 rules: R resets the whole board', game.connectedCount === 0 && game.emptyCells().length === 36);
-}
-
-// ---------------------------------------------------------------- "every cell must be used"
-{
-  // The real board has one solution, so it has no way to join all five and leave a cell empty.
-  // The rule is shown on boards small enough to have one: a pair along the top of a 3 x 3.
-  const small = { size: 3, wires: [{ id: 'R', color: '', symbol: 'triangle', ends: [[0, 0], [0, 2]], solution: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2]] }], hintOrder: ['R'] };
-  const straight = new RelinkGame(small);
-  draw(straight, 'R', [[0, 0], [0, 1], [0, 2]]);
-  check('§5.1 rules: all wires connected with cells left empty is not solved', straight.connectedCount === 1 && !straight.filled && !straight.solved);
-  check('§5.1 rules: the empty cells are the ones to pulse', straight.emptyCells().length === 6 && straight.emptyCells().every(([r]) => r > 0));
-  const detour = new RelinkGame(small);
-  draw(detour, 'R', [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1], [0, 2]]);
-  check('a longer connected path that still skips cells is not solved', detour.connectedCount === 1 && !detour.solved);
-  // A pair along the top of a 2 x 2: the stored path is the direct one, the full board goes round.
-  const round = { size: 2, wires: [{ id: 'R', color: '', symbol: 'triangle', ends: [[0, 0], [0, 1]], solution: [[0, 0], [0, 1]] }], hintOrder: ['R'] };
-  const full = new RelinkGame(round);
-  draw(full, 'R', [[0, 0], [1, 0], [1, 1], [0, 1]]);
-  check('§5.1 rules: any valid full answer is accepted, not only the stored one', full.solved && !full.isCorrect('R'));
-
-  // On the real board: four wires as stored and the fifth not drawn.
-  const game = new RelinkGame(BOARD);
-  for (const id of ['B', 'V', 'G', 'Y']) drawSolution(game, id);
-  check('§5.1 rules: four of five connected is not solved', game.connectedCount === 4 && !game.solved && game.emptyCells().length === 11);
-  // A legal wire that is not the solution's: green through blue's corridor, so blue cannot be joined.
-  const wrong = new RelinkGame(BOARD);
-  draw(wrong, 'G', [[1, 3], [2, 3], [2, 4], [2, 5], [3, 5], [4, 5], [5, 5], [5, 4]]);
-  check('a legal wire that is not the solution’s connects', wrong.isConnected('G') && !wrong.isCorrect('G'));
-  check('…and is not mistaken for solved', !wrong.solved && wrong.nextHintWire() === 'B');
-  wrong.pickUp(1, 4);
-  const blocked = wrong.extend('B', 2, 4);
-  check('…and the wire it blocks is refused, not allowed to cross it', !blocked.ok && blocked.reason === 'occupied');
+  check('rules: R resets the whole board', game.connectedCount === 0 && BOARD.wires.every((w) => game.path(w.id).length === 0));
 }
 
 // ---------------------------------------------------------------- "Show me one wire"
 {
   const game = new RelinkGame(BOARD);
-  // Green drawn through blue's cells; the hint then draws blue, which must clear green, not cross it.
-  draw(game, 'G', [[1, 3], [2, 3], [2, 4], [2, 5]]);
+  // Yellow drawn through red's way out; the hint then draws red, which must clear yellow, not cross it.
+  draw(game, 'Y', [[4, 2], [5, 2], [5, 3]]);
   const next = game.nextHintWire();
   const cleared = game.drawSolution(next);
-  check('§5.1 hints: "Show me one wire" draws the next wire correctly', next === 'B' && game.isCorrect('B') && game.isConnected('B'));
-  check('§5.1 hints: a wire in its way is cleared, never crossed', cleared.join() === 'G' && game.path('G').length === 0);
+  check('hints: "Show me one wire" draws the next wire correctly (red first)', next === 'R' && game.isCorrect('R') && game.isConnected('R'));
+  check('hints: a wire in its way is cleared, never crossed', cleared.join() === 'Y' && game.path('Y').length === 0);
   const order = [];
   for (let id = game.nextHintWire(); id; id = game.nextHintWire()) {
     order.push(id);
     game.drawSolution(id);
   }
-  check('§5.1 hints: the rest follow in the order V, Y, G, R', order.join('') === 'VYGR');
-  check('§5.1 hints: five shown wires solve the board', game.solved);
+  check('hints: the rest follow in the order Y, B, V, G', order.join('') === 'YBVG');
+  check('hints: five shown wires solve the board', game.solved);
   const skip = new RelinkGame(BOARD);
+  drawSolution(skip, 'R');
   drawSolution(skip, 'B');
-  drawSolution(skip, 'Y');
-  check('§5.1 hints: wires already correct are skipped (B and Y drawn: next is V)', skip.nextHintWire() === 'V');
-  skip.drawSolution('V');
-  check('§5.1 hints: …then G', skip.nextHintWire() === 'G');
+  check('hints: wires already correct are skipped (R and B drawn: next is Y)', skip.nextHintWire() === 'Y');
+  skip.drawSolution('Y');
+  check('hints: …then V', skip.nextHintWire() === 'V');
   const all = new RelinkGame(BOARD);
   all.drawEverySolution();
   check('the debug solver’s fill is the solved board', all.solved);

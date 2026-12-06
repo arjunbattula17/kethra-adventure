@@ -44,21 +44,21 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Skip a cinematic (hold) | `Space` `Enter` `Click` |
 | Hide or show the controls panel | `H` |
 | Hide or show the minimap | `M` |
-| Lighting board: draw a wire | `Mouse drag` |
-| Lighting board: move the cursor | `←` `→` `↑` `↓` |
-| Lighting board: pick up or put down a wire | `Space` |
-| Lighting board: clear a wire | `Backspace` `Right click` |
-| Lighting board: reset | `R` |
-| Door lock: test a wire | `Click` `1` `–` `5` |
+| Power bus: draw a wire | `Mouse drag` |
+| Power bus: move the cursor | `←` `→` `↑` `↓` |
+| Power bus: pick up or put down a wire | `Space` |
+| Power bus: clear a wire | `Backspace` `Right click` |
+| Power bus: reset | `R` |
+| Door lock: touch the feed to a wire | `Click` `1` `–` `5` |
 | Door lock: spark the wire | `Space` `E` `Click` |
 | Debris laser: aim | `Mouse` `←` `→` `↑` `↓` `W` `A` `S` `D` |
 | Debris laser: fire | `Click` `Space` |
 
 - **Look around:** Click the game first to capture the mouse.
 - **Interact:** When a prompt appears at the centre of the screen.
-- **Lighting board: draw a wire:** Drag from a terminal, or from the end of a wire, through the cells. Drag back along a wire to shorten it.
-- **Lighting board: pick up or put down a wire:** On a terminal or the end of a wire; the arrow keys then extend it.
-- **Door lock: spark the wire:** When the marker is inside the green band.
+- **Power bus: draw a wire:** Drag from a breaker or a system, or from the end of a wire, through the cells. Each breaker has only so much cable: its run meter shows it. Drag back along a wire to shorten it.
+- **Power bus: pick up or put down a wire:** On a breaker, a system or the end of a wire; the arrow keys then extend it.
+- **Door lock: spark the wire:** When the needle is in the green.
 - **Debris laser: fire:** Hold to keep firing.
 
 Buttons in every menu work with the mouse, or with `Tab` and `Enter`.

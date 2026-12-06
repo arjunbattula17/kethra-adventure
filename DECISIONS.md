@@ -819,3 +819,82 @@ seat, and the camera pulls out to show the whole ship.
   its checklist passes, and the lines above do not. `redesign/wake-the-ship` was pushed to GitHub
   as its own branch on 2026-12-05, at the team's request; the live site still serves the old game.
 - **To undo:** `git switch archive/full-game`.
+
+### D-45 · CHANGE · Relink is the cabin power bus: breakers, systems and run meters on a blueprint of the cabin — *Done 2026-12-06 on branch feat/relink-blueprint, not merged, reversible*
+Asked for by the user, with a reference picture for the look and an exact board. The picture set the
+style only; the layout is the user's.
+- **The board:** 6 columns by 7 rows, every cell the same size. The sub-deck junction fills (3,2)
+  and (3,3); (4,0) and (4,4) are scorched. Five breaker taps sit round the junction: green (3,4),
+  violet (2,3), blue (3,1), yellow (4,2), red (4,3). Each is wired to its system: SCREENS (0,2),
+  RADIO (2,0), LIGHTS (5,0), AIR PLANT (1,5), DOORS (6,3). Wires snap cell to cell, as before.
+- **The rules changed:** no wire may enter the junction or a scorched cell, and each breaker lays at
+  most its **run** of cable (steps from cell to cell). Solved means every breaker reaches its
+  system; cells may stay empty (the old "use every cell" rule is gone).
+- **The runs are our choice** (the user's board gave none): green 7, violet 3, blue 3, yellow 3,
+  red 7. Red's 7 is exactly its one way round the scorch, down through (5,3) and up the right-hand
+  column, so the two traps are yellow taking (5,3) and green taking that column. Blue, yellow and
+  violet have nothing to spare. The board has 5 answers, which differ only in green's route.
+  `tools/test-relink.mjs` proves all of this.
+- **On screen:** the header reads CABIN POWER BUS. A run meter under each breaker reads "used / max",
+  turns amber when the run is spent and flashes red when a step is refused for want of cable; the
+  status line then says so. Each breaker has a tag (CB-1 5V … CB-5 48V). The systems are drawn as
+  hardware with stencilled plates, in the margins round the grid (screens on the navigation
+  console, the radio and a wall light on the port side, the air plant's fan on the starboard side,
+  the two aft doors); each lights up, spins or reads out once its wire is joined. ARK Ltd's wiring
+  standard is a riveted plate beside the board (a DOM element, so it reads crisply at any size).
+  Everything is drawn in code (`src/ship/relink/art.ts`); the reference picture is not used.
+- **Hints:** ORION's hint now names the air plant, and the hints offer red, yellow, blue, violet,
+  green in that order.
+- **Size:** a cell is 84 px at 1080p and never under 56 px; at 1366 × 768 it is 58 px. While the
+  board is open, ORION's caption moves to the top edge of the screen and the panel keeps that strip
+  clear. The unchanging art is painted once into a cached layer; only wires, lights and meters are
+  drawn per frame.
+- **Checked:** `node tools/test-relink.mjs` all pass; `tools/test-wake-flow.mjs` all pass;
+  `npm run smoke` 6 of 6. `stress_tests/s02-input.mjs` passes every Relink check and then times out
+  starting at `?beat=bypassA`; it does the same on an untouched build of `origin/master` (8841489),
+  so that is not this change. Screens checked at 1366 × 768 and 1920 × 1080 in headless Chrome.
+- **To undo:** revert the branch's commit; `src/ship/relink/` is self-contained.
+
+### D-46 · CHANGE · Bypass is redrawn as the lock's hotwire box: the feed, the door's parts on rating plates, the BUS STABILITY gauge — *Done 2026-12-06 on branch feat/relink-blueprint, not merged, reversible*
+Asked for by the user, with a reference picture for the look and its component layout, and three
+stated differences from it. Built in code (`src/ship/bypass/art.ts`); the picture is not used.
+- **What the player does now:** the lock's feed hangs from the cabin bus at the top centre of the
+  box. The door's parts stand along the bottom, each over a stencilled rating plate, with their wires
+  cut and rising to bare copper ends. Keys 1 to 4 (5 on door B), or a click on a copper end, touch the
+  feed to that wire; Space, E, the Spark button or a click on the gauge sparks it. A good spark, with
+  the BUS STABILITY needle in the green, draws the bolt back a notch and lights one of its three
+  lamps; the third opens the lock.
+- **The user's three differences from the picture:** the feed's copper end starts at the top centre,
+  at the centre of a circle that the wires' copper ends sit on, so it is equally far from every wire.
+  The green arc sits mid-scale, so the needle crosses it on both swings. The spark at the joint is
+  the success state: the open box holds the feed on the lock's wire, crackling blue-white, until it
+  closes.
+- **Door A, the teaching door:** lock solenoid 12 V, door motor 48 V, frame lamp 24 V, door display
+  5 V, as the picture has them (`BYPASS.A.volts` = 12, 48, 24, 5). The lock's wire is the feed's
+  yellow, on purpose. Every plate names its part, and the cover's diagram names them too. This
+  replaces the brief's 0, 5, 12, 48: its dead 0 V wire is now the 24 V frame lamp.
+- **Door B:** five wires, all blackened, crossing on their way down (copper ends 1 to 5 run to the
+  motor, the display, the lamp, the solenoid and the relay). The plates' names and the cover's
+  diagram are burnt off; only the ratings survive. The feed plate is torn through its second digit
+  ("FEED 1_V"), and both 12 V and 15 V are on the board; the lock's own plate ("LOCK · 12V DC") under
+  the bolt settles it, and from Engineering 3 the digit is pencilled back in, as before.
+  `BYPASS.B` is unchanged.
+- **Kept from D-44:** the rules (`rules.ts`) and every tuning number except door A's ratings; the
+  hint ladder (the feed plate pulses at 12 s, the lock's copper end glints at 25 s); the gauge wakes
+  for any wire, not only the right one.
+- **Changed:** the voltmeter and its probe are gone; the rating plates say what each wire carries.
+  Engineering 2 no longer names wires (the plates do); it still widens the green arc. A wrong spark
+  now makes the part on that wire answer (the motor jerks, the lamp or screen flashes) as well as
+  saying "Wrong feed". The wire under the feed is lifted over the others with a warm edge, so it can
+  be followed through door B's tangle.
+- **Size:** both layers are SVG on one 1160 × 560 grid, so text stays sharp at any size. At 1280 ×
+  720 the smallest label is 14 px on screen and the panel fits the window; ORION's caption moves to
+  the top edge while the box is open, as for Relink. The needle, the feed's lead, the bolt and the
+  spark are a separate layer from the still picture, so the per-frame sweep never repaints it.
+- **Checked:** `node tools/test-bypass.mjs` all pass (door A's expected ratings updated);
+  `tools/test-wake-flow.mjs` all pass; `npm run smoke` 6 of 6. Both boxes were also driven by hand in
+  headless Chrome at 1280 × 720: keys mashed, wrong and right copper ends clicked, a real spark timed
+  into the green, Esc and back with the notch kept, no page errors. `stress_tests/s02-input.mjs`
+  still times out starting at `?beat=bypassA`, before the box opens (pre-existing, D-45).
+- **To undo:** revert the commit; `src/ship/bypass/` is self-contained, plus door A's line in
+  `BYPASS` and the `bypass.*` strings.

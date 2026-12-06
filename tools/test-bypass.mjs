@@ -45,9 +45,11 @@ for (const door of ['A', 'B']) {
 
   // ---------------------------------------------------------------- the box as the brief lists it
   {
-    const expected = door === 'A' ? [0, 5, 12, 48] : [3, 9, 12, 15, 24];
+    // Door A's parts are the reference picture's (D-46): lock solenoid 12 V, door motor 48 V, frame
+    // lamp 24 V, door display 5 V. The brief's dead 0 V wire became the frame lamp.
+    const expected = door === 'A' ? [5, 12, 24, 48] : [3, 9, 12, 15, 24];
     const sorted = [...tune.volts].sort((a, b) => a - b);
-    check(`${tag}: §5.2 the wires read ${expected.join(', ')} V`, sorted.join() === expected.join(), tune.volts.join(', '));
+    check(`${tag}: the parts are rated ${expected.join(', ')} V`, sorted.join() === expected.join(), tune.volts.join(', '));
     check(`${tag}: §5.2 exactly one wire reads the lock's 12 V`, tune.volts.filter((v) => v === BYPASS.TARGET_VOLTS).length === 1 && BYPASS.TARGET_VOLTS === 12);
     const game = make(door);
     check(`${tag}: §5.2 touching the probe to a wire gives that wire's reading`, tune.volts.every((v, i) => game.probe(i) === v && game.selected === i && game.reading === v));
@@ -55,7 +57,7 @@ for (const door of ['A', 'B']) {
   }
   if (door === 'B') {
     check('door B: §5.2 its wires hang in a different order from door A’s', BYPASS.A.volts.indexOf(12) !== BYPASS.B.volts.indexOf(12));
-    check('door B: §5.2 its sticker is torn, and door A’s is whole', BYPASS.B.tornSticker === true && BYPASS.A.tornSticker === false);
+    check('door B: §5.2 its feed plate is torn, and door A’s is whole', BYPASS.B.tornSticker === true && BYPASS.A.tornSticker === false);
   }
 
   // ---------------------------------------------------------------- step 1: the live wire

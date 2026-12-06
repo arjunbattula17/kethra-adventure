@@ -36,15 +36,15 @@ export const BINDINGS = {
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
   hideControls: { action: 'Hide or show the controls panel', keys: ['H'], codes: ['KeyH'] },
   minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
-  // Relink, the lighting board at the navigation console (src/ship/relink).
-  relinkDraw: { action: 'Lighting board: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a terminal, or from the end of a wire, through the cells. Drag back along a wire to shorten it.' },
-  relinkCursor: { action: 'Lighting board: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
-  relinkPick: { action: 'Lighting board: pick up or put down a wire', keys: ['Space'], codes: ['Space'], note: 'On a terminal or the end of a wire; the arrow keys then extend it.' },
-  relinkClear: { action: 'Lighting board: clear a wire', keys: ['Backspace', 'Right click'], codes: ['Backspace'] },
-  relinkReset: { action: 'Lighting board: reset', keys: ['R'], codes: ['KeyR'] },
+  // Relink, the cabin power bus at the navigation console (src/ship/relink).
+  relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a breaker or a system, or from the end of a wire, through the cells. Each breaker has only so much cable: its run meter shows it. Drag back along a wire to shorten it.' },
+  relinkCursor: { action: 'Power bus: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
+  relinkPick: { action: 'Power bus: pick up or put down a wire', keys: ['Space'], codes: ['Space'], note: 'On a breaker, a system or the end of a wire; the arrow keys then extend it.' },
+  relinkClear: { action: 'Power bus: clear a wire', keys: ['Backspace', 'Right click'], codes: ['Backspace'] },
+  relinkReset: { action: 'Power bus: reset', keys: ['R'], codes: ['KeyR'] },
   // Bypass, the hotwire box beside each door (src/ship/bypass).
-  bypassProbe: { action: 'Door lock: test a wire', keys: ['Click', '1', '–', '5'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] },
-  bypassSpark: { action: 'Door lock: spark the wire', keys: ['Space', 'E', 'Click'], codes: ['Space', 'KeyE'], note: 'When the marker is inside the green band.' },
+  bypassProbe: { action: 'Door lock: touch the feed to a wire', keys: ['Click', '1', '–', '5'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] },
+  bypassSpark: { action: 'Door lock: spark the wire', keys: ['Space', 'E', 'Click'], codes: ['Space', 'KeyE'], note: 'When the needle is in the green.' },
   // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
   turretAim: { action: 'Debris laser: aim', keys: ['Mouse', '←', '→', '↑', '↓', 'W', 'A', 'S', 'D'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'] },
   turretFire: { action: 'Debris laser: fire', keys: ['Click', 'Space'], codes: ['Mouse0', 'Space'], note: 'Hold to keep firing.' },

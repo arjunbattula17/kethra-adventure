@@ -92,9 +92,9 @@ export const ARROW = {
 } as const;
 
 /**
- * Relink, the lighting board in the navigation console (src/ship/relink). The board itself, its
- * terminals and its one solution are in relink/board.ts: change that and tools/test-relink.mjs
- * must still prove one solution.
+ * Relink, the cabin power bus in the navigation console (src/ship/relink). The board itself, its
+ * breakers, their runs and the stored solution are in relink/board.ts: change that and run
+ * tools/test-relink.mjs.
  */
 export const RELINK = {
   /** Seconds the panel has been open (not counting while it is closed) before each rung of help. */
@@ -111,34 +111,43 @@ export const RELINK = {
   SCRAMBLE_SECONDS: 0.8,
   /** The panel closes by itself this long after the board is solved. */
   SOLVED_CLOSE: 1.2,
-  /** Smallest cell on screen, in CSS pixels, and the board's size at 1080p. */
+  /** Smallest cell on screen, in CSS pixels, and a cell's size at 1080p. */
   MIN_CELL: 56,
-  BOARD_PX: 480,
+  CELL_PX: 84,
+  /** Screen height the panel's own furniture takes (header, footer, padding, and the strip kept
+   * clear above it for ORION's captions: relink.css), in CSS pixels. */
+  CHROME_PX: 230,
+  /** Screen width the panel's sides take, and the wiring-standard plate beside the board. */
+  SIDE_PX: 100,
+  PLATE_PX: 230,
+  /** Below this window width the plate goes under the board (relink.css has the same number), and
+   * the height it takes there. */
+  STACK_BELOW: 900,
+  PLATE_STACKED_PX: 120,
 } as const;
 
 /**
- * Bypass, the hotwire box beside each door (src/ship/bypass). Voltages are listed top to bottom as
- * the wires hang in the box. `band` is the green band's share of the bar; `sweep` is the seconds
- * the marker takes to cross it once.
+ * Bypass, the hotwire box beside each door (src/ship/bypass). Voltages are the ratings of the parts
+ * each copper end's wire runs to, the ends numbered left to right (art.ts draws which part that is).
+ * `band` is the green arc's share of the gauge's scale; `sweep` is the seconds the needle takes to
+ * cross it once.
  */
 export const BYPASS = {
   TARGET_VOLTS: 12,
   /** Good sparks that open the lock. */
   SPARKS: 3,
-  /** Door A, the gunner's. */
-  A: { volts: [0, 5, 12, 48], band: 0.22, sweep: 1.1, bandMoves: false, tornSticker: false },
-  /** Door B, the pilot's: one more wire, a narrower band that moves, and a torn sticker. */
+  /** Door A, the gunner's: lock solenoid, door motor, frame lamp, door display, as the picture has them. */
+  A: { volts: [12, 48, 24, 5], band: 0.22, sweep: 1.1, bandMoves: false, tornSticker: false },
+  /** Door B, the pilot's: one more wire, all five blackened and tangled, a narrower arc that moves, and a torn feed plate. */
   B: { volts: [15, 3, 24, 12, 9], band: 0.16, sweep: 0.85, bandMoves: true, tornSticker: true },
-  /** The needle's swing to a reading. */
-  NEEDLE_SECONDS: 0.3,
-  /** Seconds without the right wire before the sticker pulses, and before the wire's end glints. */
+  /** Seconds without the right wire before the feed's plate pulses, and before the wire's end glints. */
   HINT_STICKER: 12,
   HINT_GLINT: 25,
-  /** Misses in a row before the band widens and the marker slows (never said to the player). */
+  /** Misses in a row before the arc widens and the needle slows (never said to the player). */
   MISS_STREAK: 4,
   EASE_BAND: 1.25,
   EASE_SPEED: 0.8,
-  /** Engineering 2: the band is this much wider, and the tester names each wire. */
+  /** Engineering 2: the green arc is this much wider. */
   ENGINEERING_BAND: 1.2,
   /** The panel closes by itself this long after the lock opens. */
   SOLVED_CLOSE: 1.2,

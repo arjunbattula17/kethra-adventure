@@ -1,29 +1,35 @@
 import type { Board, Cell, WireId } from './board';
 
 /**
- * Relink's rules, with nothing drawn (DECISIONS D-44): the wires' paths on the board, which moves
- * are allowed, when the board is solved, a solver that counts a board's solutions, and the ladder
- * of hints. The panel (RelinkPanel.ts) draws these and turns the mouse and the keys into moves.
+ * Relink's rules, with nothing drawn: the wires' paths on the board, which moves are allowed, when
+ * the board is solved, a solver that counts a board's solutions, and the ladder of hints. The panel
+ * (RelinkPanel.ts) draws these and turns the mouse and the keys into moves.
  *
  * The only import is a type, which the compiler erases, so tools/test-relink.mjs loads this file
  * straight into Node.
  *
- * The rules, from the brief:
- *   - a wire starts at one of its terminals and runs through neighbouring cells (no diagonals);
- *   - it may not enter another wire's cell or another wire's terminal: the move is refused, and
- *     nothing is overwritten;
+ * The rules:
+ *   - a wire starts at one of its terminals (its breaker's tap or its system) and runs through
+ *     neighbouring cells (no diagonals);
+ *   - it may not enter the junction, a scorched cell, another wire's cell or another wire's
+ *     terminal: the move is refused, and nothing is overwritten;
+ *   - it may not lay more cable than its breaker's run;
  *   - moving back along itself shortens it;
  *   - it is connected when it reaches its other terminal;
- *   - the board is solved when every wire is connected and every cell is used. Any board like that
- *     counts, not only the stored solution.
+ *   - the board is solved when every wire is connected. Any board like that counts, not only the
+ *     stored solution, and cells may stay empty.
  */
 
-/** Why a move was refused: the panel flashes `cell` for 'occupied' and 'terminal'. */
+/** Why a move was refused: the panel flashes `cell` for 'occupied', 'terminal' and 'blocked'. */
 export type RefusalReason =
   /** Another wire runs through the cell. */
   | 'occupied'
   /** The cell is another wire's terminal. */
   | 'terminal'
+  /** The cell is the junction or scorched. */
+  | 'blocked'
+  /** The wire has laid all its breaker's run: the panel flashes its meter. */
+  | 'long'
   /** The cell is not next to the wire's end, or is off the board. */
   | 'far'
   /** The wire is already connected: it can only be shortened. */
@@ -43,11 +49,16 @@ export class RelinkGame {
   private readonly owner: (WireId | null)[];
   /** Which wire's terminal each cell is. */
   private readonly terminals: (WireId | null)[];
+  /** The cells no wire may enter: the junction and the scorched ones. */
+  private readonly blocked: boolean[];
 
   constructor(board: Board) {
     this.board = board;
-    this.owner = new Array<WireId | null>(board.size * board.size).fill(null);
-    this.terminals = new Array<WireId | null>(board.size * board.size).fill(null);
+    const cells = board.rows * board.cols;
+    this.owner = new Array<WireId | null>(cells).fill(null);
+    this.terminals = new Array<WireId | null>(cells).fill(null);
+    this.blocked = new Array<boolean>(cells).fill(false);
+    for (const cell of [...board.junction, ...board.scorched]) this.blocked[this.index(cell)] = true;
     for (const wire of board.wires) {
       this.paths.set(wire.id, []);
       for (const end of wire.ends) this.terminals[this.index(end)] = wire.id;
@@ -55,11 +66,11 @@ export class RelinkGame {
   }
 
   private index(cell: Cell): number {
-    return cell[0] * this.board.size + cell[1];
+    return cell[0] * this.board.cols + cell[1];
   }
 
   private inside(cell: Cell): boolean {
-    return cell[0] >= 0 && cell[1] >= 0 && cell[0] < this.board.size && cell[1] < this.board.size;
+    return cell[0] >= 0 && cell[1] >= 0 && cell[0] < this.board.rows && cell[1] < this.board.cols;
   }
 
   /** The wire whose path runs through a cell, or null. */
@@ -72,9 +83,24 @@ export class RelinkGame {
     return this.inside([row, col]) ? this.terminals[this.index([row, col])] : null;
   }
 
+  /** Whether a cell is the junction or scorched. */
+  isBlocked(row: number, col: number): boolean {
+    return this.inside([row, col]) && this.blocked[this.index([row, col])];
+  }
+
   /** A wire's path as drawn so far, from the terminal it started at. */
   path(id: WireId): readonly Cell[] {
     return this.paths.get(id)!;
+  }
+
+  /** The cable a wire has laid: its steps from cell to cell. */
+  used(id: WireId): number {
+    return Math.max(0, this.paths.get(id)!.length - 1);
+  }
+
+  /** The most cable a wire's breaker can lay. */
+  run(id: WireId): number {
+    return this.board.wires.find((w) => w.id === id)!.run;
   }
 
   /** The end of a wire's path that can be extended, or null if nothing is drawn. */
@@ -97,22 +123,8 @@ export class RelinkGame {
     return this.board.wires.filter((w) => this.isConnected(w.id)).length;
   }
 
-  /** Whether every cell carries a wire. */
-  get filled(): boolean {
-    return this.owner.every((o) => o !== null);
-  }
-
   get solved(): boolean {
-    return this.connectedCount === this.board.wires.length && this.filled;
-  }
-
-  /** The cells no wire runs through. */
-  emptyCells(): Cell[] {
-    const out: Cell[] = [];
-    for (let r = 0; r < this.board.size; r++) {
-      for (let c = 0; c < this.board.size; c++) if (this.owner[r * this.board.size + c] === null) out.push([r, c]);
-    }
-    return out;
+    return this.connectedCount === this.board.wires.length;
   }
 
   /**
@@ -143,8 +155,8 @@ export class RelinkGame {
 
   /**
    * Moves a wire's end into a neighbouring cell. Into its own path, it is cut back to there
-   * (retracing); into a free cell or its own far terminal, it grows; anywhere else it is refused
-   * and nothing changes.
+   * (retracing); into a free cell or its own far terminal, it grows if its breaker has the cable;
+   * anywhere else it is refused and nothing changes.
    */
   extend(id: WireId, row: number, col: number): MoveResult {
     const cell: Cell = [row, col];
@@ -159,9 +171,11 @@ export class RelinkGame {
       return { ok: true, kind: 'retraced' };
     }
     if (this.isConnected(id)) return { ok: false, reason: 'done', cell };
+    if (this.blocked[this.index(cell)]) return { ok: false, reason: 'blocked', cell };
     const terminal = this.terminals[this.index(cell)];
     if (terminal && terminal !== id) return { ok: false, reason: 'terminal', cell };
     if (this.owner[this.index(cell)]) return { ok: false, reason: 'occupied', cell };
+    if (this.used(id) >= this.run(id)) return { ok: false, reason: 'long', cell };
     path.push(cell);
     this.owner[this.index(cell)] = id;
     return { ok: true, kind: terminal === id ? 'connected' : 'extended' };
@@ -222,82 +236,53 @@ export class RelinkGame {
 }
 
 /**
- * Counts the ways to join every pair on a board with every cell used and no wire crossing another,
- * stopping at `limit`. Brute force with two cuts: a free cell needs two neighbours a wire could
- * still come and go by, and a terminal not yet reached needs one. That is what keeps a 6 x 6 board
- * to a few milliseconds.
+ * Counts the ways to join every pair on a board, no wire crossing another, entering a blocked cell
+ * or another's terminal, or laying more than its run; stopping at `limit`. Wire by wire, every
+ * simple path within its run, cut short when the cells left to its terminal are more than the cable
+ * left. A 6 x 7 board with runs this short takes a few milliseconds.
  */
 export function countSolutions(board: Board, limit = 2): number {
-  const n = board.size;
+  const { rows, cols } = board;
   const FREE = -1;
-  const grid = new Int8Array(n * n).fill(FREE);
-  /** The terminal each cell is, as wire index * 2 + which end, or -1. */
-  const terminalOf = new Int8Array(n * n).fill(-1);
+  const WALL = -2;
+  const grid = new Int8Array(rows * cols).fill(FREE);
+  for (const [r, c] of [...board.junction, ...board.scorched]) grid[r * cols + c] = WALL;
   board.wires.forEach((wire, w) => {
-    wire.ends.forEach((end, e) => {
-      grid[end[0] * n + end[1]] = w;
-      terminalOf[end[0] * n + end[1]] = w * 2 + e;
-    });
+    for (const [r, c] of wire.ends) grid[r * cols + c] = w;
   });
   const STEPS = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
   let count = 0;
 
-  /** Whether the board can still be finished with wire `w` at `head`, going to its second terminal. */
-  function viable(w: number, head: number): boolean {
-    const target = board.wires[w].ends[1][0] * n + board.wires[w].ends[1][1];
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        const i = r * n + c;
-        const isFree = grid[i] === FREE;
-        const t = terminalOf[i];
-        // A terminal still waiting for its wire: the current wire's target, or either end of a
-        // wire not started yet.
-        const waiting = t >= 0 && ((i === target && i !== head) || t >> 1 > w);
-        if (!isFree && !waiting) continue;
-        let ways = 0;
-        for (const [dr, dc] of STEPS) {
-          const rr = r + dr;
-          const cc = c + dc;
-          if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
-          const j = rr * n + cc;
-          const tj = terminalOf[j];
-          if (grid[j] === FREE || j === head || (j === target && j !== head) || (tj >= 0 && tj >> 1 > w)) ways++;
-        }
-        if (ways < (isFree ? 2 : 1)) return false;
-      }
-    }
-    return true;
-  }
-
-  function route(w: number, r: number, c: number): void {
+  function route(w: number, r: number, c: number, left: number): void {
     if (count >= limit) return;
-    const [tr, tc] = board.wires[w].ends[1];
+    const wire = board.wires[w];
+    const [tr, tc] = wire.ends[1];
+    if (Math.abs(tr - r) + Math.abs(tc - c) > left) return;
     for (const [dr, dc] of STEPS) {
       const rr = r + dr;
       const cc = c + dc;
-      if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
-      const j = rr * n + cc;
+      if (rr < 0 || cc < 0 || rr >= rows || cc >= cols) continue;
       if (rr === tr && cc === tc) {
-        // This wire is joined: on to the next, or count the board if it is full.
-        if (w + 1 === board.wires.length) {
-          if (grid.every((g) => g !== FREE)) count++;
-        } else {
-          const [sr, sc] = board.wires[w + 1].ends[0];
-          if (viable(w + 1, sr * n + sc)) route(w + 1, sr, sc);
+        // This wire is joined: on to the next, or count the board.
+        if (w + 1 === board.wires.length) count++;
+        else {
+          const next = board.wires[w + 1];
+          route(w + 1, next.ends[0][0], next.ends[0][1], next.run);
         }
         if (count >= limit) return;
         continue;
       }
+      const j = rr * cols + cc;
       if (grid[j] !== FREE) continue;
       grid[j] = w;
-      if (viable(w, j)) route(w, rr, cc);
+      route(w, rr, cc, left - 1);
       grid[j] = FREE;
       if (count >= limit) return;
     }
   }
 
-  const [r0, c0] = board.wires[0].ends[0];
-  route(0, r0, c0);
+  const first = board.wires[0];
+  route(0, first.ends[0][0], first.ends[0][1], first.run);
   return count;
 }
 
