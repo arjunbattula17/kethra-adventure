@@ -5,7 +5,6 @@ import { SettingsPanel } from './SettingsPanel';
 import { AudioSystem } from '../audio/AudioSystem';
 import { BINDINGS, BINDING_ORDER } from '../content/controls';
 import type { BindingId } from '../content/controls';
-import { ChapterSelect } from './ChapterSelect';
 import type { Engine } from '../core/Engine';
 import { PACE } from '../core/prepare';
 import { motion } from '../motion';
@@ -27,11 +26,11 @@ import { UIManager } from './UIManager';
  * (reveal). Should the backdrop fail, or not arrive within REVEAL_CAP_MS, the menu comes in over that
  * sky alone. Nothing on the menu loops.
  *
- * Continue / New game / Chapters / Controls / Settings. Continue is shown but disabled when there is no
- * save to go back to, with the reason under it. Chapters and Controls open in the shared panel system;
- * Controls prints src/content/controls.ts, the same table the player code reads its keys from. Arrow
- * keys (or W/S) move through the menu; Enter or Space picks. The credits, including the attribution the
- * CC BY assets require, roll at the end of the game (EndingScene).
+ * Continue / New game / Controls / Settings. Continue is shown but disabled when there is no save to go
+ * back to, with the reason under it. Controls opens in the shared panel system and prints
+ * src/content/controls.ts, the same table the player code reads its keys from. Arrow keys (or W/S) move
+ * through the menu; Enter or Space picks. The credits, including the attribution the CC BY assets
+ * require, are on the end card (ui/EndCard.ts).
  *
  * New game leaves another way when the ship-over-Kethra backdrop is up: a black hole opens in its sky and
  * eats the picture and the menu (collapse; galaxy/title/singularity), and the game loads in the dark it
@@ -57,15 +56,11 @@ const WORDMARK =
   'M518 0H596Q626 0 626 30V33Q626 62 596 62H584L624 100H594L556 62H540V100H518Z M540 20V42H594Q604 42 604 33V30Q604 20 594 20Z ' +
   'M650 100L702 0H724L776 100H750L713 26L676 100Z';
 
-const ICONS: Record<'continue' | 'newGame' | 'chapters' | 'controls' | 'settings' | 'chevron', string> = {
+const ICONS: Record<'continue' | 'newGame' | 'controls' | 'settings' | 'chevron', string> = {
   continue: '<path d="M7 4.6v14.8L19.2 12z" fill="currentColor"/>',
   newGame:
     '<path d="M7.6 8h8.8a4.4 4.4 0 0 1 4.2 3.1l1.1 3.8a2.5 2.5 0 0 1-4.3 2.3L15.6 15H8.4l-1.8 2.2a2.5 2.5 0 0 1-4.3-2.3l1.1-3.8A4.4 4.4 0 0 1 7.6 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>' +
     '<path d="M7.6 10.4v3.2M6 12h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.6" cy="11" r="1" fill="currentColor"/><circle cx="17.6" cy="13" r="1" fill="currentColor"/>',
-  // A course through three stops, one per level.
-  chapters:
-    '<path d="M5.4 18.2C9.6 18.2 8 12 12 12s2.6-6.2 6.6-6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 3.1"/>' +
-    '<circle cx="5" cy="18.4" r="2.1" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="19" cy="5.6" r="2.1" fill="currentColor"/>',
   controls:
     '<rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
     '<path d="M6.2 10h.01M9.1 10h.01M12 10h.01M14.9 10h.01M17.8 10h.01M6.2 13.4h.01M17.8 13.4h.01M8.8 14.2h6.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -107,7 +102,6 @@ let chosen: ReturnType<typeof pickBackdrop> | null = null;
 let backdropStarted = false;
 let revealed = false;
 let revealCap = 0;
-let chaptersOnReveal = false;
 
 /** When, after the backdrop's first frame, New game's black hole readies its lens: once the ship is in. */
 const PRELINK_AFTER_MS = 6000;
@@ -227,11 +221,6 @@ export const TitleScreen = {
     };
     add('title.continue', 'continue', () => this.leave(opts.onContinue), opts.hasSave ? undefined : t(opts.saveState === 'unreadable' ? 'title.saveUnreadable' : 'title.noSave'));
     add('title.newGame', 'newGame', (b) => this.collapse(opts.onNewGame, b));
-    add('title.chapters', 'chapters', (b) => {
-      AudioSystem.playUiClick();
-      ChapterSelect.open();
-      returnFocusOnClose(b);
-    });
     add('title.controls', 'controls', (b) => {
       AudioSystem.playUiClick();
       this.showControls(b);
@@ -246,9 +235,6 @@ export const TitleScreen = {
     // The ship-over-Kethra backdrop can end New game with its black hole: the menu is made ready to be
     // eaten now, while it is invisible (titleDevour.ts).
     if (!isilthe()) prepareDevour(el);
-    // The ending's Chapters button arrives here with the list asked for; it opens with the menu.
-    chaptersOnReveal = location.hash === '#chapters';
-    if (chaptersOnReveal) history.replaceState(null, '', location.pathname + location.search);
     // The backdrop's code and maps start downloading now; it is built once the engine exists.
     chosen = pickBackdrop();
     void chosen.then((m) => m.preload()).catch(() => {});
@@ -470,11 +456,6 @@ function reveal(): void {
   root.inert = false;
   root.classList.add('revealed');
   (selected ?? buttons.find((b) => !b.disabled))?.focus({ preventScroll: true });
-  if (chaptersOnReveal) {
-    chaptersOnReveal = false;
-    ChapterSelect.open();
-    if (selected) returnFocusOnClose(selected);
-  }
 }
 
 let signalTimer = 0;

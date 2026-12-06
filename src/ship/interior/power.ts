@@ -17,10 +17,8 @@ const LEVELS: Record<PowerStage, Record<Role, number>> = {
 const EMERGENCY_AMBER = new THREE.Color(0xd98a2e);
 
 export function powerStageFor(hasFlag: (flag: string) => boolean): PowerStage {
-  // Debug jumps set left_wren without first_light, so either flag means full power.
-  if (hasFlag('first_light') || hasFlag('left_wren')) return 'full';
-  if (hasFlag('tutorial_battle_complete')) return 'navigation';
-  return 'emergency';
+  // Emergency power until the lighting board at the navigation console is mended (Relink).
+  return hasFlag('lights_restored') ? 'full' : 'emergency';
 }
 
 interface Entry {

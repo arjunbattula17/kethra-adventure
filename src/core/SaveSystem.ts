@@ -1,7 +1,11 @@
 import { gameState } from './GameState';
 import { bus } from './EventBus';
 
-const SAVE_KEY = 'kethra_save_v1';
+/**
+ * The ship redesign's own key (DECISIONS D-44): a save from the three-level game is under
+ * kethra_save_v1, which nothing reads any more, so it is ignored rather than migrated.
+ */
+const SAVE_KEY = 'kethra_save_v3_ship';
 /** Roughly half a typical 5MB origin quota — a warning, not a limit. */
 const SAVE_WARN_BYTES = 2_000_000;
 

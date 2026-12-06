@@ -2,6 +2,7 @@ import type { Engine } from '../core/Engine';
 import type { GameFlow } from '../core/GameFlow';
 import { motion } from '../motion';
 import { activeMiniGame } from './hooks';
+import { BEAT_ORDER } from '../ship/wake/beats';
 
 /**
  * Debug harness, loaded only with `?debug`: F1 state-jump menu, F2 win / F3 fail the mini-game, F4
@@ -11,12 +12,7 @@ import { activeMiniGame } from './hooks';
 const JUMPS: { label: string; query: string }[] = [
   { label: 'Title', query: '' },
   { label: 'Intro (Cold Start)', query: '?newGame=1' },
-  { label: 'Tutorial', query: '?newGame=1&jump=tutorial' },
-  { label: 'Console boot and Belt Run (MG1)', query: '?newGame=1&skipTutorial=1' },
-  { label: 'The Wren, hub', query: '?newGame=1&skipIntro=1&unlockKethra=1' },
-  { label: 'Kethra', query: '?newGame=1&skipIntro=1&unlockKethra=1&jump=kethra' },
-  { label: 'Vessek Anchorage', query: '?newGame=1&skipIntro=1&unlockVessek=1&jump=vessek' },
-  { label: 'Ending', query: '?newGame=1&skipIntro=1&unlockVessek=1&jump=ending' },
+  ...BEAT_ORDER.map((beat) => ({ label: `Aboard: ${beat}`, query: `?beat=${beat}` })),
 ];
 
 const SCALES = [1, 0.25, 4];

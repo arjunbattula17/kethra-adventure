@@ -1,10 +1,10 @@
-// Smoke test: boots every playable scene and fails on any page error or console error.
-// Fast enough to run before every commit; the full playthrough check is tools/test-tutorial-flow.mjs.
+// Smoke test: boots every scene a player reaches and fails on any page error or console error.
+// Fast enough to run before every commit; the full playthrough check is tools/test-wake-flow.mjs.
 //
 //   npm run build && npx vite preview   (in another terminal)
 //   npm run smoke            (or: node tools/smoke.mjs [baseUrl])
 //
-// Scenes: the title screen, the opening cinematic, the ship interior, Belt Run on its console, Kethra.
+// Scenes: the title screen, the opening cinematic, the Wren in the dark and with its lights back.
 // Plus one boot with browser storage blocked (some private modes and managed school Chromebooks),
 // which used to leave a black screen: the game must boot and play without saving.
 import { chromium } from 'playwright';
@@ -15,10 +15,8 @@ const CASES = [
   // The plain link a judge opens: the title screen, then New Game into the intro.
   { name: 'title', query: '', kind: 'IntroScene', go: async (p) => { await p.waitForSelector('.title-btn', { timeout: 30000 }); await p.getByRole('button', { name: 'New game' }).click(); } },
   { name: 'intro', query: '?newGame=1&tier=low', kind: 'IntroScene' },
-  { name: 'ship', query: '?skipIntro=1&newGame=1&tier=low', kind: 'ShipInteriorScene' },
-  // Belt Run plays on the Wren's console, so the scene stays the ship: it has arrived once the player has the helm.
-  { name: 'beltrun', query: '?skipIntro=1&newGame=1&tier=low', kind: 'ShipInteriorScene', go: (p) => p.evaluate(() => void window.__DEBUG__.flow.debugGo('beltrun')), ready: () => window.__DEBUG__.flow.beltRun?.state().phase === 'fly' },
-  { name: 'kethra', query: '?skipIntro=1&unlockKethra=1&newGame=1&tier=low', kind: 'KethraScene', go: (p) => p.evaluate(() => window.__DEBUG__.flow.debugGo('kethra')) },
+  { name: 'ship-dark', query: '?beat=console&tier=low', kind: 'ShipInteriorScene' },
+  { name: 'ship-lit', query: '?beat=doorA&tier=low', kind: 'ShipInteriorScene' },
   { name: 'storage-blocked', query: '?newGame=1&tier=low', kind: 'IntroScene', blockStorage: true },
 ];
 
@@ -48,10 +46,6 @@ for (const c of CASES) {
       await c.go(page);
     } else {
       await page.waitForFunction(() => !!window.__DEBUG__?.engine.getCurrentScene(), undefined, { timeout: 180000, polling: 250 });
-    }
-    if (c.go && c.name !== 'title') {
-      await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 180000, polling: 250 });
-      await c.go(page);
     }
     await page.waitForFunction(
       (kind) => window.__DEBUG__?.engine.getCurrentScene()?.kind === kind,

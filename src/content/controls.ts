@@ -30,7 +30,6 @@ export const BINDINGS = {
   jump: { action: 'Jump', keys: ['Space'], codes: ['Space'] },
   crouch: { action: 'Crouch (hold)', keys: ['C', 'Ctrl'], codes: ['KeyC', 'ControlLeft', 'ControlRight'] },
   interact: { action: 'Interact, talk, read', keys: ['E'], codes: ['KeyE'], note: 'When a prompt appears at the centre of the screen.' },
-  task: { action: 'Work a Kindling machine', keys: ['Mouse', '1', '–', '0'], codes: [], note: 'In a task panel on Kethra: drag or click with the mouse, or press the number on a gate or a petal.' },
   character: { action: 'Character sheet', keys: ['Tab'], codes: ['Tab'] },
   settings: { action: 'Settings', keys: ['O'], codes: ['KeyO'] },
   pause: { action: 'Pause menu, close a panel', keys: ['Esc'], codes: ['Escape'] },
@@ -40,4 +39,4 @@ export const BINDINGS = {
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'lookLeft', 'lookRight', 'lookUp', 'lookDown', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'task', 'character', 'settings', 'pause', 'skip'];
+export const BINDING_ORDER = ['look', 'lookLeft', 'lookRight', 'lookUp', 'lookDown', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip'];

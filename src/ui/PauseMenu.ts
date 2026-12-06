@@ -4,15 +4,14 @@ import { gameState } from '../core/GameState';
 import { AudioSystem } from '../audio/AudioSystem';
 import { SettingsPanel } from './SettingsPanel';
 import { TitleScreen } from './TitleScreen';
+import { t } from '../content/strings';
 
 interface PauseOptions {
   /** Whether pausing makes sense right now (not on the title, not mid-cinematic). */
   canPause: () => boolean;
-  /** What the survey has found where the player is, or null where there is none (a cinematic). */
-  survey: () => string | null;
-  /** Whether "Restart level" applies (the player is inside a level, not the Wren's hub). */
+  /** Whether "Restart from checkpoint" applies (aboard, with no scene change running). */
   canRestart: () => boolean;
-  restartLevel: () => void;
+  restart: () => void;
   /** Saves and leaves for the title. If the save fails it stays and returns false, unless
    * `evenIfUnsaved`. */
   quitToTitle: (evenIfUnsaved: boolean) => boolean;
@@ -49,13 +48,6 @@ export const PauseMenu = {
     panel.id = 'pause-panel';
     panel.innerHTML = `<h2>Paused</h2><div class="pause-objective"></div><div class="pause-actions"></div><div class="panel-foot"><span class="keycap">Esc</span> resume</div>`;
     (panel.querySelector('.pause-objective') as HTMLElement).textContent = gameState.data.objective;
-    const survey = opts.survey();
-    if (survey) {
-      const line = document.createElement('div');
-      line.className = 'pause-survey num';
-      line.textContent = survey;
-      (panel.querySelector('.pause-objective') as HTMLElement).after(line);
-    }
     const actions = panel.querySelector('.pause-actions') as HTMLElement;
     const add = (label: string, cls: string, run: () => void) => {
       const b = document.createElement('button');
@@ -71,9 +63,9 @@ export const PauseMenu = {
     add('Resume', 'primary', () => PanelManager.close());
     add('Settings', 'secondary', () => SettingsPanel.open());
     add('Controls', 'secondary', () => TitleScreen.showControls());
-    if (opts.canRestart()) add('Restart this level', 'secondary', () => {
+    if (opts.canRestart()) add(t('pause.restart'), 'secondary', () => {
       PanelManager.close();
-      opts.restartLevel();
+      opts.restart();
     });
     let unsaved = false;
     const quit = add('Save and quit to title', 'quiet', () => {

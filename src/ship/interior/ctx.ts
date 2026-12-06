@@ -53,6 +53,8 @@ export interface InteriorCtx {
   ownLight: Set<object>;
   /** The nav chart laid into the deck, set by the console build. */
   deskChart: THREE.CanvasTexture | null;
+  /** What the crosshair aims at to use the navigation console, set by the console build. */
+  consoleTarget: THREE.Object3D | null;
   /** The centre screen's live layer, set by the console build (console.ts, buildLiveScreen). */
   navScreen: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null;
   setStarfield(points: THREE.Points): void;

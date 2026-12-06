@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { gameState } from '../../core/GameState';
-import { bus } from '../../core/EventBus';
-import { UIManager } from '../../ui/UIManager';
 import { t } from '../../content/strings';
 import {
   buildConsoleScreenTexture,
@@ -26,7 +24,7 @@ import {
   type PlateVariant,
 } from './consoleTextures';
 import type { InteriorCtx } from './ctx';
-import { ROOM_W, addInteractionProxy } from './ctx';
+import { ROOM_W } from './ctx';
 
 const DESK_Z = (-3.6 * 4) / 3;
 /** Room-facing surface of the side walls — measured, see docs/interior-room-contract.md. */
@@ -44,12 +42,12 @@ const WALL_FACE_X = 5.565;
 const DESK_FRONT_Z = DESK_Z + 0.37;
 
 /**
- * Where the opening tutorial stands the player to work the console. Clear of the chair (which sits
+ * Where the player stands to work the console. Clear of the chair (which sits
  * at DESK_Z + 0.74 and has a collider of its own), and derived from DESK_Z rather than restated, so
  * the marker cannot drift away from the hardware it points at.
  */
 export const CONSOLE_APPROACH = { x: 0, z: DESK_Z + 1.8 };
-/** Centre of the monitor bank's screen grid — the thing the tutorial hands the first game over on. */
+/** Centre of the monitor bank's screen grid: the console's interaction point. */
 export const MONITOR_ANCHOR = { x: 0, y: 1.6, z: DESK_Z - 0.52 };
 /** Centre of the nav chart on the deck, from buildDeckSurface's placement (deck at 1.09 m, tilted
  * 0.22 rad, chart 0.13 m back on it). */
@@ -59,28 +57,15 @@ export const DESK_CHART_ANCHOR = { x: 0, y: 1.18, z: DESK_Z - 0.17 };
  * placement (DESK_Z + 0.74); keep the two in step if the chair ever moves. */
 export const CONSOLE_SEAT = { x: 0, z: DESK_Z + 0.74, eyeY: 1.24 };
 /**
- * The centre screen of the monitor bank's lower row: the one Belt Run plays on (src/ship/beltrun).
+ * The centre screen of the monitor bank's lower row: the one that shows the lighting fault.
  * Its centre in the room, its size, and `tilt`, the lean of its top edge away from the pilot
  * (radians about x). buildMonitorBank places the pane and its live layer from these.
  *
  * `hiddenTop` is the share of its height, from the top edge down, that sits behind the rail carrying
  * the upper row of screens: the rail stands 9 cm proud of the glass, so from anywhere a pilot's eye
- * can be it crosses the top quarter. The game keeps everything that matters below that line, and
- * the view that plays it (GameFlow, screenView) centres on what is left.
+ * can be it crosses the top quarter. Whatever is drawn on it keeps what matters below that line.
  */
 export const NAV_SCREEN = { x: 0, y: 1.5, z: DESK_Z - 0.48, tilt: -0.26, w: 1.06, h: 0.48, hiddenTop: 0.27 };
-
-/**
- * Session gate on booting the console, owned by the opening tutorial (TutorialSequence sets both
- * fields; nothing else writes them).
- *
- * Deliberately module state rather than a gameState flag: this is not saved progress — it is
- * per-run tutorial choreography, and a saved flag could come back on a reload whose tutorial
- * restarts from step one, with the console already unlocked. `consumed` retires the prompt the
- * instant it is used, so the interact hint is not left hanging over the cinematic the boot
- * triggers.
- */
-export const consoleBootGate = { unlocked: false, consumed: false };
 
 /**
  * A box with every edge chamfered, built as a corner-cut rectangle extruded with a bevel. The
@@ -491,28 +476,11 @@ export function buildConsole(ctx: InteriorCtx): void {
 
   const groups = [plinth, deskGroup, bank, podL, podR, bulkhead, chair];
 
-  deskGroup.userData.interactable = true;
-  ctx.interaction.register({
-    object: deskGroup,
-    label: () => (gameState.hasFlag('galaxy_revealed') ? 'Open Galaxy Map' : 'Access Navigation Console'),
-    range: 2.6,
-    // Off until the opening tutorial's console boot has been played. Before that the monitor bank
-    // below is the only thing at this desk the player can act on, so the two cannot compete for the
-    // crosshair (both groups share an origin at DESK_Z, which is what the proximity fallback in
-    // InteractionSystem measures from) and there is one unambiguous prompt at the console.
-    enabled: () => gameState.hasFlag('tutorial_battle_complete'),
-    onInteract: () => {
-      if (gameState.hasFlag('galaxy_revealed')) bus.emit('ui:open_galaxy_map');
-      else UIManager.toast('Navigation offline — awaiting system reboot.');
-    },
-  });
-  addInteractionProxy(ctx, deskGroup);
-
-  // The monitor bank is what the tutorial actually points the player at, so it needs to be its own
-  // aim target rather than part of the desk. A box the size of the screen grid stands in for the
-  // bank's ~45 meshes: the raycaster ignores both object and material visibility, so an invisible
-  // proxy is hit-testable while costing no draw call, and it lets the bank itself stay in the
-  // static batch. buildInteriorColliders skips MeshBasicMaterial, so it contributes no collider.
+  // The console is one thing to aim at: a box the size of the screen grid stands in for the bank's
+  // ~45 meshes. The raycaster ignores both object and material visibility, so an invisible proxy is
+  // hit-testable while costing no draw call, and it lets the bank itself stay in the static batch.
+  // buildInteriorColliders skips MeshBasicMaterial, so it contributes no collider. What pressing E
+  // on it does is the director's to say (ship/wake), which registers the interaction.
   const monitorTarget = new THREE.Mesh(
     new THREE.BoxGeometry(3.1, 1.25, 0.4),
     new THREE.MeshBasicMaterial({ visible: false }),
@@ -521,13 +489,7 @@ export function buildConsole(ctx: InteriorCtx): void {
   monitorTarget.position.set(MONITOR_ANCHOR.x, MONITOR_ANCHOR.y, MONITOR_ANCHOR.z);
   ctx.scene.add(monitorTarget);
   ctx.noMerge.add(monitorTarget);
-  ctx.interaction.register({
-    object: monitorTarget,
-    label: () => (consoleBootGate.unlocked ? 'Boot Navigation Console' : 'Navigation Console — offline'),
-    range: 3.0,
-    enabled: () => !gameState.hasFlag('tutorial_battle_complete') && !consoleBootGate.consumed,
-    onInteract: () => bus.emit('console:boot_requested'),
-  });
+  ctx.consoleTarget = monitorTarget;
 
   groups.push(buildJournalTerminal(ctx, kit));
   groups.push(...buildRepairStation(ctx, kit));
@@ -1414,15 +1376,6 @@ function buildJournalTerminal(ctx: InteriorCtx, kit: Kit): THREE.Group {
   addLed(ctx, g, kit, 0.3, 1.44, 0.14, 0x6fe4ff, true);
   addLed(ctx, g, kit, 0.3, 1.38, 0.14, 0xffd9a0, false);
 
-  ctx.interaction.register({
-    object: g,
-    label: 'Open Travel Logs',
-    range: 2.2,
-    enabled: () => gameState.hasFlag('logs_available'),
-    onInteract: () => bus.emit('ui:open_journal'),
-  });
-  addInteractionProxy(ctx, g);
-
   return g;
 }
 
@@ -1500,15 +1453,6 @@ function buildRepairStation(ctx: InteriorCtx, kit: Kit): THREE.Group[] {
     mesh(box, chamferBox(0.025, 0.07, 0.03, 0.008), kit.chrome, hx, 0.285, 0);
   }
   mesh(box, new THREE.BoxGeometry(0.4, 0.04, 0.02), kit.tiled('hazard', 1, 1), 0, 0.05, 0.152);
-
-  ctx.interaction.register({
-    object: g,
-    label: 'Open Ship Repair Interface',
-    range: 2.2,
-    enabled: () => gameState.hasFlag('damage_assessed'),
-    onInteract: () => bus.emit('ui:open_repair'),
-  });
-  addInteractionProxy(ctx, g);
 
   return [g, box];
 }

@@ -704,3 +704,57 @@ layers, gaps, pods, hull, lamp and stat help (`canopy/layout.ts` is untouched).
 - **Verified:** `test-canopy-layout`, `test-mg2-flow`, `test-cruise-flow`, `test-kethra-flow`, stress
   s08 `canopy`, `console-scan` clean on Low and High.
 - **To undo:** revert `canopy/CanopyScene.ts`, `canopy/fronds.ts` and remove `canopy/scenery.ts`.
+
+### D-44 · CHANGE · The game is one short piece aboard the Wren: "Wake the Ship" — *Started 2026-12-05, reversible*
+Asked for by the team, in a written brief (`KETHRA_SUPER_PROMPT.md` in the session; its sections are
+cited below as §n). The title screen and New game's black hole stay exactly as they were. Everything
+after them is replaced by one sequence of about three and a half minutes inside the Wren: wake on
+the deck in the dark, mend the lighting board at the navigation console, hotwire a sealed door,
+clear the rocks off the hull from the gunner's turret, hotwire the second door, take the pilot's
+seat, and the camera pulls out to show the whole ship.
+- **The base** (§1): the brief expected a dozen worktrees on the Desktop. There is one checkout, this
+  one, on `overhaul` at `4c47d90` (equal to `origin/overhaul` and `origin/master`), with Belt Run
+  (D-41), the Kethra rebuild (D-42) and the canopy's new look (D-43) uncommitted in it. That
+  uncommitted work was committed on its own branch, `wip/pre-ship-redesign` (`2e488a5`,
+  "wip: snapshot before the ship redesign"), and is the base: it is the newest code and it has the
+  black hole. It built clean and passed `npm run smoke` 6 of 6 before anything else was done.
+- **The archive** (§1): the annotated tag `archive/full-game-2026-12` and the branch
+  `archive/full-game`, both at `2e488a5`, both pushed to `origin`. The whole three-level game comes
+  back with `git switch archive/full-game`.
+- **The work branch:** `redesign/wake-the-ship`, from `2e488a5`.
+- **Hidden, not deleted** (§2.2, §2.4): the old game's source is in `src/archive/` with its folders
+  as they were (tutorial, planets, journal, dialogue, characters, and the cut files of galaxy, ship,
+  ui, core and content). `tsconfig.json` excludes it, nothing imports it, and Vite bundles only what
+  is imported. Its strings are in `src/archive/content/strings.archived.ts`, its styles in
+  `src/archive/style.archived.css`, its tests in `tools/archive/` and `stress_tests/archive/`.
+- **Three things the brief asked to hide were already gone:** the galaxy reveal and Intercept
+  (deleted by D-41) and the Hush (deleted by D-42), before the snapshot. They were put back from
+  `4c47d90` into `src/archive/` (and their tests into `tools/archive/`), so "the files stay" holds
+  for them too. They were written against September's code and are not expected to compile as is.
+- **Deleted** (§2.3): Belt Run, the game where the ship dodges asteroids: `src/ship/beltrun/`
+  (`BeltRunGame.ts`, `hud.ts`, `sim.ts`, `world.ts`), `tools/capture-beltrun.mjs`,
+  `tools/test-beltrun-sim.mjs`, the `BELT_RUN` table in `content/tuning.ts` and its `mg1.*` strings.
+  All of it is in the archive snapshot. MG2 Canopy is a different game and is archived, not deleted.
+- **Assets** (§2.4.4): 218 files, 87.7 MB, moved from `public/` to `archive/public/` (not served):
+  the Quaternius nature kit (50.1 MB), the four `ship_*` photo texture sets (31.9 MB, used only by
+  Vessek and the old floor), Kethra's five texture sets, its small tree, and the planet maps the
+  title does not show (Vessek's three, Orrun's). `public/` is 16 MB. `tools/unused-assets.mjs`
+  made the list and is how to check it again.
+- **Saves** (§2.4.6): the key is `kethra_save_v3_ship`. A save from the three-level game is under
+  `kethra_save_v1`, which nothing reads now: it is ignored, not migrated, and Continue is offered
+  only for a save made in this game. Nothing writes `kethra_chapters_v1`.
+- **The flow** (§2.4.2): `GameFlow`'s states are `boot`, `intro`, `ship`, `outro` and `endcard`, and
+  the beats aboard are the ship's own (`src/ship/wake/beats.ts`). The old edges are gone, not
+  dormant. The boot flags that started old levels (`skipIntro`, `skipTutorial`, `unlockKethra`,
+  `unlockVessek`, `jump`, `chapter`) are gone; `?beat=<name>` starts aboard at a beat, for the tools.
+- **How it is checked:** `node tools/test-hidden.mjs` after a build: no import chain reaches
+  `src/archive/`, one string from each archived module is absent from `dist/`, and no file under
+  `archive/public/` is in `dist/`.
+- **Where the brief did not fit, and what was done** (each a default the team should look at):
+  - The title's **Chapters** button led to the hidden levels, so it is removed. That is the one
+    change to the title screen.
+  - The cinematic after the black hole (§3 S1) shows the Wren alone already: no planet, course or
+    map. It was left untrimmed. It runs 24 s against the brief's 12 to 20 s.
+  - The brief's snapshot of `origin/master` and this base differ where D-41 to D-43 changed the
+    game; the real code was followed.
+- **To undo:** `git switch archive/full-game`.

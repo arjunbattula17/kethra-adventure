@@ -11,7 +11,7 @@ import { playKineticTitle } from './KineticTitle';
 /** Seconds of no change before a HUD frame dims to 35% opacity. */
 const HUD_QUIET_AFTER = 6;
 
-const LOADING_LORE: StringKey[] = ['loading.lore.1', 'loading.lore.2', 'loading.lore.3', 'loading.lore.4', 'loading.lore.5', 'loading.lore.6'];
+const LOADING_LORE: StringKey[] = ['loading.lore.1', 'loading.lore.2', 'loading.lore.3'];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, html?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);

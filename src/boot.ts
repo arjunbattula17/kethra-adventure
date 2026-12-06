@@ -3,10 +3,6 @@ import { Engine } from './core/Engine';
 import { UIManager } from './ui/UIManager';
 import { PanelManager } from './ui/PanelManager';
 import { GameFlow } from './core/GameFlow';
-import { JournalSystem } from './journal/JournalSystem';
-import { ShipLibrary } from './journal/shipLibrary';
-import { RepairUI } from './ship/RepairUI';
-import { MapController } from './galaxy/MapController';
 import { CharacterPanel } from './rpg/CharacterPanel';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { gameState } from './core/GameState';
@@ -21,10 +17,10 @@ import { mulberry32 } from './core/rng';
 import { motion } from './motion';
 import { activeMiniGame } from './debug/hooks';
 import { InputManager } from './core/InputManager';
-import { DISCOVERIES } from './content/discoveries';
-import { Survey } from './journal/Survey';
-import { Chapters, CHAPTERS } from './core/chapters';
+import { BEAT_ORDER, CHECKPOINTS, reached } from './ship/wake/beats';
+import type { Beat } from './ship/wake/beats';
 import { mark, timed } from './core/perfMarks';
+import { THEME_STATS } from './content/tuning';
 
 /**
  * New game's black hole ends on black; with a save loaded the page then reloads clean (onNewGame). This
@@ -49,6 +45,15 @@ function takeVoidMark(): boolean {
   }
 }
 
+/** The state a save holds on reaching `beat`: every checkpoint before it, with what each awarded. */
+function reachBeat(beat: Beat): void {
+  for (const c of CHECKPOINTS) {
+    if (!reached(beat, c.beat)) continue;
+    gameState.setFlag(c.flag);
+    if (c.award && THEME_STATS) gameState.addAttributeXp(c.award, 1);
+  }
+}
+
 /**
  * Starts the game: the title screen first, then the 3D engine behind it. Called by main.ts once it has
  * checked that WebGL 2 works (which it does while this module downloads).
@@ -68,55 +73,35 @@ export function startGame(): void {
   if (params.has('newGame') && takeVoidMark()) UIManager.enterVoid();
   PanelManager.mount();
   AudioSystem.init();
-  JournalSystem.init();
-  ShipLibrary.init();
-  RepairUI.init();
-  MapController.init();
   CharacterPanel.init();
   SettingsPanel.init();
 
   // The test and capture tools boot with these flags and skip the title screen; so does New Game
   // from the title itself, which reboots with ?newGame=1 when a save is loaded.
-  const bootFlags = ['newGame', 'skipIntro', 'skipTutorial', 'unlockKethra', 'unlockVessek', 'jump', 'chapter'].some((k) => params.has(k));
+  const bootFlags = ['newGame', 'beat'].some((k) => params.has(k));
   // load() returns false on unreadable JSON. It used to be called for its side effect and the success
   // toast shown regardless, so a corrupt save told the player their journey had been restored and
   // then dropped them into a fresh game. The toast now waits for the player to press Continue.
   let savedJourney: 'none' | 'loaded' | 'unreadable' = 'none';
-  // ?chapter=<id> starts the journey over at that chapter (the title's and the ending's Chapters).
-  const chapterParam = params.get('chapter');
-  const chapter = CHAPTERS.find((c) => c.id === chapterParam && Chapters.offered(c.id))?.id ?? null;
-  let chapterLevel: 'kethra' | 'vessek' | null = null;
-  if (params.get('newGame') || chapter) {
+  // ?beat=<name> starts a fresh game aboard at that beat (src/ship/wake/beats.ts), with the state a
+  // save would hold there: for the tools in tools/, which test one beat without playing up to it.
+  const beatParam = params.get('beat');
+  const startBeat = BEAT_ORDER.find((b) => b === beatParam) ?? null;
+  if (params.get('newGame') || startBeat) {
     SaveSystem.clear();
-    if (chapter) chapterLevel = Chapters.begin(chapter);
+    if (startBeat) reachBeat(startBeat);
     // Drop the flag from the address bar, so a later reload continues instead of wiping progress.
     params.delete('newGame');
-    params.delete('chapter');
+    params.delete('beat');
     history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
   } else if (SaveSystem.hasSave()) {
     savedJourney = SaveSystem.load() ? 'loaded' : 'unreadable';
   }
-  if (params.get('skipIntro')) gameState.setFlag('tutorial_battle_complete');
   // Pins the quality tier for this session, bypassing both the hardware guess and the runtime
   // downgrade monitor. For the capture/trace harnesses in tools/ (the GPU-aware guess correctly
   // classifies their software renderer as 'low', which would strip bloom from every screenshot)
   // and for anyone who wants to force a tier from the URL.
   const tierParam = params.get('tier');
-  if (params.get('unlockKethra')) {
-    gameState.setFlag('galaxy_revealed');
-    gameState.setFlag('logs_available');
-    gameState.setFlag('damage_assessed');
-    if (!gameState.data.planetsUnlocked.includes('kethra')) gameState.data.planetsUnlocked.push('kethra');
-  }
-
-  // ?unlockVessek: a save as it would stand after level 2 (the Heart woken, the Deep Scanner fixed),
-  // for the harnesses in tools/ that test level 3 without replaying levels 1 and 2.
-  if (params.get('unlockVessek')) {
-    for (const f of ['galaxy_revealed', 'logs_available', 'damage_assessed', 'kethra_arrived', 'kethra_roots_mended', 'kethra_sluice_open', 'kethra_mechanism_solved']) gameState.setFlag(f);
-    for (const p of ['kethra', 'vessek']) if (!gameState.data.planetsUnlocked.includes(p)) gameState.data.planetsUnlocked.push(p);
-    gameState.data.shipSystems.scanner.repaired = true;
-    gameState.data.shipSystems.scanner.damaged = false;
-  }
 
   /**
    * The 3D engine: the WebGL context, the shared environment lighting, post-processing. On a first visit
@@ -155,13 +140,8 @@ export function startGame(): void {
     InputManager.mouseLookWanted = () => engine.getCurrentScene()?.mouseLook !== false;
     PauseMenu.init({
       canPause: () => !document.body.classList.contains('title-open') && !document.body.classList.contains('ending-open') && !UIManager.isCinematic() && !!engine.getCurrentScene(),
-      // Aboard the Wren the finds are offered once the course is locked, so the line waits for that too.
-      survey: () => {
-        if (flow.state === 'wren') return gameState.hasFlag('galaxy_revealed') ? `${Survey.line('wren')} aboard the Wren` : null;
-        return flow.state === 'kethra' || flow.state === 'vessek' ? `${Survey.line(flow.state)} here` : null;
-      },
-      canRestart: () => flow.canRestartLevel(),
-      restartLevel: () => void flow.restartLevel(),
+      canRestart: () => flow.canRestartCheckpoint(),
+      restart: () => void flow.restartCheckpoint(),
       quitToTitle: (evenIfUnsaved) => {
         if (!SaveSystem.save() && !evenIfUnsaved) return false;
         location.assign(location.pathname);
@@ -169,7 +149,7 @@ export function startGame(): void {
       },
     });
     // A read-only probe for the test tools (tools/*.mjs). The interactive harness only loads with ?debug.
-    (window as any).__DEBUG__ = { engine, flow, gameState, bus, audio: AudioSystem, mapController: MapController, levels: ['kethra', 'vessek'], motion, miniGame: activeMiniGame, survey: DISCOVERIES, chapters: Chapters };
+    (window as any).__DEBUG__ = { engine, flow, gameState, bus, audio: AudioSystem, motion, miniGame: activeMiniGame };
     if (params.has('debug')) void import('./debug/DebugHarness').then(({ startDebugHarness }) => startDebugHarness(engine, flow));
     // The performance readout for any machine (debug/PerfOverlay.ts): the backquote key toggles it,
     // ?fps opens it at load. Loaded on first use; closed, it costs nothing.
@@ -184,13 +164,7 @@ export function startGame(): void {
   if (bootFlags) {
     ensureEngine();
     if (savedJourney === 'loaded') UIManager.toast(t('toast.continue'));
-    // ?jump=<state> goes straight on to a state once the boot has settled (the debug harness's F1).
-    const jump = params.get('jump');
-    if (chapterLevel) void flow.startAt(chapterLevel);
-    else
-      void flow.start().then(() => {
-        if (jump === 'tutorial' || jump === 'beltrun' || jump === 'kethra' || jump === 'vessek' || jump === 'ending') void flow.debugGo(jump);
-      });
+    void flow.start(startBeat);
   } else {
     document.body.classList.add('title-open');
     TitleScreen.show({

@@ -23,7 +23,6 @@ import { buildConsole } from './interior/console';
 import { buildSuspendedDisplay } from './interior/suspendedDisplay';
 import { buildDetailProps } from './interior/props';
 import { buildLighting } from './interior/lighting';
-import { buildWrenFinds } from './interior/finds';
 import { batchStaticGeometry } from './interior/batchStaticGeometry';
 import { preloadKit } from './interior/kit';
 import { mulberry32 } from '../core/rng';
@@ -34,7 +33,6 @@ import { buildThrottle } from './interior/throttle';
 import type { Throttle } from './interior/throttle';
 import { timed, timedAsync } from '../core/perfMarks';
 import type { Pacer } from '../core/prepare';
-import { TutorialBeacon } from '../tutorial/TutorialBeacon';
 
 const _ledColour = new THREE.Color();
 
@@ -70,16 +68,15 @@ export class ShipInteriorScene implements GameScene {
   /** The hub: back aboard, the levels' caches are emptied (levelCaches.ts). */
   readonly releasesLevelCaches = true;
   /**
-   * Per-frame hook for a director that lives outside the scene — currently the opening tutorial,
-   * which has to poll movement and the player's position but is owned by GameFlow, not by the room.
+   * Per-frame hook for a director that lives outside the scene (ship/wake), which has to poll the
+   * player's position and move the camera in its cinematics but is not owned by the room.
    * Driven from update(), so it stops with the engine while a panel is open rather than advancing
    * behind one.
    */
   onTick: ((dt: number, elapsed: number) => void) | null = null;
 
   /**
-   * A standing per-frame job from outside the room (the console guide), alongside whatever onTick is
-   * choreographing. Returns the call that removes it. Pauses with the engine, like onTick.
+   * A standing per-frame job from outside the room, alongside whatever onTick is choreographing. Returns the call that removes it. Pauses with the engine, like onTick.
    */
   addFrameHook(hook: (elapsed: number, dt: number) => void): () => void {
     this.animated.push(hook);
@@ -95,14 +92,16 @@ export class ShipInteriorScene implements GameScene {
   private starfield: THREE.Points | null = null;
   private emergencyLight: THREE.PointLight | null = null;
   private readonly ownLight = new Set<object>();
-  /** Ship power stage; FirstLight animates it. */
+  /** Ship power stage: emergency until the lights are restored (ship/wake animates the change). */
   readonly power = new ShipPower();
-  /** The drive throttle and its pod lamps, used by FirstLight. */
+  /** The drive throttle and its pod lamps: set dressing at the helm. */
   throttle!: Throttle;
-  /** The desk nav chart texture; FirstLight redraws it. */
+  /** The desk nav chart texture. */
   deskChart: THREE.CanvasTexture | null = null;
-  /** The centre console screen's live layer; Belt Run draws on it (src/ship/beltrun). */
+  /** The centre console screen's live layer: the lighting fault it shows until Relink is solved. */
   navScreen: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
+  /** What the crosshair aims at to use the navigation console. */
+  consoleTarget: THREE.Object3D | null = null;
   private statusLights: StatusLight[] = [];
   private animated: ((elapsed: number, dt: number) => void)[] = [];
   private noMerge = new Set<THREE.Object3D>();
@@ -140,6 +139,7 @@ export class ShipInteriorScene implements GameScene {
       animatedMaterials: new Set(),
       ownLight: this.ownLight,
       deskChart: null,
+      consoleTarget: null,
       navScreen: null,
       setStarfield: (points) => {
         this.starfield = points;
@@ -174,12 +174,12 @@ export class ShipInteriorScene implements GameScene {
           buildConsole(ctx);
           this.deskChart = ctx.deskChart;
           this.navScreen = ctx.navScreen;
+          this.consoleTarget = ctx.consoleTarget;
           this.throttle = buildThrottle(ctx);
         },
       ],
       ['ship:suspendedDisplay', () => buildSuspendedDisplay(ctx)],
       ['ship:lighting', () => buildLighting(ctx)],
-      ['ship:finds', () => buildWrenFinds(ctx)],
     ];
     for (const [name, build] of pieces) {
       timed(name, build);
@@ -224,13 +224,6 @@ export class ShipInteriorScene implements GameScene {
     });
 
     this.scene.add(this.player.rig);
-    // A hidden set of the markers the tutorial and the console guide put up once the room is on
-    // screen. The preparation compiles hidden meshes' programs too, so the real markers reuse these
-    // instead of compiling two programs in the frame they first appear (~130 ms on an Intel UHD
-    // laptop). Added after the batching, like the real ones, and kept hidden for the room's life so
-    // its programs stay compiled.
-    new TutorialBeacon(this.scene, 'prewarm-beacon');
-
     this.player.setFloorTargets(this.floorMeshes);
     // roomColliders() stays as the hand-authored backstop for the hull and the two pieces of
     // hardware with gameplay colliders; propColliders is everything the room's own geometry says
