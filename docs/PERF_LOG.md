@@ -4,6 +4,62 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-05 · The ship redesign (DECISIONS D-44)
+
+Dev PC (RTX 4060), installed Chrome, headless, 1366×768 at device pixel ratio 1, vsync on, with
+`tools/perf-wake.mjs`: each view sampled for 6 s while it turns a full circle (the turret and the
+last shot play as they are). "Performance 6×" has Chrome's processor throttle at 6× from before
+the page loads. Calls and triangles are per frame drawn, average and peak; frame time is the
+interval between frames drawn. "Before" is the archived game's cabin (`archive/full-game`),
+measured by the same tool with `--legacy`.
+
+| View | Tier | Draw calls avg / peak (budget) | Triangles avg / peak (budget) | p50 / p95 ms (target) | Programs |
+|---|---|---|---|---|---|
+| Cabin, before the redesign | Performance 6× | 103 / 135 (150) | 144k / 149k (150k) | 34.3 / 49.4 (33) | 63 |
+| Cabin, lights out | Performance 6× | 109 / 138 (150) | 135k / 142k (150k) | 34.0 / 48.9 (33) | 76 |
+| Cabin, lit, doors shut | Performance 6× | 108 / 136 (150) | 135k / 142k (150k) | 33.8 / 48.6 (33) | 87 |
+| Cabin, both rooms open | Performance 6× | 127 / **159** (150) | 147k / **162k** (150k) | 35.1 / 55.2 (33) | 102 |
+| Gunner room | Performance 6× | 73 / **187** (150) | 70k / **164k** (150k) | 34.2 / 59.9 (33) | 102 |
+| Turret, Clearance running | Performance 6× | 23 / 25 (150) | 7k / 8k (150k) | 16.6 / 20.3 (33) | 103 |
+| Pilot room | Performance 6× | 55 / **202** (150) | 43k / **204k** (150k) | 29.2 / 60.9 (33) | 110 |
+| Last shot, outside | Performance 6× | 15 / 16 (80) | 5k / 6k (150k) | 16.6 / 19.8 (33) | 107 |
+| Cabin, before the redesign | Quality | 248 / 328 (350) | 285k / 299k (300k) | 16.6 / 18.3 (17) | 75 |
+| Cabin, lights out | Quality | 256 / 328 (350) | 267k / 283k (300k) | 16.7 / 18.9 (17) | 88 |
+| Cabin, lit, doors shut | Quality | 254 / 330 (350) | 266k / 284k (300k) | 16.7 / 18.1 (17) | 94 |
+| Cabin, both rooms open | Quality | 295 / **359** (350) | 293k / **334k** (300k) | 16.6 / 18.9 (17) | 107 |
+| Gunner room | Quality | 199 / **439** (350) | 180k / **346k** (300k) | 16.6 / 18.2 (17) | 106 |
+| Turret, Clearance running | Quality | 60 / 63 (350) | 15k / 18k (300k) | 16.7 / 17.6 (17) | 121 |
+| Pilot room | Quality | 185 / **425** (350) | 131k / **336k** (300k) | 16.6 / 18.0 (17) | 128 |
+| Last shot, outside | Quality | 25 / 26 (160) | 5k / 6k (300k) | 16.7 / 17.2 (17) | 125 |
+
+What the table says:
+- **The cabin is where it was.** Fewer triangles than before (the airlock is gone), the same draw
+  calls, the same frame time.
+- **The frame-time targets are missed in the cabin, before and after.** At 6× on Performance the
+  engine's governor holds the cabin at 30 fps and one frame in twenty takes 49 ms; the archived
+  game does the same under this tool. On Quality p95 is 18 to 19 ms against 17, both builds. The
+  earlier entries in this log measured the cabin from a still view; turning it is harder.
+- **A side room with the cabin in view is over budget** (bold). The rooms are small: the gunner
+  room is 33 meshes and 11.7k triangles, the pilot room 25 and 8.8k. The peaks are from inside a
+  room looking back through its doorway down the length of the cabin, which puts the whole cabin in
+  the frame at once on top of the room.
+- **Kept:** drawing a space only when it can be seen (`ShipInteriorScene.cullBySight`): a room from
+  inside it or through its open doorway when the doorway is in view, the cabin likewise from a
+  room. Average draw calls in the gunner room 98 → 73 and in the pilot room 99 → 55 on Performance.
+  It cannot help the peak, where both are in view.
+- **Kept:** the turret's parts fused to one mesh per material (`sideRooms.ts`, `fuse`): the turret
+  view 28 → 23 draw calls.
+- **Not tried:** dropping the cabin's 52 decal and glow overlays while the player is inside a side
+  room would bring the peak to about the budget, at the price of them popping back at the doorway.
+- **Programs** rose from 63 to 87 with the lit cabin on screen, and to 128 by the end of a Quality
+  run. The new ones are the kit props' own materials, the rooms' glass and screens, the rocks, and
+  the HUD's arrow. All are compiled behind the ship's loading cover, with the room.
+- **Size:** `dist/` 108.6 MB → 17.8 MB; JavaScript 1,696 kB in 34 files → 1,400 kB in 14; CSS
+  60.0 kB → 45.3 kB.
+- Not measured: an Intel UHD laptop, a Chromebook, Safari.
+
+## Earlier entries
+
 | Change | Scene | Before | After | Result |
 |---|---|---|---|---|
 | Keep the 16 strongest of the Wren's 41 point lights (8 on Low), scored by intensity × reach² (`ShipInteriorScene.applyLightBudget`) | The Wren, cold boot to intro, 1×, High | 41 lights: 64.8 s | 16 lights: 30.1 s; 8 lights: 22.4 s | **Kept.** Image difference across five views: mean 2.06/255 per pixel, 0.61% of pixels changed by more than 32 levels |

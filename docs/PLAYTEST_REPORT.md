@@ -1,5 +1,79 @@
 # Playtest Report
 
+## The ship redesign (2026-12-05, branch `redesign/wake-the-ship`, DECISIONS D-44)
+
+Everything in this section was run against the production build (`npm run build`, served by
+`npx vite preview --port 4180 --strictPort`) on the team's dev PC (Windows 11, RTX 4060), in
+installed Chrome driven by Playwright. **No person has played this build**, and nothing was run on
+an Intel UHD laptop, a Chromebook, a Mac or Safari. The sections below this one describe the
+archived three-level game.
+
+### Time per beat
+`node tools/test-wake-flow.mjs --timing`: a scripted median first-time player. It skips no
+cinematic, walks with real key presses at walking speed, waits 3.5 s to read at each new objective,
+and holds each puzzle open for the time the brief expects of a first-time player (Relink 42 s,
+Bypass 25 s and 30 s, Clearance 40 s) before finishing it through its debug solver.
+
+| Beat | Brief's target | Measured |
+|---|---|---|
+| S1 the ship in unknown space (includes about 4 s of loading) | 12–20 s | 28.3 s |
+| S2 waking on the floor | 6 s | 5.5 s |
+| S3 the walk to the console | 8 s | 4.5 s |
+| S4 Relink | 35–50 s | 43.4 s |
+| S5 the lights return | 7 s | 4.1 s |
+| S6 door A is sealed | 6 s | 7.3 s |
+| S7 Bypass, door A | 20–30 s | 31.3 s |
+| S8 door A opens (and a try of door B) | 4 s | 6.3 s |
+| S9 the gunner's seat | 5 s | 12.2 s |
+| S10 Clearance | 35–45 s | 43.5 s |
+| S11 door B is sealed | 8 s | 9.2 s |
+| S12 Bypass, door B | 25–35 s | 36.4 s |
+| S13 door B opens | 4 s | 1.2 s |
+| S14 the pilot's seat | 5 s | 6.8 s |
+| S15 the pull-out | 8–10 s | 11.2 s |
+| S16 the end card | 10–15 s | 3.0 s |
+| **Total after the title** | **3:00–4:30** | **4:14 (254.1 s)** |
+
+- Inside the window, 16 s under its top. The beats that take a puzzle's time are what the script
+  was told to spend, not a measurement of people.
+- S1 is over its target: the cinematic is the old one, untrimmed, 24 s. It can be skipped by
+  holding Space. Trimming it is the first place to look if real players run long.
+- The same script without `--timing` (cinematics skipped, puzzles solved at once) takes 1:17, which
+  is the floor for a player who knows the game.
+- **For the team:** TSA's minimum play length and level count should be checked against a game of
+  this length before this build is submitted.
+
+### What passes
+| Check | Result |
+|---|---|
+| `npm run build` (type-check and build) | clean |
+| `npm run smoke` | 6 of 6: title, intro, ship dark, ship lit, both rooms open, storage blocked |
+| `tools/test-hidden.mjs` | all pass: no archived module reachable, 22 archived markers and 7 deleted ones absent from `dist/`, none of 218 archived assets in `dist/` |
+| `tools/test-relink.mjs` | 70 pass: the brief's board has exactly one solution; a crossing is refused; an unfilled board is not solved; hints at 25, 45 and 70 s on a fake clock |
+| `tools/test-bypass.mjs` | 89 pass, both doors, on the shipped numbers |
+| `tools/test-clearance.mjs` | 58 pass: waves, bumps, no game over, a wave restarts and then slows; a scripted player finishes in 37.2 to 38.6 s over 60 seeds |
+| `tools/test-wake-flow.mjs` | all pass: every beat in order with real keys, the objective strip matches §6.4, the arrow is on each objective, no console error or warning and no missing file from the title to the title |
+| `tools/collision-check.mjs` | all pass: nothing reachable past a shut door or through a wall, both rooms and both seats reachable, a door shut on a player cannot trap them |
+| `stress_tests/run.mjs` | 3 of 3: Continue at each of five checkpoints, an old save ignored, an unreadable save, restart from checkpoint; keys mashed through the wake, Esc in each puzzle, H and M, no HUD overlap at 1280×720, 1920×1080 and 2560×1440; the whole game with reduced motion |
+| `tools/test-title.mjs` | all pass: the title, its four buttons, New game through the black hole, Continue |
+
+### Found by these runs and fixed
+- The door's leaf left a collider where it stood shut, so an open doorway could not be walked
+  through.
+- The end card's buttons could not be clicked: the mouse was still captured from the game.
+- In the turret the barrels turned with the aim and the view did not.
+
+### Not checked
+- A person playing it, at any skill.
+- Any machine but the dev PC; any browser but Chrome.
+- The look of every wall of the two rooms by eye: `tools/capture-wake.mjs` takes the pictures, and
+  only a handful were looked at.
+- Sound: every sound is wired and none was listened to.
+
+---
+
+# The archived three-level game (2026-09-25 and after)
+
 The evidence for the definition of done. Every result below comes from a script in `tools/` run
 against the production build (`npm run build`, served by `npx vite preview`) on the team's dev PC
 (Windows 11, RTX 4060), on 2026-09-25. Nothing here was tested on a Mac, a Chromebook or a phone;

@@ -705,7 +705,7 @@ layers, gaps, pods, hull, lamp and stat help (`canopy/layout.ts` is untouched).
   s08 `canopy`, `console-scan` clean on Low and High.
 - **To undo:** revert `canopy/CanopyScene.ts`, `canopy/fronds.ts` and remove `canopy/scenery.ts`.
 
-### D-44 · CHANGE · The game is one short piece aboard the Wren: "Wake the Ship" — *Started 2026-12-05, reversible*
+### D-44 · CHANGE · The game is one short piece aboard the Wren: "Wake the Ship" — *Done 2026-12-05 on its own branch, not merged, reversible*
 Asked for by the team, in a written brief (`KETHRA_SUPER_PROMPT.md` in the session; its sections are
 cited below as §n). The title screen and New game's black hole stay exactly as they were. Everything
 after them is replaced by one sequence of about three and a half minutes inside the Wren: wake on
@@ -757,4 +757,64 @@ seat, and the camera pulls out to show the whole ship.
     map. It was left untrimmed. It runs 24 s against the brief's 12 to 20 s.
   - The brief's snapshot of `origin/master` and this base differ where D-41 to D-43 changed the
     game; the real code was followed.
+- **What was built** (all on `redesign/wake-the-ship`, 2026-12-05):
+  - `src/ship/wake/`: the beats (`beats.ts`), the director that plays them (`WakeDirector.ts`), the
+    waking eyelids and the console's fault lamp and screen.
+  - `src/ship/interior/`: `layout.ts` (every size, which the walls, colliders and minimap share),
+    `aftWall.ts` (two doorways, sliding doors, lamps, hotwire boxes), `slidingDoor.ts`,
+    `sideRooms.ts` (the gunner room and the pilot room, both new), `roomKit.ts`.
+  - `src/ship/relink/`, `src/ship/bypass/`, `src/ship/clearance/`: the three puzzles, each with its
+    rules apart from its picture and a Node unit test (`tools/test-relink.mjs`, `test-bypass.mjs`,
+    `test-clearance.mjs`). Relink's board is the brief's, and the test proves it has one solution.
+  - `src/ship/WakeOutroScene.ts` and `src/ui/EndCard.ts`: the pull-out and the end card.
+  - `src/ui/ObjectiveArrow.ts`, `Minimap.ts`, `ControlsPanel.ts`, `orion.ts`; `src/audio/shipSounds.ts`.
+- **Checked by:** `tools/test-wake-flow.mjs` (the whole game with real keys; `--timing` plays as a
+  median first-time player), `tools/collision-check.mjs`, `tools/test-hidden.mjs`,
+  `stress_tests/run.mjs` (checkpoints, input, reduced motion), `tools/test-title.mjs`, `npm run smoke`.
+  Numbers: docs/PLAYTEST_REPORT.md and docs/PERF_LOG.md, both dated 2026-12-05.
+- **Defaults chosen, one line each, for the team to look at:**
+  - Door centres are at x = ±3.0, not the brief's "about ±2.75": the kit's 4 m wall bay then fits
+    exactly between them. Each doorway is a steel portal built to measure, 1.8 by 2.6 m clear; the
+    kit's frame would have needed scaling to 0.37, far past the brief's 0.8.
+  - The rooms are 5.6 by 5.7 by 4 m (the brief: about 6 by 6 by 4). The gunner's seat stands in the
+    mouth of a three-pane glass bay, so the turret's whole 140 degree sweep is glass.
+  - The lockers, hose reel and crates that stood where the doors now are moved to the bay between
+    them. A straight walk from one door to the other along the wall goes round them.
+  - Sitting or standing at the console: standing (the brief's default).
+  - ORION's lines are shown with "ORION:" in front, as the game's captions always were.
+  - The minimap is north-up with the console end at the top. The doors are not marked before the
+    lights return (§3.2); a hotwire box is marked once its door has been tried.
+  - Relink: after the 45 s ghost wire, a ghost returns every 10 s; "Show me one wire" stays for
+    further presses.
+  - Bypass: the current meter wakes for whichever wire is selected, not only the live one, or
+    clicking through the wires would give the answer away and "Wrong feed" could never be seen. The
+    live wire is a different colour on each door.
+  - Clearance: the brief's wave table, played by a competent scripted player, ran 24 s, because the
+    beam is instant. Rocks now come in groups with longer gaps (`CLEARANCE.WAVES`), 37 to 39 s.
+    Shield pips refill at each new wave. Without pointer lock the beam follows the free cursor.
+  - The third stat award (Clearance, Engineering 3) says "You read worn labels." The four stats the
+    game does not use yet say so on the character sheet.
+  - "Restart from checkpoint" rebuilds the ship at the last checkpoint, like Continue.
+  - `?beat=<name>` works in a production build. It reaches only this game's beats.
+  - The sign between the doors is stencilled "WREN / DECK 2" (the kit's logo decal reads
+    "ASTRANOVA", which is not the lore's ARK Ltd, so it was not used).
+  - The throttle lever, the repair station and the journal terminal stay as set dressing, with
+    nothing to press.
+  - Performance was measured with a new tool, `tools/perf-wake.mjs`, not `perf-frames.mjs` and
+    `perf-run.mjs`: those drove the old levels and are in `tools/archive/` (73 scripts in all).
+- **Not met, and said plainly:**
+  - With a side room and the whole cabin in view through a doorway, a frame is over the Wren's
+    budget: up to 202 draw calls and 204k triangles on Performance (budget 150 and 150k), 439 and
+    346k on Quality (350 and 300k). The rooms themselves are 25 to 33 meshes and 9 to 12k
+    triangles each; the rest is the cabin, which alone uses 138 of its 150. Frame time did not move.
+  - The frame-time targets are not met in the cabin on either build: at 6× slower on Performance,
+    p95 is 49 ms now and 49 ms in the archived game measured the same way (target 33); on Quality
+    18 to 19 ms both (target 17).
+  - Shader programs: 87 with the lit cabin on screen, 63 in the archived game; up to 128 after
+    every room and the last shot have been seen. The brief asked for none where a material could
+    be reused; the kit's props bring materials the cabin did not have.
+  - Nothing here was run on an Intel UHD laptop, a Chromebook or Safari, and nobody has played it
+    by hand.
+- **Not merged.** `master` and `overhaul` are untouched and `redesign/wake-the-ship` is not pushed:
+  the brief's own rule is to merge only when its checklist passes, and the lines above do not.
 - **To undo:** `git switch archive/full-game`.

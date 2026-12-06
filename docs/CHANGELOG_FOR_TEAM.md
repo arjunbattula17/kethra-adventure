@@ -6,6 +6,64 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The ship redesign: "Wake the Ship" (2026-12-05)
+
+The game is now one short piece, about three and a half minutes, all inside the Wren. Details:
+DECISIONS D-44. It is on the branch `redesign/wake-the-ship` and is **not merged**: `master` and the
+live site still have the three-level game. The whole old game is kept at the tag
+`archive/full-game-2026-12` and the branch `archive/full-game`, both on GitHub.
+
+### What a player meets now
+- The title screen and New game's black hole, exactly as they were (the **Chapters** button is
+  gone: it led to levels that are no longer in the game).
+- The opening cinematic, then you wake lying on the deck in the dark. A red lamp blinks on the
+  navigation console and a yellow arrow floats over it.
+- **Relink** at the console: join five pairs of coloured terminals with wires that never cross,
+  using every cell. Solving it brings the lights back in a wave along the cabin, and the view turns
+  to two doors in the aft wall.
+- The right-hand door is sealed. **Bypass** at the box beside it: find the 12 V wire with a tester,
+  then spark it three times while a marker is in a green band.
+- Behind it, a **gunner room**: a seat in a glass bay. **Clearance**: clear three waves of drifting
+  rock with a debris laser. Only rocks; nothing can be lost.
+- The left-hand door is sealed too. Bypass again, harder: five wires, a torn label, a moving band.
+- Behind it, a **pilot room**. Sit at the helm and the camera pulls out to show the whole ship,
+  then an end card with Credits and Back to title.
+- On screen throughout: the objective (top left), a list of the keys you need under it (`H` hides
+  it), a minimap (bottom left, `M` hides it), and the yellow arrow over the next thing to do.
+
+### What it is for
+- **Theme and challenge:** each puzzle raises a stat and the stat changes the next puzzle
+  (Engineering names the wires and widens the green band; Perception marks the next rock on the
+  radar). That is the "character's skills and stats solve the puzzles" line of the 2026–27 theme.
+- **Rated E:** rocks only, no enemies, no way to lose.
+- **Game Directions and Control Functions:** the keys are on screen while you play, in the Controls
+  screen on the title and in the pause menu, and in docs/CONTROLS_AND_HOW_TO_PLAY.md, all printed
+  from one table.
+
+### What changed underneath
+- The old game's code is in `src/archive/`, its assets in `archive/public/`, its tests in
+  `tools/archive/` and `stress_tests/archive/`. None of it is in the build: the folder served to
+  players went from 108.6 MB to 17.8 MB and its JavaScript from 1,696 kB to 1,400 kB.
+- Belt Run was deleted (it is in the archive tag).
+- A save from the old game is ignored. Continue only appears for a save made in this game.
+
+### What a judge might ask, and two sentences each
+- *"Where are your three levels?"* The brief for this build is one short level; the full
+  three-level game is archived and can be shown from `archive/full-game`. **The team should check
+  this against the event's minimum play length and level count before submitting this build.**
+- *"How do stats matter?"* Solving the lighting board raises Engineering, and with Engineering 2 the
+  lock's tester names each wire and the timing band is wider; the character sheet says so.
+- *"How do you know nobody gets stuck?"* Every puzzle gives more help the longer it is open, the
+  turret cannot be lost, and a script plays the whole game with real key presses on every build.
+
+### Measured (dev PC, RTX 4060; nothing on a school laptop yet)
+- A scripted median first-time player finishes in 4:14 after the title (the brief's window is
+  3:00 to 4:30). Per beat: docs/PLAYTEST_REPORT.md.
+- Frame time and draw calls: docs/PERF_LOG.md. The cabin is as it was; with a side room and the
+  cabin both in view the draw-call budget is exceeded, and that is listed, not hidden.
+
+---
+
 ## Kethra rebuilt (2026-11-23)
 
 Level 2 is a new level. Details: DECISIONS D-42, docs/PROGRESS.md "Kethra rebuilt".

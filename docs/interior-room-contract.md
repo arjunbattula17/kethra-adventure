@@ -22,7 +22,7 @@ height you are actually at:
 | left (-X) | `x = -5.565` | `x = -5.914` | out to `x = -6.77` |
 | right (+X) | `x = +5.565` | `x = +5.914` | out to `x = +6.77` |
 | console (-Z) | `z = -7.565` | `z = -7.914` | out to `z = -8.77` |
-| airlock (+Z) | `z = +7.565` | `z = +7.914` | out to `z = +8.77` |
+| aft, the two doors (+Z) | `z = +7.565` | `z = +7.914` | out to `z = +8.77` |
 
 Anything at `|x| > 5.565` or `|z| > 7.565` **below y = 3** is inside the solid wall bay and will not
 be visible at all. Above y = 3 the same coordinate is in the recess and is fine down to 5.914.
@@ -35,8 +35,12 @@ Columns (`Column_Astra`) stand proud of the side walls at `x = ±5.45`, occupyin
 `x ∈ [-6.29, -5.08]` / `[5.08, 6.29]` at `z = ±2`. They are the only structure that legitimately
 crosses the wall line; props must not overlap their `±0.48` protrusion.
 
-Airlock opening: the door frame (`Door_Frame_Square`) spans `x ∈ [-2.43, 2.43]`, `y ∈ [0, 5]`,
-`z ∈ [7.75, 8.25]`. The clear opening is roughly `|x| < 2.1`, `y < 4.05`.
+The aft wall (since 2026-12-05, DECISIONS D-44) has no airlock. It carries two doorways, each
+1.8 m wide and 2.6 m high, centred on `x = -3` (door A, to the gunner room) and `x = +3` (door B, to
+the pilot room), with a kit wall bay between them (`x ∈ [-2, 2]`) and a hotwire box on each door's
+outer side at `x = ∓4.62`, `y = 1.3`. Behind the wall, from `z = 8.77`, are the two rooms. Every
+one of these numbers is in `src/ship/interior/layout.ts`; change them there. The side walls run
+straight to the aft end (there are no corner pieces at `+Z` now).
 
 ## Ceiling / floor
 

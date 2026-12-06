@@ -6,6 +6,18 @@ URL. Per-folder CREDITS.md files hold extra detail (what was re-encoded or remap
 the end of the game carries it (`credits.*` in `src/content/strings.ts`). The audit of this log
 against the project's CC0 rule, and what is in the repository but not the build, is docs/ASSETS.md.
 
+**2026-12-05, the ship redesign (DECISIONS D-44):** the assets only the archived game used were
+moved from `public/` to `archive/public/` at the same paths. They are kept in the repository and
+are not in the build. In the table below those are: `models/quaternius-nature/`,
+`models/kethra/tree_small.glb`, and the texture sets `metal_plate`, `forest_leaves`, `dirt_floor`,
+`mossy_rock`, `bark_willow`, `ship_wall`, `ship_floor`, `ship_console` and `ship_trim`; and from
+`textures/planets/`, `vessek_day.jpg`, `vessek_night.jpg`, `vessek_ring.png` and `orrun_day.jpg`
+(218 files, 87.7 MB). Still in `public/` and in the build: the Modular Sci-Fi MegaKit,
+`metal_plate_02`, `lichen_rock`, the planet maps the title shows (Kethra, Isilthe, the sun, the
+clouds), the fonts and the licence texts. No asset was added. `node tools/unused-assets.mjs` lists
+anything in `public/` that the running game does not ask for. The credits are now on the end card
+(`src/ui/EndCard.ts`), from the same `credits.*` strings.
+
 | Asset | Where | Source | License | Attribution required |
 |---|---|---|---|---|
 | Modular Sci-Fi MegaKit (Standard): ship interior walls, trims, props, textures | `public/models/quaternius/` | Quaternius — https://quaternius.com/packs/modularscifimegakit.html | CC0 1.0 | No (credited anyway) |

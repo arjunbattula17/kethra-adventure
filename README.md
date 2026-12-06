@@ -1,8 +1,13 @@
 # TSA Video Game Design entry — team #____
 
 A deep-space puzzle RPG that runs in the browser. A survey ship goes dark past the edge of the
-charts; you wake it up, and to get home you have to read a dead civilization's light. No combat:
-progress comes from puzzles, conversation and your character's skills.
+charts; you wake on its deck and bring it back to life: the lights, two sealed doors, the debris
+laser, the helm. About three and a half minutes. No combat: progress comes from puzzles, and what
+your character learns from one changes the next.
+
+This is the ship redesign (DECISIONS D-44), on the branch `redesign/wake-the-ship`. The
+three-level game it replaces is kept whole at the tag `archive/full-game-2026-12` and the branch
+`archive/full-game`, and its source is in `src/archive/`, out of the build.
 
 ## Play locally
 ```
@@ -15,39 +20,44 @@ Development with live reload: `npm run dev`.
 Every key is defined once in `src/content/controls.ts`; the in-game Controls screen and
 docs/CONTROLS_AND_HOW_TO_PLAY.md (regenerate with `node tools/gen-controls-doc.mjs`) print from it.
 Mouse to look (the arrow keys look around without a mouse), W/A/S/D to move, Space to jump, E to
-interact, Tab for the character sheet, O for settings, Esc to pause.
+interact, Tab for the character sheet, O for settings, Esc to pause, H to fold the on-screen list
+of keys, M to hide the minimap.
 
 ## Checks
 ```
 npm run build       # type-check + production build
 npx vite preview --port 4180 --strictPort   # serve the build (keep running; the suites expect 4180)
 npm run smoke -- http://localhost:4180/kethra-adventure/   # every scene boots with no console errors
-npm run journey     # sixteen flow tests, title to ending, every mini-game's win, fail and retry
-node stress_tests/run.mjs   # fourteen stress scenarios (input abuse, failures, leaks, the seams)
+node tools/test-hidden.mjs      # none of the archived game is in the build
+node tools/test-relink.mjs      # the three puzzles' rules, in Node (also test-bypass, test-clearance)
+node tools/test-wake-flow.mjs   # the whole game with real key presses; --timing plays a median player
+node tools/collision-check.mjs  # where a player can and cannot walk, doors shut and open
+node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
+node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole
 ```
-Player-path tests (run against the preview): `node tools/test-tutorial-flow.mjs <url>` (the
-opening), `test-kethra-flow.mjs` (level 2), `test-vessek-flow.mjs` (level 3 and the ending),
-`test-resilience.mjs` (no WebGL, context loss, blocked storage), `test-controls.mjs` (movement,
-jumping and the collision fixes), `wall-sweep.mjs` (walks and jumps the player into every wall). Measurement: `perf-run.mjs`
-(throttled profile), `perf-frames.mjs` (frame, CPU and GPU time per scene and tier on this machine's
-real GPU, in installed Chrome), `perf-ab.mjs` (one change A/B against another, alternated so a
-laptop's heat drift cancels), `browser-matrix.mjs` (Chromium, Edge, Firefox, WebKit),
-`capture-screens.mjs` (every screen), `capture-tiers.mjs` (quality tiers side by side).
+Measurement and looking: `perf-wake.mjs` (draw calls, triangles and frame time for every view, on
+Performance at 6× slower and on Quality), `capture-wake.mjs` (every wall of the cabin's aft end and
+both rooms), `capture-wake-beats.mjs` (each beat as the player sees it), `unused-assets.mjs` (files
+in `public/` nothing asks for), `reachable.mjs` (which source files the game can reach).
+`tools/archive/` holds the old game's scripts; they are not expected to run against this build.
 
 ## Project map
 | Path | What's there |
 |---|---|
-| `src/core/` | engine, game flow, save system, quality tiers |
-| `src/content/` | **string table** (`strings.ts`) and **tuning file** (`tuning.ts`) |
-| `src/galaxy/` | intro cinematic, galaxy reveal, map, planets |
-| `src/ship/` | the Wren's interior (level 1) |
-| `src/planets/kethra/` | Kethra (level 2) |
-| `src/planets/vessek/` | Vessek Anchorage (level 3) |
-| `src/characters/` | the low-poly figure builder (Aiveth and humans) |
-| `src/ui/` | title, pause, settings, HUD, panels |
-| `src/rpg/`, `src/dialogue/`, `src/journal/` | stats, dialogue trees, logs and evidence board |
+| `src/core/` | engine, game flow (boot, intro, ship, outro, end card), save system, quality tiers |
+| `src/content/` | **string table** (`strings.ts`), **tuning file** (`tuning.ts`), **key bindings** (`controls.ts`) |
+| `src/galaxy/` | the title's backdrop and black hole, the intro cinematic, the hull and sky |
+| `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) |
+| `src/ship/interior/` | the cabin, the aft wall and its doors, the gunner room and the pilot room; `layout.ts` holds every size |
+| `src/ship/wake/` | the beats aboard and the director that plays them |
+| `src/ship/relink/`, `bypass/`, `clearance/` | the three puzzles: rules in one file, picture in another |
+| `src/ui/` | title, pause, settings, HUD, objective arrow, minimap, controls panel, end card |
+| `src/rpg/` | the character sheet and stats |
+| `src/audio/` | every sound, synthesized |
+| `src/archive/` | the three-level game, kept and not built (see its README) |
 | `public/` | models, textures, fonts (see docs/ASSET_LICENSE_LOG.md) |
-| `tools/` | tests, audits, capture scripts |
+| `archive/public/` | the archived game's assets, not served |
+| `tools/`, `stress_tests/` | tests, audits, capture scripts |
 | `docs/` | the submission documents (below), screenshots, performance data |
 
 ## Documents
