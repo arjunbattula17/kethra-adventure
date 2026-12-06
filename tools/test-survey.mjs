@@ -1,7 +1,7 @@
 // The survey (src/content/discoveries.ts): every optional find can be obtained, pays its reward
 // once, and shows its text. Each find is approached by standing where a player would stand and
 // looking at it, then pressing E; whether a player can walk to that spot is tools/collision-check.mjs's
-// job, and Kethra's stepping stones are crossed here with real jumps.
+// job, and on Kethra tools/test-kethra-land.mjs's.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort   (in another terminal)
 //   node tools/test-survey.mjs [baseUrl] [wren|kethra|vessek ...]
@@ -127,94 +127,59 @@ if (wants('wren')) {
 // ------------------------------------------------------------------ Kethra
 if (wants('kethra')) {
   console.log('\n— Kethra');
-  const WALK = 3.2; // tuning.ts WALK_SPEED
-  const feet = () => page.evaluate(() => {
-    const p = window.__DEBUG__.engine.getCurrentScene().player.rig.position;
-    return [p.x, p.y, p.z];
-  });
-  // dressing.ts STEPPING_STONES: [x, z, top, radius]. The terrace's edge is the hop's first "stone".
-  const STONES = [[16.9, 4.2, 0.82, 0.75], [19.26, 5.41, 0.66, 0.75], [21.62, 6.62, 0.5, 0.75], [24.3, 8.0, 0.36, 1.2]];
-  const turnTo = (x, z) => page.evaluate(({ x, z }) => {
-    const pl = window.__DEBUG__.engine.getCurrentScene().player;
-    pl.yaw = Math.atan2(-(x - pl.rig.position.x), -(z - pl.rig.position.z));
-    pl.rig.rotation.set(0, pl.yaw, 0);
-  }, { x, z });
-  /** One walking jump toward (x, z): walk `run` metres, jump, let go on landing. */
-  async function hop(x, z, run) {
-    await turnTo(x, z);
-    await page.keyboard.down('KeyW');
-    await page.waitForTimeout(Math.max(0, (run / WALK) * 1000));
-    await page.keyboard.down('Space');
-    await page.waitForTimeout(80);
-    await page.keyboard.up('Space');
-    await page.waitForTimeout(640);
-    await page.keyboard.up('KeyW');
-    await page.waitForTimeout(500);
-  }
-  const on = async ([sx, sz, top, r]) => {
-    const [x, y, z] = await feet();
-    return { ok: Math.hypot(x - sx, z - sz) < r && Math.abs(y - top) < 0.08, at: `${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}` };
+  // Each find: where to stand, where it is, and how far above its ground to look (places.ts, and
+  // land.ts SITES.cache). The valley's floor is a height field, so heights are asked of the land.
+  const FINDS = {
+    water: [[3.2, 30.9], [4.6, 29.4], 1],
+    light: [[-40.6, 3.2], [-42.2, 4.6], 1],
+    breath: [[3.8, -5.6], [5.4, -7.2], 1],
+    last: [[5.6, -48.6], [7.6, -50.6], 1.4],
+    cache: [[22.4, 34.6], [24, 33.5], 0.4],
+    sleeper: [[-25, 23.4], [-26.6, 25.4], 0.4],
   };
+  /** A find's standing spot and look-at point as lookAt and read take them. */
+  const spot = ([[x, z], [tx, tz], up]) => page.evaluate(([x, z, tx, tz, up]) => {
+    const land = window.__DEBUG__.engine.getCurrentScene().land;
+    return [[x, land.groundAt(x, z), z], [tx, land.groundAt(tx, tz) + up, tz]];
+  }, [x, z, tx, tz, up]);
+  const docBody = () => page.evaluate(() => document.querySelector('.doc-body')?.textContent ?? '');
 
   await page.goto(`${BASE}?newGame=1&skipIntro=1&unlockKethra=1&jump=kethra&tier=low&seed=7`, { waitUntil: 'domcontentloaded' });
   await waitScene('KethraScene');
+  // A new save's first arrival flies the camera down with the player held; nothing is offered until it ends.
+  await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
   await page.waitForTimeout(2500);
   await page.mouse.click(683, 384);
   await page.waitForTimeout(900);
 
-  // The landing to the plaza, straight ahead from the spawn: this used to fall in the pool.
-  await page.keyboard.down('KeyW');
-  await page.waitForTimeout(3600);
-  await page.keyboard.up('KeyW');
-  let [, y0, z0] = await feet();
-  check('walking straight from the spawn reaches the plaza', z0 < 8 && Math.abs(y0 - 0.38) < 0.05, `z ${z0.toFixed(2)}, y ${y0.toFixed(2)}; ${await toasts()}`);
-
-  // The stepping stones, with real jumps: the terrace's north edge (z = 2.2) to the first.
-  await lookAt([16.9, 0.98, 1.2], [16.9, 0.9, 4.2]);
-  await hop(16.9, 4.2, 0.85);
-  let where = await on(STONES[0]);
-  check('a jump from the terrace’s edge lands on the first stone', where.ok, where.at);
-  for (let i = 1; i < STONES.length; i++) {
-    const [px, , pz] = await feet();
-    const [cx, cz, , r] = STONES[i - 1];
-    const [nx, nz] = STONES[i];
-    const d = Math.hypot(nx - px, nz - pz);
-    // Metres to the take-off point: just short of this stone's edge along the heading.
-    const along = ((px - cx) * (nx - px) + (pz - cz) * (nz - pz)) / d;
-    await hop(nx, nz, Math.max(0, r * 0.9 - along - 0.15));
-    where = await on(STONES[i]);
-    check(`a walking jump lands on ${i === STONES.length - 1 ? 'the slab under the tree' : `stone ${i + 1}`}`, where.ok, where.at);
-  }
-
   const persuasion = await attr('persuasion');
-  let r = await read([23.7, 0.36, 7.9], [25.0, 1.6, 8.1]);
-  check('Oshel’s lantern is offered and opens', /child’s lantern/.test(r.label) && /Oshel/.test(r.title), `${r.label} / ${r.title}`);
-  check('Oshel’s grove pays persuasion +1', (await attr('persuasion')) === persuasion + 1);
+  let r = await read(...(await spot(FINDS.cache)));
+  check('the traders’ box is offered and opens', /Look in the box/.test(r.label) && /salvage box/.test(r.title), `${r.label} / ${r.title}`);
+  check('finding it counts toward the survey', await hasFlag('kethra_found_cache'));
+  check('the box pays persuasion +1', (await attr('persuasion')) === persuasion + 1);
+  await read(...(await spot(FINDS.cache)));
+  check('a second look pays nothing more', (await attr('persuasion')) === persuasion + 1);
 
-  // A fall from the stones wades back to the terrace's edge, not the landing.
-  await lookAt([19.26, 0.66, 5.41], [19.26, 0.6, 9]);
-  await page.keyboard.down('KeyW');
-  await page.waitForTimeout(600);
-  await page.keyboard.up('KeyW');
-  await page.waitForTimeout(1400);
-  const [fx, , fz] = await feet();
-  check('falling off a stone returns to the east terrace', Math.hypot(fx - 16.9, fz - 1.0) < 0.6 && /slip off the stone/.test(await toasts()), `${fx.toFixed(2)}, ${fz.toFixed(2)}; ${await toasts()}`);
+  // The fifth tender before the water runs: its first text.
+  await lookAt(...(await spot(FINDS.sleeper)));
+  check('the still tender is offered', /Look at the still tender/.test(await prompt()), await prompt());
+  await press('KeyE');
+  let body = await docBody();
+  check('with the sluice shut, the tender is where the water stopped reaching it', /water stopped reaching it/.test(body), body.slice(0, 70));
+  await press('Escape');
 
-  await lookAt([-4.2, 1.48, -29.0], [-5.2, 6.88, -31.9]);
-  check('the perch is not offered while the moth keeps the chamber', !/perch/.test(await prompt()), await prompt());
-
-  // Reading an inscription puts its text on screen (it used to show only a one-line toast).
+  // Reading a standing stone puts its words on screen and pays once.
   const archaeology = await attr('archaeology');
-  r = await read([-16, 0.98, -1.4], [-16, 1.8, -3]);
-  check('an inscription opens as a document', /Read Inscription 1/.test(r.label) && /First Breath/.test(r.title), `${r.label} / ${r.title}`);
+  r = await read(...(await spot(FINDS.water)));
+  check('a standing stone opens as a document', /Read the standing stone/.test(r.label) && /Standing stone — the water/.test(r.title), `${r.label} / ${r.title}`);
   check('and pays archaeology +1 once', (await attr('archaeology')) === archaeology + 1);
-  await read([-16, 0.98, -1.4], [-16, 1.8, -3]);
+  await read(...(await spot(FINDS.water)));
   check('a second read pays nothing', (await attr('archaeology')) === archaeology + 1);
 
-  // The Heart awake: the moth has left its perch, and Oshel's lantern reads differently.
+  // The Heart awake, as a save that finished the level has it: the tender reads differently.
   await page.goto(`${BASE}?newGame=1&skipIntro=1&unlockKethra=1&tier=low&seed=7`, { waitUntil: 'domcontentloaded' });
   await waitScene('ShipInteriorScene');
-  await page.evaluate(() => window.__DEBUG__.gameState.setFlag('kethra_mechanism_solved'));
+  await page.evaluate(() => { for (const f of ['kethra_arrived', 'kethra_roots_mended', 'kethra_sluice_open', 'kethra_mechanism_solved']) window.__DEBUG__.gameState.setFlag(f); });
   await page.evaluate(() => window.__DEBUG__.flow.debugGo('kethra'));
   await waitScene('KethraScene');
   await page.waitForTimeout(2500);
@@ -223,31 +188,28 @@ if (wants('kethra')) {
   check('the objective on a return visit is the awake one', /The Heart is awake/.test(await page.evaluate(() => document.getElementById('objective-text')?.textContent ?? '')));
 
   const perception = await attr('perception');
-  r = await read([-4.2, 1.48, -29.0], [-5.2, 6.88, -31.9]);
-  check('the empty perch is offered and opens', /empty perch/.test(r.label) && /Wickmoth/.test(r.title), `${r.label} / ${r.title}`);
-  check('the perch pays perception +1', (await attr('perception')) === perception + 1);
-
-  await lookAt([23.7, 0.36, 7.9], [25.0, 1.6, 8.1]);
+  await lookAt(...(await spot(FINDS.sleeper)));
+  const label = await prompt();
   await press('KeyE');
-  const body = await page.evaluate(() => document.querySelector('.doc-body')?.textContent ?? '');
-  check('awake, Oshel’s lantern is lit', /lantern on the lowest bough is lit/.test(body), body.slice(0, 70));
+  const title = await docTitle();
+  body = await docBody();
+  check('the still tender is offered and opens', /Look at the still tender/.test(label) && /a tender, run dry/.test(title), `${label} / ${title}`);
+  check('with the sluice open, the stream is running past it', /stream is running past it/.test(body), body.slice(0, 70));
   await press('Escape');
+  check('the tender pays perception +1', (await attr('perception')) === perception + 1);
 
-  for (const [name, at, look] of [
-    ['inscription 1', [-16, 0.98, -1.4], [-16, 1.8, -3]],
-    ['inscription 2', [16, 0.98, -1.4], [16, 1.8, -3]],
-    ['inscription 3', [-20, 2.78, -7.0], [-20, 3.6, -8]],
-    ['the shrine', [-1.5, 0.38, 6.6], [-1.5, 1.3, 5]],
-    ['the carving', [-3.5, 1.48, -11.7], [-4.07, 2.5, -10.12]],
+  for (const [name, find] of [
+    ['the water stone', FINDS.water],
+    ['the light stone', FINDS.light],
+    ['the breath stone', FINDS.breath],
+    ['the last carving', FINDS.last],
+    ['the traders’ box', FINDS.cache],
   ]) {
-    r = await read(at, look);
+    r = await read(...(await spot(find)));
     check(`${name} opens as a document`, !!r.title, `${r.label} / ${r.title}`);
   }
-  // The valve's wheel is a flat ring: aim at its bracket, not through the hole.
-  await lookAt([2.5, 0.38, 9.3], [2.5, 0.7, 8.25]);
-  await press('KeyE');
   const kethra = await survey('kethra');
-  check('Kethra’s survey is complete', kethra.length === 8 && kethra.every((d) => d.found), JSON.stringify(kethra.filter((d) => !d.found)));
+  check('Kethra’s survey is complete', kethra.length === 6 && kethra.every((d) => d.found), JSON.stringify(kethra.filter((d) => !d.found)));
 }
 
 // ------------------------------------------------------------------ Vessek Anchorage

@@ -112,7 +112,7 @@ export function startGame(): void {
   // ?unlockVessek: a save as it would stand after level 2 (the Heart woken, the Deep Scanner fixed),
   // for the harnesses in tools/ that test level 3 without replaying levels 1 and 2.
   if (params.get('unlockVessek')) {
-    for (const f of ['galaxy_revealed', 'logs_available', 'damage_assessed', 'kethra_mechanism_solved', 'kethra_warden_met']) gameState.setFlag(f);
+    for (const f of ['galaxy_revealed', 'logs_available', 'damage_assessed', 'kethra_arrived', 'kethra_roots_mended', 'kethra_sluice_open', 'kethra_mechanism_solved']) gameState.setFlag(f);
     for (const p of ['kethra', 'vessek']) if (!gameState.data.planetsUnlocked.includes(p)) gameState.data.planetsUnlocked.push(p);
     gameState.data.shipSystems.scanner.repaired = true;
     gameState.data.shipSystems.scanner.damaged = false;
@@ -155,7 +155,7 @@ export function startGame(): void {
     InputManager.mouseLookWanted = () => engine.getCurrentScene()?.mouseLook !== false;
     PauseMenu.init({
       canPause: () => !document.body.classList.contains('title-open') && !document.body.classList.contains('ending-open') && !UIManager.isCinematic() && !!engine.getCurrentScene(),
-      // Aboard the Wren the finds are offered once the course is plotted, so the line waits for that too.
+      // Aboard the Wren the finds are offered once the course is locked, so the line waits for that too.
       survey: () => {
         if (flow.state === 'wren') return gameState.hasFlag('galaxy_revealed') ? `${Survey.line('wren')} aboard the Wren` : null;
         return flow.state === 'kethra' || flow.state === 'vessek' ? `${Survey.line(flow.state)} here` : null;
@@ -189,7 +189,7 @@ export function startGame(): void {
     if (chapterLevel) void flow.startAt(chapterLevel);
     else
       void flow.start().then(() => {
-        if (jump === 'tutorial' || jump === 'reveal' || jump === 'kethra' || jump === 'vessek' || jump === 'ending') void flow.debugGo(jump);
+        if (jump === 'tutorial' || jump === 'beltrun' || jump === 'kethra' || jump === 'vessek' || jump === 'ending') void flow.debugGo(jump);
       });
   } else {
     document.body.classList.add('title-open');

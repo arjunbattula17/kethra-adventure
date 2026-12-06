@@ -8,9 +8,12 @@ import { InputManager } from './InputManager';
 import { bus } from './EventBus';
 import { SaveSystem } from './SaveSystem';
 import { TutorialSequence } from '../tutorial/TutorialSequence';
-import { CONSOLE_SEAT, DESK_CHART_ANCHOR, MONITOR_ANCHOR } from '../ship/interior/console';
+import { CONSOLE_SEAT, DESK_CHART_ANCHOR, MONITOR_ANCHOR, NAV_SCREEN } from '../ship/interior/console';
+import { repaintDeskMap } from '../ship/interior/consoleTextures';
+import { WAVE_AFT, WAVE_FORE } from '../ship/interior/power';
 import { AudioSystem } from '../audio/AudioSystem';
-import type { InterceptResult } from '../galaxy/intercept/InterceptGame';
+import type { BeltRunGame } from '../ship/beltrun/BeltRunGame';
+import type { PlottedCourse } from './GameState';
 import { FirstLight } from '../ship/FirstLight';
 import { ConsoleGuide } from '../ship/ConsoleGuide';
 import { ShipLibrary } from '../journal/shipLibrary';
@@ -21,7 +24,10 @@ import { chartTrip } from '../galaxy/planetData';
 import { Chapters, CHAPTERS } from './chapters';
 import { mark, timedAsync } from './perfMarks';
 import { BackgroundPrep } from './BackgroundPrep';
+import { GRADES, lerpGrade } from './GradeGlowPass';
+import type { GradeProfile } from './GradeGlowPass';
 import { PACE } from './prepare';
+import type { Pace } from './prepare';
 
 /** The levels a player travels to, with the card that names each one on arrival. */
 const LEVELS: Record<string, { number: number; title: string; line: string }> = Object.fromEntries(
@@ -60,6 +66,12 @@ function stagedProgress(building: string, from = 0.05, to = 0.97): (fraction: nu
 const shipLoadingProgress = stagedProgress('Waking the Wren');
 
 /**
+ * A level's scene: it says when the player leaves, and may show its own title on arrival (Kethra
+ * does, at the end of the camera's flight down to the landing).
+ */
+type LevelScene = GameScene & { onDepart: (() => void) | null; namesItself?: boolean };
+
+/**
  * A transition that failed after putting the player back where they were, with a message (a level's
  * code that wouldn't download). Any other failure leaves the player mid-transition, often on a black
  * cover, and go() shows the load-failure screen instead.
@@ -70,13 +82,14 @@ class HandledFailure extends Error {}
  * Scene-level states of a playthrough. One transition runs at a time, and only along EDGES, so a
  * double click or a stale callback can't start a second or out-of-place transition.
  */
-export type FlowState = 'boot' | 'intro' | 'wren' | 'reveal' | 'kethra' | 'vessek' | 'ending';
+export type FlowState = 'boot' | 'intro' | 'wren' | 'beltrun' | 'kethra' | 'vessek' | 'ending';
 
 const EDGES: Record<FlowState, FlowState[]> = {
-  boot: ['intro', 'wren', 'reveal'],
+  boot: ['intro', 'wren', 'beltrun'],
   intro: ['wren'],
-  wren: ['reveal', 'kethra', 'vessek', 'ending'],
-  reveal: ['wren'],
+  wren: ['beltrun', 'kethra', 'vessek', 'ending'],
+  // Belt Run is played aboard, at the console: the scene stays the Wren throughout.
+  beltrun: ['wren'],
   kethra: ['wren', 'kethra'],
   vessek: ['wren', 'vessek'],
   ending: ['wren'],
@@ -96,9 +109,34 @@ function hasSeenOpening(): boolean {
     return false;
   }
 }
-/** MG1's plotted course, kept for the desk chart and the trip to Kethra. */
-function saveCourse(result: InterceptResult): void {
-  gameState.data.course = { points: result.course.flatMap((p) => [p.x, p.y, p.z]), days: result.days, cells: result.cells };
+/** How much of the view's width or height the console's centre screen takes while Belt Run plays. */
+const SCREEN_FILL = 0.86;
+/**
+ * The grade while the view is on that screen. The interior's lifts its blacks, which suits a lit
+ * room and turns a screenful of space grey; this keeps most of the way to the space scenes' own
+ * (black stays black), eased in with the lean toward the screen and out with the lean away.
+ */
+const SCREEN_GRADE = lerpGrade(GRADES.interior, GRADES.space, 0.85, { ...GRADES.interior });
+
+/**
+ * Where the pilot's eye goes to look square at the console's centre screen, with the part of it
+ * that can be seen (everything below the upper row's rail, NAV_SCREEN.hiddenTop) filling
+ * SCREEN_FILL of the view: out along the screen's own normal from the middle of that part, as far
+ * as the window's shape needs.
+ */
+function screenView(camera: THREE.PerspectiveCamera): { z: number; eye: number; pitch: number } {
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const seen = NAV_SCREEN.h * (1 - NAV_SCREEN.hiddenTop);
+  const distance = Math.max(NAV_SCREEN.w / 2 / (SCREEN_FILL * tan * camera.aspect), seen / 2 / (SCREEN_FILL * tan));
+  // The middle of the seen part is below the screen's own, measured down its tilted face.
+  const down = (NAV_SCREEN.h - seen) / 2;
+  // The screen leans back by its tilt, so its normal points that much above level.
+  const up = -NAV_SCREEN.tilt;
+  return {
+    z: NAV_SCREEN.z + Math.sin(up) * down + Math.cos(up) * distance,
+    eye: NAV_SCREEN.y - Math.cos(up) * down + Math.sin(up) * distance,
+    pitch: -up,
+  };
 }
 
 function markOpeningSeen(): void {
@@ -116,8 +154,18 @@ export class GameFlow {
   tutorial: TutorialSequence | null = null;
   /** The Wren, preparing itself behind the intro cinematic; consumed at the handover. */
   private shipPrep: BackgroundPrep<ShipInteriorScene> | null = null;
-  /** The Wren for after MG1, preparing itself under the win (prepareShipAfterReveal). */
-  private shipAfterReveal: BackgroundPrep<ShipInteriorScene> | null = null;
+  /**
+   * Belt Run (MG1), from when it starts preparing under the tutorial until its picture has left the
+   * console. Public so the harnesses in tools/ can read it through __DEBUG__.
+   */
+  beltRun: BeltRunGame | null = null;
+  /** Settles when Belt Run is ready to boot: false if it could not be loaded or built. */
+  private beltRunReady: Promise<boolean> | null = null;
+  /** How hard Belt Run's preparation works: frugal under the tutorial, more once the player waits on it. */
+  private beltRunPace: Pace = PACE.background;
+  /** How far the grade has gone from the interior's (0) to the console screen's (1); see SCREEN_GRADE. */
+  private screenGrade = 0;
+  private readonly gradeNow: GradeProfile = { ...GRADES.interior };
   /** The markers pointing at the navigation console between MG1 and the first departure. */
   private consoleGuide: ConsoleGuide | null = null;
 
@@ -203,12 +251,12 @@ export class GameFlow {
    * For the debug harness and the tools in tools/: jump to a state through the same guarded
    * transition the game uses, skipping only the "is this an edge from here" check.
    */
-  debugGo(target: 'tutorial' | 'reveal' | 'wren' | 'kethra' | 'vessek' | 'ending'): Promise<boolean> {
+  debugGo(target: 'tutorial' | 'beltrun' | 'wren' | 'kethra' | 'vessek' | 'ending'): Promise<boolean> {
     switch (target) {
       case 'tutorial':
         return this.go('wren', () => this.beginTutorialOnShip(), true);
-      case 'reveal':
-        return this.go('reveal', () => this.enterReveal(), true);
+      case 'beltrun':
+        return this.go('beltrun', () => this.resumeAtConsole(), true);
       case 'wren':
         return this.go('wren', () => this.returnFromPlanet(), true);
       case 'ending':
@@ -245,11 +293,12 @@ export class GameFlow {
   async start(): Promise<void> {
     if (this.state !== 'boot') return;
     const params = new URLSearchParams(location.search);
-    // A save made during the reveal or MG1 has the opening flag (set as the reveal starts) but not
-    // galaxy_revealed (set after the plot). On the Wren its console would stay offline for good, so
-    // it resumes at the reveal. ?skipIntro sets the opening flag alone on purpose, for tools.
-    const midReveal = gameState.hasFlag('tutorial_battle_complete') && !gameState.hasFlag('galaxy_revealed') && !params.has('skipIntro');
-    if (gameState.hasFlag('tutorial_battle_complete') && !midReveal) {
+    // A save made during Belt Run has the opening flag (set as the console boots) but not
+    // galaxy_revealed (set once the course is locked). On the Wren its console would stay offline
+    // for good, so it resumes seated at the console. ?skipIntro sets the opening flag alone on
+    // purpose, for tools.
+    const midRun = gameState.hasFlag('tutorial_battle_complete') && !gameState.hasFlag('galaxy_revealed') && !params.has('skipIntro');
+    if (gameState.hasFlag('tutorial_battle_complete') && !midRun) {
       // Covers players whose completed save predates the skip marker: their save already proves
       // they finished the opening, so a later "new game" should still offer the skip.
       markOpeningSeen();
@@ -262,17 +311,12 @@ export class GameFlow {
       void this.finishReturnToShip();
       return;
     }
-    // ?skipTutorial drops straight into the galaxy reveal, for the harnesses in tools/ that are
+    // ?skipTutorial goes straight to the console's boot, for the harnesses in tools/ that are
     // testing what comes *after* the opening and would otherwise have to drive five gated steps
     // to reach it. tools/test-tutorial-flow.mjs covers the real route. There is no player-facing
     // path here: the only way in without this parameter is the console.
-    if (params.has('skipTutorial') || midReveal) {
-      await this.go('reveal', async () => {
-        this.shipScene = new ShipInteriorScene();
-        await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress });
-        this.engine.start();
-        await this.enterReveal();
-      });
+    if (params.has('skipTutorial') || midRun) {
+      await this.go('beltrun', () => this.resumeAtConsole());
       return;
     }
     let introLoaded = true;
@@ -299,8 +343,8 @@ export class GameFlow {
 
   /**
    * Fresh game: plays the intro scene first. It is the cheapest scene to build, so the first frame
-   * appears sooner, and it pre-warms the hull the galaxy reveal reuses. Returns false if the intro
-   * chunk failed to load.
+   * appears sooner, and it pre-warms the hull Belt Run reuses. Returns false if the intro chunk
+   * failed to load.
    */
   private async bootIntro(): Promise<boolean> {
     let IntroScene;
@@ -364,8 +408,11 @@ export class GameFlow {
     await UIManager.fadeFromBlack();
     mark('ship:playable');
     this.tutorial = new TutorialSequence(this.shipScene, hasSeenOpening());
-    this.tutorial.onComplete = () => void this.go('reveal', () => this.beginFirstGame());
+    this.tutorial.onComplete = () => void this.go('beltrun', () => this.beginFirstGame());
     this.tutorial.start();
+    // The tutorial ends at the console, where Belt Run starts: it is made ready while the player
+    // learns to walk there, so the boot has nothing to wait for.
+    void this.prepareBeltRun(this.shipScene);
   }
 
   /**
@@ -389,33 +436,171 @@ export class GameFlow {
 
   /**
    * The handover between the tutorial and the first game. Reached only from the console the
-   * tutorial walked the player to: booting navigation is what brings the star chart up, which is
-   * what the galaxy reveal shows.
+   * tutorial walked the player to: booting navigation is what lights its centre screen, and Belt
+   * Run is what that screen then shows.
    */
   private async beginFirstGame(): Promise<void> {
     this.tutorial = null;
-    if (!this.shipScene) return;
+    const ship = this.shipScene;
+    if (!ship) return;
     // Both routes here — finishing the tutorial and skipping it — count as having seen the opening.
     markOpeningSeen();
 
-    this.shipScene.player.enabled = false;
+    ship.player.enabled = false;
     InputManager.exitPointerLock();
     UIManager.setLookPromptEnabled(false);
     UIManager.setCrosshairVisible(false);
     UIManager.setPrompt(null);
     gameState.setObjective('Find out where you are.');
 
+    // The player is waiting on the game from here (a skipped tutorial leaves most of its
+    // preparation still to do): finish it at the pace a cinematic allows.
+    this.beltRunPace = PACE.playing;
+    this.beltRun?.setPace(PACE.playing);
+    const ready = this.prepareBeltRun(ship);
+
     // The letterbox rises while the player is guided into the pilot chair, so the sit-down reads
-    // as the cinematic's first shot rather than a wait before it.
+    // as the boot's first shot rather than a wait before it.
     UIManager.showLetterbox(true);
     await this.sitAtConsole();
     await this.wait(0.25);
-    UIManager.showCaption('Navigation online. Reserve power routed to long-range scan.', 2600);
-    await this.wait(2.5);
+    await this.bootConsole(ship, ready);
+  }
+
+  /**
+   * Straight to the console with the pilot seated, and into its boot: for a save made during Belt
+   * Run, and for the tools (?skipTutorial, the harness's jump). The game is made ready behind the
+   * loading screen, since there was no tutorial to do it under.
+   */
+  private async resumeAtConsole(): Promise<void> {
+    this.tutorial?.teardown();
+    this.tutorial = null;
+    if (!this.shipScene || this.engine.getCurrentScene() !== this.shipScene) {
+      this.dropBeltRun();
+      this.shipScene = new ShipInteriorScene();
+      await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress });
+      this.engine.start();
+    }
+    const ship = this.shipScene;
+    InputManager.exitPointerLock();
+    this.poseSeated(ship);
+    UIManager.setLookPromptEnabled(false);
+    UIManager.setCrosshairVisible(false);
+    UIManager.setPrompt(null);
+    UIManager.showLoading();
+    this.beltRunPace = PACE.loading;
+    this.beltRun?.setPace(PACE.loading);
+    const ready = this.prepareBeltRun(ship);
+    await ready;
+    UIManager.hideLoading();
+    UIManager.showLetterbox(true);
+    await this.bootConsole(ship, ready);
+  }
+
+  /**
+   * Loads Belt Run and readies it on the console of `ship`, a little per frame at beltRunPace.
+   * Asked for more than once, it is the same preparation each time.
+   */
+  private prepareBeltRun(ship: ShipInteriorScene): Promise<boolean> {
+    this.beltRunReady ??= (async () => {
+      try {
+        const { BeltRunGame } = await import('../ship/beltrun/BeltRunGame');
+        const game = new BeltRunGame({ engine: this.engine, ship, stats: { insight: gameState.data.attributes.insight } });
+        this.beltRun = game;
+        await game.prepare(this.beltRunPace);
+        return true;
+      } catch (err) {
+        // A chunk that failed to download, or a GPU that went away mid-build: bootConsole carries
+        // on without the game rather than leaving the player in the chair.
+        console.warn('[flow] Belt Run could not be made ready', err);
+        this.beltRun?.dispose();
+        this.beltRun = null;
+        return false;
+      }
+    })();
+    return this.beltRunReady;
+  }
+
+  private dropBeltRun(): void {
+    this.beltRun?.dispose();
+    this.beltRun = null;
+    this.beltRunReady = null;
+  }
+
+  /**
+   * The console's boot, with the pilot seated: power comes up along the deck to the helm, the centre
+   * screen lights with the scan, the view leans in until the screen fills it, and Belt Run takes
+   * over on that screen. Returns once the player has the ship.
+   */
+  private async bootConsole(ship: ShipInteriorScene, ready: Promise<boolean>): Promise<void> {
+    // Set as the boot begins: a save made from here on resumes at the console (start()). The flag
+    // also offers the desk's "Access Navigation Console", but not to a pilot who is seated: the
+    // room only looks for things to interact with while the player can move.
+    gameState.setFlag('tutorial_battle_complete');
+    UIManager.showCaption(t('boot.caption.online'), 2600);
+    if (ship.power.stage === 'emergency') {
+      // Past the helm by a couple of metres, so the console's own lights have switched by the end.
+      this.fx.tween({
+        duration: motion.reduced ? 0.01 : 1.8,
+        ease: ease.linear,
+        update: (k) => ship.power.setWave(THREE.MathUtils.lerp(WAVE_AFT, WAVE_FORE - 2.5, k), 'emergency', 'navigation'),
+        done: () => ship.power.apply('navigation'),
+      });
+    }
+    const [ok] = await Promise.all([ready, this.wait(2.5)]);
     UIManager.clearCaption();
-    // The letterbox stays up: the reveal cinematic retracts it when it ends.
-    await this.wait(0.3);
-    await this.enterReveal();
+    const game = this.beltRun;
+    if (!ok || !game) {
+      // Without the game the boot still completes: the course is the solar chart's own, and the
+      // player is not left in the chair. This runs inside the transition to 'beltrun', which would
+      // refuse a nested one, so the way out starts once it has ended.
+      UIManager.showLetterbox(false);
+      setTimeout(() => void this.completeBeltRun(null));
+      return;
+    }
+
+    game.onComplete = (course) => void this.completeBeltRun(course);
+    const control = new Promise<void>((resolve) => (game.onControl = resolve));
+    game.boot();
+    // The two lines the scan is for, over the scan itself.
+    const captions = this.fx.timeline([
+      { at: 0.5, run: () => UIManager.showCaption(t('boot.caption.stranded'), 2700) },
+      { at: 3.5, run: () => UIManager.showCaption(t('boot.caption.truth'), 2500) },
+    ]);
+    const leaned = this.leanToScreen(ship, game);
+    await control;
+    // A skipped boot leaves the rest of its captions unsaid; ORION's first line follows at once.
+    captions.cancel();
+    UIManager.showLetterbox(false);
+    await leaned;
+  }
+
+  /**
+   * Leans the view in from the seat until the console's centre screen fills most of it, square on,
+   * and then holds it there: following the window's shape, and nudged by a hit's jolt, until
+   * something else takes the camera (lookAtChart, once the run is won).
+   */
+  private leanToScreen(scene: ShipInteriorScene, game: BeltRunGame): Promise<void> {
+    const player = scene.player;
+    const camera = scene.camera;
+    const from = { z: player.rig.position.z, eye: camera.position.y, pitch: player.pitch };
+    const DURATION = motion.reduced ? 0.01 : 1.7;
+    return new Promise<void>((resolve) => {
+      let elapsed = 0;
+      scene.onTick = (dt) => {
+        elapsed += dt;
+        const k = ease.standard(Math.min(1, elapsed / DURATION));
+        const to = screenView(camera);
+        this.setScreenGrade(k);
+        player.rig.position.z = THREE.MathUtils.lerp(from.z, to.z, k);
+        player.pitch = THREE.MathUtils.lerp(from.pitch, to.pitch, k);
+        // A hit on the screen is felt in the chair: a few millimetres, gone in half a second.
+        const jolt = motion.reduced ? 0 : game.jolt;
+        camera.position.y = THREE.MathUtils.lerp(from.eye, to.eye, k) + Math.sin(elapsed * 61) * 0.004 * jolt;
+        camera.rotation.set(player.pitch + Math.sin(elapsed * 47) * 0.004 * jolt, 0, Math.sin(elapsed * 53) * 0.003 * jolt);
+        if (elapsed >= DURATION) resolve();
+      };
+    });
   }
 
   /**
@@ -494,94 +679,61 @@ export class GameFlow {
     scene.camera.rotation.set(player.pitch, 0, 0);
   }
 
-  private async enterReveal(): Promise<void> {
-    await UIManager.fadeToBlack();
-    // Set only once the screen is black: the flag is what enables the desk's "Access Navigation
-    // Console" interaction, and setting it while the interior is still visible pops that prompt
-    // over the handover's final moments.
-    gameState.setFlag('tutorial_battle_complete');
-    let GalaxyRevealScene;
-    try {
-      ({ GalaxyRevealScene } = await import('../galaxy/GalaxyRevealScene'));
-    } catch {
-      // Same guard as travelToPlanet. The reveal is the only route out of the opening, so skip
-      // straight to the state it would have left behind rather than stranding the player. This runs
-      // inside the transition to 'reveal', which would refuse a nested one: finish once it ends.
-      await UIManager.fadeFromBlack();
-      setTimeout(() => void this.completeReveal(null));
-      return;
-    }
-    const reveal = new GalaxyRevealScene();
-    reveal.onCourse = (result) => this.prepareShipAfterReveal(result);
-    reveal.onPlotted = (result) => void this.completeReveal(result);
-    await this.engine.setScene(() => reveal, { onProgress: stagedProgress('Booting navigation') });
-    await UIManager.fadeFromBlack();
+  /** Sets the grade `k` of the way from the interior's to the console screen's (SCREEN_GRADE). */
+  private setScreenGrade(k: number): void {
+    this.screenGrade = k;
+    this.engine.setGrade(lerpGrade(GRADES.interior, SCREEN_GRADE, k, this.gradeNow));
   }
 
-  private completeReveal(result: InterceptResult | null): Promise<boolean> {
-    return this.go('wren', () => this.finishReveal(result));
+  private completeBeltRun(course: PlottedCourse | null): Promise<boolean> {
+    return this.go('wren', () => this.finishBeltRun(course));
   }
 
   /**
-   * The Wren for after MG1, built from the moment the course is settled, under the course's run and
-   * the win's hold, as the cruise is built under First light. The course is saved first so the
-   * desk chart draws it.
+   * After Belt Run: the view comes down from the screen to the desk chart, where the locked course
+   * draws itself, and then the pilot stands. `course` is null when the game could not be loaded;
+   * the trip then flies the solar chart's own figures (travelToPlanet).
    */
-  private prepareShipAfterReveal(result: InterceptResult): void {
-    if (this.shipAfterReveal) return;
-    saveCourse(result);
-    this.shipAfterReveal = new BackgroundPrep(this.engine, new ShipInteriorScene(), PACE.playing);
-  }
-
-  /** After MG1: the ship interior, with the player seated at the helm. */
-  private async finishReveal(result: InterceptResult | null): Promise<void> {
-    await UIManager.fadeToBlack();
-    if (result) saveCourse(result);
-    const prep = this.shipAfterReveal;
-    this.shipAfterReveal = null;
-    let scene: ShipInteriorScene | null = null;
-    const waited = !!prep && !prep.finished;
-    if (prep) {
-      if (waited) {
-        // Not built yet (a slow machine): finish at full pace, the bar picking up where it has got to.
-        UIManager.showLoading();
-        prep.pacer.pace = PACE.loading;
-        prep.onProgress = shipLoadingProgress;
-        shipLoadingProgress(prep.fraction, prep.stage);
-      }
-      // A failed build falls through to the direct one, which reports its own failure.
-      scene = await prep.done.catch(() => null);
+  private async finishBeltRun(course: PlottedCourse | null): Promise<void> {
+    const game = this.beltRun;
+    if (course) {
+      gameState.data.course = course;
+      await this.lookAtChart(course);
     }
-    this.shipScene = scene ?? new ShipInteriorScene();
-    await this.engine.setScene(() => this.shipScene!, { prepared: scene !== null, quiet: scene !== null, onProgress: shipLoadingProgress });
-    if (waited) UIManager.hideLoading();
-    this.poseSeated(this.shipScene);
-    UIManager.setLookPromptEnabled(false);
-    // MG1 replaced the HUD objective; restore the saved one.
-    UIManager.setObjective(gameState.data.objective, gameState.data.objectiveNote);
-    await UIManager.fadeFromBlack();
-    if (result) await this.lookAtChart();
+    // "Destination reached" has stayed on the console through the look at the chart; the picture
+    // leaves the screen as the pilot gets up.
+    if (game) {
+      void game.close().then(() => {
+        if (this.beltRun !== game) return;
+        this.beltRun = null;
+        this.beltRunReady = null;
+      });
+    }
     await this.completeCalibration();
   }
 
   /**
-   * Leans the camera over the desk chart showing the plotted course, and holds. The chart lies
-   * nearly flat at chest height, so it is unreadable from the seat.
+   * Leans the camera over the desk chart while the locked course draws itself along it, and holds.
+   * The chart lies nearly flat at chest height, so it is unreadable from the seat.
    */
-  private async lookAtChart(): Promise<void> {
+  private async lookAtChart(course: PlottedCourse): Promise<void> {
     const scene = this.shipScene;
     if (!scene) return;
     const player = scene.player;
     const camera = scene.camera;
+    const chart = scene.deskChart;
     const lean = { z: DESK_CHART_ANCHOR.z + 0.95, eye: 1.62 };
     const from = { z: player.rig.position.z, eye: camera.position.y, pitch: player.pitch };
     const toPitch = Math.atan2(DESK_CHART_ANCHOR.y - lean.eye, Math.abs(DESK_CHART_ANCHOR.z - lean.z));
     const DURATION = motion.reduced ? 0.01 : 1.2;
+    const graded = this.screenGrade;
     await new Promise<void>((resolve) => {
       let elapsed = 0;
       scene.onTick = (dt) => {
         elapsed += dt;
         const k = ease.standard(Math.min(1, elapsed / DURATION));
+        // Back to the room's own grade as the view leaves the screen.
+        this.setScreenGrade(graded * (1 - k));
         player.rig.position.z = THREE.MathUtils.lerp(from.z, lean.z, k);
         camera.position.y = THREE.MathUtils.lerp(from.eye, lean.eye, k);
         player.pitch = THREE.MathUtils.lerp(from.pitch, toPitch, k);
@@ -592,10 +744,12 @@ export class GameFlow {
         }
       };
     });
-    await this.wait(1.6);
+    // Drawn once the chart is in view, so the eye is there to follow the line out to Kethra.
+    if (chart) this.fx.tween({ duration: motion.reduced ? 0.01 : 1.2, update: (k) => repaintDeskMap(chart, course, k) });
+    await this.wait(1.9);
   }
 
-  /** Sets the post-plot flags and awards, stands the player up and returns control. */
+  /** Sets the flags and awards a locked course brings, stands the player up and returns control. */
   private async completeCalibration(): Promise<void> {
     gameState.setFlag('galaxy_revealed');
     if (!gameState.data.planetsUnlocked.includes('kethra')) {
@@ -603,9 +757,8 @@ export class GameFlow {
     }
     gameState.setFlag('logs_available');
     gameState.setFlag('damage_assessed');
-    // The concepts the plot just made the player USE — distance/speed/time navigation math and
-    // the Doppler-confirmed cruise speed — plus what the reveal's scan itself demonstrated,
-    // land in the Ship's Library the moment they earned the calibration.
+    // What the scan and the run through the belt showed, and the navigation figures the locked
+    // course is quoted in, land in the Ship's Library with the calibration.
     ShipLibrary.award(['lib_navigation', 'lib_doppler', 'lib_spectroscopy', 'lib_kepler', 'lib_belts']);
     gameState.addAttributeXp('insight', 1);
     gameState.addAttributeXp('engineering', 1);
@@ -660,7 +813,7 @@ export class GameFlow {
       SaveSystem.save();
       return;
     }
-    // The course is plotted and saved on the desk chart: the one thing to do next is go. Logs and
+    // The course is locked and drawn on the desk chart: the one thing to do next is go. Logs and
     // repairs stay on offer as a quieter second line, and the console lights up to say where.
     gameState.setObjective(t('objective.exploreKethra'), t('objective.exploreKethra.note'));
     this.guideToConsole();
@@ -684,7 +837,7 @@ export class GameFlow {
     await this.go(planetId as FlowState, () => this.cruiseTo(planetId));
   }
 
-  private async loadLevel(planetId: string): Promise<GameScene & { onDepart: (() => void) | null }> {
+  private async loadLevel(planetId: string): Promise<LevelScene> {
     if (planetId === 'kethra') {
       const { KethraScene } = await import('../planets/kethra/KethraScene');
       return new KethraScene();
@@ -702,7 +855,7 @@ export class GameFlow {
     const ship = this.shipScene;
     // The first arrival at Kethra plays the canopy descent (MG2) before the level.
     const flyCanopy = planetId === 'kethra' && !gameState.hasFlag('canopy_flown');
-    let level: GameScene & { onDepart: (() => void) | null };
+    let level: LevelScene;
     let CruiseScene: typeof import('../galaxy/CruiseScene').CruiseScene;
     let canopy: import('../planets/kethra/canopy/CanopyScene').CanopyScene | null = null;
     try {
@@ -718,7 +871,7 @@ export class GameFlow {
       UIManager.toast('Navigation data unavailable. Check your connection and try again.', 'fail');
       throw new HandledFailure(`level ${planetId} failed to load`);
     }
-    // Kethra's trip is the one the player plotted in MG1. Any other flies what the chart quotes: it
+    // Kethra's trip is the one the player locked in Belt Run. Any other flies what the chart quotes: it
     // used to borrow Kethra's six days, so ORION announced six for a trip the map gives as 10.4.
     const course = gameState.data.course;
     const trip = planetId === 'kethra' && course ? course : chartTrip(planetId);
@@ -794,7 +947,7 @@ export class GameFlow {
     await UIManager.fadeFromBlack();
     // The arrival title gave the level's number, name and line moments ago. After MG2 a whole game
     // has passed since, so Kethra's first arrival names the level again as it begins.
-    if (canopy) {
+    if (canopy && !level.namesItself) {
       const card = LEVELS[planetId];
       UIManager.showChapterCard({ eyebrow: `Level ${card.number}`, title: card.title, lines: [card.line] });
     }
@@ -881,7 +1034,7 @@ export class GameFlow {
     const level = LEVELS[planetId];
     await UIManager.fadeToBlack();
     // Dynamic import keeps level code out of the initial chunk; the fetch happens behind the fade.
-    let scene: GameScene & { onDepart: (() => void) | null };
+    let scene: LevelScene;
     try {
       UIManager.showLoading();
       UIManager.setLoadingProgress(0.15, `Charting ${level.title}`);
@@ -909,7 +1062,7 @@ export class GameFlow {
     UIManager.hideLoading();
     AudioSystem.playLevelStart();
     await UIManager.fadeFromBlack();
-    UIManager.showChapterCard({ eyebrow: `Level ${level.number}`, title: level.title, lines: [level.line] });
+    if (!scene.namesItself) UIManager.showChapterCard({ eyebrow: `Level ${level.number}`, title: level.title, lines: [level.line] });
     SaveSystem.save();
   }
 

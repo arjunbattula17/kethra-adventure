@@ -1,6 +1,6 @@
 // Frame times and preparation cost across the whole game, in the order a player meets it, on this
-// machine's GPU in installed Chrome with a fresh profile: the reveal and MG1 (won by the harness hook
-// after the reveal has played), back aboard, First light with the cruise preparing behind it, the
+// machine's GPU in installed Chrome with a fresh profile: the console's boot and MG1 (won by the harness
+// hook after a few seconds of flying), back aboard, First light with the cruise preparing behind it, the
 // cruise (the canopy preparing), MG2 (won), Kethra's arrival, back aboard, the docking cruise to
 // Vessek, back aboard, and the ending. Each scene is held a few seconds while the camera turns a full
 // circle, so first-look work shows up too.
@@ -110,12 +110,13 @@ const mark = async (name) => {
 };
 
 try {
-// The Wren, then straight to the reveal (the tutorial's own flow is tools/test-tutorial-flow.mjs).
+// The Wren, then straight to the console's boot (the tutorial's own flow is tools/test-tutorial-flow.mjs).
+// MG1 plays on the console, so the scene stays the Wren until Kethra.
 log('boot: ?skipTutorial');
 await page.goto(`${BASE}?newGame=1&skipTutorial=1`, { waitUntil: 'commit' });
-await kindIs('GalaxyRevealScene');
-log('reveal playing; waiting for MG1');
-await page.waitForFunction(() => !!window.__DEBUG__.engine.getCurrentScene()?.intercept, null, { timeout: 180000, polling: 100 });
+await page.waitForFunction(() => window.__DEBUG__?.flow?.beltRun?.state().phase === 'boot', null, { timeout: 600000, polling: 100 });
+log('console booting; waiting for MG1');
+await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', null, { timeout: 180000, polling: 100 });
 await page.waitForTimeout(HOLD);
 await mark('act:win-mg1');
 await page.evaluate(() => window.__DEBUG__.miniGame()?.win());
@@ -150,6 +151,9 @@ await mark('act:win-mg2');
 await page.evaluate(() => window.__DEBUG__.miniGame()?.win());
 await kindIs('KethraScene');
 log('Kethra');
+// The first arrival flies the camera down to the landing with the player held. It is part of what
+// a player meets, so it plays out (and is in this segment's frames) before the look around.
+await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().player.enabled, null, { timeout: 120000, polling: 100 });
 await mark('act:look-kethra');
 await lookAround();
 
@@ -162,7 +166,8 @@ await mark('act:look-wren');
 await lookAround();
 await page.evaluate(() => {
   const g = window.__DEBUG__.gameState;
-  for (const f of ['kethra_mechanism_solved', 'kethra_warden_met']) g.setFlag(f);
+  // The save as Kethra's three tasks leave it (boot.ts ?unlockVessek sets the same).
+  for (const f of ['kethra_roots_mended', 'kethra_sluice_open', 'kethra_mechanism_solved']) g.setFlag(f);
   if (!g.data.planetsUnlocked.includes('vessek')) g.data.planetsUnlocked.push('vessek');
 });
 await mark('act:travel-vessek');

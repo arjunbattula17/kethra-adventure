@@ -55,15 +55,20 @@ const out = await page.evaluate((baseline) => {
     return false;
   };
 
-  // Grid bounds from the real walkable surfaces. A catch-plane far below the play space (Kethra's
-  // 600x600 safety net at y=-20) is excluded so the grid covers the terraces, not the whole sky.
+  // Grid bounds from the real walkable surfaces: the floor meshes, or for Kethra, whose floor is a
+  // height field with no meshes, its roads and stream. The valley reaches about 20 m past those at
+  // its widest (land.ts: the Heart's clearing, r 13 + REACH.site 5, its edge ragged by 1.6 and
+  // stood on 0.6 beyond), so 22 covers it.
   const B3 = boxes[0].constructor;
   const bounds = new B3();
   bounds.makeEmpty();
-  for (const f of sc.player.floorTargets) {
-    const b = new B3().setFromObject(f);
-    if (b.max.x - b.min.x > 100 || b.max.z - b.min.z > 100) continue;
-    bounds.union(b);
+  const ground = sc.player.ground;
+  if (ground) {
+    const V = sc.player.rig.position.constructor;
+    for (const p of [...sc.land.paths, ...sc.land.stream]) bounds.expandByPoint(new V(p.x, 0, p.z));
+    bounds.expandByScalar(22);
+  } else {
+    for (const f of sc.player.floorTargets) bounds.union(new B3().setFromObject(f));
   }
   const X0 = Math.floor(bounds.min.x) - 1, X1 = Math.ceil(bounds.max.x) + 1;
   const Z0 = Math.floor(bounds.min.z) - 1, Z1 = Math.ceil(bounds.max.z) + 1;
@@ -71,9 +76,9 @@ const out = await page.evaluate((baseline) => {
   const NX = Math.round((X1 - X0) / G) + 1, NZ = Math.round((Z1 - Z0) / G) + 1;
   const idx = (i, j) => j * NX + i;
 
-  // Per-cell floor height, sampled with the player's own downward raycast so ramps and terraces
-  // read exactly as they do in play. The rig is parked high first because sampleFloorHeight casts
-  // from rig.y + 2 with a 10-unit reach.
+  // Per-cell floor height, sampled with the player's own floor query so ramps, steps and slopes
+  // read exactly as they do in play. The rig is parked high first because over floor meshes
+  // sampleFloorHeight casts from rig.y + 2 with a 10-unit reach.
   const spawn = sc.player.rig.position.clone();
   sc.player.rig.position.y = 4;
   const floorY = new Float32Array(NX * NZ).fill(NaN);
@@ -82,8 +87,11 @@ const out = await page.evaluate((baseline) => {
   for (let j = 0; j < NZ; j++) {
     for (let i = 0; i < NX; i++) {
       const x = X0 + i * G, z = Z0 + j * G;
+      // The height field has a height everywhere; where the player may stand on it is its own rule
+      // (the valley's banks and the pond stop them as a collider would).
+      if (ground && !ground.canStand(x, z)) continue;
       const y = sc.player.sampleFloorHeight(x, z);
-      if (y === null || y < -10) continue; // off the play space / over the catch plane
+      if (y === null) continue; // off the play space
       floorY[idx(i, j)] = y;
       if (!blocked(x, z, y)) { open[idx(i, j)] = 1; openCount++; }
     }
@@ -123,8 +131,8 @@ const out = await page.evaluate((baseline) => {
   //   prox - the fallback. It compares the camera to the object's WORLD ORIGIN, not to its
   //          geometry, so for an object whose group origin sits away from its meshes the two
   //          numbers diverge wildly. Reporting only one of these is how an earlier version of this
-  //          tool certified the Kethra valve as reachable while the real proximity zone sat 8.6 m
-  //          away at the plaza origin.
+  //          tool certified a prop as reachable while its real proximity zone sat 8.6 m away at
+  //          its group's origin.
   const targets = sc.interaction.interactables.map((it) => {
     const origin = it.object.getWorldPosition(new (sc.player.rig.position.constructor)());
     const b = new B3().setFromObject(it.object);
@@ -176,14 +184,11 @@ const out = await page.evaluate((baseline) => {
 
 console.log(`${out.scene}: colliders=${out.colliders}  grid=${out.gridCells}  onFloor+clear=${out.openCount}  reachable-from-spawn=${out.reach}`);
 console.log(`spawn blocked: ${out.spawnBlocked ? 'YES  <-- FAIL' : 'no'}`);
-if (out.openCount !== out.reach) console.log(`NOTE: ${out.openCount - out.reach} clear cells are not reachable from spawn (separate terrace / too tall a step)`);
+if (out.openCount !== out.reach) console.log(`NOTE: ${out.openCount - out.reach} clear cells are not reachable from spawn (walled off by colliders, or a separate floor)`);
 if (out.bigSteps) console.log(`NOTE: ${out.bigSteps} cell transitions need a step over MAX_STEP_UP; the player can make them but the level probably did not intend it`);
-// Reached by jumping, which the flood fill does not model (it walks): tools/test-survey.mjs crosses
-// Kethra's stepping stones with real jumps and reads this.
-const JUMP_ONLY = new Set(['Look at the child’s lantern']);
 for (const t of out.targets) {
   const via = t.aim <= t.range ? 'aim' : t.prox <= t.range ? 'proximity only' : '-';
-  const status = t.ok ? 'OK  ' : JUMP_ONLY.has(t.label) ? 'JUMP' : 'FAIL';
+  const status = t.ok ? 'OK  ' : 'FAIL';
   console.log(`  ${status} "${t.label}"  aim ${t.aim}m / prox ${t.prox}m (range ${t.range}, via ${via}) from ${JSON.stringify(t.standAt)}`);
   if (t.originOutside > 0.5) console.log(`       WARNING: object origin sits ${t.originOutside}m outside its own bounds — the proximity fallback fires where the object is not`);
 }

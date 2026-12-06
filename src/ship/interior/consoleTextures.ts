@@ -534,8 +534,8 @@ export function buildScuffDecalTexture(): THREE.CanvasTexture {
 
 /**
  * The chart texture on the console deck: the approach to Kethra seen from above, with the belt as
- * the no-burn band. With a plotted course it also draws the course (a day tick every 8 Mkm) and an
- * elevation inset for the climb the top-down view hides.
+ * a band across it. With a locked course (Belt Run) it also draws the course through the belt (a
+ * tick every 8 Mkm) and an elevation inset for the climb to Kethra the top-down view hides.
  */
 export function buildDeskMapTexture(course: PlottedCourse | null): THREE.CanvasTexture {
   const key = course ? `${course.points.map((n) => n.toFixed(2)).join(',')}|${course.days}|${course.cells}` : 'none';
@@ -596,7 +596,7 @@ function paintDeskMap(ctx: CanvasRenderingContext2D, course: PlottedCourse | nul
     for (let a = 0; a <= Math.PI / 2 + 0.01; a += 0.01) pts.push([X(r * Math.sin(a)), Y(r * Math.cos(a))]);
     return pts;
   };
-  // The belt: a no-burn band in the plane.
+  // The belt: uncharted until Belt Run has flown a lane through it.
   const outer = arc(47);
   const inner = arc(38).reverse();
   ctx.fillStyle = 'rgba(224,85,47,0.13)';
@@ -614,7 +614,7 @@ function paintDeskMap(ctx: CanvasRenderingContext2D, course: PlottedCourse | nul
   ctx.setLineDash([]);
   ctx.fillStyle = 'rgba(255,150,120,0.85)';
   ctx.font = 'bold 12px "Atkinson Hyperlegible", sans-serif';
-  ctx.fillText('BELT · NO BURN IN THE PLANE', X(31), Y(33.5));
+  ctx.fillText(course ? 'BELT · LANE CHARTED' : 'BELT · NO LANE CHARTED', X(31), Y(33.5));
 
   // Kethra's orbit.
   ctx.strokeStyle = 'rgba(92,209,176,0.55)';
@@ -623,7 +623,7 @@ function paintDeskMap(ctx: CanvasRenderingContext2D, course: PlottedCourse | nul
   arc(60).forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.stroke();
 
-  // The Wren and the buoy.
+  // The Wren.
   const marker = (x: number, y: number, label: string, rgb: string) => {
     ctx.strokeStyle = `rgba(${rgb},0.95)`;
     ctx.lineWidth = 1.6;
@@ -639,7 +639,6 @@ function paintDeskMap(ctx: CanvasRenderingContext2D, course: PlottedCourse | nul
     ctx.fillText(label, x + 11, y - 8);
   };
   marker(X(0), Y(12), 'WREN', '168,240,255');
-  marker(X(5.47), Y(27.04), 'BUOY', '216,166,58');
 
   const full: [number, number, number][] = [];
   if (course) for (let k = 0; k < course.points.length; k += 3) full.push([course.points[k], course.points[k + 1], course.points[k + 2]]);
@@ -691,7 +690,7 @@ function paintDeskMap(ctx: CanvasRenderingContext2D, course: PlottedCourse | nul
     ctx.fillText('KETHRA · ARRIVAL', X(ez) + 14, Y(ex) - 10);
     ctx.globalAlpha = 1;
 
-    // Elevation inset: the climb over the belt, which top-down can't show.
+    // Elevation inset: the climb from the belt's plane up to Kethra, which top-down can't show.
     const ix = w - 290;
     const iy = h - 118;
     const iw = 270;
@@ -705,7 +704,7 @@ function paintDeskMap(ctx: CanvasRenderingContext2D, course: PlottedCourse | nul
     const total = along[along.length - 1] || 1;
     const EX = (d: number) => ix + 14 + (d / total) * (iw - 28);
     const EY = (y: number) => iy + ih * 0.62 - y * 3;
-    // Where the course's ground track crosses the belt, the wall stands ±4.5 Mkm about the plane.
+    // Where the course's ground track crosses the belt's edges, the belt stands ±4.5 Mkm about the plane.
     for (let k = 1; k < pts.length; k++) {
       const r0 = Math.hypot(pts[k - 1][0], pts[k - 1][2]);
       const r1 = Math.hypot(pts[k][0], pts[k][2]);

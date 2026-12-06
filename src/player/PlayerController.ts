@@ -62,13 +62,18 @@ export class PlayerController {
    */
   ladders: THREE.Box3[] = [];
   /**
-   * Below this world Y the player has fallen out of the level and is put back at the respawn point.
-   * Kethra's terraces are islands with unguarded edges over a catch plane 20 units down, and there
-   * was nothing to climb back up — walking off any edge was an unrecoverable soft lock. Defaults to
-   * off; a scene sets it below its own lowest real floor.
+   * Below this world Y the player has fallen out of the level and is put back at the respawn point:
+   * without it, walking off an unguarded edge with nothing to climb back up is an unrecoverable soft
+   * lock. Defaults to off; a scene sets it below its own lowest real floor.
    */
   fallResetY = -Infinity;
   onFellOut: (() => void) | null = null;
+  /**
+   * For a scene whose floor is a height field (Kethra's land): the height stood on at a point, in
+   * place of the ray cast at the floor meshes, and whether a point can be stood on at all, which
+   * stops the player at the valley's banks the way a collider would.
+   */
+  ground: { heightAt(x: number, z: number): number; canStand(x: number, z: number): boolean } | null = null;
   private respawn: { pos: THREE.Vector3; yaw: number } | null = null;
   enabled = true;
   crouching = false;
@@ -139,6 +144,7 @@ export class PlayerController {
    * refusing the snap — is what stops the player ending up standing inside the raised geometry.
    */
   private stepTooHigh(x: number, z: number, feetY: number): boolean {
+    if (this.ground && !this.ground.canStand(x, z)) return true;
     const floorY = this.sampleFloorHeight(x, z);
     return floorY !== null && floorY - feetY > MAX_STEP_UP;
   }
@@ -241,6 +247,7 @@ export class PlayerController {
    * must park the rig at a height that covers the range it cares about.
    */
   sampleFloorHeight(x: number, z: number): number | null {
+    if (this.ground) return this.ground.heightAt(x, z);
     const originY = (this.jumping ? Math.min(this.rig.position.y, this.jumpFromY) : this.rig.position.y) + 2;
     // update() asks for the same spot up to three times a frame (each collision axis, then the final
     // position), and standing still they are all the same spot. The floor doesn't move within a

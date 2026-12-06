@@ -13,8 +13,8 @@ class InputManagerImpl {
   mouseLookWanted: () => boolean = () => true;
   /**
    * Whether the game may capture the mouse (pointer lock) for looking around; a canvas click does
-   * so. Screens that use a visible cursor turn this off (the Intercept chart, where the player
-   * drags), since pointer lock freezes the cursor position.
+   * so. A game with no use for a captured mouse turns this off while it runs (Belt Run, flown from
+   * the keyboard at the console).
    */
   captureAllowed = true;
 
@@ -97,7 +97,7 @@ class InputManagerImpl {
   }
 
   requestPointerLock(): void {
-    // A captured mouse freezes the cursor that MG1 and MG2 steer by.
+    // Belt Run has no use for a captured mouse, and it would freeze the cursor MG2's lamp aims by.
     if (!this.captureAllowed || !this.mouseLookWanted()) return;
     // Browsers refuse a request that follows too closely on the last (a panel closed, reopened and
     // closed again). The pointerlockerror event that goes with the refusal is what tells the player

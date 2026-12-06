@@ -23,9 +23,11 @@ const VIEWS = {
   ],
   kethra: [
     ['kethra-spawn', null, null],
-    ['kethra-trees', [0, 2.2, 4], [6, 3, -6]],
-    ['kethra-rocks', [0, 1.7, 0], [-8, 0.5, -4]],
-    ['kethra-ground', [0, 1.7, 0], [2, 0, -3]],
+    // From the landing toward the great trees on the valley's wall south-west of it; the crossing's
+    // waymark and paving; the ground beside the south road (land.ts: the road's ground is about 0.4).
+    ['kethra-trees', [0, 2.2, 46], [-20, 8, 58]],
+    ['kethra-rocks', [3, 2.2, 13], [0, 1.2, 6]],
+    ['kethra-ground', [-4, 2.1, 31], [-6, 0.3, 28]],
   ],
   intro: [['intro-wide', null, null]],
 };
@@ -44,6 +46,9 @@ await page.goto(BASE + query, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => !!window.__DEBUG__?.engine.getCurrentScene(), undefined, { timeout: 240000, polling: 250 });
 if (SCENE === 'kethra') await page.evaluate(() => window.__DEBUG__.flow.debugGo('kethra'));
 await page.waitForFunction((k) => window.__DEBUG__?.engine.getCurrentScene()?.kind === k, kind, { timeout: 240000, polling: 250 });
+// A new save's first arrival on Kethra flies the camera down to the landing: ended, so the spawn
+// view is the same frame every run and the parked views are not moved by the flight.
+if (SCENE === 'kethra') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
 await page.waitForTimeout(SCENE === 'intro' ? 9000 : 3000);
 
 for (const [name, pos, look] of VIEWS[SCENE]) {

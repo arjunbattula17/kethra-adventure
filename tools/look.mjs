@@ -13,14 +13,18 @@ const [SCENE = 'kethra', OUT = 'renders/look', BASE = 'http://localhost:5173/ket
 mkdirSync(OUT, { recursive: true });
 
 const SHOTS = {
+  // Feet heights are the land's (land.ts SITES); a shot a little off its ground settles onto it.
   kethra: [
-    ['arrival', 0, 0.4, 18, 0, 0],
-    ['aiveth-pair', 0, 0.4, 9.5, 0, -0.05],
-    ['warden-close', -2.2, 0.4, 5.6, 0.3, 0.05],
-    ['fen-close', 2.2, 0.4, 6.6, -0.35, 0.05],
-    ['wickmoth', 0, 1.5, -5.5, 0, 0.12],
-    ['heart', 0, 1.5, -12.5, 0, 0.08],
-    ['plaza-wide', -6, 0.4, 12, -0.45, -0.02],
+    ['arrival', 0, 0.4, 43, 0, 0],
+    ['pip-close', -0.9, 0.4, 40.6, 0.6, -0.05],
+    ['crossing', 0, 0.4, 14, 0, 0.03],
+    ['moss-close', -41, -0.5, -6.4, 0.73, -0.05],
+    ['root-loom', -45.2, -0.6, -1.5, 1.2, -0.15],
+    ['tally-close', 37.6, 1.3, -2.2, -0.79, -0.05],
+    ['sluice-board', 43, 1.4, 0.4, 2.95, -0.35],
+    ['stair', 0, 0.5, -8, 0, 0.18],
+    ['vesper-close', -2.7, 7, -43.4, 0.73, -0.05],
+    ['heart', 0, 7, -42, 0, 0.08],
   ],
   vessek: [
     ['arrival', 2, 0, 9.4, 0, 0],
@@ -51,6 +55,9 @@ if (SCENE !== 'ship') {
   await page.evaluate((s) => window.__DEBUG__.flow.debugGo(s), SCENE);
   await page.waitForFunction((k) => window.__DEBUG__?.engine.getCurrentScene()?.kind === k, kind, { timeout: 240000, polling: 500 });
 }
+// A new save's first arrival on Kethra flies the camera down with the player held: end it, so the
+// shots are from where the player is put.
+if (SCENE === 'kethra') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
 await page.waitForTimeout(4000);
 await page.evaluate(() => document.getElementById('ui-root')?.style.setProperty('visibility', 'hidden'));
 for (const [name, x, y, z, yaw, pitch] of SHOTS[SCENE]) {

@@ -7,11 +7,13 @@
 //   - the hull (the Wren only): the player should never leave the room;
 //   - the visible geometry, triangle by triangle: a body that passes into a mesh means the mesh has
 //     no collider there, and a mesh within 0.12 m of the eye is the camera clipping into it.
-// Ground cover on Kethra (kit batches, instanced or merged, not marked `collides`) is walk-through by design and is
-// left out, as are the floors themselves, skinned characters and the sky dome.
+// The floors themselves, skinned characters and the sky dome are left out.
+// Kethra is not swept: its floor is a height field (src/planets/kethra/land.ts), not meshes, and
+// both the walkable-floor model and the geometry check here are built on floor meshes. Where a
+// player can get to there is tools/test-kethra-land.mjs and tools/collision-check.mjs kethra.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort   (in another terminal)
-//   node tools/wall-sweep.mjs [baseUrl] [ship] [kethra] [vessek] [--starts N] [--json out.json]
+//   node tools/wall-sweep.mjs [baseUrl] [ship] [vessek] [--starts N] [--json out.json]
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';
 
@@ -21,14 +23,13 @@ const opt = (name, fallback) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : fallback;
 };
-const scenes = ['ship', 'kethra', 'vessek'].filter((s) => args.includes(s));
-if (!scenes.length) scenes.push('ship', 'kethra', 'vessek');
+const scenes = ['ship', 'vessek'].filter((s) => args.includes(s));
+if (!scenes.length) scenes.push('ship', 'vessek');
 const startsArg = opt('--starts', null);
 const jsonOut = opt('--json', null);
 
 const SCENES = {
   ship: { kind: 'ShipInteriorScene', query: 'newGame=1&skipIntro=1&unlockKethra=1', grid: 0.25, hull: { x: 6, z: 8 }, starts: 700 },
-  kethra: { kind: 'KethraScene', query: 'newGame=1&skipIntro=1&unlockVessek=1&jump=kethra', grid: 0.4, hull: null, starts: 300 },
   vessek: { kind: 'VessekScene', query: 'newGame=1&skipIntro=1&unlockVessek=1&jump=vessek', grid: 0.3, hull: null, starts: 500 },
 };
 
@@ -342,7 +343,6 @@ async function sweep(cfg) {
       skippedSkinned++;
       return;
     }
-    if ((obj.isInstancedMesh || obj.userData.kit) && cfg.name === 'kethra' && obj.userData.collides !== true) return;
     // The sky dome rides on the camera to stay at infinity (galaxy/spaceSky.ts).
     if (obj.parent?.name === 'space-sky') return;
     const g = obj.geometry;
@@ -580,7 +580,6 @@ for (const name of scenes) {
   await page.goto(`${BASE}?${cfg.query}&tier=low&nobatch=1&seed=1`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction((k) => {
     const s = window.__DEBUG__?.engine.getCurrentScene();
-    if (s?.kind === 'CanopyScene' && s.state?.().phase === 'fly') window.__DEBUG__.miniGame()?.win();
     return s?.kind === k && !!s.player && !window.__DEBUG__.flow.isTransitioning();
   }, cfg.kind, { timeout: 300000, polling: 250 });
   await page.waitForTimeout(1500);

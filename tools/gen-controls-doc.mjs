@@ -46,26 +46,35 @@ ${rows}
 
 ${notes}
 
-Numbers \`1\`–\`9\` pick a dialogue option; at Kethra's call-stone, \`1\` \`2\` \`3\` breathe a colour of the
-Rite. Buttons in every menu work with the mouse, or with \`Tab\` and \`Enter\`.
+Numbers \`1\`–\`9\` pick a dialogue option. Buttons in every menu work with the mouse, or with \`Tab\`
+and \`Enter\`.
 
 ## How to play
 - **Level 1, the Wren.** A short tutorial teaches looking, moving, the character sheet and the
-  console. Booting navigation reveals the system, and you chart the course to Kethra: drag the gold
-  handle onto Kethra's path (or step it with \`←\` \`→\`). Kethra keeps moving, so plug in at the blue
-  marker where you both arrive on the same day; when both checks are green, \`Space\` launches. Back
-  aboard, the console is lit: set course there.
+  console. Booting navigation lights its centre screen, and you fly the Wren's approach to Kethra
+  on it, through the asteroid belt: \`A\` \`D\` (or \`←\` \`→\`) steer, \`W\` \`S\` (or \`↑\` \`↓\`) climb and
+  dive. The shields take three hits; the third overloads them and navigation recalibrates you to
+  the start of the lane, with a gentler field. After two recalibrations ORION offers to fly it
+  (\`Enter\`). Reaching Kethra locks the course. Back aboard, the console is lit: set course there.
 - **First light and the cruise.** Hold \`Space\` at the throttle to fire the drive, then ride the
   cruise to Kethra (hold \`Space\` to skip it).
 - **The canopy.** Fly the Wren's skiff down through Kethra's lantern-tree canopy: \`WASD\` steers,
   the mouse aims the lamp that wakes the pods, \`Shift\` brakes. Scraping a bough three times climbs
   you back a layer.
-- **Level 2, Kethra.** Talk to the Aiveth, Warden Corvenna and Fen, and read the three inscriptions
-  on the terraces: they give the Rite's true order. In the Heart's chamber the Wickmoth reads light:
-  hold \`F\` or the right mouse button to hood your lantern, crouch behind the basin rim, and use the
-  root tunnels when it watches from high up. If it reaches you it only fans you back to the last
-  lamp. At the call-stone, breathe the three colours in order, each only while it looks away. The
-  Heart wakes and gives you resonant crystal.
+- **Level 2, Kethra.** Follow the lit road north from the skiff. Pip, the first of four robot
+  tenders, meets you and points the way; at the crossing three glowing signs mark three roads. Each
+  road ends at a Kindling machine with a tender beside it, and \`E\` at a machine opens its task:
+  - **Light roots** (west, the leaf sign): drag each root to the socket with the same sign.
+  - **Sluice gates** (east, the wave sign): press the ten gates in order, 1 to 10. One out of turn
+    drops them all.
+  - **The Rite** (north, up the stair, the sun sign): watch the Heart's pattern of lights, then give
+    it back. It grows by one each round, and a slip only plays the round again. The Heart will not
+    listen until the other two are done.
+
+  Each task works with the mouse or the number keys, and \`Esc\` steps back from it. A skill makes
+  its task easier (Engineering 3, Perception 2, Insight 3). The four standing stones, a traders'
+  box and a tender that ran dry are the level's finds. When the Heart wakes it gives you resonant
+  crystal.
 - **Back on the Wren.** At the repair station (right of the airlock), use the crystal to repair
   navigation and the Deep Scanner. The scanner finds a ring of ships at Vessek.
 - **Level 3, Vessek Anchorage.** The whole ring runs on one bus of six units, and every lever is in

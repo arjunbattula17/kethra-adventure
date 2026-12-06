@@ -1,7 +1,8 @@
-// Drives the real player with real key input and asserts movement behaves as intended: ramps are
-// walkable, a step taller than MAX_STEP_UP is not climbable, and falling off the level returns the
-// player instead of stranding them. Uses keyboard events rather than calling update() directly so
-// the InputManager path is exercised too.
+// Drives the real player with real key input and asserts movement behaves as intended. On Kethra,
+// whose floor is a height field: the Heart's stair and the bridge are walked, and the valley's bank
+// and the pond's edge stop the player (there is nowhere to fall and no fall-reset: where a person
+// can stand is land.canStand's rule). In the Wren: the deck is walked. Uses keyboard events rather
+// than calling update() directly so the InputManager path is exercised too.
 // Usage: node tools/movement-check.mjs [ship|kethra]
 import { chromium } from 'playwright';
 
@@ -34,6 +35,9 @@ try {
   process.exit(1);
 }
 await page.waitForTimeout(3500);
+// A new save's first arrival on Kethra flies the camera down with the player held: end it, or the
+// first walks would be keys pressed at a player who cannot move yet.
+if (scene === 'kethra') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
 
 // yaw such that PlayerController's forward, (-sin(yaw), 0, -cos(yaw)), points at (dx, dz).
 const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
@@ -42,7 +46,8 @@ async function walk(x, z, dx, dz, ms) {
   await page.evaluate(([x, z, yaw]) => {
     const sc = window.__DEBUG__?.engine.getCurrentScene();
     const V = sc.player.rig.position.constructor;
-    sc.player.teleport(new V(x, 2, z), yaw);
+    // Onto Kethra's land at its own height; in the Wren, dropped onto the deck from 2 m.
+    sc.player.teleport(new V(x, sc.land ? sc.land.groundAt(x, z) : 2, z), yaw);
   }, [x, z, yawTo(dx, dz)]);
   const read = () => page.evaluate(() => {
     const p = window.__DEBUG__?.engine.getCurrentScene().player.rig.position;
@@ -71,15 +76,18 @@ async function walk(x, z, dx, dz, ms) {
 
 const checks = scene === 'kethra'
   ? [
-      ['chamber ramp is walkable (plaza -> chamber)', 0, -3.0, 0, -1, 9000, (p) => p[2] < -9.5 && p[1] > 1.4],
-      ['west ramp is walkable (plaza -> west terrace)', -7.0, -0.5, -1, 0, 9000, (p) => p[0] < -12 && p[1] > 0.9],
-      ['ledge stair is walkable (west -> secret ledge)', -20.6, -2.0, 0, -1, 9000, (p) => p[2] < -6.9 && p[1] > 2.7],
-      ['1.80m ledge face is NOT climbable off-stair', -19.2, -5.6, 0, -1, 6000, (p) => p[1] < 1.5],
-      // z = -4.5 is clear of the east ramp (z -3..2) and of Pine_2's trunk collider
-      // (x 5.68..9.67, z 2.14..5.72), so this is a real unguarded edge over a 3.6-unit void.
-      // W stays held after the reset, so the player walks on from the respawn point facing -Z;
-      // what matters is that they are back on the landing terrace and not left on the catch plane.
-      ['walking off the plaza edge returns the player', 7.0, -4.5, 1, 0, 12000, (p) => p[1] > -1 && Math.abs(p[0]) < 3 && p[2] > 10],
+      // Numbers from src/planets/kethra/land.ts. The stair climbs from y 0.6 at z -12 to 7.0 at
+      // z -40 in 0.3 m steps; the walk ends against the call-stone on the terrace above it.
+      ['the Heart’s stair is walkable (crossing -> Heart terrace)', 0, -8, 0, -1, 40000, (p) => p[2] < -40 && p[1] > 6.8],
+      // The bridge's deck (z 27 to 17.6) arches 0.8 m over the stream; the walk ends at the crossing's waymark.
+      ['the bridge is walkable (landing -> crossing)', -0.6, 31, 0, -1, 20000, (p) => p[2] < 16 && p[1] > 0.2],
+      // South from the landing's middle (0, 46). Its ground reaches 13 m out (r 8 + REACH.site 5),
+      // ragged by up to 1.6, and can be stood on 0.6 past that: the bank is met by z 61.2 at the
+      // latest, or a trunk or a boulder before it.
+      ['the valley’s bank stops the player (no way out south of the landing)', 0, 46, 0, 1, 20000, (p) => p[2] > 50 && p[2] < 62],
+      // Wading down the stream's mouth toward the pond's middle (-30, 31): the pond cannot be stood
+      // in nearer than POND.r - 1.4 = 6.1 m from it.
+      ['the pond’s edge stops the player', -20, 28.3, -10, 2.7, 12000, (p) => { const d = Math.hypot(p[0] + 30, p[2] - 31); return d > 6 && d < 7.5; }],
     ]
   : [
       ['deck is walkable', 0, 5.5, 0, -1, 9000, (p) => p[2] < 4 && Math.abs(p[1]) < 0.2],

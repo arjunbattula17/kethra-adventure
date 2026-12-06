@@ -6,9 +6,9 @@ import type { JournalLogEntry } from '../core/GameState';
 
 /**
  * The Ship's Library: short, real-science reference entries earned by playing. Each unlocks at
- * the moment the game just USED the concept — solve the course plot and the navigation-math,
- * Doppler, spectroscopy, Kepler and belt entries appear, because those are the tools the scan
- * and the plot just handed the player; reach Kethra's glowing canopy and bioluminescence
+ * the moment the game just USED the concept — fly the approach through the belt and the
+ * navigation-math, Doppler, spectroscopy, Kepler and belt entries appear, because those are what
+ * the scan and the locked course just handed the player; reach Kethra's glowing canopy and bioluminescence
  * unlocks; repair a ship system and energy systems unlock. The science is real and checkable; the last line of each
  * entry ties it back to the thing the player just did, so the education rides the game instead
  * of interrupting it. Entries live in the normal journal (locked entries are hidden until

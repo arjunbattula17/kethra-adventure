@@ -2,7 +2,9 @@
 // same, and the light rig every lit program is compiled against: the evidence for consolidating
 // materials. Installed Chrome on this machine's GPU, pinned tier.
 //
-//   node tools/program-audit.mjs [baseUrl] [--tier=low] [--scene=ship|intro|reveal|kethra|vessek|ending]
+//   node tools/program-audit.mjs [baseUrl] [--tier=low] [--scene=ship|intro|beltrun|kethra|vessek|ending]
+//
+// `beltrun` audits the scene MG1 draws onto the Wren's console (BeltWorld), not the room around it.
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
@@ -26,10 +28,10 @@ if (SCENE === 'intro') {
   }
 }
 await page.waitForTimeout(2500);
-const report = await page.evaluate(() => {
+const report = await page.evaluate((beltRun) => {
   const e = window.__DEBUG__.engine;
   const r = e.renderer;
-  const scene = e.getCurrentScene().scene;
+  const scene = beltRun ? window.__DEBUG__.flow.beltRun.world.scene : e.getCurrentScene().scene;
   const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'bumpMap', 'lightMap', 'envMap'];
   const features = (m, o) => {
     const f = [m.type];
@@ -89,7 +91,7 @@ const report = await page.evaluate(() => {
     lights,
     programs: [...byProgram.values()].map((x) => ({ id: x.id, name: x.name, meshes: x.meshes, materials: [...x.materials].slice(0, 6), features: [...x.features.entries()], keyLen: x.key.length, key: x.key })),
   };
-});
+}, SCENE === 'beltrun');
 // What separates programs of one material type: the cache-key fields where they differ. three.js
 // joins a program's parameters with commas (WebGLPrograms.getProgramCacheKey); built-in materials
 // start with the shader id, custom ones with the shader source.

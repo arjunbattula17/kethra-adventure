@@ -3,7 +3,7 @@
 // (BUG-020), the hull left behind by each cruise (BUG-021), the map re-opened during departure
 // (BUG-023), a double-click in dialogue (BUG-026), a throwing timer (BUG-029), and the journal
 // backfill on an old save (BUG-031).
-import { launch, openPage, check, clean, failures, settled, until, press, teleport, leftTitle } from './lib.mjs';
+import { launch, openPage, check, clean, failures, settled, until, press, standOnLand, leftTitle } from './lib.mjs';
 
 const browser = await launch();
 const D = (page, fn, arg) => page.evaluate(fn, arg);
@@ -11,12 +11,12 @@ const D = (page, fn, arg) => page.evaluate(fn, arg);
 const intoMG1 = async (page) => {
   await page.waitForSelector('.hold-skip', { timeout: 240000 });
   await press(page, 'Space', 1100);
-  await until(page, () => window.__DEBUG__.engine.getCurrentScene()?.intercept?.state().phase === 'plot', 120000);
+  await until(page, () => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', 120000);
   await page.waitForTimeout(1500);
 };
 const ONLY = process.argv[2];
 
-// BUG-014: into MG1 through the reveal, then click the canvas.
+// BUG-014: into MG1 through the console's boot, then click the canvas.
 {
   const { page, context, errors } = await openPage(browser, '?newGame=1&skipTutorial=1&tier=low&seed=7', {
     init: { fn: () => { const orig = HTMLCanvasElement.prototype.requestPointerLock; window.__locks = 0; HTMLCanvasElement.prototype.requestPointerLock = function (...a) { window.__locks++; return orig?.apply(this, a); }; }, arg: null },
@@ -30,7 +30,7 @@ const ONLY = process.argv[2];
   await context.close();
 }
 
-// BUG-006: save and quit mid-plot, then Continue.
+// BUG-006: save and quit mid-run, then Continue.
 {
   const { page, context, errors } = await openPage(browser, '?newGame=1&skipTutorial=1&tier=low&seed=7');
   await intoMG1(page);
@@ -44,8 +44,9 @@ const ONLY = process.argv[2];
     await page.locator('.title-btn', { hasText: /continue/i }).first().click();
     await until(page, leftTitle, 180000);
     await page.waitForTimeout(2000);
-    const s = await D(page, () => { const g = window.__DEBUG__.gameState; return { kind: window.__DEBUG__.engine.getCurrentScene()?.kind, battle: g.hasFlag('tutorial_battle_complete'), revealed: g.hasFlag('galaxy_revealed'), planets: [...g.data.planetsUnlocked] }; });
-    check('BUG-006: a save made mid-MG1 continues at the reveal, not on a Wren that can never reach Kethra', s.kind === 'GalaxyRevealScene' || (s.revealed && s.planets.includes('kethra')), JSON.stringify(s));
+    await until(page, () => { const p = window.__DEBUG__.flow.beltRun?.state().phase; return !!p && p !== 'idle'; }, 120000);
+    const s = await D(page, () => { const g = window.__DEBUG__.gameState; return { phase: window.__DEBUG__.flow.beltRun?.state().phase ?? null, seated: window.__DEBUG__.engine.getCurrentScene()?.player?.enabled === false, battle: g.hasFlag('tutorial_battle_complete'), revealed: g.hasFlag('galaxy_revealed'), planets: [...g.data.planetsUnlocked] }; });
+    check('BUG-006: a save made mid-MG1 continues at the console with the game on it, not on a Wren that can never reach Kethra', (!!s.phase && s.phase !== 'idle' && s.seated) || (s.revealed && s.planets.includes('kethra')), JSON.stringify(s));
   }
   await clean(page, errors, 'MG1 save and quit');
   await context.close();
@@ -92,11 +93,12 @@ if (ONLY === 'mg1') { await browser.close(); process.exit(failures() ? 1 : 0); }
 }
 
 // BUG-023, BUG-020, BUG-021: departures from the Wren (MG2 and the cruise flags set, so the trip
-// goes cruise -> Kethra directly).
+// goes cruise -> Kethra directly; Kethra's arrival flight marked as seen, so the level starts in
+// the player's hands and the crosshair read after the trip is the one the departure left).
 {
   const { page, context, errors } = await openPage(browser, '?newGame=1&skipIntro=1&unlockKethra=1&tier=low&seed=7');
   await settled(page, 'ShipInteriorScene');
-  await page.evaluate(() => { window.__DEBUG__.flow.tutorial?.skip?.(); for (const f of ['first_light', 'canopy_flown']) window.__DEBUG__.gameState.setFlag(f); });
+  await page.evaluate(() => { window.__DEBUG__.flow.tutorial?.skip?.(); for (const f of ['first_light', 'canopy_flown', 'kethra_arrived']) window.__DEBUG__.gameState.setFlag(f); });
   await page.waitForTimeout(1500);
   const geo = () => D(page, () => window.__DEBUG__.engine.renderer.info.memory.geometries);
   // Set course, and straight away re-open the map (as E at the console would).
@@ -131,11 +133,14 @@ if (ONLY === 'mg1') { await browser.close(); process.exit(failures() ? 1 : 0); }
 {
   const { page, context, errors } = await openPage(browser, '?newGame=1&skipIntro=1&unlockKethra=1&jump=kethra&tier=low&seed=7');
   await settled(page, 'KethraScene');
+  // A new save's first arrival flies the camera down with the player held; no prompt is offered until it ends.
+  await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
   await page.waitForTimeout(3000);
-  await teleport(page, -3, 0.38, 4.6, 0);
+  // Beside Pip (places.ts ROBOT_AT: -2.3, 38.4), turned to it.
+  await standOnLand(page, -0.9, 40.6, 0.6);
   await page.waitForTimeout(500);
-  // The Warden's first conversation opens on her greeting; once past it she has met you, and every
-  // later one opens on her topics. The comparison needs two conversations that open on the same
+  // Pip's first conversation opens on its greeting; once past it Pip has met you, and every
+  // later one opens on its topics. The comparison needs two conversations that open on the same
   // line, so it is made there: get past the greeting, then click the first topic once, then twice.
   await press(page, 'KeyE');
   await page.waitForSelector('.dialogue-option', { timeout: 10000 });

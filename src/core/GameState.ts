@@ -52,7 +52,6 @@ export interface ClueConnection {
 export interface SceneId {
   scene:
     | 'ship_interior'
-    | 'galaxy_reveal'
     | 'galaxy_map'
     | 'planet_kethra'
     | 'planet_vessek';
@@ -75,7 +74,7 @@ export interface GameStateData {
   objectiveNote: string;
   planetsUnlocked: string[];
   playerPosition: { x: number; y: number; z: number } | null;
-  /** The course plotted in MG1, with `points` as flat x,y,z triples in Mkm. */
+  /** The course locked by Belt Run (MG1), with `points` as flat x,y,z triples in Mkm. */
   course: PlottedCourse | null;
 }
 

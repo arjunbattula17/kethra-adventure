@@ -1,46 +1,46 @@
 import type { PlanetMapConfig } from '../PlanetMapData';
 
+/**
+ * Kethra on the Wren's chart: the five clearings and the roads between them, squared off, and what
+ * stands in each. The chart draws rectangles, so the valley's curves are drawn as their nearest
+ * straight stretches; the places and their positions are land.ts's and kindling.ts's. Update them
+ * together.
+ */
 export const KETHRA_MAP: PlanetMapConfig = {
   planetId: 'kethra',
   name: 'Kethra',
-  tagline: 'Terraced ruins beneath a bioluminescent canopy',
-  accentColor: '#4fd98a',
-  bounds: { minX: -25, maxX: 29, minZ: -36, maxZ: 23 },
+  tagline: 'A grove kept by machines, under a canopy that makes its own light',
+  accentColor: '#5cd1b0',
+  bounds: { minX: -62, maxX: 60, minZ: -70, maxZ: 58 },
   pois: [
-    { id: 'landing_pad', label: 'Landing Site', kind: 'landing', x: 0, z: 18 },
-    { id: 'warden', label: 'Warden Corvenna', kind: 'npc', x: -3, z: 3 },
-    { id: 'archivist', label: 'Fen Larkspur', kind: 'npc', x: 3, z: 4 },
-    { id: 'shrine', label: 'Grove Shrine', kind: 'lore', x: -1.5, z: 5 },
-    { id: 'valve', label: 'Lower Valve', kind: 'resource', x: 2.5, z: 8 },
-    { id: 'fragment_1', label: 'Inscription — Outer Terrace', kind: 'lore', x: -16, z: -3, discoveredFlag: 'kethra_fragment_1_read' },
-    { id: 'fragment_2', label: 'Inscription — Lower Terrace', kind: 'lore', x: 16, z: -3, discoveredFlag: 'kethra_fragment_2_read' },
-    { id: 'fragment_3', label: 'Inscription — Inner Approach', kind: 'lore', x: -20, z: -8, discoveredFlag: 'kethra_fragment_3_read' },
-    { id: 'wickmoth_den', label: "The Wickmoth's Den", kind: 'hazard', x: -5.2, z: -31.9 },
-    { id: 'cistern_heart', label: 'The Cistern Heart', kind: 'objective', x: 0, z: -21.8 },
-    { id: 'kindling_carving', label: 'Last Kindling Carving', kind: 'lore', x: -4.1, z: -10.1, discoveredFlag: 'kethra_kindling_record' },
-    { id: 'oshel_grove', label: 'Oshel’s Grove', kind: 'lore', x: 24.3, z: 8, discoveredFlag: 'kethra_found_oshel' },
+    { id: 'landing_pad', label: 'Landing Site', kind: 'landing', x: 3.4, z: 47 },
+    { id: 'pip', label: 'Pip', kind: 'npc', x: -2.3, z: 38.4 },
+    { id: 'moss', label: 'Moss', kind: 'npc', x: -42.8, z: -8.4 },
+    { id: 'tally', label: 'Tally', kind: 'npc', x: 39.2, z: -3.8 },
+    { id: 'vesper', label: 'Vesper', kind: 'npc', x: -4.3, z: -45.2 },
+    { id: 'roots', label: 'Light Roots', kind: 'objective', x: -47.6, z: -2.6 },
+    { id: 'sluice', label: 'Sluice Gates', kind: 'objective', x: 43.4, z: 2.9 },
+    { id: 'cistern_heart', label: 'The Cistern Heart', kind: 'objective', x: 0, z: -55.5 },
+    { id: 'stone_water', label: 'Standing Stone — the Water', kind: 'lore', x: 4.6, z: 29.4, discoveredFlag: 'kethra_fragment_1_read' },
+    { id: 'stone_light', label: 'Standing Stone — the Light', kind: 'lore', x: -42.2, z: 4.6, discoveredFlag: 'kethra_fragment_2_read' },
+    { id: 'stone_breath', label: 'Standing Stone — the Breath', kind: 'lore', x: 5.4, z: -7.2, discoveredFlag: 'kethra_fragment_3_read' },
+    { id: 'kindling_carving', label: 'Last Kindling Carving', kind: 'lore', x: 7.6, z: -50.6, discoveredFlag: 'kethra_kindling_record' },
+    { id: 'cache', label: 'The Traders’ Box', kind: 'lore', x: 24, z: 33.5, discoveredFlag: 'kethra_found_cache' },
+    { id: 'sleeper', label: 'The Fifth Tender', kind: 'lore', x: -26.6, z: 25.4, discoveredFlag: 'kethra_found_sleeper' },
   ],
-  // Mirrors the slabs KethraScene.buildTerraces() places (makeTerrace(width, depth, x, y, z) and
-  // the makeRamp spans) and the Heart's chamber (hush/sim.ts: a ring of radius 12.5 about (0,
-  // -21.8), charted as its bounding square). Update them together.
   terrain: [
-    { x: 0, z: 16, w: 10, d: 10, elevation: 0, kind: 'terrace', labelKey: 'map.kethra.region.landing' },
-    { x: 0, z: 2, w: 16, d: 16, elevation: 0, kind: 'terrace', labelKey: 'map.kethra.region.plaza' },
-    { x: 0, z: 10.5, w: 3, d: 2.2, elevation: 0, kind: 'ramp' },
-    { x: -7, z: 10, w: 4, d: 8, elevation: 0, kind: 'ramp' },
-    { x: 7, z: 10, w: 4, d: 8, elevation: 0, kind: 'ramp' },
-    { x: -16, z: -2, w: 10, d: 9, elevation: 0.6, kind: 'terrace', labelKey: 'map.kethra.region.west' },
-    { x: 16, z: -2, w: 10, d: 9, elevation: 0.6, kind: 'terrace', labelKey: 'map.kethra.region.east' },
-    { x: 0, z: -21.8, w: 25, d: 25, elevation: 1.1, kind: 'terrace', labelKey: 'map.kethra.region.chamber' },
-    { x: -9.5, z: -0.5, w: 3.6, d: 5, elevation: 0.3, kind: 'ramp' },
-    { x: 9.5, z: -0.5, w: 3.6, d: 5, elevation: 0.3, kind: 'ramp' },
-    { x: 0, z: -6.65, w: 6, d: 5.3, elevation: 0.55, kind: 'ramp' },
-    { x: -20, z: -8, w: 3, d: 3, elevation: 2.4, kind: 'ledge' },
-    { x: -20.6, z: -4.65, w: 2.6, d: 4.3, elevation: 1.7, kind: 'ramp' },
-    // The stepping stones and the slab at the landmark tree's foot (dressing.ts, STEPPING_STONES).
-    { x: 16.9, z: 4.2, w: 1.5, d: 1.5, elevation: 0.4, kind: 'ledge' },
-    { x: 19.26, z: 5.41, w: 1.5, d: 1.5, elevation: 0.3, kind: 'ledge' },
-    { x: 21.62, z: 6.62, w: 1.5, d: 1.5, elevation: 0.1, kind: 'ledge' },
-    { x: 24.3, z: 8, w: 2.4, d: 2.4, elevation: 0, kind: 'ledge' },
+    { x: 0, z: 46, w: 16, d: 16, elevation: 0.4, kind: 'terrace', labelKey: 'map.kethra.region.landing' },
+    { x: 0, z: 6, w: 19, d: 19, elevation: 0.5, kind: 'terrace', labelKey: 'map.kethra.region.crossing' },
+    { x: -44, z: -4, w: 22, d: 22, elevation: 0, kind: 'terrace', labelKey: 'map.kethra.region.hollow' },
+    { x: 43, z: -2, w: 19, d: 19, elevation: 1.4, kind: 'terrace', labelKey: 'map.kethra.region.sluice' },
+    { x: 0, z: -52, w: 26, d: 26, elevation: 7.2, kind: 'terrace', labelKey: 'map.kethra.region.heart' },
+    // The roads: south to the landing, west and east to the work, and the stair north to the Heart.
+    { x: 0, z: 26.5, w: 4.2, d: 23, elevation: 0.4, kind: 'ramp' },
+    { x: -21.5, z: 3.5, w: 24, d: 4.2, elevation: 0.2, kind: 'ramp' },
+    { x: 21.5, z: 4, w: 24, d: 4.2, elevation: 0.9, kind: 'ramp' },
+    { x: 0, z: -21, w: 5.2, d: 36, elevation: 3.8, kind: 'ramp' },
+    // The trails to the two finds off the roads.
+    { x: 13.5, z: 36.5, w: 19, d: 1.9, elevation: 0.8, kind: 'ramp' },
+    { x: -24, z: 16, w: 1.9, d: 15, elevation: 0, kind: 'ramp' },
   ],
 };

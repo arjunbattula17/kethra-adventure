@@ -38,16 +38,20 @@ showed you the answer, and your skills let you see it.
 - **Signature verb:** *introduce* tuning by calibrating the scan to pick Kethra out of the noise.
 
 ### Level 2 — Kethra *(exists)*
-- **Place:** terraced Kindling ruins under a dimming bioluminescent canopy.
-- **People:** Warden Corvenna (trust earned by persuasion or by fixing the valve) and Fen
-  Larkspur.
-- **Set piece:** the Cistern Heart waking and light flooding back up the terraces.
-- **Puzzles:**
-  - Critical path: read three scattered inscriptions and call the Heart's colours in the
-    true order, which is *not* the order the Aiveth perform.
-  - Optional harder: earn Corvenna's deep trust (persuasion 4).
-  - Discovery: the last Kindling carving, which matches the Wren's own disaster.
-- **Signature verb:** *develop* tuning, calling three colours in sequence.
+Rebuilt 2026-11-23 (DECISIONS D-42).
+- **Place:** a Kindling grove in a valley under giant lantern trees, dark since the White Sky. A
+  road north from the landing to a crossing; three roads from there, each under its own sign.
+- **People:** four robot **tenders** the Kindling left to keep the grove: Pip at the landing, Moss
+  at the lantern tree, Tally at the sluice, Vesper at the Heart. Each has one line a skill opens.
+- **Set piece:** each mended machine changes the valley (lamps wake along the roads, the stream
+  runs and climbs the stair), and the Cistern Heart's wake runs out over all of it.
+- **Puzzles:** three quick tasks, each a panel opened at a machine.
+  - Light roots: join four roots to the sockets with their signs (Engineering 3 helps).
+  - Sluice gates: open ten gates in order (Perception 2 helps).
+  - The Rite, once the other two are done: give back the Heart's growing pattern (Insight 3 helps).
+  - Discovery: three standing stones that say how each task is done, the last Kindling carving,
+    which matches the Wren's own disaster, the traders' box and the tender that ran dry.
+- **Signature verb:** *develop* tuning: a pattern sung, and given back.
 - **Accessibility:** the colour puzzle gets a second channel (each colour also has a distinct
   glyph shape; BACKLOG B-11).
 
@@ -79,7 +83,7 @@ showed you the answer, and your skills let you see it.
 ## Companion voice
 The Wren's ship computer, **ORION** (named from the Orion Interfaces consoles already on screen):
 short reactive lines, 12 words at most, spoken through the existing caption and toast channels.
-Fen is the companion voice on Kethra.
+On Kethra the tenders speak for the place, and ORION still comments.
 
 ## See also
 ART_BIBLE.md (look), LORE.md (story), TEXTURE_AUDIT.md (asset standard), INTRO_DESIGN.md

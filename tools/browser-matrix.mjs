@@ -69,7 +69,7 @@ for (const [name, launch] of ENGINES) {
       row.steps.ship = Date.now() - t0;
       await page.evaluate(() => {
         const g = window.__DEBUG__.gameState;
-        for (const f of ['tutorial_battle_complete', 'galaxy_revealed', 'logs_available', 'damage_assessed', 'kethra_mechanism_solved']) g.setFlag(f);
+        for (const f of ['tutorial_battle_complete', 'galaxy_revealed', 'logs_available', 'damage_assessed', 'kethra_arrived', 'kethra_roots_mended', 'kethra_sluice_open', 'kethra_mechanism_solved']) g.setFlag(f);
         for (const p of ['kethra', 'vessek']) if (!g.data.planetsUnlocked.includes(p)) g.data.planetsUnlocked.push(p);
       });
       for (const [level, kind] of [['kethra', 'KethraScene'], ['vessek', 'VessekScene']]) {

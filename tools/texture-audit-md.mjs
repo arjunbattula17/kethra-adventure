@@ -23,7 +23,7 @@ const HERO = /consoleTextures|displaysTextures|ShipTextures\.ts:\d+ build(Screen
 
 function tierOf(scene, row) {
   const s = row.source;
-  if (scene === 'intro' || scene === 'reveal') return 'footprint';
+  if (scene === 'intro' || scene === 'beltrun') return 'footprint';
   if (SOFT.test(s)) return 'soft';
   if (scene === 'kethra') {
     if (/lichen_rock/.test(s)) return 'ground';

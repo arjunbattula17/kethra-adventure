@@ -1,6 +1,6 @@
 // End-to-end check of the opening: game loads -> tutorial -> guided to the desk -> interact with
-// the console monitor -> galaxy reveal -> back on the ship with progression unlocked. Fails
-// loudly if the reveal can start any earlier.
+// the console monitor -> its boot and Belt Run on its screen -> out of the chair with progression
+// unlocked. Fails loudly if the game can start any earlier.
 //
 // Everything except the look step is driven through real input: keydown/keyup on the page, a real
 // walk across the room, a real E-press resolved by InteractionSystem. The look step nudges
@@ -95,7 +95,8 @@ await page.evaluate(() => window.__DEBUG__.engine.setManualQualityTier('low'));
 // 1. Nothing starts on its own. The first thing the player ever sees is the tutorial.
 check('tutorial reaches its first step', await until(async () => (await cardTitle()) !== null, 120000));
 check('tutorial card is the first thing shown', (await cardTitle()) === 'Take the helm', (await cardTitle()) ?? 'no card');
-check('first game does not auto-start on load', !(await page.evaluate(() => !!window.__DEBUG__?.engine.getCurrentScene()?.ship)));
+// Belt Run is made ready under the tutorial (GameFlow.prepareBeltRun), but it must not have begun.
+check('first game does not auto-start on load', !(await page.evaluate(() => (() => { const p = window.__DEBUG__?.flow?.beltRun?.state?.().phase; return !!p && p !== 'idle'; })())));
 // Emergency power until the navigation console boots.
 check('the Wren wakes on emergency power', (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().power?.stage)) === 'emergency');
 // This browser profile has never finished the opening, so the whole-tutorial skip must not be
@@ -201,10 +202,11 @@ check('pressing E seats the player in the pilot chair first', await until(async 
   return Math.abs(p.x) < 0.05 && Math.abs(p.z - -4.06) < 0.08 && Math.abs(s.camera.position.y - 1.24) < 0.04 && Math.abs(s.player.yaw % (Math.PI * 2)) < 0.05;
 }), 15000));
 await shot('08_seated_at_console');
-// The boot handover fades to black and swaps in the galaxy reveal — its GLB/texture loads can
-// take a while under software rendering, so the wait is generous.
-check('booting the console leads into the galaxy reveal', await until(async () => !!(await page.evaluate(() => !!window.__DEBUG__?.engine.getCurrentScene()?.ship)), 120000));
-await shot('09_reveal');
+// The boot lights the console's centre screen with Belt Run, aboard: the scene stays the Wren. The
+// game's shaders may still be compiling under software rendering, so the wait is generous.
+check('booting the console starts Belt Run on its screen, aboard the Wren', await until(async () => await page.evaluate(() => window.__DEBUG__?.flow?.beltRun?.state().phase === 'boot' && window.__DEBUG__.engine.getCurrentScene().kind === 'ShipInteriorScene' && window.__DEBUG__.engine.getCurrentScene().navScreen.visible), 120000));
+check('the boot brings navigation power up', await until(async () => (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().power?.stage)) === 'navigation', 10000));
+await shot('09_console_boot');
 
 // The tutorial has to leave nothing behind — DOM, body class, or scene objects.
 const leftovers = await page.evaluate(() => {
@@ -218,34 +220,32 @@ const leftovers = await page.evaluate(() => {
 });
 check('tutorial cleans itself up at the handover', !Object.values(leftovers).some(Boolean), JSON.stringify(leftovers));
 
-// 8. The reveal is MG1's opening: its camera move ends on the navigation plot
-//    and MG1 Intercept begins in the same scene: ORION's hop, then the charter (connect the course to
-//    Kethra's path on the right day). tools/test-intercept-sim.mjs proves the answer,
+// 8. The boot's scan ends with the Wren on the screen and the ship in the player's hands: MG1 Belt
+//    Run, on the console. tools/test-beltrun-sim.mjs proves every run can be flown,
 //    tools/test-mg1-flow.mjs plays it through.
-check('the reveal hands over to MG1 in the same scene', await until(async () => await page.evaluate(() => window.__DEBUG__?.engine.getCurrentScene()?.intercept?.state().phase === 'plot'), 180000));
-await shot('10_mg1_choice');
-const mg1 = () => page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().intercept.state());
-await page.keyboard.press('ArrowRight');
-check('→ plugs the course into Kethra’s path', (await mg1()).socket === 0);
-await page.keyboard.press('ArrowRight');
-check('→ again steps it a day later', (await mg1()).socket === 1);
-await page.keyboard.press('Space');
-check('Space before the days match launches nothing', (await mg1()).phase === 'plot');
-await shot('11a_mg1_refused');
-// The harness's win (F2 in ?debug) commits the intercept and goes straight to the win.
+check('the boot hands the ship to the player', await until(async () => await page.evaluate(() => window.__DEBUG__?.flow?.beltRun?.state().phase === 'fly'), 180000));
+await shot('10_mg1_flying');
+const mg1 = () => page.evaluate(() => window.__DEBUG__.flow.beltRun.state());
+await page.keyboard.down('KeyD');
+await page.waitForTimeout(500);
+await page.keyboard.up('KeyD');
+check('D steers the ship right', (await mg1()).ship.x > 0.5);
+check('the player has not moved from the chair', await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().player.enabled === false));
+// The harness's win (F2 in ?debug) goes straight to the arrival.
 await page.evaluate(() => window.__DEBUG__.miniGame()?.win());
-check('winning MG1 returns to the Wren, leaning over the chart', await until(async () => await page.evaluate(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene'), 60000));
-check('the plotted course is saved for the desk screen', await page.evaluate(() => (window.__DEBUG__.gameState.data.course?.points.length ?? 0) >= 9));
+check('winning MG1 leans the view over the chart, still aboard', await until(async () => await page.evaluate(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && window.__DEBUG__.engine.getCurrentScene().player.pitch < -0.38), 60000));
+await shot('11a_mg1_chart');
+check('the locked course is saved for the desk screen', await page.evaluate(() => (window.__DEBUG__.gameState.data.course?.points.length ?? 0) >= 9));
 check('control returns once the player stands', await until(async () => await page.evaluate(() => window.__DEBUG__?.engine.getCurrentScene()?.player?.enabled === true), 30000));
-check('after the boot and the plot, navigation is online', (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().power?.stage)) === 'navigation');
+check('after the boot and the run, navigation is online', (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().power?.stage)) === 'navigation');
 
 const postFlags = await page.evaluate(() => ({
   flags: window.__DEBUG__.gameState.data.flags,
   planets: window.__DEBUG__.gameState.data.planetsUnlocked,
   crosshairHidden: document.getElementById('crosshair')?.classList.contains('hidden'),
 }));
-check('reveal sets the post-reveal progression flags', ['tutorial_battle_complete', 'galaxy_revealed', 'logs_available', 'damage_assessed'].every((f) => postFlags.flags.includes(f)) && postFlags.planets.includes('kethra'), JSON.stringify(postFlags));
-check('crosshair is restored after the reveal', postFlags.crosshairHidden === false, JSON.stringify(postFlags.crosshairHidden));
+check('the locked course sets the progression flags', ['tutorial_battle_complete', 'galaxy_revealed', 'logs_available', 'damage_assessed'].every((f) => postFlags.flags.includes(f)) && postFlags.planets.includes('kethra'), JSON.stringify(postFlags));
+check('crosshair is restored after the run', postFlags.crosshairHidden === false, JSON.stringify(postFlags.crosshairHidden));
 await shot('11_back_on_ship');
 
 // 9. A player who has already been through the opening never sees it again.
@@ -253,11 +253,11 @@ await page.goto(baseUrl + '/?skipIntro=1&newGame=1', { waitUntil: 'load' });
 await page.waitForFunction(() => !!window.__DEBUG__?.engine?.getCurrentScene?.(), undefined, { timeout: 180000, polling: 500 });
 await page.waitForTimeout(3000);
 check('a returning player gets no tutorial', !(await page.$('.tut-card')) && !(await page.evaluate(() => !!window.__DEBUG__.flow.tutorial)));
-check('a returning player gets no auto-started reveal either', !(await page.evaluate(() => !!window.__DEBUG__?.engine.getCurrentScene()?.ship)));
+check('a returning player gets no auto-started game either', !(await page.evaluate(() => (() => { const p = window.__DEBUG__?.flow?.beltRun?.state?.().phase; return !!p && p !== 'idle'; })())));
 
 // 10. A returning player who starts a NEW game gets the tutorial-skip offer — this profile earned
 //     it by reaching the handover earlier in this very run — and Enter jumps the whole tutorial,
-//     landing on the same handover path (captions, then the reveal).
+//     landing on the same handover path (the sit-down, then the console's boot).
 await page.goto(baseUrl + '/?newGame=1', { waitUntil: 'load' });
 // The intro cinematic plays for returning players too (and stays skippable for everyone).
 await until(async () => await page.evaluate(() => window.__DEBUG__?.engine?.getCurrentScene?.()?.kind === 'IntroScene'), 180000);
@@ -278,9 +278,9 @@ check('a returning player is offered the tutorial skip', await until(async () =>
 await shot('12_skip_offer');
 await page.waitForTimeout(1500); // the skip arms one second after the first card
 await page.keyboard.press('Enter');
-check('Enter skips the tutorial into the galaxy reveal', await until(async () => !!(await page.evaluate(() => !!window.__DEBUG__?.engine.getCurrentScene()?.ship)), 180000));
+check('Enter skips the tutorial into the console’s boot', await until(async () => await page.evaluate(() => (() => { const p = window.__DEBUG__?.flow?.beltRun?.state?.().phase; return !!p && p !== 'idle'; })()), 180000));
 check('the skipped tutorial cleans itself up too', !(await page.$('.tut-root')) && !(await page.evaluate(() => document.body.classList.contains('tutorial-active'))));
-await shot('13_skipped_into_reveal');
+await shot('13_skipped_into_boot');
 
 check('no page or console errors during the opening', errors.length === 0, errors.join(' | '));
 

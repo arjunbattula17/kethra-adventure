@@ -578,3 +578,129 @@ and 334 (134bbd8). Nothing was removed; four changes to how the room's static ge
   because it replaces materials, and every material changed after the build must first be registered
   as animated. The Wren's were audited (one was missing: the deck strip). Vessek's were not.
 - **To undo:** pass `{}` instead of the options in `ShipInteriorScene.ts`.
+
+### D-41 · CHANGE · Mini-game 1 is Belt Run, flown on the console's own screen — *Done 2026-11-22, reversible*
+Asked for by the team: booting the navigation console now starts a flying game where the 3D system
+map and its course plot (the reveal and MG1 Intercept, D-7's successor) used to be.
+- **What it is:** an arcade run seen from a chase camera. The player steers the Wren's approach
+  through the asteroid belt to Kethra (`A` `D` / `←` `→`, `W` `S` / `↑` `↓`). Kethra is in sight from
+  the first moment and grows; the field thickens and quickens toward it; about 54 s flown clean.
+- **Three hits, no loss:** each hit costs one of three shields with a jolt, a flicker and 1.8 s in
+  which nothing else can hit. The third overloads them: the ship is pulled off the lane, "Recalibrating
+  navigation" winds the run back to its start, and the next field is gentler (14% a time, to a floor).
+  After two recalibrations ORION offers to fly it (`Enter`), so nobody is stuck in the chair.
+- **Always winnable:** every field is laid out around a clear lane the ship can follow at under half
+  its steering speed (`src/ship/beltrun/sim.ts`; `tools/test-beltrun-sim.mjs` proves it for 40 fields
+  at five levels of relief, at 20 to 144 fps).
+- **In the room, not over the page:** the game is its own small scene drawn each frame into a texture
+  on the console's centre screen. No second scene, no black cover, no DOM overlay: the screen fades
+  up through the boot's scan, the view leans in until the screen fills it, and leans out to the desk
+  chart when the run is won.
+- **The story it tells:** ORION has the pilot prove the approach on the console before it will lock
+  a course. So the trip itself is still First light and the cruise, unchanged, and the win still
+  leaves a course (six days, four cells, now drawn through the belt) on the desk chart.
+- **What went:** `GalaxyRevealScene`, `src/galaxy/intercept/` (the game, its model, its chart layer and
+  props), their strings, styles and tuning, `tools/test-intercept-sim.mjs` and the four capture tools
+  that existed for the reveal. The desk chart's buoy went with them.
+- **What it keeps from before:** the two captions of the reveal now play over the scan; the awards
+  (+1 insight, +1 engineering, the five library entries); a save made mid-game resumes at the
+  console; Insight 2 still helps (it flags the rocks on the ship's line).
+- **What it costs:** on the dev PC (RTX 4060, 1366×768) about 0.5 ms a frame on Low and 1.3 ms on
+  Medium over the room alone. Not measured on an Intel UHD laptop or a Chromebook.
+- **For the judges' rubric:** MG1 is now a test of reflexes, not of reasoning; the puzzle-first
+  theme rests on MG3, the levels and the dialogue. Worth a line in the interview notes.
+- **To undo:** `git revert` this change; nothing else in the game was built on it.
+
+### D-42 · CHANGE · Kethra is rebuilt: a valley to walk, four tenders, three tasks — *Done 2026-11-23, reversible*
+Asked for by the team: level 2 rebuilt from the ground up as an explorable planet with robot NPCs
+and three quick mini-games that work like the tasks in Among Us. Everything that was on Kethra
+went; the rest of the game is as it was.
+- **The land:** a real valley on a height field (`land.ts`), not slabs over water. The skiff lands
+  in the south; a paved road runs north over a bridge to a crossing where three signs glow over
+  three roads: leaf west to the Root Hollow, wave east to the sluice steps, sun north up a stair to
+  the Cistern Heart, which is in view from the landing. One model of the land is both what is drawn
+  and what is walked on, so the picture and the footing cannot disagree.
+- **Finding your way without being told:** the first arrival flies the camera down over the whole
+  valley (8.5 s, hold `Space` to skip); each road's lamps and pavers carry the sign of what is at
+  its end; each machine has its sign turning over it until it is mended; the objective names one
+  thing at a time. No tutorial text.
+- **The robots:** the game's canon had none. They are the **tenders**, machines the Kindling left to
+  keep the grove, which run on water and so outlived the White Sky (LORE.md). Pip floats at the
+  landing and gives the roads; Moss, Tally and Vesper each stand by one machine. Each has its own
+  build, its own way of talking, and one line that a skill opens.
+- **The three tasks** (each a panel over the game, one hands-on action, a "Task complete" seal,
+  then the valley changes behind it):
+  1. **Light roots**, modelled on Fix Wiring: drag each of four roots to the socket with its sign.
+     Lamps wake along every road, outward from the hollow.
+  2. **Sluice gates**, modelled on Unlock Manifolds: press ten scattered keys in order, 1 to 10; one
+     out of turn drops them all. The stream runs, and climbs the stair's channels.
+  3. **The Rite**, modelled on Start Reactor: the Heart shows a pattern on six petals, one longer
+     each round, and the player gives it back; a slip replays the round. It opens only once the
+     other two are done, and it wakes the Heart and ends the level.
+  All three work with the mouse or the number keys, and `Esc` steps back with nothing lost.
+- **Stats still drive it** (the competition's RPG rule): each task is eased by one skill and raises
+  it. Engineering 3 shows the right socket; Perception 2 shows the next gate after a pause; Insight
+  3 slows the Heart's song and asks a round fewer. Everyone arrives with engineering and insight at
+  2, so the help is earned by a point spent or a find made, not handed out.
+- **What the rest of the game needed, kept:** the flag `kethra_mechanism_solved`, 3 resonant crystal
+  (navigation and the Deep Scanner), the last Kindling carving and its clue (Vessek's ledger
+  connects to it), the three inscription flags, a Heart that is "relit" (Vessek's story), the
+  skiff's way home, the canopy descent before it.
+- **What went:** the Hush mini-game and the Wickmoth's chamber (`src/planets/kethra/hush/`), the
+  two Aiveth (Warden Corvenna, Fen Larkspur), the valve, the shrine, Oshel's grove, the perch, the
+  terraces and stepping stones (`grove.ts`, `dressing.ts`, `collision.ts`, `canopyCeiling.ts`), the
+  `hood` and `rite` key bindings, the jacaranda model and two ground textures only it used, and
+  `tools/test-mg3-flow.mjs`, `test-hush-sim.mjs`, `test-kethra.mjs`. The survey of Kethra is 6 finds,
+  was 8.
+- **A change to the story, made on the team's behalf:** the Aiveth are out of it. Nobody lives in
+  the grove; its Heart has been asleep since the White Sky (880 years), not dimming for three
+  seasons; the Rite is a pattern given back, not three colours in order. LORE.md is rewritten to
+  match. Nothing in Vessek or the ending named the Aiveth, so nothing there changed. If the team
+  wants the Aiveth back, they would be added to this valley, not this valley removed.
+- **For the judges' rubric:** with D-41, mini-games 1 and 2 are flying games and level 2's three
+  tasks are quick puzzles (match, order, remember), each well under a minute. The old MG3 was a
+  five-minute stealth puzzle; what replaced it is lighter and easier. The puzzle-first theme now
+  rests on Vessek's ring bus, the tasks, the standing stones that explain them and the dialogue.
+  Worth deciding whether "three mini-games" in the entry means Belt Run, the canopy and the tasks
+  together, or the three tasks.
+- **What it costs:** on the dev PC (RTX 4060) from the landing, 149 draw calls and 219k triangles on
+  Low (budgets 160 and 320k) and 167 and 663k on High (450 and 900k), `tools/measure-scene.mjs`.
+  Tenders and machines more than 60 m away are not drawn, which is what brought Low under its
+  budget (it was 203). Three new CC0 texture sets from Poly Haven, 2.5 MB together. Not measured on
+  an Intel UHD laptop or a Chromebook.
+- **To undo:** `git revert` this change. The working tree before it is also kept at
+  `refs/checkpoints/before-kethra-rebuild`.
+
+### D-43 · CHANGE · The canopy descent looks like the valley it lands in — *Done 2026-11-24, reversible*
+Asked for by the team, on seeing it after the rebuild: "this is so low quality, make it look way
+better". The descent (mini-game 2) had been left as it was by D-42, as part of "the rest of the
+game", and it is the first thing a player sees of Kethra. How it plays is unchanged: the same five
+layers, gaps, pods, hull, lamp and stat help (`canopy/layout.ts` is untouched).
+- **What was wrong:** flat pale-mint leaves bleached by the lamp, pure black round them with no
+  distance in it, and a landing (a black disc, square amber lights) that looked nothing like the
+  valley the player walks a minute later.
+- **The air:** the valley's own haze (`GROVE_HAZE`, now shared from `materials.ts`) for the fog and
+  behind everything, so far boughs fade instead of vanishing; spores adrift round the skiff, which
+  the fall is measured against; the lamp's beam drawn faintly in the air.
+- **The forest:** the valley's great trees (the same trunk shape, to the height of the fall), nine
+  round the column and more in the haze; crowns of leaves beyond the boughs at every layer with
+  sleeping lantern pods under them; creepers hanging from the boughs.
+- **The leaves:** a deeper green running to sea-green tips, long leaves hanging under each clump,
+  and the pods' glow cut to a third and kept to the veins, which is what had turned leaves and
+  boughs to pale paper. The lamp falls off slowly, so it finds a gap a layer below without
+  bleaching what is beside it.
+- **The pods and the lantern:** the valley's lantern-pod shape, some warm and most sea-green, dim
+  embers asleep, each with a halo when woken; the lantern over the first gap is one of the valley's
+  lamp glasses on a chain.
+- **The landing:** leaf litter and grass, the valley's paved pad with the ring sign cut in it and
+  twelve amber studs, five of the valley's lamps (dim until the skiff is down, then they wake),
+  boulders, pods hanging under the lowest boughs. Pip, who "meets whoever lands", floats out to the
+  skiff at touchdown, which is where the level's first line from ORION picks up.
+- **Found on the way:** the new beam's shader took `pow()` of a value that can run negative between
+  samples; the bloom spread the result over the whole frame and the flight went blank. Clamped.
+- **What it costs** (dev PC, RTX 4060, from above the first layer): Low 56 draw calls and 219k
+  triangles (was 34 and 198k; budget 120 and 250k), High 67 and 268k (was 46 and 208k; budget 300
+  and 600k). Not measured on an Intel UHD laptop or a Chromebook.
+- **Verified:** `test-canopy-layout`, `test-mg2-flow`, `test-cruise-flow`, `test-kethra-flow`, stress
+  s08 `canopy`, `console-scan` clean on Low and High.
+- **To undo:** revert `canopy/CanopyScene.ts`, `canopy/fronds.ts` and remove `canopy/scenery.ts`.

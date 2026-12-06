@@ -1,6 +1,6 @@
 // JS CPU profile of a scene's steady-state frame loop, plus renderer statistics.
 //
-//   node tools/perf-profile.mjs <interior|kethra|reveal> [seconds] [baseUrl]
+//   node tools/perf-profile.mjs <interior|kethra|beltrun> [seconds] [baseUrl]
 //
 // Complements tools/frame-trace.mjs: frame-trace says HOW SLOW frames are, this says WHERE the
 // main-thread time goes (top functions by self time, GC share) and how much the renderer draws
@@ -29,9 +29,11 @@ if (scene === 'kethra') {
   await page.evaluate(() => window.__DEBUG__.flow.debugGo('kethra'));
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind !== 'ShipInteriorScene', undefined, { timeout: 180000, polling: 500 });
   await page.waitForTimeout(3000);
-} else if (scene === 'reveal') {
-  await page.evaluate(() => window.__DEBUG__.flow['transitionToGalaxyReveal']?.());
-  await page.waitForFunction(() => !!window.__DEBUG__?.engine.getCurrentScene()?.ship, undefined, { timeout: 180000, polling: 500 });
+} else if (scene === 'beltrun') {
+  // A jump asked for while the boot's own transition is still running is ignored (GameFlow.go).
+  await page.waitForFunction(() => !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 120000, polling: 500 });
+  await page.evaluate(() => void window.__DEBUG__.flow.debugGo('beltrun'));
+  await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', undefined, { timeout: 180000, polling: 500 });
   await page.waitForTimeout(1500);
 } else {
   await page.waitForTimeout(1500);

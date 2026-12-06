@@ -13,7 +13,7 @@ const ROUTES = [
   ['title', '', () => !!document.querySelector('.title-screen.backdrop-live')],
   ['intro', '?newGame=1', () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning()],
   ['wren', '?skipIntro=1&newGame=1', () => window.__DEBUG__?.flow.state === 'wren' && !window.__DEBUG__.flow.isTransitioning()],
-  ['reveal', '?newGame=1&skipTutorial=1', () => window.__DEBUG__?.flow.state === 'reveal' && !window.__DEBUG__.flow.isTransitioning()],
+  ['beltrun', '?newGame=1&skipTutorial=1', () => window.__DEBUG__?.flow.state === 'beltrun' && !window.__DEBUG__.flow.isTransitioning()],
   ['kethra', '?skipIntro=1&newGame=1&unlockKethra=1&jump=kethra', () => window.__DEBUG__?.flow.state === 'kethra' && !window.__DEBUG__.flow.isTransitioning()],
   ['vessek', '?skipIntro=1&newGame=1&unlockVessek=1&jump=vessek', () => window.__DEBUG__?.flow.state === 'vessek' && !window.__DEBUG__.flow.isTransitioning()],
   ['ending', '?skipIntro=1&newGame=1&jump=ending', () => window.__DEBUG__?.flow.state === 'ending' && !window.__DEBUG__.flow.isTransitioning()],

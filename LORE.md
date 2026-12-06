@@ -17,7 +17,7 @@ human chart shows this system. It has one star, an asteroid belt and four worlds
 
 | World | What it is | Seen from orbit |
 |---|---|---|
-| **Kethra** | First orbit past the belt. Terraced ruins under a bioluminescent canopy; home of the Aiveth. | green, with a faint night-side glow |
+| **Kethra** | First orbit past the belt. A Kindling grove asleep under a bioluminescent canopy, still kept by the machines the Kindling left to tend it. | green, with a faint night-side glow |
 | **Vessek Anchorage** | A broken ring of stranded ships lashed to the remains of a Kindling ring-station. About 300 people live there. | violet, ringed, points of light that blink out of sync |
 | **Orrun's Reach** | A storm desert. Its dunes shift to show, then bury again, Kindling machinery the size of towns. | rust, banded by storms |
 | **Isilthe** | An ocean moon, the outermost world. Something under its sea transmits a signal on a fixed cycle. | blue, ringed |
@@ -35,9 +35,10 @@ and tune colour. Nobody alive knows how any of it works.
 **Daily life.**
 - *Aboard the Wren:* watch rotations, the hum of life support, coffee that tastes of the recycler.
   One person awake on watch while the other two sleep in cold berths.
-- *On Kethra:* the Aiveth live in the canopy. They tend terraces, carry lanterns and speak half in
-  words, half in the glow along their arms: a held colour carries what a word can't. Once a
-  season the whole grove performs the Rite of Three Breaths to thank the Cistern Heart.
+- *On Kethra:* nobody lives in the grove. Four **tenders**, machines the Kindling built to keep
+  it, still do their rounds: one watches the landing for lanterns, one gardens the lantern tree,
+  one counts the sluice's gates, one sings the Rite at the Heart every evening to nobody. They
+  have done so for 880 years, because nobody told them to stop.
 - *At the Anchorage:* salvage shifts, rationed hydroponics, a school in a cargo hold. Children
   who have never seen a sky with other stars in it. Everyone knows the drill for a white sky:
   shut everything down and wait.
@@ -46,8 +47,8 @@ and tune colour. Nobody alive knows how any of it works.
 
 ## History
 
-Dates are counted in years before the Wren arrives (**BA**). Aiveth record-keeping counts
-seasons; the Anchorage keeps a ledger from the day its first ship arrived.
+Dates are counted in years before the Wren arrives (**BA**). Kethra's tenders count winters and
+nights; the Anchorage keeps a ledger from the day its first ship arrived.
 
 1. **c. 1,150 BA: the Choir is finished.** The Kindling complete a transmitter under Isilthe's
    sea, Cistern Hearts on Kethra, and relay machines under Orrun's sand. Kindling carvings call the
@@ -57,18 +58,19 @@ seasons; the Anchorage keeps a ledger from the day its first ship arrived.
    The sky over every terrace turns white, and the Kindling are gone. There was no war and no
    plague. The last carvings describe the same moment again and again, in different hands, and
    then nothing more is ever carved.
-3. **c. 610 BA: the Aiveth climb.** The Aiveth move up from the lower boughs into the empty
-   terraces "the way a bird inherits an empty nest". They learn the Rite of Three Breaths from the
-   surviving carvings, then pass it down by ear, and small errors creep in.
+3. **880 BA to now: the tenders keep keeping.** The White Sky put out every Kindling light on
+   Kethra: the light roots pulled out of their sockets, the sluice's gates fell shut, the Cistern
+   Heart went to sleep. The grove's tenders run on water, not light, so they did not stop. They
+   were built to keep the grove, not to mend it (none of them has hands), so for 880 winters they
+   have watched three broken things they cannot fix. One, at the pond, ran dry and stands there
+   still.
 4. **142 BA: the first castaways.** The ore hauler *Lantern Bay* is pulled across the Drift by a
    white sky and loses power in this system. Her crew moors to a dead Kindling ring above Vessek
    and survives. Another ship is pulled in every six to nine years; each one is lashed on. That is
    **Vessek Anchorage**.
-5. **19 BA: the traders.** An Anchorage salvage crew lands on Kethra, wins the Aiveth's trust,
-   and leaves with three cart-loads of grave goods from the lower terraces. The Aiveth close the
-   landing terrace to outsiders. Warden Corvenna was an acolyte at the time.
-6. **Three seasons BA: the Heart dims.** Kethra's Cistern Heart begins to dim, and gets dimmer
-   every season. The lower boughs darken first.
+5. **19 BA: the traders.** An Anchorage salvage crew lands on Kethra, pries the glass out of the
+   Kindling lamps east of the landing, and leaves. They do not say thank you (Pip remembers).
+   Their steel box is still there, lid sprung, six padded cradles empty.
 
 **Present, days 1–23 of the voyage.** The survey freighter *Wren* leaves port on a contract from
 ARK Ltd to find out what happens to ships in the Kessic Drift. Day 14: the charts keep solving
@@ -82,7 +84,8 @@ running on emergency power.
 
 **Who wants what.**
 - **The player** wants to get the Wren flying and get home, and the crew with them.
-- **The Aiveth** want their Cistern Heart lit, and outsiders to stop taking things.
+- **Kethra's tenders** want their grove working again: light in the roots, water in the steps, the
+  Heart awake. They cannot do it themselves, and the last visitors only took things.
 - **The Anchorage** wants what it has wanted for 142 years: a way out. It lives on salvage, and
   a working hyperdrive core is worth more to it than anything the Wren could offer in trade.
 
@@ -90,28 +93,36 @@ running on emergency power.
 - The Wren needs parts: **resonant crystals** (Kindling-grown, found on Kethra), **conduit
   alloy** (Anchorage salvage), and a **stellar core shard** (only Orrun's buried machines hold
   them).
-- Nobody here trusts outsiders, for good reasons on both sides.
+- The Anchorage does not trust outsiders, for good reasons, and Kethra's last visitors robbed it.
 - The Choir still fires. No ship has ever left this system under power. The Anchorage has tried
   four times, and every attempt ended with a white sky and a dead drive.
 
 **What happens if the player fails.** The Wren becomes the Anchorage's newest hull. The two
-sleeping crew stay asleep on reserve power while it lasts. Kethra's lower boughs go dark, and Fen's
-younger sibling Oshel sleeps through the daylight because there isn't enough of it left. And the
-Choir keeps pulling in the next crew who come looking.
+sleeping crew stay asleep on reserve power while it lasts. Kethra's grove stays dark, and its
+tenders go on keeping it until, one by one, they run dry. And the Choir keeps pulling in the next
+crew who come looking.
 
 ---
 
 ## Factions and notable figures
 
-**The Aiveth of Kethra.** A canopy people who inherited the Kindling's city without the manual.
-*Motive you can argue for:* the last outsiders robbed their dead, and the only thing keeping their
-children's groves lit is a machine they don't understand. Guarding it is the rational choice.
-- **Warden Corvenna** (kor-VEN-uh), gatekeeper of the landing terrace. Wary, exact, fair once
-  proven. She privately believes the Rite has been broken for her whole life and tells no
-  acolyte so. *Wants:* her people safe, and the truth about the Rite, in that order.
-- **Fen Larkspur**, third-generation archive-keeper. Young, delighted by questions, impatient with
-  elders. *Wants:* the Heart fixed rather than worshipped, because their sibling **Oshel**'s grove is
-  the dimmest on the terrace.
+**The tenders of Kethra.** The machines the Kindling left to keep the grove: green bronze, water-
+driven, each built for one job and shaped by it. They run on water, not light, which is why the
+White Sky that put out every Kindling lamp did not stop them. *Motive you can argue for:* they were
+told to keep the grove and never told to stop, and keeping a thing you cannot mend for 880 years is
+still keeping it. None of them lies, and none knows more than a machine left in a garden would.
+- **Pip**, a lantern-finder the size of a melon, that floats. Meets whoever lands, and gives the
+  three roads. *Wants:* a lantern that walks.
+- **Moss**, gardener of the lantern tree. Squat, wide-armed, with things growing on it. *Wants:* the
+  four light roots back in their sockets, and will not say it is pleased.
+- **Tally**, keeper of the sluice. Tall and thin on three legs, with a ring of counting beads.
+  *Wants:* the count to end: ten gates of ten, open.
+- **Vesper**, the Heart's cantor. A bell with a ringed head, that does not touch the ground. Has
+  sung the Rite every evening to a Heart that does not answer. *Wants:* an answer.
+
+*(Until 2026-11-23 Kethra was written as the home of the Aiveth, a canopy people, with Warden
+Corvenna, Fen Larkspur and Fen's sibling Oshel. The level was rebuilt without them, DECISIONS D-42,
+and they are no longer part of the story. The Wickmoth is still met in the canopy on the way down.)*
 
 **Vessek Anchorage.** About 300 descendants of stranded crews, living in a ring of wrecks.
 Practical, generous with strangers, ruthless with salvage. *Motive you can argue for:* they have
@@ -120,7 +131,7 @@ through a bad year.
 - **Harbormaster Ilse Varro**, who keeps the ledger and the peace. Born on the ring. *Wants:* one
   working ship to get a message home, and she will bargain hard for the Wren's core to get it.
 
-**The Kindling** (the Aiveth's name for them; nobody knows what they called themselves). The
+**The Kindling** (their tenders' name for them; nobody knows what they called themselves). The
 builders, gone for 880 years. They are not coming back to explain anything, and they were not
 villains: every carving they left is about light, water and going home.
 
@@ -151,11 +162,11 @@ was built to do, on a schedule, with nobody left to answer it.
 **One sentence, after the intro:** *Get the Wren flying again and find the way home.*
 
 **The deeper objective (revealed mid-game, never in the intro):** the Cistern Hearts are relays
-for the Choir. Waking Kethra's Heart, the right thing to do for the Aiveth, also strengthens the
-signal that traps ships here. The way home is not escaping the Choir but reaching Isilthe and
-**teaching it a different song**: retuning it so it keeps feeding the Hearts but stops calling
-ships in. That takes the Kindling script (the Aiveth), salvage and a ship that can fly (the
-Anchorage and the Wren), and the player's skills to join the two.
+for the Choir. Waking Kethra's Heart, the right thing to do for the grove and its tenders, also
+strengthens the signal that traps ships here. The way home is not escaping the Choir but reaching
+Isilthe and **teaching it a different song**: retuning it so it keeps feeding the Hearts but stops
+calling ships in. That takes the Kindling's own way of tuning (the Rite, learned on Kethra),
+salvage and a ship that can fly (the Anchorage and the Wren), and the player's skills to join them.
 
 ---
 
@@ -177,9 +188,11 @@ Writers and puzzle designers both lean on these. Keep them consistent.
    field resonates on a nearby frequency.
 4. **The Cistern Hearts are relays.** Each Heart draws on the Choir's rehearsal hum to lift water
    and make light, and each Heart it feeds strengthens the next pulse a little. Kethra's Heart
-   dimming for three seasons is the relay falling out of tune. Relighting it (level 2) makes
+   has been asleep since the White Sky: a relay that dropped out. Relighting it (level 2) makes
    Kethra bright again and the Choir louder.
-5. **It can be tuned.** Three colours called in order (the Rite of Three Breaths) tune a Heart.
+5. **It can be tuned.** A Heart is tuned by the **Rite**: it sings a pattern, a little more each
+   time, and whoever stands at its call-stone gives each one back. A Heart will not listen until it
+   has light in its roots and water in its channels.
    The same grammar, sung into the Choir itself at Isilthe, can change what it calls. That is the
    game's ending, and the reason the signature verb is *tune* (DECISIONS D-2).
 6. **What it can't do:** it has no mind, makes no choices, and never harms anyone directly. The
@@ -201,12 +214,19 @@ Each level ends on something the player learns that the previous one didn't tell
   crew awake. That's you."
 
 ### Level 2 — Kethra *(built)*
-- **Beats:** landing under a dimming canopy → Corvenna's suspicion, Fen's welcome → the
-  inscriptions → the Wickmoth → the true order of the Rite → the Heart wakes → the last carving
-  describes the Wren's own white sky.
-- **Player learns:** someone lived here before and vanished in a white sky; the Rite drifted;
-  outsiders have been here before and weren't kind.
-- **Set piece:** light flooding back up the terraces when the Heart wakes.
+- **Beats:** the camera comes down out of the canopy over a dark valley with the Heart on its hill
+  → Pip meets the landing and gives the three roads → at the crossing, three signs: leaf west, wave
+  east, sun north → Moss and the light roots (join each root to its sign) → Tally and the sluice
+  (open ten gates in order) → with light and water back, up the stair to Vesper and the Rite
+  (give back the Heart's growing pattern) → the Heart wakes → the last carving describes the Wren's
+  own white sky.
+- **The standing stones:** three stand beside the roads, one near each piece of work, and say in
+  the Kindling's words how that work is done (the water, the light, the breath). The fourth, by the
+  Heart's ring, is the last carving.
+- **Player learns:** someone built this and vanished in a white sky; their machines are still
+  keeping it; outsiders have been here before and weren't kind.
+- **Set piece:** each mended thing changes the valley (lamps wake along the roads, the stream runs
+  and climbs the stair), and the Heart's wake runs out over all of it.
 - **Exit hook:** the Deep Scanner repair resolves a ring of ships at Vessek (built).
 
 ### Level 3 — Vessek Anchorage *(built)*
@@ -218,7 +238,7 @@ Each level ends on something the player learns that the previous one didn't tell
 - **The reversal:** the ledger's dates sharpen after Kethra's Heart relit. The Heart is a relay.
   The player's good deed made the Choir louder.
 - **Social puzzle:** bargain for the alloy (persuasion), repair the ring's bus in exchange
-  (engineering), or trade what Fen told you about the Rite (insight) for Varro's trust.
+  (engineering), or trade what Kethra taught you about tuning a Heart (insight) for Varro's trust.
 - **Player learns:** the white sky has a source (Isilthe), a schedule, and a cost.
 
 ### The end of part one *(built)*
@@ -233,7 +253,7 @@ Each level ends on something the player learns that the previous one didn't tell
 ### Level 4 — Orrun's Reach *(later)*
 - **Beats:** storm windows between dunes → a Kindling relay the size of a town, half buried →
   the **stellar core shard** is its heart → taking it would silence Orrun's relay (weakening the
-  Choir) but also darken something the Aiveth depend on. The player finds a way to take a
+  Choir) but also darken something Kethra's grove depends on. The player finds a way to take a
   *spare*, reading the relay's own labels (archaeology) and timing the storms (traversal).
 - **Player learns:** how the relays connect; the Kindling built for going *home*, not staying.
 
@@ -262,30 +282,36 @@ Each level ends on something the player learns that the previous one didn't tell
   taped inside panels the player will find (a future lore channel).
 
 ### Kethra
-- **Warden Corvenna** (kor-VEN-uh). Gatekeeper of the landing terrace. Was an acolyte when the
-  traders came. Believes the Rite is broken and tells no one. *Voice:* few words, weighed; glow
-  "draws inward" when wary. *Wants:* her people safe, then the truth.
-- **Fen Larkspur.** Third-generation archive-keeper, too young for the job and doing it anyway.
-  *Voice:* quick, delighted, then suddenly serious. *Wants:* the Heart understood, for Oshel.
-- **Oshel** (OH-shel). Fen's young sibling, "grove-bound", sleeping through daylight because the
-  lower boughs are too dim to wake them. Never seen on screen in level 2; the reason the stakes
-  are personal.
-- **The Wickmoth.** Territorial, slow, wings "like stained glass with the light still moving
-  through it". Reads light the way the Aiveth read faces. Not hostile, only possessive.
+The tenders (`src/planets/kethra/kethraDialogue.ts`, `robots.ts`). Each is written to be told from
+the others by ear, as each is built to be told from the others by its outline.
+- **Pip.** The lantern-finder at the landing. *Voice:* quick short bursts, delighted. "Oh! A lamp
+  that walks." Remembers the traders. *Opens with perception 2:* who came before.
+- **Moss.** The lantern tree's gardener, in the Root Hollow. *Voice:* slow and dry; begins with
+  "Mm." "Eight hundred and eighty winters. It has not thanked me once." *Opens with engineering 2:*
+  why the White Sky pulled the roots loose.
+- **Tally.** The sluice-keeper. *Voice:* counts everything. "Visitor number one. Of one." *Opens
+  with persuasion 2:* that it is tired of counting.
+- **Vesper.** The Heart's cantor. *Voice:* measured, formal, kind. "Be welcome at the Heart."
+  *Opens with archaeology 2:* why the Heart went dark, and where the last carving stands.
+- **The fifth tender.** The same make as Moss, sunk to its knees at the pond with one spade in the
+  earth: it ran dry planting a row, nine holes dug, one to go. When the stream runs again, one of
+  its fingers closes a little on the spade.
+- **The Wickmoth.** Met in the canopy on the way down, not in the grove. Territorial, slow, wings
+  "like stained glass with the light still moving through it". Not hostile, only possessive.
 
 ### Vessek Anchorage
 - **Harbormaster Ilse Varro** (VAR-oh). Born on the ring, fourth generation. Keeps the ledger and
   the peace. Bargains hard and keeps every promise. *Voice:* brisk, funny under pressure, never
   cruel. *Wants:* one ship home to bring help.
 - **Dace**, twelve, the ring's best duct-crawler; fixes things adults can't reach. Asks the
-  player what other stars look like. *(Level 3 guide character, the Anchorage's Fen.)*
+  player what other stars look like. *(Level 3's guide character.)*
 - **The Lantern Bay's crew** (history): the first castaways; their names are the first page of
   the ledger.
 
 ### The Kindling
 Never seen. Known from what they built and carved. Everything they left is about light, water and
-going home; nothing about war. The Aiveth named them "the Kindling" because their machines lit the
-world.
+going home; nothing about war. "The Kindling" is what their tenders call them, and the name fits:
+their machines lit the world.
 
 ---
 
@@ -294,9 +320,13 @@ world.
 - **The Wren.** An ARK Ltd survey freighter: one main deck (navigation console at the fore,
   repair station, bunks, storage), Airlock 04 aft, cold-sleep berths in section 4-B (sealed behind
   the breach). A long spine, four engine pods, stern hex panels. Everything patched.
-- **Kethra's grove.** Five terraces on a Kindling slope: the landing terrace, the grove plaza,
-  the west and east terraces, the chamber approach, joined by ramps. A secret ledge above the west
-  terrace. The Cistern Heart's chamber at the far end. Bioluminescent canopy overhead.
+- **Kethra's grove.** A valley under giant lantern trees (`src/planets/kethra/land.ts`). The skiff
+  lands in the south; a paved road runs north over a bridge to the **crossing**, where an
+  armillary waymark carries three signs. West, the **Root Hollow** and the lantern tree's loom.
+  East, the **sluice steps**, a stepped water channel above a pool. North, up a stair of 21 steps,
+  the **Cistern Heart** on its hill, in view from the landing. A stream runs from the pool under
+  the bridge to a pond in the west; two trails leave the roads, to the traders' box and to the
+  pond. Stone and green bronze, circles and arcs, and four signs: leaf, wave, sun, ring.
 - **Vessek Anchorage.** About twenty hulls moored around a broken Kindling ring. The oldest,
   the *Lantern Bay*, is the town hall. Hydroponics in a tanker's cargo hold; a school in a
   shuttle bay; lights that blink out of sync because every ship's grid is different.
@@ -328,8 +358,9 @@ world.
 - **Concrete.** Name the thing: "the valve", "the lower boughs", "Airlock 04", not "the ancient
   mechanism".
 - **Each faction sounds different.**
-  - *Aiveth:* unhurried, image-first, talk about light and colour as feeling ("a considering
-    colour").
+  - *The tenders:* machines, so plain and literal, and each with one habit of speech (Pip bursts,
+    Moss is slow and dry, Tally counts, Vesper is formal). They never lie and never know more than
+    a machine left in a garden for 880 years would. Funny by being exact, never by joking.
   - *Anchorage:* practical, joking, counting things (parts, days, people).
   - *ORION:* numbers, dry.
   - *Player logs:* first person, understated.
@@ -347,14 +378,12 @@ world.
 
 | Term | Say it | Meaning |
 |---|---|---|
-| Aiveth | EYE-veth | The canopy people of Kethra |
 | Anchorage | — | Vessek Anchorage, the ring of stranded ships |
 | ARK Ltd | "ark" | The company that built the Wren and paid for the survey |
 | Choir, the | — | The Kindling transmitter under Isilthe's sea (Anchorage name) |
 | Cistern Heart | — | The Kindling machine that lifts water and makes Kethra's light |
 | Conduit alloy | — | Salvaged ship metal; the Anchorage's currency |
-| Corvenna | kor-VEN-uh | Warden of Kethra's landing terrace |
-| Fen Larkspur | — | Aiveth archive-keeper |
+| Call-stone | — | The dial before a Cistern Heart where the Rite is given back |
 | Isilthe | ih-SIL-thuh | The outermost world, an ocean moon |
 | Kessic Drift | KESS-ik | The empty region ships vanish in |
 | Kethra | KETH-ruh | The canopy world |
@@ -362,14 +391,20 @@ world.
 | Lantern Bay | — | The first ship pulled in, 142 BA |
 | Orion Interfaces | — | The console maker whose logo is on every screen aboard |
 | Orrun's Reach | OR-un | The storm desert with buried machines |
-| Oshel | OH-shel | Fen's young sibling |
+| Light roots | — | The four roots that carry the lantern tree's light out to the grove's lamps |
+| Moss | — | The tender that gardens the lantern tree |
+| Pip | — | The lantern-finding tender that meets whoever lands on Kethra |
 | Resonant crystal | — | Kindling-grown crystal that holds and tunes colour |
-| Rite of Three Breaths | — | The seasonal Aiveth ritual that calls three colours into the Heart |
+| Rite, the | — | How a Heart is tuned: it sings a growing pattern and the pattern is given back |
+| Sluice, the | — | Ten gates on Kethra's stepped channel, opened in order to let the water run |
+| Tally | — | The tender that keeps the sluice, and counts |
+| Tender | — | One of the water-driven machines the Kindling left to keep Kethra's grove |
+| Vesper | — | The tender that sings the Rite at the Cistern Heart |
 | Stellar core shard | — | A hyperdrive component only Orrun's machines hold |
 | Varro, Ilse | VAR-oh | Harbormaster of the Anchorage |
 | Vessek | VESS-ek | The ringed world the Anchorage orbits |
 | White sky | — | What everyone calls a Choir firing |
-| Wickmoth | — | The large, territorial moth that keeps the Heart's inner chamber |
+| Wickmoth | — | The large, territorial moth of Kethra's canopy |
 | Wren | — | The player's ship: an ARK Ltd survey freighter |
 | Carrow, Ines | KAR-oh | The Wren's drive engineer, in cold sleep |
 | Dace | DAYSS | A twelve-year-old duct-crawler on the Anchorage |
@@ -383,11 +418,11 @@ world.
 ## Open questions (deliberately unanswered)
 
 1. **Where did the Kindling go?** "Called home" is literal in their carvings. Home to where?
-2. **Why is the Heart dimming now?** Three seasons ago something changed in the Choir's cycle.
-   Wear? Or is the Choir calling harder?
+2. **Why did Kethra's Heart never wake by itself?** Vesper says it answers a voice from far away,
+   and that the voice has drifted. Wear? Or is the Choir calling differently now?
 3. **What is under Orrun's sand?** The relays are the size of towns. One may still have power.
 4. **Who sold ARK Ltd the nav fragment**, and how did it get out of the Drift when no ship has?
-5. **Does the Wickmoth belong to the Kindling's machines or to Kethra?** It predates the Aiveth.
+5. **Does the Wickmoth belong to the Kindling's machines or to Kethra?** The tenders do not say.
 6. **Who in the Anchorage led the trip that robbed Kethra, and are they still aboard?** (A level 3
    choice: expose them, or let Varro handle it.)
 7. **Does the Choir's new song reach the Kindling, wherever they went?** Left open on purpose.
@@ -402,8 +437,12 @@ world.
 - **"A galaxy no chart has ever mapped" vs. the course plot's exact distances.** *Chosen
   reading:* no human chart; the Wren measures this system live, which is what the course-plot
   puzzle is.
-- **The Warden's "traders"** are never named in dialogue. *Chosen reading:* an Anchorage salvage
-  crew. This connects Kethra's distrust to the Anchorage without changing a line.
+- **Pip's "tall ones"** who took the glass from the lamps are never named in dialogue. *Chosen
+  reading:* an Anchorage salvage crew (the box they left carries a hull number). This connects
+  Kethra to the Anchorage without changing a line.
+- **"Visitor number one. Of one."** Tally says this though the traders came 19 years ago. *Chosen
+  reading:* Tally counts visitors to the sluice, and the traders never left the landing's side of
+  the valley.
 
 ---
 
@@ -413,8 +452,9 @@ world.
 - `src/tutorial/TutorialSequence.ts`: the cold-open captions ("the only one aboard awake").
 - `src/galaxy/GalaxyRevealScene.ts`: "stranded, alone, in a galaxy no chart has ever mapped".
 - `src/galaxy/planetData.ts`: the four worlds and their taglines.
-- `src/planets/kethra/kethraDialogue.ts` and `kethraLore.ts`: Corvenna, Fen, Oshel, the Kindling,
-  the Aiveth, the Rite, the Heart, the Wickmoth, the White Sky carvings.
+- `src/planets/kethra/kethraDialogue.ts`, `kethraLore.ts` and `src/content/discoveries.ts`: the
+  four tenders, the standing stones, the Rite, the Heart, the traders' box, the fifth tender, the
+  White Sky carving.
 - `src/core/GameState.ts`: ship systems and the three repair resources.
 - Ship signage and screens: ARK LTD // ORION INTERFACES, NAV PLOT // ORION APPROACH, SEC 4-B
   BREACH, AIRLOCK 04.
@@ -427,3 +467,8 @@ world.
 - **2026-09-25** Finished the bible: the Choir's rules, level-by-level story for all five
   worlds (mid-game reversal and ending), full character sheets (ORION and the sleeping crew named),
   places, things, and a voice guide.
+- **2026-11-23** Kethra rewritten for the rebuilt level (DECISIONS D-42): the Aiveth, Corvenna, Fen
+  and Oshel are out of the story; the grove is kept by four Kindling tenders (Pip, Moss, Tally,
+  Vesper); the Heart has been asleep since the White Sky, not dimming for three seasons; the Rite
+  is a pattern given back, not three colours in order. The rest of this document (level 1's
+  "reveal" and "course plot", replaced by Belt Run in D-41) was not brought up to date in this pass.

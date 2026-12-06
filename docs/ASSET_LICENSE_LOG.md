@@ -9,16 +9,16 @@ against the project's CC0 rule, and what is in the repository but not the build,
 | Asset | Where | Source | License | Attribution required |
 |---|---|---|---|---|
 | Modular Sci-Fi MegaKit (Standard): ship interior walls, trims, props, textures | `public/models/quaternius/` | Quaternius — https://quaternius.com/packs/modularscifimegakit.html | CC0 1.0 | No (credited anyway) |
-| Stylized Nature MegaKit (Standard): Kethra's trees, plants, rocks, textures | `public/models/quaternius-nature/` | Quaternius — https://quaternius.com/packs/stylizednaturemegakit.html | CC0 1.0 | No (credited anyway) |
+| Stylized Nature MegaKit (Standard): the Anchorage's plants and ferns (Kethra's trees, plants and rocks have been built in code since 2026-11-23) | `public/models/quaternius-nature/` | Quaternius — https://quaternius.com/packs/stylizednaturemegakit.html | CC0 1.0 | No (credited anyway) |
 | Planet, sun, cloud and ring maps (remapped to this game's palettes) | `public/textures/planets/` | Solar System Scope — https://www.solarsystemscope.com/textures/ (based on NASA imagery) | CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/ | **Yes** |
 | metal_plate | `public/textures/metal_plate/` | Poly Haven — https://polyhaven.com/a/metal_plate | CC0 1.0 | No |
 | metal_plate_02 | `public/textures/metal_plate_02/` | Poly Haven — https://polyhaven.com/a/metal_plate_02 | CC0 1.0 | No |
 | lichen_rock | `public/textures/lichen_rock/` | Poly Haven — https://polyhaven.com/a/lichen_rock | CC0 1.0 | No |
-| forest_ground_06 as forest_ground (colour map only): Kethra's loam banks, added 2026-10-12 | `public/textures/forest_ground/` | Poly Haven — https://polyhaven.com/a/forest_ground_06 | CC0 1.0 | No |
-| grass_ground (colour map only): Kethra's terrace moss, added 2026-10-12 | `public/textures/grass_ground/` | Poly Haven — https://polyhaven.com/a/grass_ground | CC0 1.0 | No |
-| Jacaranda Tree, rebuilt low-poly: Kethra's landmark tree, added 2026-10-12 | `public/models/kethra/jacaranda.glb` | Poly Haven (Rob Tuytel, Rico Cilliers) — https://polyhaven.com/a/jacaranda_tree | CC0 1.0 | No (credited anyway) |
+| forest_leaves_02 as forest_leaves (colour and normal): Kethra's leaf litter, added 2026-11-23 | `public/textures/forest_leaves/` | Poly Haven (Rob Tuytel) — https://polyhaven.com/a/forest_leaves_02 | CC0 1.0 | No |
+| dirt_floor (colour and normal): Kethra's roads and trails, added 2026-11-23 | `public/textures/dirt_floor/` | Poly Haven (eye-candy.xyz) — https://polyhaven.com/a/dirt_floor | CC0 1.0 | No |
+| mossy_rock (colour, normal and roughness): Kethra's banks and boulders, added 2026-11-23 | `public/textures/mossy_rock/` | Poly Haven (Rob Tuytel) — https://polyhaven.com/a/mossy_rock | CC0 1.0 | No |
 | Tree Small 02, rebuilt low-poly: Kethra's understory trees, added 2026-10-12 | `public/models/kethra/tree_small.glb` | Poly Haven (Rico Cilliers) — https://polyhaven.com/a/tree_small_02 | CC0 1.0 | No (credited anyway) |
-| bark_willow: the roots in the Cistern Heart's chamber | `public/textures/bark_willow/` | Poly Haven — https://polyhaven.com/a/bark_willow | CC0 1.0 | No |
+| bark_willow: the trunks of Kethra's lantern trees and the canopy's boughs | `public/textures/bark_willow/` | Poly Haven — https://polyhaven.com/a/bark_willow | CC0 1.0 | No |
 | rusty_metal_04 as ship_wall: the Anchorage's walls | `public/textures/ship_wall/` | Poly Haven — https://polyhaven.com/a/rusty_metal_04 | CC0 1.0 | No |
 | metal_grate_rusty as ship_floor *(unused, D-10)* | `public/textures/ship_floor/` | Poly Haven — https://polyhaven.com/a/metal_grate_rusty | CC0 1.0 | No |
 | worn_shutter as ship_console *(unused, D-10)* | `public/textures/ship_console/` | Poly Haven — https://polyhaven.com/a/worn_shutter | CC0 1.0 | No |
@@ -38,11 +38,14 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
 - All sound and music: synthesized at runtime with the Web Audio API in
   `src/audio/AudioSystem.ts` (no audio files). The music beds are generative (chords plus plucks
   picked at random from one scale), so there is no recording to license. *(AI-written code)*
-- Characters (the Aiveth, Harbormaster Varro, Dace): built from primitives in code,
-  `src/characters/Figure.ts`, including the Aiveth vein texture. *(AI-written code)*
-- Kethra set pieces: the Wickmoth and its stained-glass wing texture, the Cistern Heart, the
-  lantern bloom, the shrine stele and the Rite glyphs, `src/planets/kethra/grove.ts`.
-  *(AI-written code)*
+- Characters (Harbormaster Varro, Dace): built from primitives in code,
+  `src/characters/Figure.ts`. *(AI-written code)*
+- Kethra, rebuilt 2026-11-23 (DECISIONS D-42), all generated in code under `src/planets/kethra/`:
+  the land (`land.ts`, `terrain.ts`), the lantern trees, grass, ferns, glowing plants and boulders
+  (`flora.ts`), the Kindling stonework, lamps, bridge, stair, three machines and the Cistern Heart
+  (`kindling.ts`), the water (`water.ts`), the four robot tenders (`robots.ts`), the four signs
+  (`glyphs.ts`) and the three task panels (`tasks/`). The canopy's Wickmoth and its stained-glass
+  wing texture: `canopy/wickmoth.ts`. *(AI-written code)*
 - Vessek Anchorage: the hall layout (from the CC0 sci-fi kit above), its painted signs, the breaker
   board face, the ledger pages and the ring plate, `src/planets/vessek/VessekScene.ts`.
   *(AI-written code)*
@@ -54,9 +57,6 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
   *(AI-written code)*
 - The Wren's hull, in every space scene and as the Anchorage's moored ships: built in code,
   `src/galaxy/shipHull.ts` (2026-09-27). It replaced the CC BY "Colored Freighter" model.
-- Kethra's colonnade, its resting moths and the crystal in the Cistern Heart's basin: built in code,
-  `src/planets/kethra/dressing.ts` (2026-10-13). They replaced three CC BY 4.0 models from
-  Sketchfab, which are no longer in the build (DECISIONS D-30). *(AI-written code)*
 - `public/favicon.svg`: drawn for this project (it replaced the Vite template logo; D-16).
 - All writing: story, dialogue, logs, the Ship's Library entries, LORE.md.
 

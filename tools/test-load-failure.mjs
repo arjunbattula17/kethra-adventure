@@ -97,16 +97,18 @@ async function flyToKethra(page) {
 //    the reason said, and once the file loads again the same trip arrives. (Until 2026-10-14 this check
 //    expected the failure screen; the team chose this recovery instead, which our stress scenario
 //    stress_tests/s09-failures.mjs also holds the game to. DECISIONS D-34.)
+//    The file is Kethra's one model, its saplings' (props.ts), which the low tier does not plant
+//    (flora.ts COUNTS), so the game is pinned to medium.
 {
   let blocking = true;
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   let aborted = 0;
-  await page.route('**/CommonTree_1.gltf', (route) => {
+  await page.route('**/models/kethra/tree_small.glb', (route) => {
     if (!blocking) return route.continue();
     aborted++;
     return route.abort('connectionfailed');
   });
-  await page.goto(`${BASE}?newGame=1&unlockKethra=1&skipIntro=1`);
+  await page.goto(`${BASE}?newGame=1&unlockKethra=1&skipIntro=1&tier=medium`);
   await page.waitForFunction(() => window.__DEBUG__?.flow.state === 'wren' && !window.__DEBUG__.flow.isTransitioning(), null, { timeout: 300000, polling: 250 });
   // A later trip: no First light, and no canopy descent, so the cruise prepares Kethra itself.
   await page.evaluate(() => {
@@ -131,6 +133,9 @@ async function flyToKethra(page) {
   if (back) {
     await flyToKethra(page);
     const arrived = await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'KethraScene' && !window.__DEBUG__.flow.isTransitioning(), null, { timeout: 240000, polling: 250 }).then(() => true, () => false);
+    // This save's first arrival: the camera's flight down to the landing holds the player until it
+    // ends, here as holding to skip would end it.
+    if (arrived) await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
     const after = await inControl(page);
     check('once the file loads again, the same trip arrives at Kethra', arrived && after.enabled === true && !after.failureScreen, JSON.stringify(after));
   } else {

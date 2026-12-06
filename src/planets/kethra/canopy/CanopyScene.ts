@@ -12,11 +12,18 @@ import { GRADES } from '../../../core/GradeGlowPass';
 import { getPointSprite } from '../../../galaxy/spaceDressing';
 import { buildSkiff } from '../../../galaxy/skiff';
 import type { Skiff } from '../../../galaxy/skiff';
-import { buildWickmoth } from '../grove';
-import type { Wickmoth } from '../grove';
+import { buildWickmoth } from './wickmoth';
+import type { Wickmoth } from './wickmoth';
 import * as L from './layout';
 import { frondClump } from './fronds';
+import { LAMP_GREEN, POD_TEAL, POD_WARM, buildBeam, buildFarCanopy, buildLanding, buildMotes, buildSky, buildTrunks, buildVines, podGeometry } from './scenery';
+import type { Beam, Landing, Motes, Sky } from './scenery';
 import { applyPbr, pbrTexturesReady } from '../../../core/TextureLibrary';
+import { getActiveEngine } from '../../../core/EngineRegistry';
+import type { QualityTier } from '../../../core/PostProcessing';
+import { GROVE_HAZE } from '../materials';
+import { buildRobot } from '../robots';
+import type { Robot } from '../robots';
 
 /** Descent speed and braked (Shift) descent speed in m/s; horizontal acceleration and top speed. */
 const DESCENT = 2.4;
@@ -28,8 +35,11 @@ const LAMP_RANGE = 28;
 /** Maximum number of lights that glow onto nearby boughs at once; one shader uniform slot each. */
 const GLOW_SLOTS = 16;
 const FROND_VARIANTS = 3;
-const GROVE = new THREE.Color(0x5cd1b0);
-const ASLEEP = new THREE.Color(0x0b2620);
+/** A pod asleep is this much of its own colour: an ember, enough to be seen hanging there. */
+const ASLEEP = 0.12;
+/** Where Pip waits at the clearing's edge, and where it comes to once the skiff is down. */
+const PIP_WAITS = new THREE.Vector3(3.4, 1.9, 14);
+const PIP_COMES = new THREE.Vector3(0.5, 1.45, 4.3);
 
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -68,7 +78,16 @@ export class CanopyScene implements GameScene {
   private moth!: Wickmoth;
   /** Whether the moth is out, crossing layer 4 (updateMoth). */
   private mothNear = false;
-  private lanterns: THREE.Group[] = [];
+  private sky!: Sky;
+  private motes!: Motes;
+  private beam!: Beam;
+  private landing!: Landing;
+  /** The tender that meets whoever lands: it comes out to the pad as the skiff touches down. */
+  private pip!: Robot;
+  private podHalo!: THREE.BufferAttribute;
+  /** Each pod's own colour: most are the grove's sea-green, some the warm of a lamp. */
+  private podTint: THREE.Color[] = [];
+  private readonly lampFrom = new THREE.Vector3();
   private shadowBlob!: THREE.Mesh;
   private sparks!: THREE.Points;
   private sparkLife = new Float32Array(60);
@@ -102,21 +121,36 @@ export class CanopyScene implements GameScene {
 
   async init(): Promise<void> {
     const s = this.scene;
-    s.background = new THREE.Color(0x020807);
-    s.fog = new THREE.FogExp2(0x061510, 0.008);
-    // Very dim ambient so the canopy reads mostly as silhouettes, and Kethra's cold moon above it
-    // (DESIGN §2): enough to show the leaves' and the skiff's upper faces, never the gaps below,
-    // which stay the lamp's to find.
-    s.add(new THREE.HemisphereLight(0x2a4a44, 0x020403, 0.16));
-    const moon = new THREE.DirectionalLight(0x9ab8d8, 0.55);
+    const tier: QualityTier = getActiveEngine()?.getQualityTier() ?? 'medium';
+    // The valley's own night air: far boughs and trunks fade into it, they are not lost in black.
+    s.background = new THREE.Color(GROVE_HAZE);
+    s.fog = new THREE.FogExp2(GROVE_HAZE, 0.008);
+    // Kethra's cold moon above the canopy (DESIGN §2), and what the haze gives back: enough to show
+    // the leaves' and the skiff's upper faces and the shape of the forest standing round, never the
+    // gaps below, which stay the lamp's to find.
+    s.add(new THREE.HemisphereLight(0x3a6878, 0x06120e, 0.4));
+    const moon = new THREE.DirectionalLight(0x9fb9e6, 0.95);
     moon.position.set(-30, 100, 20);
     s.add(moon);
 
+    this.sky = buildSky();
+    s.add(this.sky.mesh, buildTrunks(tier), buildFarCanopy(tier));
     this.buildBoughs();
+    s.add(buildVines(this.boughs, tier));
     this.buildPods();
-    this.buildTrunks();
-    this.buildClearing();
+    this.landing = buildLanding(tier);
+    s.add(this.landing.group);
+    // The pad's studs are small; this is the pool of amber they lay on the paving and the skiff's belly.
+    const pool = new THREE.PointLight(0xffb45a, 14, 18, 1.5);
+    pool.position.set(0, 2, 0);
+    s.add(pool);
     this.buildLantern();
+    this.motes = buildMotes(tier);
+    this.beam = buildBeam();
+    s.add(this.motes.points, this.beam.mesh);
+    this.pip = buildRobot('pip');
+    this.pip.group.position.copy(PIP_WAITS);
+    s.add(this.pip.group);
 
     this.moth = buildWickmoth();
     this.moth.root.scale.setScalar(3);
@@ -126,7 +160,8 @@ export class CanopyScene implements GameScene {
     this.skiff = buildSkiff();
     this.skiff.group.position.copy(this.pos);
     s.add(this.skiff.group, this.lampTarget);
-    this.lamp = new THREE.SpotLight(0xfff0d8, 45, LAMP_RANGE + 12, this.lampAngle(false), 0.45, 1.1);
+    // A slow falloff: the lamp has to find a gap a layer below without bleaching the leaves beside it.
+    this.lamp = new THREE.SpotLight(0xffe9c8, 8, LAMP_RANGE + 12, this.lampAngle(false), 0.6, 0.6);
     this.lamp.target = this.lampTarget;
     this.skiff.lampAnchor.add(this.lamp);
 
@@ -152,9 +187,11 @@ export class CanopyScene implements GameScene {
   /** Standard material plus an emissive glow from up to GLOW_SLOTS nearby lights (pods, lanterns).
    * With `veins`, the leaves' vertex colour shades the blade and the glow runs along its midrib. */
   private glowMaterial(color: number, veins = false): THREE.MeshStandardMaterial {
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: veins ? 0.7 : 0.95, metalness: 0, flatShading: true, vertexColors: veins, side: veins ? THREE.DoubleSide : THREE.FrontSide });
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: veins ? 0.58 : 0.95, metalness: 0, flatShading: true, vertexColors: veins, side: veins ? THREE.DoubleSide : THREE.FrontSide });
     const slots = this.glowSlots;
-    const vein = veins ? ' * (vColor.g * vColor.g)' : '';
+    // Leaves take the glow along their veins and tips; bark only a trace of it, or a lit pod turns
+    // the bough it hangs from into a pale bar.
+    const share = veins ? '0.24 * (vColor.g * vColor.g)' : '0.05';
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uGlow = { value: slots };
       shader.vertexShader = shader.vertexShader
@@ -167,7 +204,7 @@ export class CanopyScene implements GameScene {
         .replace('#include <common>', `#include <common>\nuniform vec4 uGlow[${GLOW_SLOTS}];\nvarying vec3 vGlowPos;`)
         .replace(
           '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>\nfor (int i = 0; i < ${GLOW_SLOTS}; i++) {\n  vec3 d = vGlowPos - uGlow[i].xyz;\n  totalEmissiveRadiance += vec3(0.36, 0.82, 0.69) * uGlow[i].w * exp(-dot(d, d) / 14.0) * 0.28${vein};\n}`,
+          `#include <emissivemap_fragment>\nfor (int i = 0; i < ${GLOW_SLOTS}; i++) {\n  vec3 d = vGlowPos - uGlow[i].xyz;\n  totalEmissiveRadiance += vec3(0.14, 0.62, 0.44) * uGlow[i].w * exp(-dot(d, d) / 14.0) * ${share};\n}`,
         );
     };
     mat.customProgramCacheKey = () => (veins ? 'canopy-glow-veins' : 'canopy-glow');
@@ -199,7 +236,7 @@ export class CanopyScene implements GameScene {
       }
     }
     // Three shapes of clump, dealt out in turn, each instance a little lighter or darker.
-    const leaves = this.glowMaterial(0x24483b, true);
+    const leaves = this.glowMaterial(0x2c7a4e, true);
     const tone = new THREE.Color();
     for (let v = 0; v < FROND_VARIANTS; v++) {
       const mine = clumps.filter((_, i) => i % FROND_VARIANTS === v);
@@ -207,7 +244,9 @@ export class CanopyScene implements GameScene {
       mine.forEach((m, i) => {
         foliage.setMatrixAt(i, m);
         const h = Math.sin((i + v * 31) * 78.233) * 43758.5453;
-        foliage.setColorAt(i, tone.setScalar(0.8 + 0.4 * (h - Math.floor(h))));
+        const f = h - Math.floor(h);
+        // Each clump a little lighter or darker, and some leaning blue: no two alike under the lamp.
+        foliage.setColorAt(i, tone.setRGB(0.72 + 0.4 * f, 0.8 + 0.3 * f, 0.78 + 0.5 * ((f * 7) % 1)));
       });
       foliage.instanceMatrix.needsUpdate = true;
       this.scene.add(foliage);
@@ -221,89 +260,45 @@ export class CanopyScene implements GameScene {
     return _m.compose(_s.set(a.x, a.y, a.z), _q, new THREE.Vector3(r, len, r));
   }
 
+  /** The pods the lamp wakes: the valley's lantern pods, each with its halo. */
   private buildPods(): void {
-    this.podMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), this.pods.length);
+    this.podMesh = new THREE.InstancedMesh(podGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false }), this.pods.length);
+    const at: number[] = [];
     this.pods.forEach((p, i) => {
       this.podMesh.setMatrixAt(i, _m.makeTranslation(p.at.x, p.at.y, p.at.z));
-      this.podMesh.setColorAt(i, ASLEEP);
+      const h = Math.sin((i + 3) * 91.17) * 43758.5453;
+      this.podTint.push(new THREE.Color(h - Math.floor(h) < 0.3 ? POD_WARM : POD_TEAL));
+      this.podMesh.setColorAt(i, _c.copy(this.podTint[i]).multiplyScalar(ASLEEP));
+      at.push(p.at.x, p.at.y, p.at.z);
     });
     this.podMesh.instanceMatrix.needsUpdate = true;
-    this.scene.add(this.podMesh);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    this.podHalo = new THREE.BufferAttribute(new Float32Array(this.pods.length * 3), 3);
+    geo.setAttribute('color', this.podHalo);
+    const halos = new THREE.Points(geo, new THREE.PointsMaterial({ map: getPointSprite(), size: 4.6, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    halos.frustumCulled = false;
+    this.scene.add(this.podMesh, halos);
   }
 
-  private buildTrunks(): void {
-    const bark = this.glowMaterial(0x3a342a);
-    applyPbr(bark, 'bark_willow', [3, 40]);
-    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(3.2, 4.6, 230, 12), bark, 9);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + 0.3;
-      const r = 40 + (i % 3) * 5;
-      trunks.setMatrixAt(i, _m.makeTranslation(Math.cos(a) * r, 115, Math.sin(a) * r));
-    }
-    trunks.instanceMatrix.needsUpdate = true;
-    this.scene.add(trunks);
-  }
-
-  /** Ground, landing terrace with its lights, and the ring of lanterns. */
-  private buildClearing(): void {
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0c1a14, roughness: 1 }));
-    this.scene.add(ground);
-    const stone = new THREE.MeshStandardMaterial({ color: 0x4a4d48, roughness: 0.85, flatShading: true });
-    const terrace = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.7, 0.6, 24), stone);
-    terrace.position.y = 0.3;
-    this.scene.add(terrace);
-    const amber = new THREE.MeshStandardMaterial({ color: 0x2a2118, emissive: 0xffb45a, emissiveIntensity: 2.2 });
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.22), amber);
-      lamp.position.set(Math.cos(a) * 3.8, 0.64, Math.sin(a) * 3.8);
-      this.scene.add(lamp);
-    }
-    const pool = new THREE.PointLight(0xffb45a, 14, 18, 1.5);
-    pool.position.set(0, 2, 0);
-    this.scene.add(pool);
-    // Ring of lanterns around the clearing.
-    const post = new THREE.MeshStandardMaterial({ color: 0x3a4a44, roughness: 0.7, flatShading: true });
-    const glow = new THREE.MeshStandardMaterial({ color: 0x0a2a22, emissive: 0x5cd1b0, emissiveIntensity: 1.8 });
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + 0.4;
-      const g = new THREE.Group();
-      g.position.set(Math.cos(a) * 10, 0, Math.sin(a) * 10);
-      const shaft = new THREE.Mesh(new THREE.ConeGeometry(0.22, 3.4, 6), post);
-      shaft.position.y = 1.7;
-      g.add(shaft);
-      for (const r of [0, Math.PI * 0.66, Math.PI * 1.33]) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.2, 0.36), post);
-        fin.position.set(Math.cos(r) * 0.16, 0.8, Math.sin(r) * 0.16);
-        fin.rotation.y = -r;
-        g.add(fin);
-      }
-      const head = new THREE.Group();
-      head.position.y = 3.5;
-      const hood = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.55, 8, 1, true).rotateZ(Math.PI / 2), post);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), glow);
-      lamp.position.x = 0.12;
-      head.add(hood, lamp);
-      // Heads start facing outward; touchdown() turns them toward the skiff.
-      head.rotation.y = -a;
-      g.add(head);
-      this.scene.add(g);
-      this.lanterns.push(head);
-    }
-  }
-
-  /** Swinging lantern hung over the first layer's gap. */
+  /** A lamp's glass hung on a chain over the first layer's gap, swinging: the one light that is awake. */
   private buildLantern(): void {
     const gap = L.LAYERS[0].gap;
     const group = new THREE.Group();
     group.position.set(gap.x, L.LAYERS[0].y + 16, gap.z);
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 9, 4).translate(0, -4.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2a28, roughness: 0.6, metalness: 0.6 }));
-    group.add(chain);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), new THREE.MeshStandardMaterial({ color: 0x0a2a22, emissive: 0x7fe0c8, emissiveIntensity: 2.4 }));
-    head.position.y = -9.3;
-    group.add(head);
-    const light = new THREE.PointLight(0x7fe0c8, 40, 30, 1.4);
-    light.position.y = -9.3;
+    const bronze = new THREE.MeshStandardMaterial({ color: 0x3f6a5c, roughness: 0.55, metalness: 0.5 });
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 8.6, 4).translate(0, -4.3, 0), bronze);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 10).translate(0, -8.5, 0), bronze);
+    const glass = new THREE.Mesh(
+      new THREE.LatheGeometry([[0, 0], [0.2, 0.14], [0.3, 0.48], [0.26, 0.8], [0.12, 1], [0, 1.04]].map(([r, y]) => new THREE.Vector2(r * 1.5, -y * 1.5)), 8).translate(0, -8.62, 0),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(LAMP_GREEN).multiplyScalar(1.9), toneMapped: false, fog: false }),
+    );
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: getPointSprite(), color: LAMP_GREEN, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    halo.position.y = -9.4;
+    halo.scale.setScalar(6.5);
+    group.add(chain, cap, glass, halo);
+    const light = new THREE.PointLight(LAMP_GREEN, 16, 30, 1.4);
+    light.position.y = -9.4;
     group.add(light);
     this.scene.add(group);
     this.lantern = { group, light };
@@ -341,7 +336,13 @@ export class CanopyScene implements GameScene {
     this.updateGlow();
     this.updateSparks(dt);
     this.placeCamera(dt, false);
-    (this.scene.fog as THREE.FogExp2).density = 0.006 + 0.012 * (1 - Math.min(1, this.pos.y / L.START.y));
+    const depth = 1 - Math.min(1, this.pos.y / L.START.y);
+    (this.scene.fog as THREE.FogExp2).density = 0.0075 + 0.008 * depth;
+    this.sky.update(this.camera.position, depth);
+    this.motes.update(this.camera.position, time, window.innerHeight);
+    this.beam.aim(this.skiff.lampAnchor.getWorldPosition(this.lampFrom), this.lampTarget.position, this.lamp.angle);
+    this.skiff.thrusters.emissiveIntensity = 1.5 + 0.35 * Math.sin(time * 31) + 0.25 * Math.sin(time * 47);
+    this.pip.update(dt * motion.ambient, time, this.camera.position);
   }
 
   private fly(dt: number, time: number): void {
@@ -448,12 +449,10 @@ export class CanopyScene implements GameScene {
     this.fx.tween({ duration: 0.5, update: (k) => this.skiff.gear.scale.set(1, 1 - 0.35 * Math.sin(k * Math.PI), 1) });
     this.burstSparks(new THREE.Vector3(this.pos.x, 0.7, this.pos.z), new THREE.Vector3(0, 1, 0), 0xb8b0a0, true);
     motion.conductor.duck(3);
-    for (const head of this.lanterns) {
-      const world = head.getWorldPosition(new THREE.Vector3());
-      const from = head.rotation.y;
-      const to = Math.atan2(-(this.pos.z - world.z), this.pos.x - world.x);
-      this.fx.tween({ duration: 1.4, delay: 0.3 + Math.random() * 0.4, ease: ease.standard, update: (k) => (head.rotation.y = THREE.MathUtils.lerp(from, to, k)) });
-    }
+    const quick = motion.reduced;
+    this.fx.tween({ duration: quick ? 0.01 : 2.2, delay: quick ? 0 : 0.5, ease: ease.standard, update: (k) => this.landing.setAwake(k) });
+    const from = this.pip.group.position.clone();
+    this.fx.tween({ duration: quick ? 0.01 : 2.8, delay: quick ? 0 : 0.4, ease: ease.standard, update: (k) => this.pip.group.position.lerpVectors(from, PIP_COMES, k) });
     this.say('mg2.orion.down');
     this.panel?.remove();
     this.panel = null;
@@ -512,11 +511,14 @@ export class CanopyScene implements GameScene {
     for (let i = 0; i < this.pods.length; i++) {
       const g = this.podGlow[i];
       const w = g > 0 ? Math.min(1, g / 1.2) : 0;
-      _c.copy(ASLEEP).lerp(GROVE, w).multiplyScalar(1 + w * 1.6);
+      _c.copy(this.podTint[i]).multiplyScalar(ASLEEP + w * 2.3);
       this.podMesh.setColorAt(i, _c);
+      _c.copy(this.podTint[i]).multiplyScalar(0.05 + w * 0.6);
+      this.podHalo.setXYZ(i, _c.r, _c.g, _c.b);
       if (w > 0) candidates.push({ at: this.pods[i].at, w });
     }
     this.podMesh.instanceColor!.needsUpdate = true;
+    this.podHalo.needsUpdate = true;
     candidates.push({ at: this.lantern.light.getWorldPosition(new THREE.Vector3()), w: 1.6 });
     if (this.mothNear) candidates.push({ at: this.moth.root.position, w: 2.2 });
     const p = this.pos;
@@ -636,8 +638,8 @@ export class CanopyScene implements GameScene {
     ].filter(Boolean);
     this.panel.innerHTML = `<div class="eyebrow">${t('mg2.eyebrow', { n: String(layer) })}</div>
       <div class="canopy-hull"><span class="label">${t('mg2.hull')}</span>${pips}</div>
-      ${notes.length ? `<ul class="intercept-stats">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
-      <div class="intercept-keys"><span><span class="keycap">WASD</span>${t('mg2.key.steer')}</span><span>${t('mg2.key.lamp')}</span><span><span class="keycap">Shift</span>${t('mg2.key.brake')}</span></div>`;
+      ${notes.length ? `<ul class="minigame-stats">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
+      <div class="minigame-keys"><span><span class="keycap">WASD</span>${t('mg2.key.steer')}</span><span>${t('mg2.key.lamp')}</span><span><span class="keycap">Shift</span>${t('mg2.key.brake')}</span></div>`;
   }
 
   private say(key: StringKey): void {

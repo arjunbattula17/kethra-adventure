@@ -13,6 +13,60 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-11-22 to 23 (Claude Code, model Claude Fable 5.2): Belt Run, then Kethra rebuilt
+
+**Asked for by the team:** two pasted briefs. On the 22nd: replace the 3D map that the navigation
+console boots into with an arcade flying game (DECISIONS D-41, docs/PROGRESS.md "Mini-game 1
+replaced"). On the 23rd: "rebuild the planet Kethra section of our game from the ground up" as an
+explorable planet with robot NPCs and three mini-games that "work like the tasks in Among Us",
+with the land mattering most and the black hole intro as the quality bar. The brief said not to
+wait for approval. The PC shut down twice mid-build; "keep going" each time.
+
+**What the AI generated or changed (Kethra; D-42 has the design)**
+- **All of the new level's code and writing:** the valley as a height field, its ground shader,
+  trees and plants, the Kindling stonework and the Cistern Heart, the water, four robot "tenders"
+  with their dialogue, three task panels, the arrival and wake camera flights, the level's map, its
+  survey finds and its lines for ORION. About 5,500 lines under `src/planets/kethra/`.
+- **Chose the three tasks:** Light roots (Fix Wiring), Sluice gates (Unlock Manifolds) and the Rite
+  (Start Reactor), and tied each to a skill.
+- **Downloaded three CC0 texture sets** from Poly Haven (forest_leaves_02, dirt_floor, mossy_rock)
+  and re-encoded them; removed one model and two textures only the old level used
+  (docs/ASSET_LICENSE_LOG.md).
+- **Tests:** two new Node tests, a rewritten end-to-end test, four new stress checks, and 29 tools
+  brought in line (a helper agent did that sweep from a written brief; the AI ran each one for real
+  afterwards).
+- **Docs:** D-42, LORE.md's Kethra, DESIGN.md's level 2, EXPLAIN_TO_TEAM, INTERVIEW_PREP, the
+  controls guide, the asset records.
+
+**Decisions the AI made that the team should confirm or reverse**
+- **The Aiveth are out of the story.** The brief asked for robots and said everything on Kethra
+  could be replaced; the AI removed Warden Corvenna and Fen, made the grove uninhabited, and
+  rewrote LORE.md to match (the Heart asleep for 880 years; the Rite a pattern, not three colours).
+  The Aiveth were the team's own idea. This is the largest thing done without asking.
+- **Mini-game 3 (the Hush) is gone**, with the Wickmoth's chamber. With D-41, the game's puzzle
+  content is lighter than it was. D-42 has a note for the judges' rubric.
+- **Help thresholds:** Engineering 3, Perception 2, Insight 3.
+- **The look of the ground:** desaturated, with dark hills round a lit valley.
+
+**Mistakes the AI made and caught this session**
+- Wrote "Engineering 2" and "Insight 2" in two help notes while the rule was 3. Caught on reading
+  the code back after the shutdown, not by a test.
+- Left the black bars up if the level was left during a camera flight. Caught by the helper agent
+  reading `dispose()`; a stress check now fails without the fix.
+- Its first end-to-end test failed four checks that were the test's own (it read the objective as
+  an object, and matched a title that is set with non-breaking spaces).
+- Over the Low draw-call budget at the landing by 43 until it measured from where the player
+  actually starts, not from the crossing.
+
+**What the team must be able to explain**
+- Why the ground is one "height field" and how the player walks on it (`land.ts`; EXPLAIN_TO_TEAM).
+- How each task maps to an Among Us task, and what each skill changes in it.
+- Who the tenders are and why they are still running (LORE.md, "The tenders of Kethra").
+- That the three ground textures are CC0 from Poly Haven, and everything else on Kethra is code.
+- That nobody has played the new level by hand yet, and it has not run on a Chromebook.
+
+---
+
 ## Session 2026-10-31 (Claude Code, model Claude Opus 5.5): the team's black hole, and the deploy
 
 **Asked for by the team:** "My friend added some changes; adapt the changes that we made to that",

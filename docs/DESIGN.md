@@ -27,13 +27,13 @@ the slots map by function rather than by name:
 | Opening | **The title**: a live 3D shot of the dark Wren drifting, the menu as the ship's console | space | the DOM title over a planet photo |
 | Opening motion-design sequence | **Cold Start**: the white sky hits the Wren. The title's camera *is* its first shot (a match cut, no loading screen) | space | same sequence, rebuilt on the new hull, sky and grade |
 | *(kept, between)* | Wake, tutorial, sit at the console, **the reveal** (rebuilt: the scanner's ping resolves the system in 3D and becomes MG1's first shot) | the Wren | the poster orrery |
-| **Mini-game 1** | **Intercept**: plot the burn to Kethra in the real 3D system | the Wren's nav instrument | the keypad course plot (D-7) |
+| **Mini-game 1** | **Intercept**: plot the burn to Kethra in the real 3D system. *Replaced 2026-11-22 by **Belt Run**, flown on the console's centre screen, which also took the reveal's place (DECISIONS D-41). What this document says of the reveal and of Intercept below is the design as it was built first.* | the Wren's nav instrument | the keypad course plot (D-7) |
 | *(kept)* | The Wren as hub: logs, repairs, the chart | the Wren | — |
 | **Pre-travel cinematic** | **First light**: the player holds the throttle; power travels through the Wren as light and the four engines relight for the first time since the white sky | the Wren → outside | nothing (new) |
 | **Planet travel** | **The cruise**: six days in forty seconds, from departure to Kethra's night side | space | the fade and loading bar |
 | **Mini-game 2** | **Canopy**: fly the Wren's skiff down through Kethra's dark canopy, waking it with your lamp | Kethra, above | "you appear on the pad" |
-| *(TSA level 2)* | **Kethra**: the Aiveth, the inscriptions; the floor raised (ground, sky, props) | Kethra | — |
-| **Mini-game 3** | **Hush**: cross the Wickmoth's chamber unseen, then sing the Rite under its gaze | the Cistern Heart | the Rite's DOM panel and the bloom switch |
+| *(TSA level 2)* | **Kethra**: the Aiveth, the inscriptions; the floor raised (ground, sky, props). *Rebuilt 2026-11-23 as a valley to walk, kept by four robot tenders, with three quick tasks (DECISIONS D-42). What this document says of Kethra's terraces, the Aiveth and the Hush below is the design as it was built first.* | Kethra | — |
+| **Mini-game 3** | **Hush**: cross the Wickmoth's chamber unseen, then sing the Rite under its gaze. *Removed 2026-11-23 with the old Kethra; the level's three tasks (Light roots, Sluice gates, the Rite) stand where it stood (DECISIONS D-42).* | the Cistern Heart | the Rite's DOM panel and the bloom switch |
 | **Level 2 (expanded)** | **Vessek Anchorage** (TSA level 3), rebuilt as a multi-zone level with two new mechanics and the pulse as its climax | the Anchorage | the one-room level and the breaker panel |
 | Designed ending and progression | **The ledger goes home**, then a summary, credits and a chapter select | space | the ending without a summary or replay path |
 

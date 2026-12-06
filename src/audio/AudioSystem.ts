@@ -326,37 +326,10 @@ export const AudioSystem = {
     noise.start();
   },
 
-  /** The moth's gust: noise with a falling lowpass cutoff and a wingbeat pulse. */
-  playGust(): void {
-    const c = getCtx();
-    if (!c || !sfxBus) return;
-    const len = 1.1;
-    const buffer = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      const t = i / data.length;
-      const beat = 0.6 + 0.4 * Math.abs(Math.sin(t * Math.PI * 5));
-      data[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI) * beat;
-    }
-    const src = c.createBufferSource();
-    src.buffer = buffer;
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(1800, c.currentTime);
-    lp.frequency.exponentialRampToValueAtTime(260, c.currentTime + len);
-    const g = c.createGain();
-    g.gain.value = 0.16;
-    src.connect(lp);
-    lp.connect(g);
-    g.connect(sfxBus);
-    src.start();
-  },
-
-  /** A Rite breath: one of three glass notes (E4, A4, E5) chosen by `index`. */
-  playBreath(index: number): void {
-    const f = [329.63, 440, 659.25][index] ?? 440;
-    glass(f, 0, 0.9, 0.07);
-    tone(f / 2, 0.02, 1.2, { type: 'sine', vol: 0.04, attack: 0.08 });
+  /** A note of the Rite: a struck-glass tone at `freq`, with its octave below under it. */
+  playBreath(freq: number): void {
+    glass(freq, 0, 0.9, 0.07);
+    tone(freq / 2, 0.02, 1.2, { type: 'sine', vol: 0.04, attack: 0.08 });
   },
 
   /** A landing thump, scaled by how far the player fell. */

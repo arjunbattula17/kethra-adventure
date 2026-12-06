@@ -1,8 +1,7 @@
 // Browser test of the walking controls with real key presses (src/player/PlayerController.ts,
 // bindings in src/content/controls.ts). On Kethra: W/A/S/D move without turning, the arrow keys look
-// without moving, Space jumps about 1 m and lands, a root tunnel's roof stops a jump, a jump can't
-// carry the player into the parked skiff, and walking a root tunnel keeps the camera clear of its
-// arches. In the Wren: a wall fixture above head height stops a jump. On Vessek: no jumping where
+// without moving, Space jumps about 1 m and lands, and a jump can't carry the player into the
+// traders' box. In the Wren: a wall fixture above head height stops a jump. On Vessek: no jumping where
 // there's no room to stand, a door doesn't shut on the player, both drop vents let the player walk
 // away from where they land, and Varro and the cargo are solid.
 //
@@ -30,7 +29,7 @@ async function load(query, kind) {
   await page.waitForTimeout(1500);
 }
 
-// unlockVessek leaves the Heart already woken, so the Wickmoth rests and the chamber is safe to stand in.
+// unlockVessek leaves Kethra already arrived at, so no arrival flight holds the player.
 await load('unlockVessek=1&jump=kethra', 'KethraScene');
 
 const DEG = 180 / Math.PI;
@@ -94,8 +93,9 @@ async function jump(ms = 1500, alsoHold = null) {
   });
 }
 
-// Open ground in the middle of the grove plaza, facing north.
-await standAt(0, 1, 0, 0);
+// Open ground on the landing, where a new arrival stands, facing north up the road (the land is
+// about 0.4 there: land.ts SITES.landing).
+await standAt(0, 1, 43, 0);
 for (const [code, dir] of [['KeyD', 1], ['KeyA', -1]]) {
   const m = await hold(code);
   check(`${code.slice(3)} moves ${dir > 0 ? 'right' : 'left'} without turning`, m.right * dir > 1.5 && Math.abs(m.forward) < 0.1 && Math.abs(m.turn) < 1, `${m.right.toFixed(2)} m sideways, ${m.turn.toFixed(1)}° turn`);
@@ -105,69 +105,24 @@ for (const [code, dir] of [['KeyW', 1], ['KeyS', -1]]) {
   check(`${code.slice(3)} moves ${dir > 0 ? 'forward' : 'back'}`, m.forward * dir > 1.5 && Math.abs(m.right) < 0.1, `${m.forward.toFixed(2)} m`);
 }
 for (const [code, sign, field] of [['ArrowLeft', 1, 'turn'], ['ArrowRight', -1, 'turn'], ['ArrowUp', 1, 'tilt'], ['ArrowDown', -1, 'tilt']]) {
-  await standAt(0, 1, 0, 0);
+  await standAt(0, 1, 43, 0);
   const m = await hold(code, 500);
   const moved = Math.hypot(m.right, m.forward);
   check(`${code} looks ${field === 'turn' ? (sign > 0 ? 'left' : 'right') : sign > 0 ? 'up' : 'down'} without moving`, m[field] * sign > 30 && moved < 0.05, `${m[field].toFixed(1)}°, moved ${moved.toFixed(2)} m`);
 }
 
-await standAt(0, 1, 0, 0);
+await standAt(0, 1, 43, 0);
 const j = await jump();
 check('Space jumps about 1 m', j.peak > 0.7 && j.peak < 1.15, `peak ${j.peak.toFixed(2)} m over ${j.frames} frames`);
 check('the jump lands back on the floor, with the landing dip', Math.abs(j.end) < 0.02 && j.landings === 1, `ends ${j.end.toFixed(3)} m from the take-off, ${j.landings} landing`);
 
-// Under the west root tunnel in the Heart's chamber (hush/sim.ts: x -9.2, z -15 to -23.8, roof 1.95 m
-// above the floor), the head stops at the roof.
-await standAt(-9.2, 1.6, -19.4, 0);
-const t = await jump(1000);
-check('a root tunnel roof stops the jump at the head', t.peak > 0.02 && t.peak < 0.25, `peak ${t.peak.toFixed(2)} m`);
-
-// The skiff on the landing terrace is a 1.2 m-tall box from x 1.5 to 4.5; run and jump at it from the
-// west. The jump clears the box's top, so only colliders blocking from the take-off height keep the
-// player out of it.
-await standAt(0.4, 1, 19.6, -Math.PI / 2);
+// The traders' box off the east trail (land.ts SITES.cache: 24, 33.5, ground 1.0) has a collider 1 m
+// tall from x 23.2 to 24.8; run and jump at it from the west. Near its apex the jump's feet are within
+// a step of the box's top, so only colliders blocking from the take-off height keep the player out of it.
+await standAt(22.1, 1.6, 33.5, -Math.PI / 2);
 await jump(1500, 'KeyW');
 const after = await state();
-check('a jump does not carry the player into the skiff', after.x < 1.5 - 0.3, `stopped at x ${after.x.toFixed(2)} (the skiff starts at 1.5)`);
-
-// Down the west root tunnel on three lines, the camera's nearest distance to anything but the floor
-// (rays in 26 directions). The arches used to hang at head height: 0.5 cm.
-const clearance = await page.evaluate(async () => {
-  const s = window.__DEBUG__.engine.getCurrentScene();
-  const p = s.player;
-  const V = p.rig.position.constructor;
-  const ray = new p.raycaster.constructor();
-  ray.far = 0.3;
-  const skip = new Set();
-  for (const f of p.floorTargets) f.traverse((o) => skip.add(o));
-  p.rig.traverse((o) => skip.add(o));
-  const targets = [];
-  s.scene.traverse((o) => {
-    const m = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (o.isMesh && !o.isInstancedMesh && !skip.has(o) && o.visible && m?.visible !== false) targets.push(o);
-  });
-  const dirs = [];
-  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) dirs.push(new V(x, y, z).normalize());
-  const cam = new V();
-  let worst = 9;
-  for (const lane of [0, 0.3, 0.55]) {
-    p.enabled = true;
-    p.teleport(new V(-9.2 + lane, 1.6, -13.8), 0);
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
-    for (let f = 0; f < 240 && p.rig.position.z > -24.5; f++) {
-      await new Promise((r) => requestAnimationFrame(r));
-      p.camera.getWorldPosition(cam);
-      for (const d of dirs) {
-        ray.set(cam, d);
-        const h = ray.intersectObjects(targets, true)[0];
-        if (h) worst = Math.min(worst, h.distance);
-      }
-    }
-    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
-  }
-  return { worst, z: p.rig.position.z };
-});
-check('walking a root tunnel keeps the camera clear of its arches', clearance.worst > 0.1 && clearance.z < -24, `nearest ${clearance.worst.toFixed(3)} m, reached z ${clearance.z.toFixed(1)}`);
+check('a jump does not carry the player into the traders’ box', after.x < 23.2 - 0.3, `stopped at x ${after.x.toFixed(2)} (the box starts at 23.2)`);
 
 // The Wren: a wall fixture on the port wall at 2.38 m (above head height, so it only had a collider
 // up to 2.1 m) stops a jump under it at the fixture's underside, 0.58 m up.

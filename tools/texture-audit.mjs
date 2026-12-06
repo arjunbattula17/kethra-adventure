@@ -17,7 +17,8 @@ const OUT = process.argv[3] || 'reports/texture-audit.json';
 const SCENES = [
   { id: 'intro', query: '?newGame=1&tier=high', kind: 'IntroScene' },
   { id: 'ship', query: '?skipIntro=1&newGame=1&tier=high', kind: 'ShipInteriorScene' },
-  { id: 'reveal', query: '?skipIntro=1&newGame=1&tier=high', kind: 'GalaxyRevealScene', go: 'transitionToGalaxyReveal' },
+  // MG1, drawn onto the Wren's console from a scene of its own (BeltWorld): that scene is the one audited.
+  { id: 'beltrun', query: '?newGame=1&skipTutorial=1&tier=high', kind: 'ShipInteriorScene' },
   { id: 'kethra', query: '?skipIntro=1&unlockKethra=1&newGame=1&tier=high', kind: 'KethraScene', go: 'kethra' },
 ];
 
@@ -53,25 +54,23 @@ for (const sc of SCENES) {
   });
   await page.goto(BASE + sc.query, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.__DEBUG__?.engine.getCurrentScene(), undefined, { timeout: 240000, polling: 250 });
-  if (sc.go === 'transitionToGalaxyReveal') {
-    await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 240000, polling: 250 });
-    await page.evaluate(() => window.__DEBUG__.flow.debugGo('reveal'));
-  } else if (sc.go === 'kethra') {
+  if (sc.go === 'kethra') {
     await page.evaluate(() => window.__DEBUG__.flow.debugGo('kethra'));
   }
   await page.waitForFunction(
     (kind) => {
       const s = window.__DEBUG__?.engine.getCurrentScene();
-      return (s?.kind ?? s?.constructor.name) === kind || (kind === 'GalaxyRevealScene' && !!s?.ship && !s.player);
+      return (s?.kind ?? s?.constructor.name) === kind;
     },
     sc.kind,
     { timeout: 240000, polling: 250 },
   );
+  if (sc.id === 'beltrun') await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', undefined, { timeout: 240000, polling: 250 });
   // Async texture loads (the intro's sky, kit maps) settle after the scene reports ready.
   await page.waitForTimeout(4000);
 
-  report[sc.id] = await page.evaluate(() => {
-    const scene = window.__DEBUG__?.engine.getCurrentScene().scene;
+  report[sc.id] = await page.evaluate((beltRun) => {
+    const scene = beltRun ? window.__DEBUG__.flow.beltRun.world.scene : window.__DEBUG__?.engine.getCurrentScene().scene;
     scene.updateMatrixWorld(true);
     const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'displacementMap'];
     const rows = new Map();
@@ -164,7 +163,7 @@ for (const sc of SCENES) {
     });
     const info = window.__DEBUG__.engine.renderer.info.memory;
     return { textures: out, rendererTextures: info.textures, totalBytes: out.reduce((s, r) => s + r.bytes, 0) };
-  });
+  }, sc.id === 'beltrun');
   console.log(sc.id, report[sc.id].textures.length, 'textures', (report[sc.id].totalBytes / 1048576).toFixed(1), 'MB est.');
   await page.close();
 }

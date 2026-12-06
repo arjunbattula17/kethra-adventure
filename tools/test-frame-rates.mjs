@@ -56,13 +56,17 @@ await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kin
 await page.waitForTimeout(1500);
 const jumps = await page.evaluate((rates) => {
   const d = window.__DEBUG__;
+  // A new save's first arrival flies the camera down with the player held, and a held player's
+  // update does nothing: end the flight before stepping the jumps.
+  d.engine.getCurrentScene().skipCinematic();
   // The scene stops updating the player (zero game dt); each jump is stepped by hand.
   d.motion.frozen = true;
   const p = d.engine.getCurrentScene().player;
   const V3 = p.rig.position.constructor;
   return rates.map((hz) => {
     const dt = 1 / hz;
-    p.teleport(new V3(0, 0.4, 4), 0);
+    // The landing's flat ground, where a new arrival stands.
+    p.teleport(new V3(0, d.engine.getCurrentScene().land.groundAt(0, 43), 43), 0);
     for (let i = 0; i < 30; i++) p.update(dt);
     const y0 = p.rig.position.y;
     p.velocityY = 6;

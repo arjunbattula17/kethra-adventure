@@ -1,7 +1,7 @@
 // Looks for NaN and infinite pixels in every scene, rendered with 4x MSAA into a float target. One NaN
 // is enough to black out a whole frame on High: the bloom's blur spreads it everywhere. The usual
 // cause is MSAA sampling a varying past its range and pow() of a negative on Direct3D. Each scene is
-// sampled once a second for a while (shooting stars, plumes and moths come and go); a dirty sample is
+// sampled once a second for a while (shooting stars, plumes and motes come and go); a dirty sample is
 // broken down by mesh.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort   (in another terminal)
@@ -18,7 +18,7 @@ const ROUTES = [
   ['title-isilthe', '?title=isilthe', 'window.__DEBUG__?.engine.getCurrentScene()?.kind === "TitleScene"'],
   ['intro', '?newGame=1', settled('intro')],
   ['wren', '?skipIntro=1&newGame=1', settled('wren')],
-  ['reveal', '?newGame=1&skipTutorial=1', settled('reveal')],
+  ['beltrun', '?newGame=1&skipTutorial=1', settled('beltrun')],
   ['cruise', '?skipIntro=1&newGame=1&unlockKethra=1', settled('wren'), async (page) => {
     await page.evaluate(() => { window.__DEBUG__.flow.tutorial?.skip?.(); window.__DEBUG__.gameState.setFlag('first_light'); window.__DEBUG__.bus.emit('galaxy:travel_to', 'kethra'); });
     await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'CruiseScene', null, { timeout: 60000 });
@@ -26,8 +26,10 @@ const ROUTES = [
     await page.evaluate(() => { window.__DEBUG__.engine.getCurrentScene().time = 31; });
   }],
   ['kethra', '?skipIntro=1&newGame=1&unlockKethra=1&jump=kethra', settled('kethra')],
-  ['hush', '?skipIntro=1&newGame=1&unlockKethra=1&jump=kethra', settled('kethra'), async (page) => {
-    await page.evaluate(() => { const p = window.__DEBUG__.engine.getCurrentScene().player; p.teleport(new p.rig.position.constructor(0, 1.6, -11.4), 0); });
+  // The plain `kethra` route is sampled through the arrival's flight down the valley; this one from
+  // the stair's head, facing the Heart, with the flight ended so the camera is the player's.
+  ['kethra-heart', '?skipIntro=1&newGame=1&unlockKethra=1&jump=kethra', settled('kethra'), async (page) => {
+    await page.evaluate(() => { const s = window.__DEBUG__.engine.getCurrentScene(); s.skipCinematic(); s.player.teleport(new s.player.rig.position.constructor(0, s.land.groundAt(0, -42), -42), 0); });
   }],
   ['vessek', '?skipIntro=1&newGame=1&unlockVessek=1&jump=vessek', settled('vessek')],
   ['ending', '?skipIntro=1&newGame=1&jump=ending', settled('ending')],
@@ -45,10 +47,11 @@ for (const [name, query, ready, then] of ROUTES) {
   const found = [];
   for (let i = 0; ok && i < SAMPLES; i++) {
     await page.waitForTimeout(1000);
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate((beltRun) => {
       const e = window.__DEBUG__.engine;
       const renderer = e.renderer;
-      const s = e.getCurrentScene();
+      // Belt Run is drawn onto the console's screen from a scene and camera of its own (BeltWorld).
+      const s = beltRun ? window.__DEBUG__.flow.beltRun.world : e.getCurrentScene();
       const w = 683, h = 384;
       const rt = new e.postFx.composer.renderTarget1.constructor(w, h, { type: 1015, samples: 4 });
       const buf = new Float32Array(w * h * 4);
@@ -77,7 +80,7 @@ for (const [name, query, ready, then] of ROUTES) {
       renderer.setRenderTarget(null);
       rt.dispose();
       return { all, by };
-    });
+    }, name === 'beltrun');
     if (r.all) found.push(r);
   }
   const clean = ok && found.length === 0;

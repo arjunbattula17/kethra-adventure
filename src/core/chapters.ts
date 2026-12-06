@@ -12,7 +12,7 @@ export type ChapterId = 'wren' | 'kethra' | 'vessek';
 
 export const CHAPTERS: { id: ChapterId; number: number; title: string; line: string }[] = [
   { id: 'wren', number: 1, title: 'The Wren', line: 'Wake the ship, find out where you are, and plot a course.' },
-  { id: 'kethra', number: 2, title: 'Kethra', line: 'Terraced ruins under a dimming canopy. Someone lives here.' },
+  { id: 'kethra', number: 2, title: 'Kethra', line: 'A dark grove, a sleeping Heart, and four machines still keeping it.' },
   { id: 'vessek', number: 3, title: 'Vessek Anchorage', line: 'Twenty-one stranded ships and one very old ring.' },
 ];
 
@@ -36,7 +36,7 @@ function readStore(): Partial<Record<string, string>> {
   }
 }
 
-/** A first playthrough's state on arriving at a level: what the opening, MG1 and MG2 give, and for
+/** A first playthrough's state on arriving at a level: what the opening, Belt Run and MG2 give, and for
  * the Anchorage what waking the Heart and repairing the Deep Scanner give on top. */
 function standIn(id: 'kethra' | 'vessek'): void {
   const d = gameState.data;
@@ -44,8 +44,11 @@ function standIn(id: 'kethra' | 'vessek'): void {
   const stats: Partial<Record<AttributeKey, number>> = { insight: 1, engineering: 1, traversal: 1 };
   d.planetsUnlocked = ['kethra'];
   if (id === 'vessek') {
-    flags.push('kethra_warden_met', 'kethra_fragment_1_read', 'kethra_mechanism_solved');
-    // One inscription read, and the Heart.
+    flags.push('kethra_arrived', 'kethra_briefed', 'kethra_fragment_1_read', 'kethra_roots_mended', 'kethra_sluice_open', 'kethra_mechanism_solved');
+    // The three tasks (engineering, perception, insight), one standing stone read, and the Heart.
+    stats.engineering = 2;
+    stats.perception = 1;
+    stats.insight = 2;
     stats.archaeology = 3;
     d.planetsUnlocked.push('vessek');
     // The Heart's three crystals fill navigation and the Deep Scanner; the scanner's repair is what

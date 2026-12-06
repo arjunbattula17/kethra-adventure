@@ -77,6 +77,7 @@ export type PbrTextureName =
   | 'metal_plate_02'
   | 'lichen_rock'
   | 'bark_willow'
+  | 'mossy_rock'
   | 'ship_wall'
   | 'ship_floor'
   | 'ship_console'
@@ -105,14 +106,15 @@ export function loadPbr(name: PbrTextureName, repeat: [number, number] = [1, 1])
   };
 }
 
-export type ColourTextureName = 'forest_ground' | 'grass_ground';
+export type GroundTextureName = 'forest_leaves' | 'dirt_floor' | 'mossy_rock';
 
 /**
- * A colour map on its own, for Kethra's loam and moss: both are tinted by brightness and seen under
- * flat or distant shading, where a normal and a roughness map would cost memory and show nothing.
+ * A ground surface's colour and normal maps, untiled: Kethra's land samples them by world position
+ * in its own shader, several to a pixel, and sets their roughness by rule (src/planets/kethra/terrain.ts).
  */
-export function loadColour(name: ColourTextureName, repeat: [number, number] = [1, 1]): THREE.Texture {
-  return copyOf(load(`${BASE}/${name}/diff.jpg`, true), repeat);
+export function loadGround(name: GroundTextureName): { map: THREE.Texture; normalMap: THREE.Texture } {
+  const dir = `${BASE}/${name}`;
+  return { map: load(`${dir}/diff.jpg`, true).texture, normalMap: load(`${dir}/nor_gl.jpg`, false).texture };
 }
 
 export function applyPbr(material: THREE.MeshStandardMaterial, name: PbrTextureName, repeat: [number, number] = [1, 1]): void {

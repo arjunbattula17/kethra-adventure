@@ -3,7 +3,7 @@
 // frame's time goes, so a change can be judged in milliseconds rather than in "still 60 fps".
 //
 //   npx vite preview   (in another terminal)
-//   node tools/perf-frames.mjs <label> [baseUrl] [--tiers=low,medium,high] [--scenes=ship,kethra,vessek,reveal,intro]
+//   node tools/perf-frames.mjs <label> [baseUrl] [--tiers=low,medium,high] [--scenes=ship,kethra,vessek,beltrun,intro]
 //        [--cpu=1] [--seconds=6] [--passes=1] [--capped] [--headed] [--viewport=1366x768] [--dpr=1]
 //
 // --tiers=auto runs without pinning a tier, so the start-up benchmark, the runtime governor and the
@@ -30,7 +30,7 @@ const [LABEL = 'frames', BASE = 'http://localhost:4190/kethra-adventure/'] = arg
 const TIERS = opt('tiers', 'low,medium,high').split(',');
 // Extra query parameters for every page, e.g. --query=seed=7 (A/B flags while testing).
 const EXTRA_QUERY = opt('query', '') ? `&${opt('query', '')}` : '';
-const SCENES = opt('scenes', 'ship,kethra,vessek,reveal').split(',');
+const SCENES = opt('scenes', 'ship,kethra,vessek,beltrun').split(',');
 const CPU = Number(opt('cpu', 1));
 const SECONDS = Number(opt('seconds', 6));
 const [VW, VH] = opt('viewport', '1366x768').split('x').map(Number);
@@ -55,7 +55,7 @@ const browser = await chromium.launch({
   ],
 });
 
-const KIND = { ship: 'ShipInteriorScene', kethra: 'KethraScene', vessek: 'VessekScene', reveal: 'GalaxyRevealScene', intro: 'IntroScene' };
+const KIND = { ship: 'ShipInteriorScene', kethra: 'KethraScene', vessek: 'VessekScene', beltrun: 'ShipInteriorScene', intro: 'IntroScene' };
 const results = { label: LABEL, cpuThrottle: CPU, viewport: `${VW}x${VH}@${DPR}`, capped: CAPPED, gpu: null, runs: [] };
 
 /** Samples SECONDS of frames with the camera turning a full circle. Runs in the page. */
@@ -171,8 +171,7 @@ for (const tier of TIERS) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const cdp = await context.newCDPSession(page);
-  // The galaxy reveal carries no `kind` in builds before 2026-09-27; smoke.mjs's shape test finds it there.
-  const waitScene = (k) => page.waitForFunction((k) => { const s = window.__DEBUG__?.engine.getCurrentScene(); return (s?.kind === k || (k === 'GalaxyRevealScene' && !!s?.ship && !s.player)) && !document.querySelector('.loading-indicator.visible'); }, k, { timeout: 600000, polling: 250 });
+  const waitScene = (k) => page.waitForFunction((k) => window.__DEBUG__?.engine.getCurrentScene()?.kind === k && !document.querySelector('.loading-indicator.visible'), k, { timeout: 600000, polling: 250 });
   const settle = async () => {
     // Close any chapter card / toast-driven pause and let first-use work finish before sampling.
     await page.evaluate(() => window.__DEBUG__.engine.setPaused(false));
@@ -219,11 +218,12 @@ for (const tier of TIERS) {
       await waitScene('ShipInteriorScene');
       await page.waitForTimeout(1000);
     }
-    if (SCENES.includes('reveal')) {
-      await page.evaluate(() => window.__DEBUG__.flow.debugGo('reveal'));
-      await waitScene('GalaxyRevealScene');
+    if (SCENES.includes('beltrun')) {
+      // MG1 on the Wren's console: sampled once the console's boot has handed over the ship.
+      await page.evaluate(() => void window.__DEBUG__.flow.debugGo('beltrun'));
+      await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', null, { timeout: 600000, polling: 250 });
       await settle();
-      await run('reveal');
+      await run('beltrun');
     }
   }
   results.runs.filter((r) => r.tierRequested === tier).forEach((r) => (r.consoleErrors = [...new Set(errors)]));

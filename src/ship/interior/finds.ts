@@ -146,7 +146,7 @@ export function buildWrenFinds(ctx: InteriorCtx): void {
   });
 
   // The relay rack's COMMS unit is the third from the bottom, centred at y = 1.0; the tag hangs
-  // under it. Engineering 2 is what MG1 has just earned.
+  // under it. Engineering 2 is what Belt Run has just earned.
   ctx.interaction.register({
     object: sheet(tagMat('I.C.'), 0.15, 0.04, 4.872, 0.845, -5.05, 0, -Math.PI / 2),
     label: () => (gameState.data.attributes.engineering >= 2 ? 'Trace the dead relay (engineering)' : 'A relay rack (engineering 2)'),

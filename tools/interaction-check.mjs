@@ -5,8 +5,8 @@
 // This exists because tools/collision-check.mjs can only MODEL the range test. It measures distance
 // to geometry, while InteractionSystem tries a crosshair raycast first and falls back to camera-to-
 // object-ORIGIN — which for an object whose group origin sits away from its meshes is a completely
-// different number. An earlier version of the model certified Kethra's valve as reachable while the
-// real proximity zone sat 8.6 m away at the plaza origin. This tool cannot make that mistake.
+// different number. An earlier version of the model certified a prop as reachable while its real
+// proximity zone sat 8.6 m away at its group's origin. This tool cannot make that mistake.
 //
 // Usage: node tools/interaction-check.mjs [ship|kethra]
 import { chromium } from 'playwright';
@@ -15,16 +15,17 @@ const scene = process.argv.includes('kethra') ? 'kethra' : 'ship';
 const baseUrl = process.env.BASE_URL || 'http://localhost:5180/kethra-adventure/';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
-await page.goto(`${baseUrl}?skipIntro=1&newGame=1&unlockKethra=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+// ?jump=kethra goes straight to the grove; the old travel shortcut (emitting galaxy:travel_to) no
+// longer leaves the Wren, so the Kethra run timed out before measuring anything.
+await page.goto(`${baseUrl}?skipIntro=1&newGame=1&unlockKethra=1${scene === 'kethra' ? '&jump=kethra' : ''}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => !!window.__DEBUG__?.gameState, undefined, { timeout: 90000 });
 await page.waitForFunction(() => !!window.__DEBUG__.engine.getCurrentScene?.(), undefined, { timeout: 90000 });
-if (scene === 'kethra') await page.evaluate(() => window.__DEBUG__.bus.emit('galaxy:travel_to', 'kethra'));
 const wantClass = scene === 'kethra' ? 'KethraScene' : 'ShipInteriorScene';
 try {
   await page.waitForFunction((cls) => {
     const s = window.__DEBUG__.engine.getCurrentScene?.();
-    return !!(s && s.player && (s.kind ?? s.constructor.name) === cls);
-  }, wantClass, { timeout: 90000 });
+    return !!(s && s.player && (s.kind ?? s.constructor.name) === cls && !window.__DEBUG__.flow.isTransitioning());
+  }, wantClass, { timeout: 240000 });
 } catch {
   // Say what actually loaded rather than just timing out. This used to be a silent 90-second wait
   // whenever the identity check failed — which it did for every production build, because
@@ -39,6 +40,9 @@ try {
   process.exit(1);
 }
 await page.waitForTimeout(4000);
+// A new save's first arrival on Kethra flies the camera down with the player held and the camera
+// off the player's shoulders: ended first, or every aim below would be taken from the flight's camera.
+if (scene === 'kethra') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
 
 const out = await page.evaluate(async () => {
   const sc = window.__DEBUG__?.engine.getCurrentScene();

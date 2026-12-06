@@ -23,13 +23,22 @@ async function record(name, fn) {
   console.log('recorded', name);
 }
 
-async function teleport(page, x, y, z) {
-  await page.evaluate(({ x, y, z }) => {
+/** Stands on Kethra's land at (x, z), facing north. */
+async function teleport(page, x, z) {
+  await page.evaluate(({ x, z }) => {
     const scene = window.__DEBUG__?.engine.getCurrentScene();
     const V = scene.player.rig.position.constructor;
-    scene.player.teleport(new V(x, y, z), 0);
-  }, { x, y, z });
+    scene.player.teleport(new V(x, scene.land.groundAt(x, z), z), 0);
+  }, { x, z });
   await page.waitForTimeout(400);
+}
+
+/** A new game straight onto Kethra, with the arrival's camera flight ended so the clip is of play. */
+async function arriveOnKethra(page) {
+  await page.goto(baseUrl + '?skipIntro=1&newGame=1&unlockKethra=1&jump=kethra', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'KethraScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 240000 });
+  await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
+  await page.waitForTimeout(1500);
 }
 
 async function walk(page, ms) {
@@ -38,61 +47,44 @@ async function walk(page, ms) {
   await page.keyboard.up('KeyW');
 }
 
-// Clip 1: the galaxy reveal cinematic (camera pull-back set piece).
-await record('01_galaxy_reveal', async (page) => {
-  await page.goto(baseUrl + '?skipIntro=1&unlockKethra=1', { waitUntil: 'load' });
-  await page.waitForFunction(() => !!window.__DEBUG__?.gameState, { timeout: 10000 });
-  await page.waitForTimeout(400);
-  await page.evaluate(() => {
-    window.__DEBUG__.gameState.data.flags = window.__DEBUG__.gameState.data.flags.filter((f) => f !== 'galaxy_revealed');
-  });
-  // Directly trigger the reveal cinematic the way the real opening does.
-  await page.evaluate(() => {
-    const flow = window.__DEBUG__.flow;
-    flow['transitionToGalaxyReveal']?.();
-  });
+// Clip 1: the navigation console's boot, then Belt Run (MG1) being flown on its screen.
+await record('01_belt_run', async (page) => {
+  await page.goto(baseUrl + '?newGame=1&skipTutorial=1', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__DEBUG__?.flow?.beltRun?.state().phase === 'boot', undefined, { timeout: 120000 });
   await page.waitForTimeout(14500);
 });
 
-// Clip 2: traversal through Kethra's terraces, canopy, and ruins.
+// Clip 2: traversal on Kethra: up the road from the landing, over the bridge, and up the Heart's stair.
 await record('02_traversal', async (page) => {
-  await page.goto(baseUrl + '?skipIntro=1&unlockKethra=1', { waitUntil: 'load' });
-  await page.waitForFunction(() => !!window.__DEBUG__?.gameState, { timeout: 10000 });
-  await page.waitForTimeout(400);
-  await page.evaluate(() => window.__DEBUG__.bus.emit('galaxy:travel_to', 'kethra'));
-  await page.waitForTimeout(2200);
+  await arriveOnKethra(page);
   await walk(page, 3500);
   await page.waitForTimeout(300);
-  await teleport(page, -14, 2.4, -4);
-  await page.keyboard.down('KeyD');
-  await page.waitForTimeout(1800);
-  await page.keyboard.up('KeyD');
+  await teleport(page, -0.6, 30);
+  await walk(page, 3500);
   await page.waitForTimeout(300);
+  await teleport(page, 0, -10);
   await walk(page, 2500);
   await page.waitForTimeout(600);
 });
 
-// Clip 3: puzzle solving (the Hush minigame's win at the call-stone, and the wake).
+// Clip 3: puzzle solving (the Rite's panel at the call-stone, and the wake).
 await record('03_puzzle_solving', async (page) => {
-  await page.goto(baseUrl + '?skipIntro=1&unlockKethra=1', { waitUntil: 'load' });
-  await page.waitForFunction(() => !!window.__DEBUG__?.gameState, { timeout: 10000 });
-  await page.waitForTimeout(400);
-  await page.evaluate(() => window.__DEBUG__.bus.emit('galaxy:travel_to', 'kethra'));
-  await page.waitForTimeout(2200);
-  await page.evaluate(() => {
-    const { gameState } = window.__DEBUG__;
-    gameState.setFlag('kethra_fragment_1_read');
-    gameState.setFlag('kethra_fragment_2_read');
-    gameState.setFlag('kethra_fragment_3_read');
-  });
-  // At the call-stone with the lantern hooded, win through the harness hook so the clip shows the
-  // wake cutscene (tools/test-mg3-flow.mjs plays the minigame for real).
-  await teleport(page, 0, 1.6, -29.45);
-  await page.keyboard.down('KeyF');
-  await page.waitForTimeout(1500);
+  await arriveOnKethra(page);
+  // The call-stone opens only once the roots and the sluice are done: those two through the
+  // harness hook, each recorded before the next (tools/test-kethra-flow.mjs plays all three for real).
+  for (const flag of ['kethra_roots_mended', 'kethra_sluice_open']) {
+    await page.evaluate(() => window.__DEBUG__.miniGame()?.win());
+    await page.waitForFunction((f) => window.__DEBUG__.gameState.hasFlag(f), flag, { timeout: 10000 });
+  }
+  await teleport(page, 0, -44.4);
+  await page.keyboard.down('KeyE');
+  await page.waitForTimeout(150);
+  await page.keyboard.up('KeyE');
+  await page.waitForSelector('.task-panel.task-rite', { timeout: 10000 });
+  await page.waitForTimeout(2500);
+  // Finished through the hook too, so the clip shows the panel's "done", the 12 s wake and its card.
   await page.evaluate(() => window.__DEBUG__.miniGame()?.win());
-  await page.waitForTimeout(12500);
-  await page.keyboard.up('KeyF');
+  await page.waitForTimeout(16000);
 });
 
 await browser.close();

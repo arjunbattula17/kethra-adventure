@@ -45,7 +45,8 @@ await waitScene('VessekScene');
 let d = await state();
 check('choosing the Anchorage boots into it', (await page.evaluate(() => window.__DEBUG__.flow.state)) === 'vessek');
 check('the address bar drops the chapter flag', !(await page.evaluate(() => location.search)).includes('chapter'));
-check('the stand-in has a first playthrough’s skills', d.attributes.insight === 2 && d.attributes.engineering === 2 && d.attributes.traversal === 2 && d.attributes.archaeology === 4, JSON.stringify(d.attributes));
+// chapters.ts standIn: Belt Run, MG2 and Kethra's three tasks (engineering, perception, insight), a stone read, the Heart.
+check('the stand-in has a first playthrough’s skills', d.attributes.insight === 3 && d.attributes.engineering === 3 && d.attributes.perception === 2 && d.attributes.traversal === 2 && d.attributes.archaeology === 4, JSON.stringify(d.attributes));
 check('and its progress', d.flags.includes('kethra_mechanism_solved') && d.planetsUnlocked.includes('vessek') && d.shipSystems.scanner.repaired && d.shipSystems.navigation.haveAmount === 3);
 check('the chapter start is saved as the journey', await page.evaluate(() => !!localStorage.getItem('kethra_save_v1')));
 
@@ -68,11 +69,14 @@ check('the second press starts Kethra', d.attributes.traversal === 2 && d.flags.
 
 // ------------------------------------------------------------------ the pause menu's survey line
 console.log('\n— the pause menu');
+// The chapter starts on Kethra's first arrival: its camera flight, which cannot be paused into, is
+// ended as holding to skip would, and the level's card follows it.
+await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
 await page.waitForTimeout(6500); // the arrival card's hold
 await page.keyboard.press('Escape');
 await page.waitForSelector('#pause-panel', { timeout: 10000 });
 const surveyLine = (await page.textContent('#pause-panel .pause-survey').catch(() => '')) ?? '';
-check('the pause menu shows the survey for this level', /Survey: 0 of 8 found here/.test(surveyLine), surveyLine);
+check('the pause menu shows the survey for this level', /Survey: 0 of 6 found here/.test(surveyLine), surveyLine);
 await page.keyboard.press('Escape');
 
 // ------------------------------------------------------------------ the ending
@@ -81,7 +85,7 @@ await page.goto(`${BASE}?newGame=1&skipIntro=1&unlockVessek=1&tier=low&seed=7`, 
 await waitScene('ShipInteriorScene');
 await page.evaluate(() => {
   const g = window.__DEBUG__.gameState;
-  for (const f of ['canopy_flown', 'vessek_alloy_given', 'vessek_deal_message', 'kethra_moth_caught', 'wren_found_locker', 'wren_found_bench_note', 'kethra_fragment_1_read']) g.setFlag(f);
+  for (const f of ['canopy_flown', 'vessek_alloy_given', 'vessek_deal_message', 'kethra_tally_asked', 'wren_found_locker', 'wren_found_bench_note', 'kethra_fragment_1_read']) g.setFlag(f);
   g.addAttributeXp('persuasion', 2);
   void window.__DEBUG__.flow.debugGo('ending');
 });
@@ -101,10 +105,10 @@ const summary = await page.evaluate(() => ({
   credits: document.querySelectorAll('.credits-list p').length,
 }));
 check('the figures have counted up: 6 days to Kethra and 11 to the Anchorage', summary.figures[0] === 'Days in flight=17', summary.figures.join(' | '));
-check('the survey figure counts finds across all three levels', summary.figures[1] === 'Survey finds=3 of 18', summary.figures[1]);
+check('the survey figure counts finds across all three levels', summary.figures[1] === 'Survey finds=3 of 16', summary.figures[1]);
 check('all six skills are shown', summary.stats.length === 6 && summary.stats.includes('Persuasion3'), summary.stats.join(', '));
-check('the survey is given world by world', summary.worlds.join(' | ') === 'The Wren: 2 of 4 | Kethra: 1 of 8 | Vessek Anchorage: 0 of 6', summary.worlds.join(' | '));
-check('the choices made are told', summary.choices.some((c) => /promised Varro/.test(c)) && summary.choices.some((c) => /caught your light/.test(c)) && summary.choices.some((c) => /day-22 log/.test(c)), summary.choices.join(' / '));
+check('the survey is given world by world', summary.worlds.join(' | ') === 'The Wren: 2 of 4 | Kethra: 1 of 6 | Vessek Anchorage: 0 of 6', summary.worlds.join(' | '));
+check('the choices made are told', summary.choices.some((c) => /promised Varro/.test(c)) && summary.choices.some((c) => /tired of counting/.test(c)) && summary.choices.some((c) => /day-22 log/.test(c)), summary.choices.join(' / '));
 check('the credits still follow', summary.credits >= 6);
 check('the ending offers Keep exploring, Chapters and the title', summary.buttons.join(', ') === 'Keep exploring, Chapters, Title screen', summary.buttons.join(', '));
 
@@ -154,10 +158,11 @@ await page.unroute('**/assets/VessekScene-*.js');
 // ------------------------------------------------------------------ a chapter whose level fails while it builds
 // Its code arrives but one of its models never does, so the level cannot finish building. That is the
 // failure screen with its reload, and nothing may start behind it: no Wren booted underneath, nothing
-// to pause, still the same a while later.
+// to pause, still the same a while later. Kethra's one model file is its saplings' (props.ts), which
+// the low tier does not plant (flora.ts COUNTS), so this boot is at medium.
 console.log('\n— a chapter whose level fails while it builds');
-await page.route('**/CommonTree_1.gltf', (route) => route.abort('connectionfailed'));
-await page.goto(`${BASE}?chapter=kethra&tier=low&seed=7`, { waitUntil: 'domcontentloaded' });
+await page.route('**/models/kethra/tree_small.glb', (route) => route.abort('connectionfailed'));
+await page.goto(`${BASE}?chapter=kethra&tier=medium&seed=7`, { waitUntil: 'domcontentloaded' });
 const failedShown = await page
   .waitForFunction(() => {
     const el = document.querySelector('.loading-indicator.visible');
@@ -177,7 +182,7 @@ const later = await alone();
 const sole = (s) => s.failureScreen && s.focused && s.scene !== 'ShipInteriorScene' && s.flow !== 'wren' && !s.busy;
 check('the failure screen is up with its reload, and the Wren is not started behind it', failedShown && sole(first), JSON.stringify(first));
 check('eight seconds on, it is still the only thing on screen', sole(later), JSON.stringify(later));
-await page.unroute('**/CommonTree_1.gltf');
+await page.unroute('**/models/kethra/tree_small.glb');
 
 await browser.close();
 console.log(failed ? `\n${failed} check(s) failed` : '\nall passed');

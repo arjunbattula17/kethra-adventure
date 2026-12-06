@@ -1777,187 +1777,10 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.intro-text):not(.letterbox
 .canopy-pip { width: 14px; height: 8px; box-shadow: inset 0 0 0 1px var(--accent-dim); }
 .canopy-pip.on { background: var(--accent); box-shadow: none; }
 
-/* Hush minigame panel (src/planets/kethra/hush), top right: the moth's status, an alert bar, and
-   the three colour keys at the call-stone. */
-.hush-panel {
-  position: absolute;
-  top: 20px;
-  right: calc(20px + var(--safe-x));
-  width: min(330px, 34vw);
-  padding: 14px 18px 12px;
-  background-color: var(--panel-bg);
-  color: var(--ink);
-  font-size: calc(14px * var(--text-scale));
-  line-height: 1.45;
-  pointer-events: none;
-}
-.hush-status { margin: 4px 0 6px; font-size: calc(16px * var(--text-scale)); }
-.hush-alert { position: relative; height: 2px; background: var(--line); margin-bottom: 8px; }
-.hush-alert > span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(0); }
-.hush-rite { margin: 10px 0 4px; padding-top: 8px; box-shadow: inset 0 1px 0 var(--line); }
-.hush-colours { display: flex; gap: 14px; margin: 6px 0; }
-.hush-colour .keycap { margin-right: 5px; }
-.hush-colour.azure { color: #5fb4ff; }
-.hush-colour.amber { color: #ffb45a; }
-.hush-colour.verdant { color: #7be0a0; }
-.hush-rule { color: var(--ink-dim); }
-.hush-hint { color: var(--grove); font-size: calc(13px * var(--text-scale)); margin-top: 4px; }
-/* Full-screen colour wash shown when the moth's gust catches the player. */
-.hush-wash {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse at 30% 40%, rgba(95, 180, 255, 0.55), transparent 60%),
-    radial-gradient(ellipse at 70% 55%, rgba(123, 224, 160, 0.5), transparent 60%),
-    radial-gradient(ellipse at 50% 80%, rgba(255, 180, 90, 0.45), transparent 55%);
-  z-index: 18;
-}
-
-/* Intercept minigame (src/galaxy/intercept): the panel, top right, and labels pinned to points in
-   the scene. Numbers are tabular so a changing figure never shifts its neighbours. */
-.intercept-panel {
-  position: absolute;
-  top: 20px;
-  right: calc(20px + var(--safe-x));
-  width: min(360px, 36vw);
-  padding: 16px 18px 14px;
-  background-color: var(--panel-bg);
-  color: var(--ink);
-  font-size: calc(14px * var(--text-scale));
-  line-height: 1.45;
-  pointer-events: none;
-}
-.intercept-panel h3 { margin: 2px 0 4px; font-family: var(--font-display); font-weight: 700; font-size: calc(22px * var(--text-scale)); }
-.intercept-panel p { margin: 0 0 8px; color: var(--ink-dim); }
-.intercept-win > div { display: flex; flex-direction: column; }
-.intercept-win .label { font-size: calc(12px * var(--text-scale)); color: var(--ink-dim); }
-.intercept-keys .keycap { margin-right: 5px; }
-/* The run's day count. */
-.intercept-status { margin: 8px 0 4px; padding: 8px 10px; border-left: 2px solid var(--line); background: rgba(0, 0, 0, 0.25); color: var(--ink); }
-.intercept-status.match { border-left-color: var(--success); color: var(--success); }
-@keyframes intercept-refuse {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
-}
-@keyframes intercept-launch-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(124, 191, 124, 0.45); } 50% { box-shadow: 0 0 0 7px rgba(124, 191, 124, 0); } }
-.intercept-panel .intercept-auto { display: block; margin-top: 10px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-.intercept-stats { margin: 6px 0; padding: 0; list-style: none; color: var(--grove); font-size: calc(13px * var(--text-scale)); }
-.intercept-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; color: var(--ink-dim); font-size: calc(13px * var(--text-scale)); }
-.intercept-panel button { pointer-events: auto; cursor: pointer; font: inherit; color: inherit; background: none; border: 0; padding: 0; }
-.intercept-panel button.keycap { padding: 0 6px; }
-.intercept-panel button:hover, .intercept-panel button:focus-visible { color: var(--accent-hover); }
-.intercept-win { display: flex; gap: 32px; margin-top: 6px; }
-.intercept-win .big { font-size: calc(36px * var(--text-scale)); line-height: 1.1; color: var(--ink); }
-
-/* Intercept chart layer (src/galaxy/intercept/overlay.ts). One meaning per colour: gold is the
-   course the player drags, blue is Kethra's path, green is correct, red is wrong. Kethra is blue
-   rather than --grove, which is too close to the success green. */
-.chart-overlay, .intercept-panel.charter {
-  --chart-you: var(--accent);
-  --chart-you-hi: #f5c96a;
-  --chart-kethra: #6cb8ff;
-  --chart-good: #86d98a;
-  --chart-bad: #e8715f;
-}
-.chart-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 0.35s ease; }
-.chart-overlay.shown { opacity: 1; }
-.chart-svg { position: absolute; left: 0; top: 0; overflow: visible; }
-.chart-path { fill: none; stroke: var(--chart-kethra); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 7; opacity: 0.95; }
-.chart-chevron { fill: none; stroke: var(--chart-kethra); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.chart-course { stroke: var(--chart-you); stroke-width: 4; stroke-linecap: round; }
-.chart-course-glow { stroke: var(--chart-you); stroke-width: 13; stroke-linecap: round; opacity: 0.16; }
-.chart-course.good, .chart-course-glow.good { stroke: var(--chart-good); }
-.chart-day-dot { fill: #0b0d10; stroke: var(--chart-you); stroke-width: 2; }
-.chart-day-dot.good { stroke: var(--chart-good); }
-/* Kethra's day markers: hollow blue rings. With the handle on one, its ring grows around the knob
-   and turns red (wrong day) or green (right day). */
-.chart-socket .ring { fill: rgba(8, 14, 24, 0.9); stroke: var(--chart-kethra); stroke-width: 2.5; }
-.chart-socket.big .ring { fill: none; stroke-dasharray: 5 4; }
-.chart-socket.near .ring { stroke-width: 3.5; fill: rgba(108, 184, 255, 0.3); }
-.chart-socket.bad .ring { fill: none; stroke: var(--chart-bad); stroke-width: 3.5; stroke-dasharray: none; }
-.chart-socket.good .ring { fill: none; stroke: var(--chart-good); stroke-width: 4; stroke-dasharray: none; }
-.chart-socket.target .ring { stroke: var(--chart-good); stroke-width: 3; fill: rgba(134, 217, 138, 0.25); }
-.chart-socket.passed .ring { opacity: 0.3; }
-.chart-socket.hint .ring { stroke: #cfe6ff; stroke-width: 4; fill: rgba(108, 184, 255, 0.35); animation: chart-hint 1.1s ease-in-out infinite; }
-@keyframes chart-hint { 50% { stroke-width: 6; fill: rgba(108, 184, 255, 0.6); } }
-/* The handle: a solid gold knob with a move glyph. The halo pulses until it is on the right marker. */
-.chart-handle .knob { fill: var(--chart-you); stroke: #fff1cf; stroke-width: 2; }
-.chart-handle .grip { fill: #2b1d04; }
-.chart-handle .tick { display: none; fill: none; stroke: #0b0d10; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.chart-handle .halo { fill: none; stroke: var(--chart-you); stroke-width: 2.5; transform-box: fill-box; transform-origin: center; animation: chart-halo 1.3s ease-out infinite; }
-@keyframes chart-halo { from { transform: scale(1); opacity: 0.95; } to { transform: scale(2.3); opacity: 0; } }
-.chart-handle.set .halo { animation-duration: 2.2s; }
-.chart-handle.drag .knob { fill: var(--chart-you-hi); }
-.chart-handle.drag .halo, .chart-handle.good .halo { display: none; }
-.chart-handle.good .knob { fill: var(--chart-good); stroke: #effff0; }
-.chart-handle.good .grip { display: none; }
-.chart-handle.good .tick { display: inline; }
-/* Text chips pinned to chart points. Position is an inline transform, so rules here must not use
-   scale or transform: either would also move the chip. */
-.chart-chips { position: absolute; inset: 0; }
-.chart-chip {
-  position: absolute; left: 0; top: 0;
-  padding: 3px 8px;
-  background: rgba(9, 11, 15, 0.9);
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  border-radius: 3px;
-  font-family: var(--font-body); font-weight: 700; font-size: calc(13px * var(--text-scale)); line-height: 1.25;
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-  will-change: transform;
-}
-.chart-chip.center { translate: -50% -50%; }
-.chart-chip.right { translate: 0 -50%; }
-.chart-chip.left { translate: -100% -50%; }
-.chart-chip.you { color: var(--chart-you); }
-.chart-chip.kethra { color: var(--chart-kethra); }
-.chart-chip.good { color: var(--chart-good); }
-.chart-chip.bad { color: var(--chart-bad); }
-.chart-chip.plain { color: var(--ink); background: none; box-shadow: none; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
-.chart-chip.big { padding: 4px 10px; font-size: calc(15px * var(--text-scale)); }
-.chart-chip.num { padding: 0 3px; background: none; box-shadow: none; font-size: calc(14px * var(--text-scale)); text-shadow: 0 0 4px #000, 0 1px 2px #000, 0 0 8px #000; }
-.chart-chip.num.passed { opacity: 0.35; }
-.chart-chip.num.hint { color: #cfe6ff; font-size: calc(18px * var(--text-scale)); }
-.chart-chip.cta { background: var(--chart-you); color: #120c02; box-shadow: none; text-transform: uppercase; letter-spacing: 0.08em; animation: chart-cta 1.3s ease-in-out infinite; }
-@keyframes chart-cta { from { box-shadow: 0 0 0 0 rgba(217, 164, 65, 0.7); } to { box-shadow: 0 0 0 9px rgba(217, 164, 65, 0); } }
-/* The plate: a colour legend, then the two checks that must both pass before Launch. */
-.intercept-panel.charter { width: min(380px, 38vw); }
-.charter-how { margin-bottom: 6px; }
-.charter-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; padding: 0; list-style: none; font-size: calc(12.5px * var(--text-scale)); color: var(--ink-dim); }
-.charter-legend li { display: flex; align-items: center; gap: 6px; }
-.charter-legend i { flex: none; font-style: normal; }
-.charter-legend .lg-knob { width: 13px; height: 13px; border-radius: 50%; background: var(--chart-you); box-shadow: inset 0 0 0 1.5px #fff1cf; }
-.charter-legend .lg-ring { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--chart-kethra); }
-.charter-legend .lg-ok { color: var(--chart-good); font-weight: 700; }
-.charter-checks { display: grid; gap: 6px; margin: 0 0 4px; padding: 0; list-style: none; }
-.charter-checks li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 10px; background: rgba(0, 0, 0, 0.3); border-left: 3px solid var(--line); }
-.charter-checks li > span { display: flex; flex-direction: column; gap: 1px; font-weight: 700; }
-.charter-checks small { font-weight: 400; font-size: calc(12.5px * var(--text-scale)); color: var(--ink-dim); }
-.charter-checks .mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; font-style: normal; font-weight: 700; font-size: 13px; line-height: 1; }
-.charter-checks li.ok { border-left-color: var(--chart-good); }
-.charter-checks li.ok .mark { background: var(--chart-good); color: #0b0d10; }
-.charter-checks li.ok small { color: var(--chart-good); }
-.charter-checks li.bad { border-left-color: var(--chart-bad); }
-.charter-checks li.bad .mark { color: var(--chart-bad); box-shadow: inset 0 0 0 2px var(--chart-bad); }
-.charter-checks li.todo { opacity: 0.65; }
-.charter-checks li.todo .mark { color: var(--steel); box-shadow: inset 0 0 0 1.5px var(--steel); }
-.charter-checks li.flash { animation: intercept-refuse 0.4s var(--ease-decelerate); background: rgba(232, 113, 95, 0.16); }
-.charter-nudge { margin-top: 3px; color: var(--chart-you); font-size: calc(13px * var(--text-scale)); }
-.charter-nudge .keycap { margin: 0 3px; }
-.intercept-panel .charter-launch {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; margin-top: 10px; padding: 10px 12px;
-  font-family: var(--font-display); font-weight: 700; font-size: calc(17px * var(--text-scale)); letter-spacing: 0.03em;
-  color: var(--ink-dim); background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--line);
-}
-.intercept-panel .charter-launch.ready {
-  color: #0b0d10; background: var(--chart-good); box-shadow: none; font-size: calc(19px * var(--text-scale));
-  animation: intercept-launch-pulse 1.6s ease-in-out infinite;
-}
-.intercept-panel .charter-launch.ready .keycap { color: #0b0d10; background: rgba(255, 255, 255, 0.25); border-color: rgba(7, 8, 10, 0.45); box-shadow: none; }
-.intercept-panel .charter-launch.ready:hover, .intercept-panel .charter-launch.ready:focus-visible { color: #0b0d10; filter: brightness(1.1); }
+/* The line on a mini-game's plate (MG2 Canopy) that says which skills are helping, and its row of keys. */
+.minigame-stats { margin: 6px 0; padding: 0; list-style: none; color: var(--grove); font-size: calc(13px * var(--text-scale)); }
+.minigame-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; color: var(--ink-dim); font-size: calc(13px * var(--text-scale)); }
+.minigame-keys .keycap { margin-right: 5px; }
 
 /* =============================================================================================
    Chamfered plate: framed surfaces are cut with clip-path at the top-left and bottom-right
@@ -1967,7 +1790,7 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.intro-text):not(.letterbox
    ============================================================================================= */
 :root { --chamfer: 12px; --chamfer-sm: 6px; }
 @property --edge { syntax: '<color>'; inherits: false; initial-value: rgba(93, 102, 111, 0.45); }
-.panel, .hud-frame, .toast, .chapter-card, .look-prompt-inner, #interact-prompt, .map-panel, .tut-card, .intercept-panel, .canopy-panel, .hush-panel,
+.panel, .hud-frame, .toast, .chapter-card, .look-prompt-inner, #interact-prompt, .map-panel, .tut-card, .canopy-panel,
 .btn, .dialogue-option, .map-btn, .keycap {
   --c: var(--chamfer);
   clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
@@ -1981,7 +1804,7 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.intro-text):not(.letterbox
   background-position: top left, bottom right;
   background-repeat: no-repeat;
 }
-.panel, .intercept-panel, .canopy-panel, .hush-panel { --edge-tl: var(--accent); }
+.panel, .canopy-panel { --edge-tl: var(--accent); }
 .hud-frame, .toast, #interact-prompt, .look-prompt-inner { --c: 8px; }
 .btn, .dialogue-option, .map-btn { --c: var(--chamfer-sm); }
 .keycap { --c: 3px; --edge: var(--accent-dim); }
@@ -2104,3 +1927,102 @@ body.from-void .scan-cover,
 body.from-void .loading-indicator { background: #000; }
 body.from-void .loading-indicator.visible > * { animation: void-late 0.9s 3.5s backwards; }
 @keyframes void-late { from { opacity: 0; } }
+
+/* Kethra's task panels (src/planets/kethra/tasks). Drawn the way the Kindling drew things, not the
+   way the Wren's plates are: stone and green bronze, rings and arcs, no cut corners. Each task sets
+   --sign to its own sign's colour. */
+.task-panel {
+  --bronze: #5f9483;
+  --stone: #0c1719;
+  position: relative;
+  width: min(700px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+  padding: 22px 28px 16px;
+  border-radius: 30px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(95, 148, 131, 0.16), transparent 60%),
+    linear-gradient(180deg, #101e20, var(--stone));
+  box-shadow: inset 0 0 0 1px rgba(95, 148, 131, 0.55), inset 0 0 0 5px var(--stone), inset 0 0 0 6px rgba(95, 148, 131, 0.22), 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: calc(15px * var(--text-scale));
+  user-select: none;
+}
+.task-head { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.task-medal { flex: none; width: 58px; height: 58px; }
+.task-medal-ring { fill: rgba(0, 0, 0, 0.35); stroke: var(--sign); stroke-width: 3; }
+.task-panel h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: calc(28px * var(--text-scale)); line-height: 1.1; }
+.task-how { margin: 2px 0 0; color: var(--ink-dim); font-size: calc(16px * var(--text-scale)); }
+.task-stage { display: block; width: 100%; height: auto; touch-action: none; border-radius: 18px; background: radial-gradient(70% 80% at 50% 50%, #132427, #0a1416); box-shadow: inset 0 0 0 1px rgba(95, 148, 131, 0.3); }
+.task-groove { fill: none; stroke: rgba(95, 148, 131, 0.12); stroke-width: 1.5; }
+.task-sign { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.task-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 30px; margin-top: 10px; color: var(--ink-dim); font-size: calc(14px * var(--text-scale)); }
+.task-note { color: var(--grove); }
+.task-close { flex: none; }
+
+.task-control { cursor: pointer; outline: none; }
+.task-control:focus-visible > :first-child { stroke: var(--ink); stroke-width: 3; }
+
+/* Light roots. */
+.task-stub { fill: none; stroke: #2f4b44; stroke-width: 9; stroke-linecap: round; }
+.task-socket-ring { fill: #0a1315; stroke: var(--bronze); stroke-width: 4; transition: stroke var(--dur-micro) var(--ease-decelerate), fill var(--dur-small) var(--ease-decelerate); }
+.task-socket:hover .task-socket-ring, .task-socket.held .task-socket-ring { stroke: var(--ink); }
+.task-socket.joined { cursor: default; }
+.task-socket.joined .task-socket-ring { fill: #16292b; stroke: var(--grove); }
+.task-socket.hint .task-socket-ring { animation: task-hint 1s var(--ease-standard) infinite alternate; }
+.task-root { fill: none; stroke-width: 10; stroke-linecap: round; pointer-events: none; opacity: 0.85; }
+.task-root.joined { opacity: 1; stroke-width: 11; }
+@keyframes task-hint { from { stroke: var(--bronze); } to { stroke: var(--grove); stroke-width: 6; } }
+
+/* Sluice gates. */
+.task-cell { fill: #0a1315; stroke: rgba(95, 148, 131, 0.5); stroke-width: 1.5; transition: fill var(--dur-small) var(--ease-decelerate); }
+.task-cell.full { fill: var(--sign); stroke: var(--sign); }
+.task-gate-ring { fill: #213a36; stroke: var(--bronze); stroke-width: 3; transition: stroke var(--dur-micro) var(--ease-decelerate); }
+.task-gate-face { fill: #0d191b; transition: fill var(--dur-small) var(--ease-decelerate); }
+.task-gate-bead { fill: var(--bronze); }
+.task-gate-number { fill: var(--ink); font-family: var(--font-body); font-weight: 700; font-size: 32px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.task-gate:hover .task-gate-ring { stroke: var(--ink); }
+.task-gate.open { cursor: default; }
+.task-gate.open .task-gate-ring { stroke: var(--sign); }
+.task-gate.open .task-gate-face { fill: #173a55; }
+.task-gate.open .task-gate-bead { fill: var(--sign); }
+.task-gate.hint .task-gate-ring { animation: task-hint 1s var(--ease-standard) infinite alternate; }
+
+/* The Rite. */
+.task-pip { fill: #0a1315; stroke: var(--bronze); stroke-width: 2; transition: fill var(--dur-small) var(--ease-decelerate); }
+.task-pip.full { fill: var(--sign); stroke: var(--sign); }
+.task-dial { transform-box: fill-box; transform-origin: center; }
+.task-dial-ring { fill: none; stroke: rgba(95, 148, 131, 0.45); stroke-width: 2; }
+.task-dial-boss { fill: #0d191b; stroke: var(--bronze); stroke-width: 3; }
+.task-dial-word { fill: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 21px; pointer-events: none; }
+.task-petal-leaf { fill: #101e20; stroke: var(--petal); stroke-width: 3; transition: fill var(--dur-micro) var(--ease-decelerate); }
+.task-petal .task-sign { opacity: 0.8; }
+.task-petal-key { fill: var(--ink-dim); font-family: var(--font-body); font-weight: 700; font-size: 13px; pointer-events: none; }
+.task-petal:hover .task-petal-leaf { fill: #1a3033; }
+.task-dial.listening .task-petal { cursor: default; }
+.task-dial.listening .task-petal:hover .task-petal-leaf { fill: #101e20; }
+.task-petal.lit .task-petal-leaf, .task-dial.listening .task-petal.lit:hover .task-petal-leaf { fill: var(--petal); filter: url(#task-glow); }
+.task-petal.lit .task-sign { stroke: var(--stone); opacity: 1; }
+.task-again-plate { fill: #0d191b; stroke: rgba(95, 148, 131, 0.6); stroke-width: 1.5; }
+.task-again-word { fill: var(--ink-dim); font-family: var(--font-body); font-weight: 700; font-size: 14px; pointer-events: none; }
+.task-again:hover .task-again-plate { stroke: var(--ink); }
+
+/* The "done" moment: the stage dims, the task's sign is sealed in a ring that draws itself shut. */
+.task-done {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 30px;
+  background: radial-gradient(60% 60% at 50% 46%, rgba(12, 23, 25, 0.82), rgba(12, 23, 25, 0.96));
+}
+.task-seal { width: 132px; height: 132px; margin-bottom: 8px; }
+.task-seal-ring { fill: rgba(0, 0, 0, 0.3); stroke: var(--sign); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transform-origin: 50px 50px; animation: task-seal var(--dur-large) var(--ease-decelerate) forwards; }
+.task-seal .task-sign { filter: drop-shadow(0 0 6px var(--sign)); }
+.task-done-word { font-family: var(--font-display); font-weight: 700; font-size: calc(34px * var(--text-scale)); line-height: 1.1; color: var(--ink); }
+.task-done-line { color: var(--grove); font-size: calc(17px * var(--text-scale)); }
+@keyframes task-seal { to { stroke-dashoffset: 0; } }

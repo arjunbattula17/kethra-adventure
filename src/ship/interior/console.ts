@@ -58,6 +58,17 @@ export const DESK_CHART_ANCHOR = { x: 0, y: 1.18, z: DESK_Z - 0.17 };
  * cinematic seats the player before the navigation boot plays out. Matches buildChair()'s
  * placement (DESK_Z + 0.74); keep the two in step if the chair ever moves. */
 export const CONSOLE_SEAT = { x: 0, z: DESK_Z + 0.74, eyeY: 1.24 };
+/**
+ * The centre screen of the monitor bank's lower row: the one Belt Run plays on (src/ship/beltrun).
+ * Its centre in the room, its size, and `tilt`, the lean of its top edge away from the pilot
+ * (radians about x). buildMonitorBank places the pane and its live layer from these.
+ *
+ * `hiddenTop` is the share of its height, from the top edge down, that sits behind the rail carrying
+ * the upper row of screens: the rail stands 9 cm proud of the glass, so from anywhere a pilot's eye
+ * can be it crosses the top quarter. The game keeps everything that matters below that line, and
+ * the view that plays it (GameFlow, screenView) centres on what is left.
+ */
+export const NAV_SCREEN = { x: 0, y: 1.5, z: DESK_Z - 0.48, tilt: -0.26, w: 1.06, h: 0.48, hiddenTop: 0.27 };
 
 /**
  * Session gate on booting the console, owned by the opening tutorial (TutorialSequence sets both
@@ -431,6 +442,37 @@ function addScreen(
   addLed(ctx, g, kit, bw / 2 - 0.035, -bh / 2 - 0.004, 0.02, 0x6fe4ff, false);
 
   return faceMat;
+}
+
+/**
+ * The live layer of the centre screen, hidden until Belt Run draws on it: a pane just proud of the
+ * screen's painted face (0.014 out), its painted reflection (0.0155) and its glass (0.016). Those
+ * two put a streak and the glints of the console's lamps on the pane, which sit well on a busy
+ * readout; over a picture that is mostly black space they read as things in the sky, in a game
+ * about telling what is in the sky. So the live picture is the top layer while it is lit. It
+ * starts on a blank texture so the program it is compiled with here, with the room, is the one the
+ * game's picture uses later.
+ */
+function buildLiveScreen(ctx: InteriorCtx, bank: THREE.Group): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+  const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  blank.needsUpdate = true;
+  // It writes depth, unlike the room's other see-through layers: the painted light on the housing
+  // behind the screens is drawn later than this pane, and would otherwise be added over the picture.
+  const material = new THREE.MeshBasicMaterial({ map: blank, transparent: true, opacity: 0, fog: false });
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(NAV_SCREEN.w, NAV_SCREEN.h), material);
+  pane.name = 'nav-live-screen';
+  pane.position.set(NAV_SCREEN.x, NAV_SCREEN.y, NAV_SCREEN.z - DESK_Z);
+  pane.rotation.x = NAV_SCREEN.tilt;
+  pane.translateZ(0.0165);
+  // Drawn after the painted reflection (2) and the glass (3).
+  pane.renderOrder = 4;
+  pane.visible = false;
+  bank.add(pane);
+  ctx.noMerge.add(pane);
+  ctx.animatedMaterials.add(material);
+  // The game dims and lights its own picture; the ship's power stages leave it alone.
+  ctx.ownLight.add(material);
+  return pane;
 }
 
 /** Nav console housing, its monitor bank, the pilot chair, and the two side wall stations. */
@@ -915,7 +957,8 @@ function buildMonitorBank(ctx: InteriorCtx, kit: Kit): THREE.Group {
   // `frame: false` on every pane here: the housing built above already owns the surround, the
   // hood and the bolts, so these six calls contribute only glass in a thin recess.
   faces.push(addScreen(ctx, g, kit, { x: -0.93, y: 1.47, z: -0.44, yaw: 0.26, tilt: -0.3, w: 0.82, h: 0.44, tex: navTex, frame: false }));
-  faces.push(addScreen(ctx, g, kit, { x: 0, y: 1.5, z: -0.48, yaw: 0, tilt: -0.26, w: 1.06, h: 0.48, tex: commsTex, intensity: 1.35, frame: false }));
+  faces.push(addScreen(ctx, g, kit, { x: NAV_SCREEN.x, y: NAV_SCREEN.y, z: NAV_SCREEN.z - DESK_Z, yaw: 0, tilt: NAV_SCREEN.tilt, w: NAV_SCREEN.w, h: NAV_SCREEN.h, tex: commsTex, intensity: 1.35, frame: false }));
+  ctx.navScreen = buildLiveScreen(ctx, g);
   faces.push(addScreen(ctx, g, kit, { x: 0.93, y: 1.47, z: -0.44, yaw: -0.26, tilt: -0.3, w: 0.82, h: 0.44, tex: statusTex, frame: false }));
   // Upper tier — near vertical and set 12 cm further back, so it steps up behind the lower row
   // rather than stacking clear of it. Its bottom edge is deliberately overlapped.

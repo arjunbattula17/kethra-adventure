@@ -122,11 +122,11 @@ const end = await state();
 check('the descent can be flown to touchdown by steering through the gaps', end.phase === 'landed', `${end.phase} at y ${end.pos.y.toFixed(1)}, ${((Date.now() - flightStart) / 1000).toFixed(0)} s, ${scrapes} scrapes`);
 
 check('then Kethra, with the skiff as the way back', await until(page, () => window.__DEBUG__.engine.getCurrentScene()?.kind === 'KethraScene' && !window.__DEBUG__.flow.isTransitioning(), 240000));
-check('the skiff is parked on the terrace', await page.evaluate(() => !!window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('skiff')));
+check('the skiff is parked on the landing', await page.evaluate(() => !!window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('skiff')));
 const after = await page.evaluate(() => ({ flown: window.__DEBUG__.gameState.hasFlag('canopy_flown'), traversal: window.__DEBUG__.gameState.data.attributes.traversal }));
 check('MG2 is recorded and awards +1 traversal', after.flown && after.traversal === 2, JSON.stringify(after));
 
-// A later arrival lands straight on the terrace: no second descent.
+// A later arrival lands straight on the landing: no second descent.
 await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().onDepart?.());
 await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning(), null, { timeout: 120000, polling: 250 });
 await page.evaluate(() => window.__DEBUG__.bus.emit('galaxy:travel_to', 'kethra'));

@@ -3,7 +3,7 @@
 // debug harness, shoots and unfreezes, so a beat gives the same frame on a fast or slow run.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort   (in another terminal)
-//   node tools/capture-beats.mjs <outDir> [baseUrl] [--only=intro,reveal] [--sizes=1920x1080,1280x720]
+//   node tools/capture-beats.mjs <outDir> [baseUrl] [--only=intro,beltrun] [--sizes=1920x1080,1280x720]
 //                                [--tiers=high,low] [--format=png|jpg]
 //
 // Files: <outDir>/<scene>-<beat>s-<tier>-<w>x<h>.<ext>
@@ -20,10 +20,13 @@ const FORMAT = opt('format', 'png');
 mkdirSync(OUT, { recursive: true });
 
 // clock: which time the beats are measured in. `sceneTime` is game time since the scene became
-// current (tracked by this tool); 's.elapsed' reads the scene's own clock.
+// current (tracked by this tool), or since the scene's `ready` first held; 's.elapsed' reads the
+// scene's own clock.
 const SCENES = [
   { name: 'intro', query: '?newGame=1', kind: 'IntroScene', clock: 's.elapsed', beats: [2, 7.0, 14, 19] },
-  { name: 'reveal', query: '?newGame=1&skipTutorial=1', kind: 'GalaxyRevealScene', clock: 'sceneTime', beats: [1.5, 5.8, 8.2, 13] },
+  // MG1 on the Wren's console, timed from the start of the console's boot: two beats of the boot
+  // (about 6 s), two of the flying.
+  { name: 'beltrun', query: '?newGame=1&skipTutorial=1', kind: 'ShipInteriorScene', ready: () => window.__DEBUG__.flow.beltRun?.state().phase === 'boot', clock: 'sceneTime', beats: [1.5, 4, 8, 13] },
   {
     name: 'ship', query: '?newGame=1&skipIntro=1', kind: 'ShipInteriorScene', clock: 'sceneTime', beats: [3],
     // Named views, [x, y, z, yaw, pitch] (feet position): shot after the beats, 0.6 s after each teleport.
@@ -48,6 +51,7 @@ for (const tier of TIERS) {
       const sep = sc.query.includes('?') ? '&' : '?';
       await page.goto(`${BASE}${sc.query}${sep}debug=1&seed=7&tier=${tier}`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction((k) => window.__DEBUG__?.engine.getCurrentScene()?.kind === k, sc.kind, { timeout: 240000, polling: 250 });
+      if (sc.ready) await page.waitForFunction(sc.ready, null, { timeout: 240000, polling: 100 });
       // Hide the harness overlay from the shot.
       await page.addStyleTag({ content: '.debug-overlay, .debug-menu { display: none !important; }' });
       await page.evaluate(() => { window.__beatStart = window.__DEBUG__.motion.gameTime; });

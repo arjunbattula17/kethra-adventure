@@ -17,7 +17,7 @@ export const PLANETS: PlanetDefinition[] = [
   {
     id: 'kethra',
     name: 'Kethra',
-    tagline: 'Terraced ruins beneath a bioluminescent canopy.',
+    tagline: 'A Kindling grove asleep beneath a bioluminescent canopy.',
     color: 0x4f8f6a,
     radius: 5.2,
     orbitRadius: 60,

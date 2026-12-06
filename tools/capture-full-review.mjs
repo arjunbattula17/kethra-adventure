@@ -72,29 +72,36 @@ await page.waitForTimeout(400);
 
 // 7-9. Kethra environment — travel there and grab a few wide shots.
 await page.evaluate(() => window.__DEBUG__.flow.debugGo('kethra'));
+await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'KethraScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 240000, polling: 250 });
+// A save's first arrival flies the camera down to the landing with the player held: end it, so
+// the three shots are from where the player is put.
+await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
 await page.waitForTimeout(2500);
 await page.screenshot({ path: `${outDir}/07_kethra_spawn.png` });
 
+// The Root Hollow from the west road, facing the root loom under the lantern tree.
 await page.evaluate(() => {
   const scene = window.__DEBUG__?.engine.getCurrentScene();
   const V = scene.player.rig.position.constructor;
-  scene.player.teleport(new V(-16, 2.2, -2.2), 0.3);
+  scene.player.teleport(new V(-36, scene.land.groundAt(-36, 0), 0), 1.35);
 });
 await page.waitForTimeout(500);
 await page.screenshot({ path: `${outDir}/08_kethra_grove.png` });
 
+// The stair's head, facing the call-stone and the Heart behind it.
 await page.evaluate(() => {
   const scene = window.__DEBUG__?.engine.getCurrentScene();
   const V = scene.player.rig.position.constructor;
-  scene.player.teleport(new V(0, 1.4, -15.5), Math.PI);
+  scene.player.teleport(new V(0, scene.land.groundAt(0, -42), -42), 0);
 });
 await page.waitForTimeout(500);
-await page.screenshot({ path: `${outDir}/09_kethra_console.png` });
+await page.screenshot({ path: `${outDir}/09_kethra_heart.png` });
 
-// 10. Galaxy reveal cinematic.
-await page.evaluate(() => window.__DEBUG__.flow['transitionToGalaxyReveal']?.());
-await page.waitForTimeout(13500);
-await page.screenshot({ path: `${outDir}/10_galaxy_reveal.png` });
+// 10. Belt Run on the navigation console.
+await page.evaluate(() => void window.__DEBUG__.flow.debugGo('beltrun'));
+await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', undefined, { timeout: 120000, polling: 250 });
+await page.waitForTimeout(1500);
+await page.screenshot({ path: `${outDir}/10_belt_run.png` });
 
 console.log('done');
 await browser.close();

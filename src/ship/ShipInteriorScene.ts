@@ -101,6 +101,8 @@ export class ShipInteriorScene implements GameScene {
   throttle!: Throttle;
   /** The desk nav chart texture; FirstLight redraws it. */
   deskChart: THREE.CanvasTexture | null = null;
+  /** The centre console screen's live layer; Belt Run draws on it (src/ship/beltrun). */
+  navScreen: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
   private statusLights: StatusLight[] = [];
   private animated: ((elapsed: number, dt: number) => void)[] = [];
   private noMerge = new Set<THREE.Object3D>();
@@ -138,6 +140,7 @@ export class ShipInteriorScene implements GameScene {
       animatedMaterials: new Set(),
       ownLight: this.ownLight,
       deskChart: null,
+      navScreen: null,
       setStarfield: (points) => {
         this.starfield = points;
       },
@@ -170,6 +173,7 @@ export class ShipInteriorScene implements GameScene {
         () => {
           buildConsole(ctx);
           this.deskChart = ctx.deskChart;
+          this.navScreen = ctx.navScreen;
           this.throttle = buildThrottle(ctx);
         },
       ],
@@ -346,8 +350,8 @@ export class ShipInteriorScene implements GameScene {
   }
 
   /**
-   * The look prompt on arrival, as the levels do: init runs while the intro or MG1's win is still
-   * on screen (GameFlow prepares the Wren behind both), and MG1 has no letterbox to hide it.
+   * The look prompt on arrival, as the levels do: init runs while the intro is still on screen
+   * (GameFlow prepares the Wren behind it).
    */
   onEnter(): void {
     UIManager.setLookPromptEnabled(true);

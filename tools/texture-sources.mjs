@@ -3,7 +3,9 @@
 // canvas is rasterised by the GPU process when it is first uploaded, which is where a painter's draw
 // calls are actually paid. Installed Chrome, this machine's GPU.
 //
-//   node tools/texture-sources.mjs [baseUrl] [--tier=low] [--scene=ship|kethra|vessek|reveal]
+//   node tools/texture-sources.mjs [baseUrl] [--tier=low] [--scene=ship|kethra|vessek|beltrun]
+//
+// `beltrun` lists the scene MG1 draws onto the Wren's console (BeltWorld), not the room around it.
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
@@ -29,8 +31,8 @@ if (SCENE !== 'ship') {
   await page.waitForFunction((s) => window.__DEBUG__.flow.state === s && !window.__DEBUG__.flow.isTransitioning(), SCENE, { timeout: 600000, polling: 200 });
 }
 await page.waitForTimeout(1500);
-const rows = await page.evaluate(() => {
-  const scene = window.__DEBUG__.engine.getCurrentScene().scene;
+const rows = await page.evaluate((beltRun) => {
+  const scene = beltRun ? window.__DEBUG__.flow.beltRun.world.scene : window.__DEBUG__.engine.getCurrentScene().scene;
   const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap', 'envMap'];
   const found = new Map();
   const add = (t, where) => {
@@ -70,7 +72,7 @@ const rows = await page.evaluate(() => {
     out.push({ kind, backing, w, h, mb: +((w * h * 4 * mips) / 1048576).toFixed(2), name: t.name || img?.src?.split('/').pop() || '', where: [...e.where].slice(0, 3).join(', '), uses: e.where.size });
   }
   return out;
-});
+}, SCENE === 'beltrun');
 const sum = (list) => list.reduce((s, r) => s + r.mb, 0).toFixed(1);
 const groups = {};
 for (const r of rows) {

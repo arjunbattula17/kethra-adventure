@@ -76,24 +76,17 @@ const PRESETS = {
     await page.evaluate(() => window.__DEBUG__.bus.emit('ui:open_galaxy_map'));
     await page.waitForTimeout(600);
   },
-  'galaxy-reveal': async (page) => {
-    await gotoReady(page);
-    // __DEBUG__ is exposed before flow.start()'s own boot setScene resolves; transitioning while
-    // that call is still in flight lets the boot scene land AFTER the reveal and clobber it.
-    await page.waitForFunction(() => !!window.__DEBUG__?.engine.getCurrentScene(), undefined, { timeout: 120000, polling: 500 });
-    await page.evaluate(() => window.__DEBUG__.flow['transitionToGalaxyReveal']?.());
-    // transitionToGalaxyReveal() is async and doesn't resolve until its own fade-to-black, scene
-    // init (real GLTF loading for the kitbashed ship hull), and fade-from-black are all done, so a
-    // fixed wait from here can land at very different points in the cinematic depending on how long
-    // that load took -- corrupting this preset's frame-time sample with whatever keyframe it happens
-    // to catch. Anchor to the ship actually existing, then take a short fixed settle from there.
+  'belt-run': async (page) => {
+    // ?skipTutorial boots straight to the navigation console: the room builds, Belt Run is made
+    // ready behind the loading screen, and the console's boot plays (about 6 s) before the player
+    // has the ship. How long all that takes depends on the machine, so a fixed wait from here would
+    // sample the loading or the boot instead of the game. Anchor to the flying having started, then
+    // take a short fixed settle from there.
+    await gotoReady(page, '?newGame=1&skipTutorial=1');
     await page.waitForFunction(
-      () => {
-        const s = window.__DEBUG__?.engine.getCurrentScene();
-        return !!s?.ship;
-      },
+      () => window.__DEBUG__.flow.beltRun?.state().phase === 'fly',
       undefined,
-      // Generous: under CPU throttling the reveal's GLTF load + compileAsync can far exceed 30s.
+      // Generous: under CPU throttling the room's build and the game's preparation can far exceed 30s.
       { timeout: 180000, polling: 500 },
     );
     await page.waitForTimeout(1500);

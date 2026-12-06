@@ -3,11 +3,12 @@
 // budget without the full tools/perf-run.mjs loop.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort   (in another terminal)
-//   node tools/measure-scene.mjs <ship|kethra|hush|vessek|dock|cruise|canopy|reveal|intro|ending> [baseUrl] [--tier=low|medium|high] [--cpu=1]
+//   node tools/measure-scene.mjs <ship|kethra|heart|vessek|dock|cruise|canopy|beltrun|intro|ending> [baseUrl] [--tier=low|medium|high] [--cpu=1]
 //
-// `hush` is Kethra from just inside the Heart's chamber door, looking in.
+// `kethra` is from the landing, where the player is put; `heart` is Kethra from the stair's head, looking at the Heart.
 // `dock` is the cruise to Vessek at its last shot, docked at the Anchorage.
 // `cruise` is the cruise to Kethra in mid-transit; `canopy` is MG2 as the skiff starts its descent.
+// `beltrun` is the Wren with MG1 being flown on its navigation console.
 // --settled samples after the engine's background work on arrival has finished (the lighting upgrade,
 // Engine.upgradeQuickLights: 15-35 s on Low on an Intel UHD laptop) instead of 4 s in, during it.
 import { chromium } from 'playwright';
@@ -21,12 +22,12 @@ const SETTLED = args.includes('--settled');
 const SCENES = {
   ship: ['?newGame=1&skipIntro=1', 'ShipInteriorScene'],
   kethra: ['?newGame=1&skipIntro=1&unlockKethra=1&jump=kethra', 'KethraScene'],
-  hush: ['?newGame=1&skipIntro=1&unlockKethra=1&jump=kethra', 'KethraScene', { x: 0, y: 1.6, z: -11.4, yaw: 0 }],
+  heart: ['?newGame=1&skipIntro=1&unlockKethra=1&jump=kethra', 'KethraScene', { x: 0, y: 7, z: -42, yaw: 0 }],
   vessek: ['?newGame=1&skipIntro=1&unlockVessek=1&jump=vessek', 'VessekScene'],
   dock: ['?newGame=1&skipIntro=1&unlockVessek=1', 'ShipInteriorScene'],
   cruise: ['?newGame=1&skipIntro=1&unlockKethra=1', 'ShipInteriorScene'],
   canopy: ['?newGame=1&skipIntro=1&unlockKethra=1', 'ShipInteriorScene'],
-  reveal: ['?newGame=1&skipTutorial=1', 'GalaxyRevealScene'],
+  beltrun: ['?newGame=1&skipTutorial=1', 'ShipInteriorScene'],
   intro: ['?newGame=1', 'IntroScene'],
   ending: ['?newGame=1&skipIntro=1&unlockVessek=1&jump=ending', 'EndingScene'],
 };
@@ -42,6 +43,10 @@ page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
 if (CPU > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU });
 await page.goto(`${BASE}${query}&tier=${TIER}&seed=7`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction((k) => window.__DEBUG__?.engine.getCurrentScene()?.kind === k, kind, { timeout: 240000, polling: 250 });
+if (SCENE === 'beltrun') await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', null, { timeout: 240000, polling: 250 });
+// A new save's first arrival on Kethra is 8.5 s of the camera flying down to the landing. Ended at
+// once, so the sample is of one standing view and the same one every run.
+if (kind === 'KethraScene') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
 await page.waitForTimeout(4000);
 let settledAfter = null;
 if (SETTLED) {

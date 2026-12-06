@@ -152,6 +152,28 @@ export const ORBIT_VERTEX = /* glsl */ `
   }
 `;
 
+/**
+ * Rocks placed and turned one by one from the CPU, each frame (Belt Run, src/ship/beltrun): each
+ * instance has aPlace (its centre and its radius) and aSpin (its axis and how far it has turned).
+ */
+export const PLACED_VERTEX = /* glsl */ `
+  attribute vec4 aPlace;
+  attribute vec4 aSpin;
+  attribute float aSeed;
+  ${VARYINGS}
+  ${SPIN_GLSL}
+  void main() {
+    vec3 world = aPlace.xyz + spin(position * aPlace.w, aSpin.xyz, aSpin.w);
+    vPosW = world;
+    vLocal = position;
+    vLocalN = normal;
+    vSpin = aSpin;
+    vSeed = aSeed;
+    vCavity = aCavity;
+    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+  }
+`;
+
 const FRAGMENT = /* glsl */ `
   precision highp float;
   uniform sampler2D uRock;

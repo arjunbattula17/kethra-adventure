@@ -4,7 +4,7 @@
 //   npm run build && npx vite preview   (in another terminal)
 //   npm run smoke            (or: node tools/smoke.mjs [baseUrl])
 //
-// Scenes: the title screen, the opening cinematic, the ship interior, the galaxy reveal, Kethra.
+// Scenes: the title screen, the opening cinematic, the ship interior, Belt Run on its console, Kethra.
 // Plus one boot with browser storage blocked (some private modes and managed school Chromebooks),
 // which used to leave a black screen: the game must boot and play without saving.
 import { chromium } from 'playwright';
@@ -16,7 +16,8 @@ const CASES = [
   { name: 'title', query: '', kind: 'IntroScene', go: async (p) => { await p.waitForSelector('.title-btn', { timeout: 30000 }); await p.getByRole('button', { name: 'New game' }).click(); } },
   { name: 'intro', query: '?newGame=1&tier=low', kind: 'IntroScene' },
   { name: 'ship', query: '?skipIntro=1&newGame=1&tier=low', kind: 'ShipInteriorScene' },
-  { name: 'reveal', query: '?skipIntro=1&newGame=1&tier=low', kind: 'GalaxyRevealScene', go: (p) => p.evaluate(() => window.__DEBUG__.flow.debugGo('reveal')) },
+  // Belt Run plays on the Wren's console, so the scene stays the ship: it has arrived once the player has the helm.
+  { name: 'beltrun', query: '?skipIntro=1&newGame=1&tier=low', kind: 'ShipInteriorScene', go: (p) => p.evaluate(() => void window.__DEBUG__.flow.debugGo('beltrun')), ready: () => window.__DEBUG__.flow.beltRun?.state().phase === 'fly' },
   { name: 'kethra', query: '?skipIntro=1&unlockKethra=1&newGame=1&tier=low', kind: 'KethraScene', go: (p) => p.evaluate(() => window.__DEBUG__.flow.debugGo('kethra')) },
   { name: 'storage-blocked', query: '?newGame=1&tier=low', kind: 'IntroScene', blockStorage: true },
 ];
@@ -57,6 +58,7 @@ for (const c of CASES) {
       c.kind,
       { timeout: 180000, polling: 250 },
     );
+    if (c.ready) await page.waitForFunction(c.ready, undefined, { timeout: 180000, polling: 250 });
     await page.waitForTimeout(2000);
   } catch (e) {
     ok = false;

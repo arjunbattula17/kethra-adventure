@@ -525,6 +525,23 @@ export class Engine {
   }
 
   /**
+   * Prepares a scene that is drawn into a texture inside the one on screen (Belt Run, on the Wren's
+   * console): its programs, its textures and each object's first draw into `target`, a few at a time
+   * as warmScene does, so it can be made ready while the room is being played.
+   */
+  async warmInset(scene: THREE.Scene, camera: THREE.Camera, target: THREE.WebGLRenderTarget, pacer: Pacer): Promise<void> {
+    this.preparing++;
+    try {
+      await compileProgressively(this.renderer, scene, camera, target, pacer);
+      await uploadProgressively(this.renderer, texturesOf(scene), pacer);
+      await drawProgressively(this.renderer, scene, camera, target, pacer, 24);
+    } finally {
+      this.preparing--;
+      this.holdGovernor();
+    }
+  }
+
+  /**
    * The environment map every scene lights its metals with, made on first need rather than with the
    * engine: 0.9-1.3 s on a first visit to an Intel UHD laptop, nearly all of it compiling its shaders,
    * which Environment.ts now does off the page's thread. boot.ts asks for it while the title screen
@@ -617,7 +634,7 @@ export class Engine {
       // lands in the first visible frame, i.e. a freeze exactly when the loading UI disappears.
       // Measured on the software-rendered harness: ~40s of first-frame stall (93 programs, ~300
       // texture sources) moved from after the overlay to behind it; real GPUs pay the same
-      // pattern at smaller scale, on boot and on every ship<->planet<->reveal transition.
+      // pattern at smaller scale, on boot and on every ship<->planet transition.
       timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
       scene.onEnter?.();
       if (scene.releasesLevelCaches) this.releaseLevelCaches();

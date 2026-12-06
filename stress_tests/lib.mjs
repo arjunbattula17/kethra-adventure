@@ -28,8 +28,8 @@ export async function launch() {
  * installed before any game code runs. `init` runs in the page before boot (for storage setup).
  * `block` lists URL patterns that fail from the first request, so files the title prefetches fail too.
  */
-export async function openPage(browser, query = '', { viewport = { width: 1280, height: 720 }, init, block = [] } = {}) {
-  const context = await browser.newContext({ viewport });
+export async function openPage(browser, query = '', { viewport = { width: 1280, height: 720 }, init, block = [], reducedMotion = 'no-preference' } = {}) {
+  const context = await browser.newContext({ viewport, reducedMotion });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -92,6 +92,13 @@ export async function teleport(page, x, y, z, yaw = 0) {
     const s = window.__DEBUG__.engine.getCurrentScene();
     s.player.teleport(new s.player.rig.position.constructor(x, y, z), yaw);
   }, [x, y, z, yaw]);
+}
+/** Stands the player on Kethra's land at (x, z): its floor is a height field, so the height is asked for. */
+export async function standOnLand(page, x, z, yaw = 0) {
+  await page.evaluate(([x, z, yaw]) => {
+    const s = window.__DEBUG__.engine.getCurrentScene();
+    s.player.teleport(new s.player.rig.position.constructor(x, s.land.groundAt(x, z), z), yaw);
+  }, [x, z, yaw]);
 }
 export async function press(page, code, hold = 90) {
   await page.keyboard.down(code);

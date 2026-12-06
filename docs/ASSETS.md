@@ -28,10 +28,10 @@ What replacing them would take is at the end.
 | What | Where | From | Licence | CC0 | Credited in the game | Checked |
 |---|---|---|---|---|---|---|
 | Modular Sci-Fi MegaKit (Standard): the Wren's and the Anchorage's walls, trims and props | `public/models/quaternius/` | Quaternius, quaternius.com/packs/modularscifimegakit.html | CC0 1.0 | Yes | Yes (`credits.kits`), though not required | The pack's page states "CC0 License" for the pack, free tier included |
-| Stylized Nature MegaKit (Standard): Kethra's trees, plants and rocks | `public/models/quaternius-nature/` | Quaternius, quaternius.com/packs/stylizednaturemegakit.html | CC0 1.0 | Yes | Yes (`credits.kits`) | The pack's page states "License: CC0". `public/models/CREDITS.md` also records the archive's own `License_Standard.txt` |
-| Seven texture sets in use: `metal_plate`, `metal_plate_02`, `lichen_rock`, `bark_willow`, `ship_wall` (rusty_metal_04), `forest_ground` (forest_ground_06), `grass_ground` | `public/textures/` | Poly Haven, polyhaven.com/a/<name> | CC0 1.0 | Yes | Yes (`credits.textures`) | polyhaven.com/license: every asset on the site is CC0, no attribution required. Each set is loaded by code (`applyPbr` / `loadColour` calls in `src/`) |
+| Stylized Nature MegaKit (Standard): the Anchorage's plants and ferns (Kethra stopped using it on 2026-11-23, D-42) | `public/models/quaternius-nature/` | Quaternius, quaternius.com/packs/stylizednaturemegakit.html | CC0 1.0 | Yes | Yes (`credits.kits`) | The pack's page states "License: CC0". `public/models/CREDITS.md` also records the archive's own `License_Standard.txt` |
+| Eight texture sets in use: `metal_plate`, `metal_plate_02`, `lichen_rock`, `bark_willow`, `ship_wall` (rusty_metal_04), and since 2026-11-23 Kethra's ground: `forest_leaves` (forest_leaves_02), `dirt_floor`, `mossy_rock` (`forest_ground` and `grass_ground` went with the old Kethra) | `public/textures/` | Poly Haven, polyhaven.com/a/<name> | CC0 1.0 | Yes | Yes (`credits.textures`) | polyhaven.com/license: every asset on the site is CC0, no attribution required. Each set is loaded by code (`applyPbr` / `loadColour` calls in `src/`) |
 | Three texture sets loaded by nothing: `ship_floor` (metal_grate_rusty), `ship_console` (worn_shutter), `ship_trim` (blue_metal_plate) | `public/textures/` | Poly Haven | CC0 1.0 | Yes | Covered by `credits.textures` | Same licence page. No code names them outside the type list in `src/core/TextureLibrary.ts`. 19.7 MB that ships for nothing (D-10) |
-| Jacaranda Tree and Tree Small 02, rebuilt low-poly | `public/models/kethra/jacaranda.glb`, `tree_small.glb` | Poly Haven, polyhaven.com/a/jacaranda_tree and /a/tree_small_02 | CC0 1.0 | Yes | Yes (`credits.textures`) | Same licence page |
+| Tree Small 02, rebuilt low-poly (the Jacaranda Tree went with the old Kethra, 2026-11-23) | `public/models/kethra/tree_small.glb` | Poly Haven, polyhaven.com/a/tree_small_02 | CC0 1.0 | Yes | Yes (`credits.textures`) | Same licence page |
 | **Planet, sun, cloud and ring maps**, remapped to this game's palettes (12 files) | `public/textures/planets/` | Solar System Scope, solarsystemscope.com/textures | **CC BY 4.0** | **No** | **Yes, and required** (`credits.planets`); `tools/test-vessek-flow.mjs` fails if the line stops rolling | The page states CC BY 4.0 and that the maps are based on NASA elevation and imagery data |
 | **Rajdhani** 600 and 700; **Atkinson Hyperlegible** 400, 400 italic and 700 | `public/fonts/*.woff2` | Indian Type Foundry (via Google Fonts); Braille Institute of America (via the @fontsource package) | **SIL OFL 1.1** | **No** | Yes (`credits.font`). The licence asks that its text travel with the fonts: `public/fonts/OFL-Rajdhani.txt`, `OFL-AtkinsonHyperlegible.txt` | Both licence files read; both name OFL 1.1 and the right copyright holder |
 | three.js 0.185.1, the rendering library, compiled into the bundle | `dist/assets/three-*.js` | threejs.org | MIT | Code, not an asset | Yes (`credits.three`) | `node_modules/three/package.json` says MIT. **Found:** the built bundle had lost the library's licence notice, which MIT asks to travel with copies. The licence text now ships as `public/licenses/three.js-LICENSE.txt` |
@@ -72,8 +72,8 @@ Not a licensing matter, but found by the same audit. The build is 98.0 MB.
   copies in `Textures/` instead (`src/planets/kethra/kit.ts`).
 
 D-10 proposed archiving these and is still the team's to approve. **D-10 is out of date on two
-points:** `ship_wall` is used by the Anchorage (`VessekScene.ts`) and `bark_willow` by the Heart's
-chamber (`hush/chamber.ts`). Removing either would break a level.
+points:** `ship_wall` is used by the Anchorage (`VessekScene.ts`) and `bark_willow` by Kethra's
+trees (`flora.ts`, `canopy/CanopyScene.ts`). Removing either would break a level.
 
 ## What this audit did not verify
 

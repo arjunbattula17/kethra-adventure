@@ -5,16 +5,16 @@
 // C. Chapters on the title with a saved journey: a held Enter armed and then confirmed a chapter,
 //    replacing the save.
 // D. A chapter's own snapshot: an arrival after the level is finished must not replace it.
-// E. Kethra: the merged glow motes make no collider; a step off the last stepping stone onto the
-//    landmark's loam resets before the feet sink into it.
+// (E was Kethra's stepping stones and merged glow motes; the rebuilt valley has neither, and nowhere
+//    to fall from: tools/movement-check.mjs walks into its banks and its pond's edge.)
 // F. The quality tier changed by hand mid-Wren, both ways, and the performance readout (` key).
 // G. A first trip whose files never arrive: back in control aboard, with the console guide lit again.
 // H. New game's black hole (8a461ce, 2026-10-29) where it meets the rest of the game (2026-10-31 review):
 //    O mid-event, the reload into the dark with a save and the usual way without the event, frames
 //    stopping (the stall watchdog) and the sound with them, a hidden tab, nothing loading after it, and
 //    flashing (WCAG 2.3.1).
-//   node stress_tests/s15-seams.mjs [A|B|C|D|E|F|G|H]
-import { launch, openPage, check, clean, failures, settled, until, press, teleport } from './lib.mjs';
+//   node stress_tests/s15-seams.mjs [A|B|C|D|F|G|H]
+import { launch, openPage, check, clean, failures, settled, until, press } from './lib.mjs';
 
 const browser = await launch();
 const ONLY = process.argv[2];
@@ -22,22 +22,21 @@ const waitKind = (page, k, ms) => until(page, (k) => window.__DEBUG__?.engine.ge
 
 if (!ONLY || ONLY === 'A') {
   const { page, context, errors } = await openPage(browser, '?newGame=1&skipTutorial=1&tier=low&seed=7');
-  await until(page, () => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'GalaxyRevealScene', 240000);
-  await page.waitForSelector('.hold-skip', { timeout: 180000 });
+  await page.waitForSelector('.hold-skip', { timeout: 240000 });
   await press(page, 'Space', 1100);
-  await until(page, () => !!window.__DEBUG__.engine.getCurrentScene().intercept, 60000);
+  await until(page, () => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', 60000);
   await page.evaluate(() => {
-    window.__lookOverChart = 0;
+    window.__lookOverGame = 0;
     const tick = () => {
-      const kind = window.__DEBUG__.engine.getCurrentScene()?.kind;
-      if (kind === 'GalaxyRevealScene' && document.querySelector('.look-prompt.visible')) window.__lookOverChart++;
-      if (kind !== 'ShipInteriorScene') requestAnimationFrame(tick);
+      const seated = window.__DEBUG__.engine.getCurrentScene()?.player?.enabled === false;
+      if (seated && document.querySelector('.look-prompt.visible')) window.__lookOverGame++;
+      if (seated) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
     window.__DEBUG__.miniGame()?.win();
   });
-  const aboard = await waitKind(page, 'ShipInteriorScene', 120000);
-  check('A: no look prompt over the chart through MG1\'s win', aboard && (await page.evaluate(() => window.__lookOverChart)) === 0, `${await page.evaluate(() => window.__lookOverChart)} frames with it shown`);
+  const aboard = await until(page, () => window.__DEBUG__.flow.state === 'wren', 120000);
+  check('A: no look prompt over the console through MG1\'s win', aboard && (await page.evaluate(() => window.__lookOverGame)) === 0, `${await page.evaluate(() => window.__lookOverGame)} frames with it shown`);
   const free = await until(page, () => window.__DEBUG__.engine.getCurrentScene()?.player?.enabled && !window.__DEBUG__.flow.isTransitioning(), 60000);
   check('A: aboard and free, the look prompt is back', free && (await until(page, () => !!document.querySelector('.look-prompt.visible'), 10000)));
   await clean(page, errors, 'A');
@@ -124,50 +123,6 @@ if (!ONLY || ONLY === 'D') {
     await clean(page, errors, `D (${finished ? 'finished' : 'unfinished'})`);
     await context.close();
   }
-}
-
-if (!ONLY || ONLY === 'E') {
-  const { page, context, errors } = await openPage(browser, '?newGame=1&skipIntro=1&jump=kethra&tier=low&seed=7');
-  await settled(page, 'KethraScene');
-  await page.waitForTimeout(2000);
-  const moteBoxes = await page.evaluate(() => {
-    const s = window.__DEBUG__.engine.getCurrentScene();
-    const boxes = s.player.colliders.map((c) => c.box);
-    let n = 0;
-    s.scene.traverse((o) => {
-      const hex = o.isMesh && !o.isInstancedMesh && o.material?.emissive?.getHex();
-      if (hex !== 0x3fd98a && hex !== 0x4fd9c8) return;
-      o.geometry.computeBoundingBox();
-      const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
-      n += boxes.filter((c) => c.min.distanceTo(b.min) < 0.01 && c.max.distanceTo(b.max) < 0.01).length;
-    });
-    return n;
-  });
-  check('E: the merged glow motes make no collider', moteBoxes === 0, `${moteBoxes} boxes`);
-  // On the last slab (24.3, 8.0, top 0.36), facing the landmark tree at (27, 8): walk off onto the loam.
-  await teleport(page, 24.3, 0.6, 8.0, -Math.PI / 2);
-  await page.waitForTimeout(1000);
-  const walk = await page.evaluate(async () => {
-    const s = window.__DEBUG__.engine.getCurrentScene();
-    const rig = s.player.rig;
-    const start = rig.position.toArray();
-    let low = Infinity;
-    let maxX = -Infinity;
-    let reset = false;
-    s.player.onFellOut = ((prev) => () => { reset = true; prev?.(); })(s.player.onFellOut);
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' }));
-    const end = performance.now() + 2500;
-    while (performance.now() < end && !reset) {
-      await new Promise((r) => requestAnimationFrame(r));
-      if (!reset) { low = Math.min(low, rig.position.y); maxX = Math.max(maxX, rig.position.x); }
-    }
-    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
-    return { start, low, maxX, reset };
-  });
-  // The loam's top under the islet is 0.14 m or more below the water line plus 0.76 (WATER_Y -0.9).
-  check('E: off the slab onto the loam, the reset comes before the feet sink into it', walk.reset && walk.maxX > 25.4 && walk.low > -0.2, JSON.stringify({ low: +walk.low.toFixed(2), maxX: +walk.maxX.toFixed(2), reset: walk.reset }));
-  await clean(page, errors, 'E');
-  await context.close();
 }
 
 if (!ONLY || ONLY === 'F') {

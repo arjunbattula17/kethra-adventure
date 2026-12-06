@@ -26,18 +26,17 @@ const DEALS: [string, string][] = [
 /** The journey as the save records it: the figures, and what the player chose along the way. */
 export function journeyFacts(): { days: number; found: number; total: number; level: number; choices: string[] } {
   const has = (flag: string) => gameState.hasFlag(flag);
-  // Each trip is counted once flown: Kethra's as plotted in MG1, the Anchorage's at the chart's figure.
+  // Each trip is counted once flown: Kethra's as locked in Belt Run, the Anchorage's at the chart's figure.
   let days = 0;
   if (has('canopy_flown')) days += gameState.data.course?.days ?? chartTrip('kethra').days;
   if (has('vessek_alloy_given')) days += chartTrip('vessek').days;
 
   const choices: string[] = [];
-  if (has('kethra_mechanism_solved')) choices.push('You woke Kethra’s Heart with the Rite in its true order.');
-  if (has('kethra_hush_unseen')) choices.push('The Wickmoth never once caught your light.');
-  else if (has('kethra_moth_caught')) choices.push('The Wickmoth caught your light, and fanned you back.');
+  if (has('kethra_mechanism_solved')) choices.push('You mended Kethra’s light and water, and answered its Heart.');
+  if (has('kethra_tally_asked')) choices.push('You asked Tally whether it was tired of counting.');
   if (has('vessek_alloy_given')) choices.push(DEALS.find(([flag]) => has(flag))?.[1] ?? 'You kept your core, and Varro gave the alloy freely.');
   if (has('wren_found_locker')) choices.push('You recovered the Wren’s day-22 log from Carrow’s locker.');
-  if (has('kethra_found_oshel')) choices.push('You found whose grove Fen was fighting for.');
+  if (has('kethra_found_sleeper')) choices.push('You found the fifth tender, where it stopped.');
 
   return {
     days,

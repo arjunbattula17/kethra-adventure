@@ -77,7 +77,7 @@ export class InteractionSystem {
     this.currentTarget = null;
     // The prompt is global DOM, not scene-owned: without this, a prompt visible at the moment a
     // scene is disposed stays on screen for the whole next scene (seen as "Access Navigation
-    // Console" floating over the galaxy reveal).
+    // Console" floating over the scene that followed).
     if (this.currentLabel !== null) {
       this.currentLabel = null;
       this.onPromptChange(null);

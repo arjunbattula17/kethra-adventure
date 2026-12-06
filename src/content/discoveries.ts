@@ -90,41 +90,40 @@ export const DISCOVERIES: Discovery[] = [
   },
 
   // ---------------------------------------------------------------- Kethra
-  { id: 'kethra_fragment_1', level: 'kethra', flag: 'kethra_fragment_1_read', name: 'Inscription: the first breath' },
-  { id: 'kethra_fragment_2', level: 'kethra', flag: 'kethra_fragment_2_read', name: 'Inscription: the breath between' },
-  { id: 'kethra_fragment_3', level: 'kethra', flag: 'kethra_fragment_3_read', name: 'Inscription: the final breath' },
-  { id: 'kethra_shrine', level: 'kethra', flag: 'kethra_shrine_read', name: 'The grove shrine’s record' },
-  { id: 'kethra_valve', level: 'kethra', flag: 'kethra_helped_with_valve', name: 'The lower valve, realigned' },
+  { id: 'kethra_fragment_1', level: 'kethra', flag: 'kethra_fragment_1_read', name: 'Standing stone: the water' },
+  { id: 'kethra_fragment_2', level: 'kethra', flag: 'kethra_fragment_2_read', name: 'Standing stone: the light' },
+  { id: 'kethra_fragment_3', level: 'kethra', flag: 'kethra_fragment_3_read', name: 'Standing stone: the breath' },
   { id: 'kethra_carving', level: 'kethra', flag: 'kethra_kindling_record', name: 'The last Kindling carving' },
   {
-    id: 'kethra_oshel',
+    id: 'kethra_cache',
     level: 'kethra',
-    flag: 'kethra_found_oshel',
-    name: 'Oshel’s grove',
+    flag: 'kethra_found_cache',
+    name: 'The traders’ box',
     doc: {
-      title: 'Under the old tree — Oshel’s grove',
+      title: 'Off the east trail — a salvage box',
       body:
-        'A sleeping mat rolled under the roots, and a child’s lantern hung on the lowest bough, unlit.\n\n' +
-        'Fen said their sibling’s grove was the dimmest on the terrace. This is it. Oshel sleeps through the daylight here, because there isn’t enough light left to wake them.',
-      alt: {
-        flag: 'kethra_mechanism_solved',
-        body:
-          'The lantern on the lowest bough is lit: a small, steady green. The sleeping mat is rolled up and put away.\n\n' +
-          'Nobody is here. Oshel is awake, somewhere up in the boughs.',
-      },
+        'A steel cargo box, lid sprung, half sunk in moss. Human-made: the stencil on its side is a hull number, the same pattern as the Wren’s.\n\n' +
+        'Inside, a pry bar and six padded cradles shaped for something the size of a fist. All six are empty. Round the clearing, the Kindling lamps that stood here have had their glass taken out.\n\n' +
+        'Someone landed here before you, and took what they could carry.',
     },
     reward: { attribute: 'persuasion', amount: 1 },
   },
   {
-    id: 'kethra_perch',
+    id: 'kethra_sleeper',
     level: 'kethra',
-    flag: 'kethra_found_perch',
-    name: 'The Wickmoth’s perch',
+    flag: 'kethra_found_sleeper',
+    name: 'The fifth tender',
     doc: {
-      title: 'The far arch — the Wickmoth’s perch',
+      title: 'By the pond — a tender, run dry',
       body:
-        'With the moth settled on the Heart, the arch it watched from is empty. Its feet have worn two hollows into the stone, each as deep as a thumb.\n\n' +
-        'The Aiveth’s own marks, cut small along the arch, stop short of the hollows on every side. Whoever first climbed up here found it already sitting.',
+        'A fifth machine, the same make as Moss, sunk to its knees at the pond’s edge with one spade still in the earth. Its eyes are dark. Ferns have grown up through its arms.\n\n' +
+        'It was planting something when the water stopped reaching it. The row is still marked out in pebbles: nine holes dug, one to go.',
+      alt: {
+        flag: 'kethra_sluice_open',
+        body:
+          'The stream is running past it now, and the pond has risen round its knees. Its eyes are still dark.\n\n' +
+          'One of its fingers has closed, a little, on the spade.',
+      },
     },
     reward: { attribute: 'perception', amount: 1 },
   },

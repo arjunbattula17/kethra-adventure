@@ -14,18 +14,18 @@ vanished civilisation. There is no combat: you progress by puzzles, conversation
 **2. How does it fit the TSA theme and challenge?**
 - **Deep space:** a stranded ship in an uncharted system.
 - **RPG:** six stats, XP and levels, skill points, and stat-gated branching dialogue.
-- **Progression by puzzles:** the Rite of Three Breaths on Kethra, the ring bus on the
-  Anchorage, the intercept plot.
-- **No combat:** the Wickmoth guardian is calmed by dimming a light, never fought.
+- **Progression by puzzles:** the three tasks that wake Kethra's Heart (join the light roots,
+  open the sluice gates in order, give back the Heart's pattern), and the ring bus on the Anchorage.
+- **No combat:** nothing in the game is fought. Kethra's robots are gardeners and keepers.
 
 **3. Where did the idea come from?**
-[team: fill in — the original premise, the Wren, the Kindling and the Aiveth were the team's].
+[team: fill in — the original premise, the Wren and the Kindling were the team's; Kethra's robot tenders came with the level's rebuild, DECISIONS D-42].
 LORE.md expands the team's existing logs and dialogue; its opening section says so.
 
 **4. How did you plan the levels?**
 - Each level teaches, develops or twists one idea: reading light (DESIGN.md).
 - Level 1 teaches the controls and the console.
-- Level 2 has you read inscriptions and call colours in order.
+- Level 2 has you mend three Kindling machines, the last by giving back a pattern of light.
 - Level 3 turns it around: the light you restored on Kethra made the signal worse.
 - LORE.md, "Level by level", has the beats.
 
@@ -85,7 +85,7 @@ modern browser, which is how judges play.
 **14. How are the characters made?**
 `src/characters/Figure.ts` builds each figure from lathes (shapes spun around an axis) and tapered
 cylinders with flat shading. It animates breathing and sway, turns the head toward the player, and
-fades the Aiveth's glow to show mood.
+can fade a figure's glow to show mood. Kethra's robots are built the same way in `src/planets/kethra/robots.ts`.
 
 **15. How does sound work without audio files?**
 - `src/audio/AudioSystem.ts` creates every tone with the Web Audio API (the browser's built-in

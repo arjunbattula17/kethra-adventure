@@ -95,7 +95,7 @@ const has = (page, sel) => page.$(sel).then((e) => !!e);
   await page.close();
 }
 
-// 3. Mid-play on the ship: HUD, panels, map, the reveal and the course plot.
+// 3. Mid-play on the ship: HUD, panels, map, the console's boot and Belt Run.
 {
   const page = await newPage();
   await page.goto(`${BASE}?skipIntro=1&unlockKethra=1&newGame=1&tier=low`, { waitUntil: 'domcontentloaded' });
@@ -137,18 +137,17 @@ const has = (page, sel) => page.$(sel).then((e) => !!e);
   await page.goto(`${BASE}?skipIntro=1&newGame=1&tier=low`, { waitUntil: 'domcontentloaded' });
   await waitScene(page, 'ShipInteriorScene');
   await page.waitForTimeout(1500);
-  await page.evaluate(() => window.__DEBUG__.flow.debugGo('reveal'));
-  await page.waitForTimeout(700);
-  await shot(page, 'transition-fade');
-  await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.ship, undefined, { timeout: 240000, polling: 500 });
-  await page.waitForTimeout(9000);
-  await shot(page, 'galaxy-reveal');
-  // The reveal ends on MG1's plot; win it, and the course lands on the Wren's desk chart.
-  await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.intercept?.state().phase === 'plot', undefined, { timeout: 120000, polling: 500 });
+  await page.evaluate(() => void window.__DEBUG__.flow.debugGo('beltrun'));
+  await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'boot', undefined, { timeout: 240000, polling: 100 });
   await page.waitForTimeout(1500);
-  await shot(page, 'mg1-plot');
+  await shot(page, 'console-boot');
+  // The boot ends with MG1 in the player's hands; win it, and the course lands on the Wren's desk chart.
+  await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'fly', undefined, { timeout: 120000, polling: 500 });
+  await page.waitForTimeout(1500);
+  await shot(page, 'mg1-flying');
   await page.evaluate(() => window.__DEBUG__.miniGame()?.win());
-  await waitScene(page, 'ShipInteriorScene');
+  await page.waitForFunction(() => window.__DEBUG__.flow.beltRun?.state().phase === 'won', undefined, { timeout: 60000, polling: 100 });
+  await shot(page, 'mg1-won');
   await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().player.pitch < -0.38, undefined, { timeout: 60000, polling: 100 });
   await page.waitForTimeout(500);
   await shot(page, 'desk-course');
@@ -162,18 +161,23 @@ const has = (page, sel) => page.$(sel).then((e) => !!e);
   await waitScene(page, 'ShipInteriorScene');
   await page.evaluate(() => window.__DEBUG__.flow.debugGo('kethra'));
   await waitScene(page, 'KethraScene');
+  // The first arrival's camera flight is on screen for this shot, then ended as holding to skip would.
   await page.waitForTimeout(3500);
   await shot(page, 'kethra-arrival');
-  await teleport(page, -3, 2, 4.5);
+  await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().skipCinematic());
+  // Beside Pip, turned to it (places.ts; the land is about 0.4 there and the player settles onto it).
+  await teleport(page, -0.9, 0.4, 40.6, 0.6);
   await pressE(page);
   if (await has(page, '#dialogue-panel')) await shot(page, 'dialogue');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(400);
-  // Dim the grove, then open the Heart.
-  await teleport(page, 0, 3.3, -10.5);
-  await pressE(page);
-  await page.waitForTimeout(600);
-  await teleport(page, 0, 3.3, -15.2);
+  // The Heart's puzzle is the Rite's panel at the call-stone, which opens once the roots and the
+  // sluice are done: those two through the harness hook, each recorded before the next.
+  for (const flag of ['kethra_roots_mended', 'kethra_sluice_open']) {
+    await page.evaluate(() => window.__DEBUG__.miniGame()?.win());
+    await page.waitForFunction((f) => window.__DEBUG__.gameState.hasFlag(f), flag, { timeout: 10000 });
+  }
+  await teleport(page, 0, 7.1, -44.4);
   await pressE(page);
   await page.waitForTimeout(800);
   await shot(page, 'kethra-heart-puzzle');

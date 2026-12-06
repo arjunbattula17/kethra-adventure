@@ -7,7 +7,7 @@ import { withRetry } from '../../core/retry';
 // node with no transform and its primitives are ready to instance as they are.
 const BASE = `${import.meta.env.BASE_URL}models/kethra`;
 
-export type PropName = 'jacaranda' | 'tree_small';
+export type PropName = 'tree_small';
 
 export interface PropPrimitive {
   geometry: THREE.BufferGeometry;

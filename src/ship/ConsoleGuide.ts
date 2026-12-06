@@ -8,7 +8,7 @@ import type { ShipInteriorScene } from './ShipInteriorScene';
 const NEAR = 2.2;
 
 /**
- * Points the player at the navigation console once MG1 has plotted the course: Kethra is the
+ * Points the player at the navigation console once Belt Run has locked the course: Kethra is the
  * objective, and the console is where the course is set. The same markers the tutorial used to walk
  * the player to that console, so they already read as "go here": a light column on the deck from
  * across the room, brackets on the monitor bank up close. Hidden while the player isn't free to move

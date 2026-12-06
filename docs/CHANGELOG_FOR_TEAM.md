@@ -6,6 +6,43 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Kethra rebuilt (2026-11-23)
+
+Level 2 is a new level. Details: DECISIONS D-42, docs/PROGRESS.md "Kethra rebuilt".
+
+### What a player meets now
+- The camera flies down out of the canopy over a dark valley, with the Cistern Heart on its hill at
+  the far end, and lands at the skiff.
+- **Pip**, a small floating robot, meets you and says where to go. At the crossing three glowing
+  signs mark three roads.
+- Each road ends at a machine with a robot beside it. `E` opens a quick task:
+  **Light roots** (drag each root to its sign), **Sluice gates** (press 1 to 10 in order) and, once
+  both are done, **the Rite** (repeat the Heart's growing pattern).
+- Each finished task changes the valley: lamps light along the roads, the stream runs, and the
+  Heart wakes and ends the level as before (3 resonant crystal).
+
+**Rubric line:** level design, graphics, mini-games, "stats drive puzzles" (each task is eased by
+one skill: Engineering 3, Perception 2, Insight 3).
+**To a judge:** "Kethra is a valley you explore on foot. Four robots the builders left behind point
+you to three broken machines, and mending each one visibly brings the place back to life."
+
+### What is gone
+- The Aiveth (Warden Corvenna and Fen), the valve, the shrine, the terraces.
+- The Hush, the stealth mini-game in the Heart's chamber. The Wickmoth is still in the canopy.
+- The `F` (hood) key.
+
+### What you need to know before changing it
+- The ground is numbers in `src/planets/kethra/land.ts`; where things stand is `places.ts`. Move
+  something and run `node tools/test-kethra-land.mjs`: it tells you if it can still be walked to.
+- The tasks' rules are `tasks/model.ts`; run `node tools/test-kethra-tasks.mjs`.
+- `node tools/test-kethra-flow.mjs` plays the whole level with the mouse and keyboard.
+
+### Tested
+The journey 16 of 16, the stress suite 14 of 14, the console clean on Low, Medium and High, on the
+dev PC. **Not** on a Chromebook, and nobody has played it by hand.
+
+---
+
 ## New game's black hole, where it meets the rest (2026-10-31)
 
 The team's black hole (8a461ce) checked against everything around it: three reviewers read it (the

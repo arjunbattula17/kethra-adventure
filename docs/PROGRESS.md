@@ -5,6 +5,14 @@ fresh session, read docs/BRIEF.md, this file, docs/DESIGN.md and `git log --onel
 (The root PROGRESS.md is the TSA session log; this file is the overhaul's.)
 
 ## Status
+**2026-11-23: Kethra rebuilt, on top of Belt Run; neither is committed.** Level 2 is a new level
+(DECISIONS D-42; the section "Kethra rebuilt" at the end of this file): a valley to walk, four robot
+tenders, three quick tasks. Mini-game 1 was replaced the day before (D-41, "Mini-game 1 replaced").
+Both sit in the working tree of `overhaul`, uncommitted and unpushed, on top of 4c47d90; snapshots
+are kept under `refs/checkpoints/`. The journey (16 of 16) and the stress suite (14 of 14) pass on
+the combined tree. Open for the team: the Aiveth and the Hush are gone (the largest decisions made
+without asking), nobody has played either new part by hand, and nothing has run on a Chromebook.
+
 **2026-10-31: the team's black hole, and where it meets the rest.** The team added New game's black
 hole (8a461ce) on top of this branch and deployed it; local `overhaul` fast-forwarded, nothing to
 merge. Three reviewers read it; what held up is issues 65–73. The one that matters most is 73: the
@@ -598,3 +606,95 @@ holds; "after" is the branch `overhaul-phase2-unverified`.
   single runs never did (issue 16).
 - **Memory:** vertex data on Low, Kethra 11.9 → 22.7 MB, Vessek 10.1 → 10.1, the Wren 8.2 → 8.6.
 - **Not measured:** a real Chromebook; views other than the one each scene opens on.
+
+### Mini-game 1 replaced: Belt Run (2026-11-22)
+DECISIONS D-41. The reveal and MG1 Intercept are gone; booting the console starts Belt Run on its
+centre screen.
+- **Added:** `src/ship/beltrun/` (`sim.ts` the rules, `world.ts` the 3D, `hud.ts` the instruments,
+  `BeltRunGame.ts` the phases), a live pane on the console's centre screen (`console.ts`,
+  `buildLiveScreen`), `Engine.warmInset`, `tools/test-beltrun-sim.mjs`, `tools/capture-beltrun.mjs`.
+- **Changed:** `GameFlow` (state `reveal` is now `beltrun`; the game is made ready under the
+  tutorial; the boot, the lean to the screen and the lean back to the chart), the desk chart (no
+  buoy; the belt reads "lane charted" once a course is locked), `tools/test-mg1-flow.mjs` rewritten,
+  `test-tutorial-flow`, `smoke`, the stress suite's s07, s09, s10 (renamed `s10-console-boot`) and
+  s15, and 17 capture and audit tools.
+- **Removed:** `src/galaxy/GalaxyRevealScene.ts`, `src/galaxy/intercept/`, their strings, tuning and
+  styles, `tools/test-intercept-sim.mjs`, `tools/capture-reveal*.mjs`, `tools/capture-space-audit.mjs`.
+- **Found on the way:** the rail that carries the upper row of screens hides the top quarter of the
+  centre screen from every seat (`NAV_SCREEN.hiddenTop`); the interior's grade lifts black, so the
+  grade eases toward the space scenes' while the view is on the screen.
+- **Verified on the production build:** `test-beltrun-sim` (34 checks), `test-mg1-flow` (72),
+  `test-tutorial-flow` (38), `smoke` (6 scenes), `test-cruise-flow`, `test-save-load`, `test-title`,
+  `test-survey`; stress s07 (MG1 part), s09 (Belt Run's chunk failing), s10, s15 A.
+- **Not done:** the rest of the journey and stress suites were not re-run; no low-end hardware
+  measurement; nobody has played it by hand yet, so its difficulty is tuned against scripted pilots.
+
+### Kethra rebuilt: a valley, four tenders, three tasks (2026-11-23)
+DECISIONS D-42. Everything that was on Kethra is replaced; the canopy descent before it and the
+rest of the game are as they were. Built across two sittings (the PC shut down mid-build).
+- **Added** under `src/planets/kethra/`: `land.ts` (the valley as numbers: heights, roads, stream,
+  bridge, stair, where a person can stand), `places.ts` (where everything stands), `terrain.ts`
+  (the ground's surface), `groveLight.ts` (hundreds of lamp and plant lights as one map),
+  `flora.ts`, `kindling.ts` (stonework, lamps, the three machines, the Heart), `water.ts`,
+  `robots.ts`, `glyphs.ts`, `materials.ts`, `tasks/` (`model.ts` the rules, `TaskPanel.ts` the frame,
+  `roots.ts`, `sluice.ts`, `rite.ts`), and a new `KethraScene.ts`, `kethraDialogue.ts`,
+  `kethraLore.ts`, `kethraMapData.ts`. Three CC0 ground textures from Poly Haven.
+- **Changed outside Kethra:** `PlayerController` (a scene may give it a height field to walk on and
+  a rule for where a person can stand), `GameFlow` (a level may show its own title, which Kethra
+  does when its arrival flight ends), `controls.ts` (`task` replaces `hood` and `rite`),
+  `strings.ts`, `discoveries.ts` (Kethra's survey is 6 finds, was 8), `chapters.ts`, `AudioSystem`
+  (two Hush-only sounds went), `style.css` (the task panels; the Hush panel went).
+- **Removed:** `hush/`, `grove.ts`, `dressing.ts`, `collision.ts`, `canopyCeiling.ts`, the jacaranda
+  model, `forest_ground` and `grass_ground`, `tools/test-mg3-flow.mjs`, `test-hush-sim.mjs`,
+  `test-kethra.mjs`.
+- **Tests:** new `tools/test-kethra-tasks.mjs` (the three tasks' rules, in Node) and
+  `tools/test-kethra-land.mjs` (every road walked end to end, every machine, tender, stone and find
+  walked up to, the stair and bridge climbed a step at a time, no way out of the valley, nowhere to
+  get stuck). `tools/test-kethra-flow.mjs` rewritten: Set Course, the canopy, the arrival flight,
+  walking, all four tenders, the three tasks with the mouse and the keys, the wake, the six finds,
+  the skiff home and the repairs. A `valley` section in `stress_tests/s08-kethra.mjs` (reduced
+  motion, a save made part-way, leaving mid-flight, a return visit). 29 other tools and stress
+  scenarios brought in line with the new level. `tools/wall-sweep.mjs` no longer sweeps Kethra: its
+  check is built on floor meshes, which the valley does not have.
+- **Found and fixed on the way:**
+  - Two task panels named the wrong skill level in their help note (2 where the rule is 3).
+  - A task stepped back from with `Esc` was still held as "open" by the scene.
+  - Leaving Kethra while a camera flight played (the pause menu can) left the flight's black bars
+    up and the crosshair hidden in the next scene. Reproduced by s08 V3 with the fix taken out.
+  - From the landing, Low drew 203 calls against a budget of 160: three tenders and three machines
+    60 to 90 m away, behind trees and hills, were all drawn. Not drawn past 60 m now: 149.
+  - The ground read as bright orange litter on bare hills. The litter is desaturated toward
+    moonlight and the hills past the valley's bank fall into shadow, so the lit ground is the
+    ground that can be walked.
+- **Verified on the production build (2026-11-23, RTX 4060):** the journey 16 of 16
+  (`test-kethra-flow` 58 checks, `test-kethra-land` 30, `test-kethra-tasks` 30, `test-survey` 52,
+  `test-ending` 30, `test-mg1-flow` 72, `test-mg2-flow` 16, `test-vessek-flow` 50, the rest as
+  before); the stress suite 14 of 14 scenarios (s15 is 40 checks, was 43: its section E tested
+  three things the old Kethra had); s08 `valley` 10 of 10; `test-controls`, `test-load-failure`,
+  `test-frame-rates`, `movement-check kethra`, `collision-check kethra`, `interaction-check kethra`
+  (14 targets obtainable); `console-scan` clean on Low, Medium and High.
+- **Measured** (`tools/measure-scene.mjs`, from the landing): Low 149 calls, 219k triangles; High
+  167 calls, 663k. From the stair's head before the 60 m rule: Low 85 calls, 139k; High 100, 346k.
+- **Not done:**
+  - No Intel UHD laptop, Chromebook or Safari run, and nobody has played it by hand. The tasks'
+    difficulty and the walk between them (about 270 m for the whole loop) are untested on people.
+  - `TEXTURE_AUDIT.md` does not list the three new ground textures, and still lists the removed ones.
+  - `tools/texture-integrity.mjs kethra` still tries to reach Kethra by a shortcut that stopped
+    working when the cruise and the canopy were added; `tools/collision-check.mjs` still says the
+    player has no step-up limit. Both are older than this change.
+  - `src/characters/Figure.ts` still has the Aiveth's shape in it, used by nobody.
+  - LORE.md's level 1 still describes the reveal and the course plot (D-41's change).
+  - docs written before today (REPORT, AUDIT, the performance logs, STORYBOARD_CHECK,
+    DEMO_VIDEO_SHOTLIST, docs/DESIGN.md's body) describe the old Kethra and were left as records.
+
+### The canopy descent brought up to the valley (2026-11-24)
+DECISIONS D-43. The team saw mini-game 2 after the Kethra rebuild and it was plainly below the new
+level: black round flat pale leaves, and a landing that was not the valley's. Its look is rebuilt in
+`src/planets/kethra/canopy/scenery.ts` (new) with the valley's haze, trunks, pods, lamps and pad;
+`fronds.ts` and `CanopyScene.ts` changed; `layout.ts` (how it plays) untouched. It should have been
+listed as below the bar in the D-42 hand-over and was not.
+- **Verified on a production build:** `test-canopy-layout`, `test-mg2-flow`, `test-cruise-flow`,
+  `test-kethra-flow`, stress s08 `canopy`, `console-scan` on Low and High.
+- **Measured:** Low 56 calls / 219k triangles, High 67 / 268k, both inside MG2's budgets.
+- **Not done:** the rest of the journey and stress suites were not re-run after this change; no
+  low-end hardware; the team has not yet said whether the new look is what they wanted.

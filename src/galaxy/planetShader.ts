@@ -160,8 +160,7 @@ export function buildPlanetInstance(
   const group = new THREE.Group();
   group.position.copy(position);
 
-  // Kept current in update(): a planet can move (the intercept minigame), and its lit side must
-  // follow.
+  // Kept current in update(): a scene may move its planet, and the lit side must follow.
   const sunDir = sunPosition.clone().sub(position).normalize();
   const atmoColor = new THREE.Color(def.color).lerp(new THREE.Color(0xbfd9ff), 0.5);
   const cloudAmount = CLOUDY[def.id] ?? 0;

@@ -75,11 +75,12 @@ too small looks blurry. Measuring beats guessing.
 - XP and levels, with a skill point each level.
 - Dialogue choices that only appear if a skill is high enough.
 **Why:** the TSA challenge: stats must be *how* you solve puzzles.
-- *"Show me a stat solving a puzzle."* On Kethra: with persuasion 4 the Warden admits the ritual
-  is broken, which points you at the true colour order; with perception 3 the Cistern Heart shows
-  you its first colour.
-- *"How do skills grow?"* By using them: reading an inscription grows archaeology, fixing the
-  valve grows engineering.
+- *"Show me a stat solving a puzzle."* On Kethra each of the three tasks is eased by one skill:
+  with engineering 3 the right socket lights when you lift a root, with perception 2 the next
+  sluice gate shows itself if you hesitate, with insight 3 the Heart sings slower and asks one
+  round fewer. Each robot also has one line that only a skill opens.
+- *"How do skills grow?"* By using them: reading a standing stone grows archaeology, mending the
+  light roots grows engineering.
 - *"What's missing?"* Engineering and traversal don't unlock anything yet (BACKLOG B-7).
 
 ## Tests and tools (`tools/`)
@@ -170,8 +171,10 @@ the ledger that shows the pulse came early after you relit Kethra's Heart.
 **What:** every person in the game is built in code from simple shapes with few sides and flat
 shading, so they match the low-poly model kits. They breathe, sway, and turn their heads to
 follow you.
-- *"Why do the Aiveth glow?"* LORE.md says the Aiveth speak partly in light. Their veins are an
-  emissive texture; the Warden's glow starts dim ("wary") and brightens as she trusts you.
+- *"What about the robots on Kethra?"* They are built the same way (`src/planets/kethra/robots.ts`):
+  lathed bronze shapes, one outline each so you can tell them apart from across a clearing. They
+  bob, turn to look at you, and cheer when their machine is mended. (The Aiveth, who used to live
+  on Kethra, were removed with the old level; the figure builder still has their shape in it.)
 - *"Why not download character models?"* The free models that fit were either creatures or needed
   animation rigs; building them in code kept one style and one licence (our own).
 
@@ -221,22 +224,30 @@ during a big moment (the Heart waking, the cruise's title).
 - *"What does 'nothing animated for its own sake' mean?"* Things that loop are things you can act
   on (a button you can press, a beacon to walk to); the rest moves only when something happens.
 
-## The two Kethra mini-games (`src/planets/kethra/canopy/`, `src/planets/kethra/hush/`)
+## Kethra's mini-games (`src/planets/kethra/canopy/`, `src/planets/kethra/tasks/`)
 **What:** MG2, the Canopy: the skiff drops through five layers of boughs in the dark; you steer it
 and its lamp, and the lamp wakes the seed pods it touches, which light the boughs around them for a
-few seconds (Shift brakes the fall). MG3, the Hush: cross the Heart's chamber without the Wickmoth
-seeing your lantern (hood it with F or the right mouse button), then breathe the Rite's three
-colours (1, 2, 3) while it looks away. Seen, a gust carries you back to the last lamp.
-**Why:** the brief asks for three mini-games that differ in verb, camera and pace: MG1 plans on a
-chart, MG2 steers from a chase camera, MG3 sneaks in first person.
-- *"Do the stats matter here?"* Yes: in the Hush, Archaeology 3 names the first colour, Insight 3
-  marks where the moth lands next, Perception 2 shows where its gaze is heading.
-- *"What happens if you fail?"* Each has a fail state and an immediate retry close by: the skiff
-  climbs back to the last layer it passed, the gust leaves you at the last lamp. Tested by
-  `test-mg2-flow.mjs` and `test-mg3-flow.mjs`.
-- *"Where are the rules?"* `canopy/layout.ts` (the boughs) and `hush/sim.ts` (the moth, its sight
-  and the Rite), separate from the drawing, so `test-canopy-layout.mjs` and `test-hush-sim.mjs`
-  check them without a browser.
+few seconds (Shift brakes the fall). Then, on the ground, three tasks that work like the tasks in
+Among Us: walk up to a machine, press E, a panel opens over the game, do one quick thing, and it
+closes on "Task complete" while the valley changes behind it.
+- **Light roots** (like Fix Wiring): drag each root to the socket with the same sign.
+- **Sluice gates** (like Unlock Manifolds): press the ten gates in order, 1 to 10.
+- **The Rite** (like Start Reactor): watch the Heart's pattern of lights and give it back; it grows
+  by one each round. It only opens when the other two are done, and it ends the level.
+
+**Why:** the team asked for Kethra to be rebuilt as a planet you explore, with robots to talk to
+and tasks that are quick and instantly readable (DECISIONS D-42). The old third mini-game, the
+Hush (a stealth game in the Heart's chamber), was removed with the old level.
+- *"Do the stats matter here?"* Yes: Engineering 3, Perception 2 and Insight 3 each ease one task,
+  and each task raises its skill by one.
+- *"What happens if you fail?"* Nothing is lost. A root on the wrong socket springs back, a gate out
+  of turn drops them all and you start from 1, a wrong note makes the Heart sing the round again.
+  Esc steps back from any task. In the canopy the skiff climbs back to the last layer it passed.
+  Tested by `test-mg2-flow.mjs` and `test-kethra-flow.mjs`.
+- *"Where are the rules?"* `canopy/layout.ts` (the boughs) and `tasks/model.ts` (the three tasks),
+  separate from the drawing, so `test-canopy-layout.mjs` and `test-kethra-tasks.mjs` check them
+  without a browser. `land.ts` is the ground as numbers, and `test-kethra-land.mjs` checks that
+  every machine, robot and find can be walked to.
 
 ## First light and the cruise (`src/ship/FirstLight.ts`, `src/galaxy/CruiseScene.ts`)
 **What:** setting the first course starts First light: the cabin drops to emergency light and you
