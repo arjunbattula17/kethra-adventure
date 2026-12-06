@@ -14,6 +14,8 @@ import { LAMP_GREEN, LAMP_RED } from '../interior/roomKit';
 import { MONITOR_ANCHOR } from '../interior/console';
 import { WAVE_AFT, WAVE_FORE } from '../interior/power';
 import { ObjectiveArrow } from '../../ui/ObjectiveArrow';
+import { Minimap } from '../../ui/Minimap';
+import type { MapView } from '../../ui/Minimap';
 import { UIManager } from '../../ui/UIManager';
 import { HoldToSkip } from '../../ui/HoldToSkip';
 import { orionSays } from '../../ui/orion';
@@ -58,6 +60,10 @@ export class WakeDirector {
   private readonly scene: ShipInteriorScene;
   private readonly onHelm: () => void;
   private readonly arrow: ObjectiveArrow;
+  private readonly minimap = new Minimap();
+  /** What the minimap draws, refilled each frame rather than made anew. */
+  private readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, doors: { A: 'dark', B: 'dark' }, boxes: { A: false, B: false }, free: false };
+  private readonly mapObjective = { x: 0, z: 0 };
   private readonly fault: Fault;
   private readonly relink: RelinkPanel;
   private readonly bypass: Record<DoorId, BypassPanel>;
@@ -598,6 +604,23 @@ export class WakeDirector {
 
     this.arrow.setShown(!this.directing && this.beat !== 'clearance' && !PanelManager.isOpen && this.target !== null && this.inSight(this.target));
     this.arrow.update(dt, camera);
+
+    const map = this.map;
+    const objective = this.objective();
+    map.x = p.x;
+    map.z = p.z;
+    map.yaw = player.yaw;
+    map.free = this.free;
+    if (objective) {
+      this.mapObjective.x = objective.x;
+      this.mapObjective.z = objective.z;
+    }
+    map.objective = objective ? this.mapObjective : null;
+    for (const id of ['A', 'B'] as const) {
+      map.doors[id] = this.doorState(id);
+      map.boxes[id] = this.doorTried[id] || this.beat === (id === 'A' ? 'bypassA' : 'bypassB');
+    }
+    this.minimap.update(map);
   }
 
   private sayOnce(key: StringKey): void {
@@ -659,6 +682,7 @@ export class WakeDirector {
     this.bypass.B.dispose();
     this.clearance.dispose();
     this.arrow.dispose();
+    this.minimap.dispose();
     this.fault.dispose();
   }
 }

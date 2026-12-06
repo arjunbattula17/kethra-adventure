@@ -7,14 +7,16 @@ import { SaveSystem } from '../core/SaveSystem';
 import { AudioSystem } from '../audio/AudioSystem';
 
 // Each description names where the stat actually matters, so the sheet teaches the player what a
-// point buys. Keep these true to the code: every line below is checked somewhere in a level.
+// point buys. Keep these true to the code: Engineering and Perception are read by the puzzles
+// aboard (ship/bypass, ship/clearance, the theme layer of DECISIONS D-44); the other four have no
+// use until the story that needs them is written, and say so.
 const ATTRIBUTE_INFO: Record<AttributeKey, { label: string; description: string }> = {
-  insight: { label: 'Insight', description: 'Puts what you have learned into words: deeper questions and better offers in conversation.' },
-  archaeology: { label: 'Archaeology', description: 'Reads Kindling script: boundary glyphs, carvings, the plate under the Anchorage.' },
-  engineering: { label: 'Engineering', description: 'Reads machines: the load stamped on a lever, a fair trade for a repair.' },
-  traversal: { label: 'Traversal', description: 'Climbs and squeezes: tight ducts and steep shortcuts.' },
-  persuasion: { label: 'Persuasion', description: 'Finds the words: questions and offers people won’t hear from a stranger.' },
-  perception: { label: 'Perception', description: 'Notices things: the first colour of a rite, circuits that switched themselves on.' },
+  insight: { label: 'Insight', description: 'Puts what you have learned together. Nothing aboard asks for it yet.' },
+  archaeology: { label: 'Archaeology', description: 'Reads what others left behind. Nothing aboard asks for it yet.' },
+  engineering: { label: 'Engineering', description: 'Reads machines. At 2 the tester names each wire in a lock’s bypass box and the spark’s green band is wider; at 3 a torn label is pencilled in.' },
+  traversal: { label: 'Traversal', description: 'Climbs and squeezes. Nothing aboard asks for it yet.' },
+  persuasion: { label: 'Persuasion', description: 'Finds the words. Nothing aboard asks for it yet.' },
+  perception: { label: 'Perception', description: 'Notices things. At 2 the turret’s radar marks in yellow the next rock that will reach the shield.' },
 };
 
 const ATTRIBUTE_ICON: Record<AttributeKey, string> = {

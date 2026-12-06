@@ -257,7 +257,18 @@ export class ShipInteriorScene implements GameScene {
       Promise.all([buildGunnerRoom(this.noMerge, ctx.animatedMaterials, this.ownLight, shadows), buildPilotRoom(this.noMerge, ctx.animatedMaterials, this.ownLight, shadows)]),
     );
     this.rooms = { gunner, pilot };
-    this.rooms.gunner.mount.camera = this.camera;
+    // The turret's aim turns its seat and barrels (sideRooms.ts) and, here, the view: the player sits
+    // in it with their own control off, so the camera goes where the turret points.
+    const turret = this.rooms.gunner.mount;
+    const turnTurret = turret.aim;
+    turret.camera = this.camera;
+    turret.aim = (yaw, pitch) => {
+      turnTurret(yaw, pitch);
+      this.player.yaw = turret.ahead - yaw;
+      this.player.pitch = pitch;
+      this.player.rig.rotation.set(0, this.player.yaw, 0);
+      this.camera.rotation.set(pitch, 0, 0);
+    };
     for (const room of [gunner, pilot]) {
       room.group.visible = false;
       this.scene.add(room.group, room.light);

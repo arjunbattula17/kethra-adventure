@@ -4,24 +4,24 @@
 # Kethra: controls and how to play
 
 ## Purpose
-A deep-space role-playing game where you progress by solving puzzles, reading a lost
-civilisation's light and talking to people, never by fighting. It was built for the TSA Video Game
-Design theme: a deep-space RPG whose progression is puzzle-solving, with character stats, levels
-and branching dialogue but no combat.
+A deep-space role-playing game where you progress by solving puzzles, never by fighting. It was
+built for the TSA Video Game Design theme: a deep-space RPG whose progression is puzzle-solving,
+with the character's skills and stats changing how the puzzles play, and no combat.
 
 ## Description
-Your survey ship, the Wren, went dark past the edge of the charts after a flash of white light.
-You wake up alone on emergency power. To get home you repair the ship, visit the worlds of an
-uncharted system, and work out what the white sky is: a signal left behind by a vanished people
-called the Kindling. Rated E: the only dangers are darkness, cold and distance.
+Your survey ship, the Wren, went dark past the edge of the charts. You wake on its deck with the
+lights out, alone, and bring the ship back to life one system at a time: the lights, a sealed door,
+the debris laser, a second door, the helm. It takes about three and a half minutes. Rated E: the
+only things in your way are darkness, locked doors and drifting rock.
 
 ## Target audience
-Players aged 10 and up who like exploration and puzzle games. No fast reflexes are needed; every
-puzzle can be retried at once.
+Players aged 10 and up who like exploration and puzzle games. Every puzzle can be retried at once,
+none can be lost for good, and each offers more help the longer it is open.
 
 ## Controls
 These are the same keys, in the same words, as the Controls screen on the title screen and in the
-pause menu.
+pause menu. While you play, the keys you need right now are also listed on the left of the screen
+(`H` folds that list away).
 
 | Action | Keys |
 |---|---|
@@ -37,75 +37,78 @@ pause menu.
 | Sprint (hold) | `Shift` |
 | Jump | `Space` |
 | Crouch (hold) | `C` `Ctrl` |
-| Interact, talk, read | `E` |
-| Work a Kindling machine | `Mouse` `1` `–` `0` |
+| Interact | `E` |
 | Character sheet | `Tab` |
 | Settings | `O` |
 | Pause menu, close a panel | `Esc` |
 | Skip a cinematic (hold) | `Space` `Enter` `Click` |
+| Hide or show the controls panel | `H` |
+| Hide or show the minimap | `M` |
+| Lighting board: draw a wire | `Mouse drag` |
+| Lighting board: move the cursor | `←` `→` `↑` `↓` |
+| Lighting board: pick up or put down a wire | `Space` |
+| Lighting board: clear a wire | `Backspace` `Right click` |
+| Lighting board: reset | `R` |
+| Door lock: test a wire | `Click` `1` `–` `5` |
+| Door lock: spark the wire | `Space` `E` `Click` |
+| Debris laser: aim | `Mouse` `←` `→` `↑` `↓` `W` `A` `S` `D` |
+| Debris laser: fire | `Click` `Space` |
 
 - **Look around:** Click the game first to capture the mouse.
-- **Interact, talk, read:** When a prompt appears at the centre of the screen.
-- **Work a Kindling machine:** In a task panel on Kethra: drag or click with the mouse, or press the number on a gate or a petal.
+- **Interact:** When a prompt appears at the centre of the screen.
+- **Lighting board: draw a wire:** Drag from a terminal, or from the end of a wire, through the cells. Drag back along a wire to shorten it.
+- **Lighting board: pick up or put down a wire:** On a terminal or the end of a wire; the arrow keys then extend it.
+- **Door lock: spark the wire:** When the marker is inside the green band.
+- **Debris laser: fire:** Hold to keep firing.
 
-Numbers `1`–`9` pick a dialogue option. Buttons in every menu work with the mouse, or with `Tab`
-and `Enter`.
+Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 
 ## How to play
-- **Level 1, the Wren.** A short tutorial teaches looking, moving, the character sheet and the
-  console. Booting navigation lights its centre screen, and you fly the Wren's approach to Kethra
-  on it, through the asteroid belt: `A` `D` (or `←` `→`) steer, `W` `S` (or `↑` `↓`) climb and
-  dive. The shields take three hits; the third overloads them and navigation recalibrates you to
-  the start of the lane, with a gentler field. After two recalibrations ORION offers to fly it
-  (`Enter`). Reaching Kethra locks the course. Back aboard, the console is lit: set course there.
-- **First light and the cruise.** Hold `Space` at the throttle to fire the drive, then ride the
-  cruise to Kethra (hold `Space` to skip it).
-- **The canopy.** Fly the Wren's skiff down through Kethra's lantern-tree canopy: `WASD` steers,
-  the mouse aims the lamp that wakes the pods, `Shift` brakes. Scraping a bough three times climbs
-  you back a layer.
-- **Level 2, Kethra.** Follow the lit road north from the skiff. Pip, the first of four robot
-  tenders, meets you and points the way; at the crossing three glowing signs mark three roads. Each
-  road ends at a Kindling machine with a tender beside it, and `E` at a machine opens its task:
-  - **Light roots** (west, the leaf sign): drag each root to the socket with the same sign.
-  - **Sluice gates** (east, the wave sign): press the ten gates in order, 1 to 10. One out of turn
-    drops them all.
-  - **The Rite** (north, up the stair, the sun sign): watch the Heart's pattern of lights, then give
-    it back. It grows by one each round, and a slip only plays the round again. The Heart will not
-    listen until the other two are done.
+A yellow arrow floats over whatever there is to do next, the line at the top left says what it is,
+and the map at the lower left shows where it is. Walk up to it and press `E`.
 
-  Each task works with the mouse or the number keys, and `Esc` steps back from it. A skill makes
-  its task easier (Engineering 3, Perception 2, Insight 3). The four standing stones, a traders'
-  box and a tender that ran dry are the level's finds. When the Heart wakes it gives you resonant
-  crystal.
-- **Back on the Wren.** At the repair station (right of the airlock), use the crystal to repair
-  navigation and the Deep Scanner. The scanner finds a ring of ships at Vessek.
-- **Level 3, Vessek Anchorage.** The whole ring runs on one bus of six units, and every lever is in
-  the room it serves; the gauges show the load. Help Dace light the school hold by switching
-  something else off, then take Harbormaster Varro's deal and crawl Dace's ducts (`C` to crouch,
-  `W` on a ladder) to the aft junction. When the rehearsal pulse browns out the ring, the lamps that
-  switch themselves back on will trip the bus: lock them out at their boxes in the ducts, then bring
-  up the pumps, heaters and scrubbers before the hydroponics bay freezes. If it freezes, you get
-  another try at once. Read the ledger, talk to Varro, and take the conduit alloy home.
-- **The ending.** Repair long-range comms on the Wren and transmit the ledger.
+1. **Wake.** After the opening you come to on the deck. The only light is a red lamp blinking on
+   the navigation console. Walk to it.
+2. **Relink (the lights).** The console's lighting board is scrambled. Join each pair of matching
+   terminals with a wire by dragging from one to the other. Wires cannot cross, and every cell of
+   the board must be used. Drag back along a wire to shorten it; right-click a wire to clear it;
+   `R` resets the board. Every colour also has its own shape.
+3. **The lights come back,** and you turn to face two doors. The arrow is on the right-hand one.
+4. **A sealed door.** The door will not open: its lock has no power. The arrow moves to the bypass
+   box beside it.
+5. **Bypass (the lock).** Touch the tester to each wire to read its voltage on the meter, and pick
+   the one the label asks for (12 V). Then press `Space` when the moving marker is inside the green
+   band. A good spark draws the bolt back one notch; a miss lets it slip one. Three good sparks open
+   the door.
+6. **The gunner's seat.** Go through the door and sit in the turret.
+7. **Clearance (the rocks).** Rocks are drifting onto the hull. Turn the debris laser with the mouse
+   or the arrow keys and fire with a click or `Space`; hold to keep firing. A rock that reaches the
+   shield costs one of three shield pips. If all three go, the shield recharges and that wave starts
+   again: there is no way to lose. Three waves.
+8. **The second door** is across the cabin, with its box on its left. Its label is torn, so read the
+   plate on the box itself, and its green band is narrower and moves.
+9. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view.
 
-**Stats.** Six skills (insight, archaeology, engineering, traversal, persuasion, perception) grow
-when you use them, and each new level gives a point to spend on the character sheet (`Tab`).
-Higher skills open extra dialogue options, reveal hints and open shortcuts; every puzzle can still
-be solved without them.
+**Stats.** Each puzzle teaches the character something, and that changes the next one: solving the
+lighting board raises Engineering, which makes the tester name each wire and widens the green band;
+opening the first door raises Perception, which makes the turret's radar mark the next rock to
+arrive; clearing the rocks raises Engineering again, which fills in the torn label. The character
+sheet (`Tab`) shows the six stats and what each does.
 
-**Pausing.** `Esc` opens the pause menu: resume, settings, controls, restart the current level,
-or save and quit to the title. Settings has volume (master, music, effects), graphics quality,
-reduced motion, text size and mouse sensitivity.
+**If you are stuck.** Every puzzle helps more the longer it is open. The lighting board gives a
+hint from ORION, then shows one wire as a ghost, then offers to draw a wire for you. The bypass box
+draws the eye to the label and then to the right wire, and widens the green band after a run of
+misses. The turret's rocks slow down if a wave has had to restart twice.
 
-**Saving.** The game saves by itself at every milestone; Continue on the title screen picks up
-where you left off.
+**Pausing.** `Esc` opens the pause menu: resume, settings, controls, restart from the last
+checkpoint, or save and quit to the title. Settings has volume (master, music, effects), graphics
+quality, reduced motion, text size, mouse sensitivity, and switches for the controls list and the
+map.
 
-**Chapters.** Chapters on the title screen starts the game at any of its three levels. Starting a
-chapter replaces the saved journey, so the list asks twice when there is one.
+**Saving.** The game saves by itself at each checkpoint: on waking, when the lights return, when
+each door opens and when the rocks are cleared. Continue on the title screen picks up at the last
+one. Finishing the game clears the save.
 
-**The survey.** Every level has optional things to find: notes the crew left, places off the path,
-a wall of chalk in a duct. Each one read is counted in that level's survey (shown in the pause menu
-and at the end), and most raise a skill, which opens routes later on.
-
-**Playing without a mouse.** The arrow keys look around while `W` `A` `S` `D` move, `E`
-interacts, number keys answer dialogue, and `Tab`/`Enter` work every menu.
+**Playing without a mouse.** The arrow keys look around while `W` `A` `S` `D` move and `E`
+interacts. The lighting board has a keyboard cursor (arrows, `Space`, `Backspace`), the bypass box
+takes `1` to `5` and `Space`, and the turret aims with the arrow keys and fires with `Space`.

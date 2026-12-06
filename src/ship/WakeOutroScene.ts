@@ -83,8 +83,8 @@ export class WakeOutroScene implements GameScene {
       [
         key(CANOPY.x + 0.9, CANOPY.y + 0.1, 0.35, CANOPY.x + 8, CANOPY.y + 0.4, 2.2),
         key(CANOPY.x + 3.2, CANOPY.y + 0.7, 3.2, CANOPY.x + 1.2, 0.5, 0.6),
-        key(6.4, 2.1, 8.6, 0.6, 0.15, 0),
-        key(8.2, 3.1, 12.4, -0.6, 0, 0),
+        key(5.6, 1.8, 7.2, 0.6, 0.15, 0),
+        key(6.8, 2.5, 9.9, -0.4, 0, 0),
       ],
       { pace: 'keys' },
     );

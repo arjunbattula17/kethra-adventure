@@ -86,7 +86,7 @@ function stencil(parent: THREE.Object3D, key: StringKey, w: number, x: number, y
 /** The kit pieces both rooms are dressed with (fetched with the walls', from the title screen). */
 export const ROOM_KIT_PIECES = [
   'WallAstra_Straight_Flat', 'ShortWall_Simple1_Straight', 'ShortWall_Triangles_Straight', 'Prop_Vent_Big', 'Prop_Fan_Small',
-  'Prop_Fan_Small_Propeller', 'Prop_Light_Wide', 'Prop_Cable_1', 'Prop_Computer', 'Prop_AccessPoint', 'Prop_Rail_3', 'Prop_Crate4', 'Prop_Chest',
+  'Prop_Fan_Small_Propeller', 'Prop_Light_Wide', 'Prop_Cable_1', 'Prop_Computer', 'Prop_Rail_3', 'Prop_Crate4', 'Prop_Chest',
 ];
 
 async function place(parent: THREE.Object3D, name: string, x: number, y: number, z: number, yaw = 0, scale = 1): Promise<THREE.Object3D> {
@@ -304,14 +304,12 @@ export async function buildGunnerRoom(noMerge: Set<THREE.Object3D>, animated: Se
   block(base, metricBox(0.1, 0.72, 0.1, [1, 1]), m.rail, 0, 0.46, 0.5).rotation.x = -0.3;
   block(base, metricBox(0.62, 0.05, 0.06, [1, 1]), m.rail, 0, 0.86, 0.6);
   for (const side of [-1, 1]) block(base, new THREE.CylinderGeometry(0.024, 0.024, 0.2, 10), s.dark, side * 0.28, 0.95, 0.6);
-  // A sight frame the crosshair sits in.
-  for (const side of [-1, 1]) block(base, metricBox(0.02, 0.22, 0.02, [1, 1]), m.rail, side * 0.2, 1.3, 0.95);
-  block(base, metricBox(0.42, 0.02, 0.02, [1, 1]), m.rail, 0, 1.19, 0.95);
 
   // The debris laser: twin barrels on a yoke outside the glass, further out than any pane, so they
-  // swing clear of the bay through the whole sweep. They pitch on their own pivot.
+  // swing clear of the bay through the whole sweep, and low, so from the seat they sit along the
+  // bottom of the view and never under the crosshair. They pitch on their own pivot.
   const gun = new THREE.Group();
-  gun.position.set(0, 0.5, 3.0);
+  gun.position.set(0, 0.02, 3.0);
   base.add(gun);
   block(gun, metricBox(0.7, 0.3, 0.5, [1, 1]), s.dark, 0, 0, 0);
   const tip = new THREE.MeshStandardMaterial({ color: 0x2a2118, emissive: 0xd9a441, emissiveIntensity: 1.6, roughness: 0.4 });
@@ -326,7 +324,7 @@ export async function buildGunnerRoom(noMerge: Set<THREE.Object3D>, animated: Se
     gun.add(cap);
   }
   // The arm that carries the barrels out under the bay, from the turret's own axis.
-  block(base, metricBox(0.3, 0.16, 2.6, [1, 1]), s.dark, 0, 0.24, 1.7);
+  block(base, metricBox(0.3, 0.16, 2.6, [1, 1]), s.dark, 0, -0.12, 1.7);
   base.traverse((o) => noMerge.add(o));
   ownLight.add(tip);
 
@@ -361,15 +359,14 @@ export async function buildGunnerRoom(noMerge: Set<THREE.Object3D>, animated: Se
   ownLight.add(warn.material);
   let warning = false;
 
-  // Dressing: a wall computer and an access point, crates by the door, cables on the deck, signs.
+  // Dressing: a wall computer, a chest and a crate by the door, cables on the deck, signs.
   await place(group, 'Prop_Computer', r.x0 + 0.42, 0, r.z0 + 2.9, Math.PI / 2);
-  const access = await place(group, 'Prop_AccessPoint', r.x1 - 0.3, 0, r.z0 + 3.6, 0);
-  access.rotation.y = Math.PI;
+  await place(group, 'Prop_Chest', r.x1 - 0.5, 0, r.z0 + 3.2, -Math.PI / 2);
   await place(group, 'Prop_Crate4', r.x0 + 0.72, 0.56, r.z0 + 0.72, 0.3, 0.9);
   await place(group, 'Prop_Cable_1', cx - 1.6, 0.004, seat.z - 1.9, 0.6, 0.8);
   await place(group, 'Prop_Rail_3', cx - 1.25, 0, seat.z + 0.5, 0);
   await place(group, 'Prop_Rail_3', cx + 1.25, 0, seat.z + 0.5, 0);
-  colliders.push(box3(r.x0, 0, r.z0 + 0.15, r.x0 + 1.3, 1.1, r.z0 + 1.3), box3(r.x0, 0, r.z0 + 2.5, r.x0 + 0.75, 1.6, r.z0 + 3.3));
+  colliders.push(box3(r.x0, 0, r.z0 + 0.15, r.x0 + 1.3, 1.1, r.z0 + 1.3), box3(r.x0, 0, r.z0 + 2.5, r.x0 + 0.75, 1.6, r.z0 + 3.3), box3(r.x1 - 0.9, 0, r.z0 + 2.4, r.x1, 0.8, r.z0 + 4.0));
   extinguisher(s, r.x1 - SKIN, r.z0 + 0.45, -1);
   stencil(group, 'sign.gunner.laser', 1.5, cx, 3.62, zc - 0.13, Math.PI);
   stencil(group, 'sign.gunner.traverse', 0.8, r.x0 + SKIN + 0.012, 2.1, r.z0 + 0.43, Math.PI / 2);
@@ -388,8 +385,10 @@ export async function buildGunnerRoom(noMerge: Set<THREE.Object3D>, animated: Se
     eye,
     // Straight ahead is +Z: a yaw of PI for a camera that looks down -Z at yaw 0.
     ahead: Math.PI,
+    // Yaw is positive to the gunner's right, which facing +Z is toward -X: a negative turn about +Y.
+    // The scene adds the view to this (ShipInteriorScene), since the camera is the player's.
     aim(yaw, pitch) {
-      base.rotation.y = yaw;
+      base.rotation.y = -yaw;
       gun.rotation.x = -pitch;
     },
   };
@@ -511,12 +510,12 @@ export async function buildPilotRoom(noMerge: Set<THREE.Object3D>, animated: Set
   block(group, new THREE.CylinderGeometry(0.42, 0.46, 0.06, 24), s.dark, seat.x, 0.03, seat.z - 0.1).castShadow = false;
   colliders.push(box3(seat.x - 0.42, 0, seat.z - 0.55, seat.x + 0.42, 1.5, seat.z + 0.32));
 
-  // Dressing: a wall computer, a chest, an access point, cables, signs, a helm lamp by the door.
+  // Dressing: a wall computer, a chest and a crate, cables, signs.
   await place(group, 'Prop_Computer', r.x1 - 0.42, 0, r.z0 + 2.9, -Math.PI / 2);
-  await place(group, 'Prop_AccessPoint', r.x0 + 0.3, 0, r.z0 + 3.6, 0);
+  await place(group, 'Prop_Crate4', r.x0 + 0.72, 0.5, r.z0 + 3.3, -0.2, 0.9);
   await place(group, 'Prop_Chest', r.x1 - 0.95, 0, r.z0 + 0.55, 0);
   await place(group, 'Prop_Cable_1', cx + 1.5, 0.004, seat.z - 1.6, -0.5, 0.8);
-  colliders.push(box3(r.x1 - 1.75, 0, r.z0 + 0.1, r.x1, 0.8, r.z0 + 1.0), box3(r.x1 - 0.75, 0, r.z0 + 2.5, r.x1, 1.6, r.z0 + 3.3));
+  colliders.push(box3(r.x1 - 1.75, 0, r.z0 + 0.1, r.x1, 0.8, r.z0 + 1.0), box3(r.x1 - 0.75, 0, r.z0 + 2.5, r.x1, 1.6, r.z0 + 3.3), box3(r.x0, 0, r.z0 + 2.7, r.x0 + 1.3, 1.1, r.z0 + 3.9));
   extinguisher(s, r.x0 + SKIN, r.z0 + 0.45, 1);
   stencil(group, 'sign.pilot.helm', 1.5, cx, 3.62, zc - 0.13, Math.PI);
   stencil(group, 'sign.pilot.attitude', 0.8, r.x1 - SKIN - 0.012, 2.1, r.z0 + 0.43, -Math.PI / 2);
@@ -529,7 +528,8 @@ export async function buildPilotRoom(noMerge: Set<THREE.Object3D>, animated: Set
   await finish(s, shadows);
 
   let shown = -1;
-  const helmLamp: Lamp = lamp(group, new THREE.BoxGeometry(0.3, 0.05, 0.03), cx, 2.05, r.z1 - 0.2);
+  // The helm's own lamp, on the canopy's header under its name: amber while locked, sea-green once live.
+  const helmLamp: Lamp = lamp(group, new THREE.BoxGeometry(0.3, 0.05, 0.03), cx, 3.44, zc - 0.13);
   noMerge.add(helmLamp.mesh);
   ownLight.add(helmLamp.material);
 
