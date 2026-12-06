@@ -51,6 +51,42 @@ class PanelManagerImpl {
   }
 
   /**
+   * Shows panels once, unseen, so the browser has drawn their kind of picture before a player opens
+   * one. The first time Chrome draws a panel's gradients and patterns on the GPU it builds its own
+   * shaders for them, and that froze the screen for 0.8-1.9 s on an Intel UHD laptop when the Relink
+   * board or a Bypass box first opened; the second open of the same panel took under 0.1 s
+   * (tools/perf-panel-open.mjs). Call it behind a cover. The panels sit above everything at an opacity
+   * that rounds to nothing on screen: under the cover, the compositor would skip drawing them at all.
+   * `onFrame` runs each frame they are up (a canvas panel paints itself there).
+   */
+  async warm(panels: HTMLElement[], frames = 4, onFrame: () => void = () => {}): Promise<void> {
+    if (!panels.length) return;
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.inert = true;
+    Object.assign(host.style, { position: 'fixed', inset: '0', zIndex: '2147483000', opacity: '0.003', pointerEvents: 'none', overflow: 'hidden' });
+    for (const panel of panels) {
+      // One overlay each, as a real open has: the panels' CSS keys on `.panel-overlay:has(...)`.
+      const overlay = document.createElement('div');
+      overlay.className = 'panel-overlay visible';
+      overlay.style.position = 'absolute';
+      const wrap = document.createElement('div');
+      wrap.appendChild(panel);
+      overlay.appendChild(wrap);
+      host.appendChild(overlay);
+    }
+    document.body.appendChild(host);
+    try {
+      for (let i = 0; i < frames; i++) {
+        onFrame();
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+    } finally {
+      host.remove();
+    }
+  }
+
+  /**
    * onEscape: when provided, Escape calls this instead of close() — used for multi-level UIs
    * (e.g. planet map -> solar system map) where Escape should navigate back a level rather
    * than exit entirely. The interceptor is responsible for calling close() itself when the

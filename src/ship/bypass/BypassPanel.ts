@@ -367,6 +367,22 @@ export class BypassPanel {
 
   // ------------------------------------------------------------------ the panel
 
+  /**
+   * The box as open() would show it, for PanelManager.warm behind the ship's loading cover. Built for a
+   * game of its own (a fixed seed, so the run's own random draws are untouched) and thrown away after.
+   */
+  warmPanel(): HTMLElement | null {
+    if (this.isOpen || this.isSolved || this.disposed) return null;
+    const level = THEME_STATS ? Math.max(1, this.engineering()) : 1;
+    const level0 = this.level;
+    this.level = level;
+    try {
+      return this.build(new BypassGame(bypassConfig(BYPASS, this.door, level, seededRandom(1)))).panel;
+    } finally {
+      this.level = level0;
+    }
+  }
+
   private build(game: BypassGame): Drawn {
     const panel = document.createElement('div');
     panel.className = `panel bypass-panel door-${this.door.toLowerCase()}`;

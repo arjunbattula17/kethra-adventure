@@ -178,6 +178,21 @@ export class RelinkPanel {
     this.fx.dispose();
   }
 
+  /**
+   * The board as open() would show it, for PanelManager.warm behind the ship's loading cover: its
+   * root, and a paint for each warm frame. open() builds the panel afresh.
+   */
+  warmPanel(): { root: HTMLElement; paint: () => void } | null {
+    if (this.openNow || this.isSolved) return null;
+    this.build();
+    return {
+      root: this.root!,
+      paint: () => {
+        if (!this.openNow) this.draw();
+      },
+    };
+  }
+
   // ------------------------------------------------------------------ opening and closing
 
   private show(quiet: boolean): void {

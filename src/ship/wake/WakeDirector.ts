@@ -670,6 +670,16 @@ export class WakeDirector {
     return reached(this.beat, id === 'A' ? 'gunner' : 'pilot') ? 'open' : 'sealed';
   }
 
+  /**
+   * The three puzzle panels drawn once, unseen (PanelManager.warm), while the ship's loading cover is
+   * up: their first open on screen then costs what a second one does. Panels already solved are skipped.
+   */
+  async warmPanels(): Promise<void> {
+    const relink = this.relink.warmPanel();
+    const boxes = [this.bypass.A.warmPanel(), this.bypass.B.warmPanel()].filter((p): p is HTMLElement => p !== null);
+    await PanelManager.warm(relink ? [relink.root, ...boxes] : boxes, 4, () => relink?.paint());
+  }
+
   dispose(): void {
     this.disposed = true;
     for (const off of this.unhook) off();
