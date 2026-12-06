@@ -28,7 +28,7 @@ const VIEWS = {
 
 const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--use-angle=d3d11', '--enable-gpu'] });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
-await page.goto(`${BASE}?newGame=1&skipIntro=1&tier=${TIER}`);
+await page.goto(`${BASE}?beat=doorA&tier=${TIER}`);
 await page.waitForFunction(() => performance.getEntriesByName('ship:playable').length > 0, undefined, { timeout: 300000 });
 await page.waitForTimeout(2500);
 await page.evaluate(() => {

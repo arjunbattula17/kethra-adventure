@@ -60,7 +60,7 @@ async function run(i) {
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     if (PATH === 'continue') {
-      await page.goto(`${BASE}?newGame=1&skipIntro=1`);
+      await page.goto(`${BASE}?beat=doorA`);
       await page.waitForFunction(() => window.__DEBUG__?.gameState, null, { timeout: 120000 });
       await page.evaluate(() => localStorage.setItem('kethra_save_v1', window.__DEBUG__.gameState.toJSON()));
     }

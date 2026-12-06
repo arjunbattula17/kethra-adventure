@@ -184,7 +184,7 @@ let continueSave = null;
 if (PATH === 'continue') {
   const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu'] });
   const pg = await b.newPage();
-  await pg.goto(`${BASE}?newGame=1&skipIntro=1`);
+  await pg.goto(`${BASE}?beat=doorA`);
   await pg.waitForFunction(() => window.__DEBUG__?.flow.state === 'wren' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: TIMEOUT });
   continueSave = await pg.evaluate(() => window.__DEBUG__.gameState.toJSON());
   await b.close();

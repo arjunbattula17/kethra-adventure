@@ -7,7 +7,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--enable-unsaf
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 
-await page.goto(baseUrl + '?skipIntro=1&newGame=1', { waitUntil: 'domcontentloaded', timeout: 20000 });
+await page.goto(baseUrl + '?beat=doorA', { waitUntil: 'domcontentloaded', timeout: 20000 });
 await page.waitForFunction(() => !!window.__DEBUG__?.gameState, undefined, { timeout: 45000 });
 await page.waitForFunction(
   () => {

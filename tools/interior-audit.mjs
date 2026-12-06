@@ -16,7 +16,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('requestfailed', (r) => failedRequests.push(`${r.url()} :: ${r.failure()?.errorText}`));
 page.on('response', (r) => { if (r.status() >= 400) failedRequests.push(`${r.status()} ${r.url()}`); });
 
-await page.goto(baseUrl + '?skipIntro=1&newGame=1&nobatch=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.goto(baseUrl + '?beat=doorA&nobatch=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => !!window.__DEBUG__?.gameState, undefined, { timeout: 90000 });
 await page.waitForFunction(() => {
   const s = window.__DEBUG__.engine.getCurrentScene?.();

@@ -34,7 +34,7 @@ page.on('response', async (r) => {
 });
 
 const t0 = Date.now();
-await page.goto(baseUrl + '?skipIntro=1&newGame=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.goto(baseUrl + '?beat=doorA', { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction(() => {
   const el = document.querySelector('.loading-indicator');
   return !!window.__DEBUG__?.engine?.getCurrentScene?.() && el && !el.classList.contains('visible');

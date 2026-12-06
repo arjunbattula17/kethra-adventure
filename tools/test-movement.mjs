@@ -6,7 +6,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--enable-unsaf
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 // Past the title and the intro, straight into the Wren.
-await page.goto(url + '?newGame=1&skipIntro=1', { waitUntil: 'load' });
+await page.goto(url + '?beat=doorA', { waitUntil: 'load' });
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning(), null, { timeout: 120000 });
 await page.waitForTimeout(1000);
 

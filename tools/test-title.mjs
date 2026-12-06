@@ -36,7 +36,7 @@ const backdropLive = (page) => page.waitForFunction(() => document.querySelector
 // Without galaxy_revealed it would be a save made mid-reveal, which resumes at the reveal (BUG-006).
 async function makeSave() {
   const page = await browser.newPage();
-  await page.goto(`${BASE}?newGame=1&skipIntro=1`);
+  await page.goto(`${BASE}?beat=doorA`);
   await page.waitForFunction(() => window.__DEBUG__?.gameState, null, { timeout: 120000 });
   const json = await page.evaluate(() => {
     window.__DEBUG__.gameState.setFlag('galaxy_revealed');

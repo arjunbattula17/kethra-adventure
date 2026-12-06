@@ -7,6 +7,7 @@ import { shipMaterials, metricBox, block, lamp } from './roomKit';
 import type { Lamp, ShipMats } from './roomKit';
 import { buildChevronTexture, buildStencilTextTexture, buildGrungeRoughTexture } from './wallsTextures';
 import { batchStaticGeometry } from './batchStaticGeometry';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
@@ -225,6 +226,39 @@ function screen(parent: THREE.Object3D, w: number, h: number, paint: (g: CanvasR
   return { mesh, material, repaint };
 }
 
+/**
+ * Fuses a moving assembly's parts into one mesh per material, in the assembly's own space, so the
+ * turret is a handful of draw calls instead of one per plate, rail and grip. `keep` is a child
+ * assembly that moves on its own pivot and is left as it is.
+ */
+function fuse(group: THREE.Group, keep?: THREE.Object3D): void {
+  group.updateMatrixWorld(true);
+  const toLocal = group.matrixWorld.clone().invert();
+  const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const parts: THREE.Mesh[] = [];
+  const under = (o: THREE.Object3D): boolean => !!keep && (o === keep || (o.parent !== null && under(o.parent)));
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material) || under(mesh)) return;
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    g.applyMatrix4(toLocal.clone().multiply(mesh.matrixWorld));
+    const list = byMaterial.get(mesh.material) ?? [];
+    list.push(g);
+    byMaterial.set(mesh.material, list);
+    parts.push(mesh);
+  });
+  for (const mesh of parts) mesh.removeFromParent();
+  for (const [material, list] of byMaterial) {
+    const merged = mergeGeometries(list, false);
+    for (const g of list) g.dispose();
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+}
+
 /** A chair facing +Z: seat, back, headrest and arms, on a pedestal. Returns the group. */
 function chair(s: Shell): THREE.Group {
   const g = new THREE.Group();
@@ -325,6 +359,8 @@ export async function buildGunnerRoom(noMerge: Set<THREE.Object3D>, animated: Se
   }
   // The arm that carries the barrels out under the bay, from the turret's own axis.
   block(base, metricBox(0.3, 0.16, 2.6, [1, 1]), s.dark, 0, -0.12, 1.7);
+  fuse(gun);
+  fuse(base, gun);
   base.traverse((o) => noMerge.add(o));
   ownLight.add(tip);
 

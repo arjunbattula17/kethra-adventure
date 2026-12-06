@@ -31,7 +31,7 @@ async function boot(seed) {
   page.on('console', (m) => { if (m.type() === 'error' && !/mergeGeometries|no image data/.test(m.text())) errors.push(m.text()); });
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, seed]);
-  await page.goto(`${baseUrl}?skipIntro=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.goto(`${baseUrl}?beat=doorA`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForFunction(() => !!window.__DEBUG__?.gameState, undefined, { timeout: 120000 });
   await page.waitForTimeout(2500);
   const toasts = await page.evaluate(() => window.__TOASTS__ || []);

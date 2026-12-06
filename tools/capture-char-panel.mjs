@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 
-const url = process.argv[2] || 'http://localhost:5180?skipIntro=1';
+const url = process.argv[2] || 'http://localhost:5180?beat=doorA';
 const outPath = process.argv[3] || 'char.png';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

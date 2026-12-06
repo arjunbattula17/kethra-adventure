@@ -55,7 +55,7 @@ const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undef
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${BASE}?skipIntro=1&newGame=1&tier=low`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE}?beat=doorA&tier=low`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 240000, polling: 500 });
   await page.waitForTimeout(1500);
   const before = await meanBrightness(page);
@@ -100,7 +100,7 @@ const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undef
 // 4. Hidden tab: the engine stops drawing while hidden.
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  await page.goto(`${BASE}?skipIntro=1&newGame=1&tier=low`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE}?beat=doorA&tier=low`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 240000, polling: 500 });
   const frames = await page.evaluate(async () => {
     let n = 0;

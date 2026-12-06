@@ -22,7 +22,7 @@ import { buildAftWall } from './interior/aftWall';
 import type { AftWall } from './interior/aftWall';
 import { buildGunnerRoom, buildPilotRoom, ROOM_KIT_PIECES } from './interior/sideRooms';
 import type { GunnerRoom, PilotRoom } from './interior/sideRooms';
-import { DOORS } from './interior/layout';
+import { AFT_WALL, DOOR, DOORS, spaceAt } from './interior/layout';
 import type { RoomId } from './interior/layout';
 import { buildSpaceSky } from '../galaxy/spaceSky';
 import type { SpaceSky } from '../galaxy/spaceSky';
@@ -316,15 +316,62 @@ export class ShipInteriorScene implements GameScene {
     bus.emit('scene:ship_interior:ready');
   }
 
-  /** Draws a side room, or stops drawing it. Its door calls this as it starts to open. */
+  /** Lets a side room be drawn, or not. Its door calls this as it starts to open. */
   setRoomShown(id: RoomId, shown: boolean): void {
-    this.rooms[id].group.visible = shown;
-    if (this.sky) this.sky.group.visible = this.rooms.gunner.group.visible || this.rooms.pilot.group.visible;
+    this.roomOpen[id] = shown;
+    this.cullBySight();
   }
 
-  /** Draws the cabin, or stops: from the gunner's seat only the turret bay and the sky are in view. */
+  /** Lets the cabin be drawn, or not: from the gunner's seat only the turret bay and the sky are in view. */
   setCabinShown(shown: boolean): void {
-    this.cabin.visible = shown;
+    this.cabinWanted = shown;
+    this.cullBySight();
+  }
+
+  private roomOpen: Record<RoomId, boolean> = { gunner: false, pilot: false };
+  private cabinWanted = true;
+
+  /**
+   * Draws only what can be seen. The cabin and the two rooms meet at two doorways and nowhere else,
+   * so from inside one space another is in view only through a doorway, and only when that doorway
+   * is in front of the camera. Each space is a few merged meshes spanning its whole room, which the
+   * renderer cannot cull piece by piece: without this, standing in a side room draws the whole
+   * cabin behind the player's back (docs/PERF_LOG.md, 2026-12-05).
+   */
+  private cullBySight(): void {
+    const p = this.player.rig.position;
+    const here = spaceAt(p.x, p.z);
+    const yaw = this.player.yaw;
+    // Half the camera's horizontal field of view, and a margin for the doorway's own width in view.
+    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect) + 0.2;
+    const zMid = (AFT_WALL.face + AFT_WALL.back) / 2;
+    const sees = (doorX: number): boolean => {
+      // In view if the middle or either jamb of the doorway is within the field of view, or it is close.
+      for (const dx of [-DOOR.half, 0, DOOR.half]) {
+        const x = doorX + dx - p.x;
+        const z = zMid - p.z;
+        if (Math.hypot(x, z) < 1.6) return true;
+        const off = Math.atan2(-x, -z) - yaw;
+        if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) return true;
+      }
+      return false;
+    };
+    const inCabin = here === 'cabin' || here === null;
+    let anyRoom = false;
+    let cabin = inCabin || here === 'A' || here === 'B';
+    for (const id of ['A', 'B'] as const) {
+      const room = DOORS[id].room;
+      const inThis = here === room || here === id;
+      const seen = sees(DOORS[id].x);
+      // A room is drawn from inside it, and from the cabin when its open doorway is in view; never
+      // from the other room, which shares no doorway with it.
+      const shown = this.roomOpen[room] && (inThis || (inCabin && seen));
+      this.rooms[room].group.visible = shown;
+      anyRoom ||= shown;
+      if (here === room && seen) cabin = true;
+    }
+    this.cabin.visible = this.cabinWanted && cabin;
+    if (this.sky) this.sky.group.visible = anyRoom;
   }
 
   /**
@@ -451,6 +498,7 @@ export class ShipInteriorScene implements GameScene {
       room.light.intensity = room.lightBase * door.openness;
       if (room.group.visible) room.update(dt, elapsed);
     }
+    this.cullBySight();
     if (this.sky?.group.visible) this.sky.update(this.camera);
     this.onTick?.(dt, elapsed);
   }

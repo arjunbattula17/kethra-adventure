@@ -6,7 +6,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('console', (msg) => console.log('[console]', msg.type(), msg.text()));
 await page.exposeFunction('logPLError', (msg) => console.log('[PL ERROR]', msg));
-await page.goto(baseUrl + '?skipIntro=1', { waitUntil: 'load' });
+await page.goto(baseUrl + '?beat=doorA', { waitUntil: 'load' });
 await page.waitForFunction(() => !!window.__DEBUG__?.gameState, { timeout: 10000 });
 await page.waitForTimeout(1000);
 

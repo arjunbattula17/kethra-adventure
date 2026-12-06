@@ -25,7 +25,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
-await page.goto(baseUrl + '?skipIntro=1&newGame=1' + (process.env.TIER ? `&tier=${process.env.TIER}` : ''), { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.goto(baseUrl + '?beat=doorA' + (process.env.TIER ? `&tier=${process.env.TIER}` : ''), { waitUntil: 'domcontentloaded', timeout: 30000 });
 await page.waitForFunction(() => !!window.__DEBUG__?.gameState, undefined, { timeout: 90000 });
 await page.waitForFunction(() => {
   const s = window.__DEBUG__.engine.getCurrentScene?.();

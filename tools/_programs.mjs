@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 const b = await chromium.launch({ channel: 'chrome', headless: false, args: ['--use-angle=d3d11', '--enable-gpu'] });
 const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
-await p.goto('http://localhost:4173/kethra-adventure/?newGame=1&skipIntro=1');
+await p.goto('http://localhost:4173/kethra-adventure/?beat=doorA');
 await p.waitForFunction(() => performance.getEntriesByName('ship:playable').length > 0, undefined, { timeout: 300000 });
 const r = await p.evaluate(() => {
   const e = window.__DEBUG__.engine; const scene = e.getCurrentScene().scene;
