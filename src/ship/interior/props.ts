@@ -1425,11 +1425,11 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   // Warm work-light pool over the tool chest / first-aid cluster.
   heroPool(ctx, WALL_X - 0.55, 1.0, 4.85, 0xffd9a0, 1.0, 2.4, 1.8);
 
-  // airlock wall: suit lockers one side, hose reel and cargo the other
-  buildLockerBank(k, -3.05, FRONT_Z - 0.34, Math.PI, ['EVA-1', 'EVA-2']);
-  buildHoseReel(k, 3.1, 1.6, FRONT_Z - 0.06);
-  buildCrate(k, crateOlive, m.paintOlive, 3.35, 0, FRONT_Z - 0.55, Math.PI, 0.7, 0.5, 0.55);
-  buildCrate(k, crateSteel, m.paintGrey, 2.6, 0, FRONT_Z - 0.5, Math.PI + 0.3, 0.55, 0.42, 0.48);
+  // aft wall, the centre bay between the two doors: suit lockers one side, hose reel and cargo the other
+  buildLockerBank(k, -0.85, FRONT_Z - 0.34, Math.PI, ['EVA-1', 'EVA-2']);
+  buildHoseReel(k, 1.15, 1.6, FRONT_Z - 0.06);
+  buildCrate(k, crateOlive, m.paintOlive, 1.4, 0, FRONT_Z - 0.55, Math.PI, 0.7, 0.5, 0.55);
+  buildCrate(k, crateSteel, m.paintGrey, 0.65, 0, FRONT_Z - 0.5, Math.PI + 0.3, 0.55, 0.42, 0.48);
 
   // console wall corners: breaker cabinets adding background depth behind the console
   for (const sx of [-1, 1] as const) {
@@ -1473,7 +1473,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
     ['RST-04', 'HULL SEC', WALL_X - 0.02, 2.0, 4.35, -Math.PI / 2],
     ['OX-11', 'LIFE SUPPORT', -WALL_X + 0.02, 1.98, -0.3, Math.PI / 2],
     ['CG-07', 'CARGO TIE', WALL_X - 0.02, 1.55, -4.15, -Math.PI / 2],
-    ['EV-02', 'SUIT STOW', -2.0, 2.05, FRONT_Z - 0.02, Math.PI],
+    ['EV-02', 'SUIT STOW', -1.7, 2.05, FRONT_Z - 0.02, Math.PI],
   ];
   for (const [id, sub, px, py, pz, rotY] of placards) {
     const mat = new THREE.MeshStandardMaterial({

@@ -18,7 +18,8 @@ import { buildFloor } from './interior/floor';
 import { buildWalls, WALL_KIT_PIECES } from './interior/walls';
 import { buildCeiling } from './interior/ceiling';
 import { buildStarfieldWindow } from './interior/starfieldWindow';
-import { buildAirlock, AIRLOCK_KIT_PIECES } from './interior/airlock';
+import { buildAftWall } from './interior/aftWall';
+import type { AftWall } from './interior/aftWall';
 import { buildConsole } from './interior/console';
 import { buildSuspendedDisplay } from './interior/suspendedDisplay';
 import { buildDetailProps } from './interior/props';
@@ -102,6 +103,8 @@ export class ShipInteriorScene implements GameScene {
   navScreen: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
   /** What the crosshair aims at to use the navigation console. */
   consoleTarget: THREE.Object3D | null = null;
+  /** The aft wall's two doors and their hotwire boxes. */
+  aft!: AftWall;
   private statusLights: StatusLight[] = [];
   private animated: ((elapsed: number, dt: number) => void)[] = [];
   private noMerge = new Set<THREE.Object3D>();
@@ -123,7 +126,7 @@ export class ShipInteriorScene implements GameScene {
    */
   static preload(): Promise<unknown> {
     loadPbr('metal_plate_02');
-    return Promise.all([preloadKit([...WALL_KIT_PIECES, ...AIRLOCK_KIT_PIECES]), pbrTexturesReady()]);
+    return Promise.all([preloadKit(WALL_KIT_PIECES), pbrTexturesReady()]);
   }
 
   private buildContext(): InteriorCtx {
@@ -185,20 +188,22 @@ export class ShipInteriorScene implements GameScene {
       timed(name, build);
       await pacer?.tick();
     }
-    // buildWalls/buildAirlock/buildDetailProps each load real glTF kit pieces asynchronously and
+    // buildWalls/buildAftWall/buildDetailProps each load real glTF kit pieces asynchronously and
     // add their own independent geometry — nothing else here reads what they produce, so they run
     // concurrently. batchStaticGeometry's merge pass below is documented (see its own header
     // comment) to require every builder's geometry to already be in the scene; these three used to
     // be fired without an await, so the merge ran against whatever had already loaded by then
     // (next to nothing, since GLTFLoader fetches are async) and left the rest of the room's
-    // geometry — the whole airlock, both side walls, and every detail prop — streaming in afterward
+    // geometry — the whole aft wall, both side walls, and every detail prop — streaming in afterward
     // as unbatched, unmerged individual draw calls, with each piece's load/parse/GPU-upload landing
     // as a hitch on whatever frame happened to be running when it resolved.
     // pbrTexturesReady: the window frame's metal maps (applyPbr in starfieldWindow.ts), in hand before
     // the engine's warm-up frame rather than landing mid-play.
     await Promise.all([
       timedAsync('ship:walls', () => buildWalls(ctx)),
-      timedAsync('ship:airlock', () => buildAirlock(ctx)),
+      timedAsync('ship:aftWall', async () => {
+        this.aft = await buildAftWall(ctx);
+      }),
       timedAsync('ship:props', () => buildDetailProps(ctx)),
       timedAsync('ship:pbrTextures', () => pbrTexturesReady()),
     ]);
@@ -328,8 +333,8 @@ export class ShipInteriorScene implements GameScene {
   private roomColliders(): THREE.Box3[] {
     const inset = 0.4;
     return [
-      // Airlock wall (+Z)
-      new THREE.Box3(new THREE.Vector3(-ROOM_W / 2, 0, ROOM_D / 2 - 0.5), new THREE.Vector3(ROOM_W / 2, 3, ROOM_D / 2)),
+      // The aft wall (+Z), round its two doorways, with the doors themselves while they are shut.
+      ...this.aft.colliders,
       // Console wall (-Z)
       new THREE.Box3(new THREE.Vector3(-ROOM_W / 2, 0, -ROOM_D / 2), new THREE.Vector3(ROOM_W / 2, 3, -ROOM_D / 2 + 0.5)),
       new THREE.Box3(new THREE.Vector3(-ROOM_W / 2 - 1, 0, -ROOM_D / 2), new THREE.Vector3(-ROOM_W / 2 + inset, 3, ROOM_D / 2)),
@@ -373,6 +378,8 @@ export class ShipInteriorScene implements GameScene {
     }
     if (flipped) this.ledColours!.needsUpdate = true;
     for (const tick of this.animated) tick(elapsed, dt);
+    this.aft.doors.A.door.update(dt);
+    this.aft.doors.B.door.update(dt);
     this.onTick?.(dt, elapsed);
   }
 

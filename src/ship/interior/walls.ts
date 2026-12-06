@@ -206,8 +206,9 @@ function addWallDecal(
  * The four hull walls, assembled bay-by-bay from real kit geometry. The 12x16 footprint is a 3x4
  * grid of 4-unit floor tiles (see floor.ts); every wall bay and every corner piece sits centred
  * over exactly one of those tiles, so the shell and the deck share one grid with no fractional
- * seams. The airlock wall's single straight bay (0, 0, HALF_D) is deliberately left unfilled here
- * — buildAirlock() owns that opening and fills it with a door frame instead of a wall bay.
+ * seams. The aft (+Z) wall is different: it carries the two doors, which do not fall on the kit's
+ * 4 m bays, so only its centre bay is a kit piece and the rest of it is built to measure in
+ * aftWall.ts. The side walls run straight to the aft end to meet it.
  */
 /** The kit pieces the walls are assembled from (also fetched early, from the title screen). */
 export const WALL_KIT_PIECES = [WALL_BODY, WALL_TOP, CORNER_BODY, CORNER_TOP, 'Column_Astra'];
@@ -239,6 +240,19 @@ export async function buildWalls(ctx: InteriorCtx): Promise<void> {
       jobs.push({ name: WALL_TOP, pos: [x, 0, z], yaw });
       sideBays.push({ x, z, s });
     }
+    // The aft bay of each side wall, where a square corner piece used to turn onto the aft wall:
+    // the corner's arm covered x 2 to 6.77 of that wall, which is where the doors now are.
+    jobs.push({ name: WALL_BODY, pos: [x, 0, HALF_D - KIT_TILE / 2], yaw });
+    jobs.push({ name: WALL_TOP, pos: [x, 0, HALF_D - KIT_TILE / 2], yaw });
+  }
+
+  // aft (+Z) end wall: the centre bay, between the two doors. The mirror of the console end's bay
+  // below: face toward -Z is a +PI/2 yaw.
+  {
+    const yaw = Math.PI / 2;
+    const z = HALF_D - KIT_TILE / 2;
+    jobs.push({ name: WALL_BODY, pos: [0, 0, z], yaw });
+    jobs.push({ name: WALL_TOP, pos: [0, 0, z], yaw });
   }
 
   // console (-Z) end wall: one straight bay, covering the centre tile (x -2..2). The
@@ -277,7 +291,8 @@ export async function buildWalls(ctx: InteriorCtx): Promise<void> {
     '1,1': Math.PI,
   };
   for (const sx of [-1, 1] as const) {
-    for (const sz of [-1, 1] as const) {
+    // The console end's two corners only: the aft end has none (see the side walls above).
+    for (const sz of [-1] as const) {
       const x = sx * (WALL_FACE_X - CORNER_FACE_OFFSET); // +-2
       const z = sz * (WALL_FACE_Z - CORNER_FACE_OFFSET); // +-4
       const yaw = CORNER_YAW[`${sx},${sz}`];

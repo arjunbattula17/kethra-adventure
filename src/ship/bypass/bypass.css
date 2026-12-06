@@ -1,0 +1,126 @@
+/* Bypass, the hotwire box beside each door (src/ship/bypass/BypassPanel.ts). The box is one SVG, drawn
+   on an 800 x 400 grid and scaled with the panel, so its text and hairlines stay sharp at any window
+   size. Colours come from the tokens in src/style.css; the wires' own colours are set per wire in
+   code, each with a symbol that says the same thing without colour. */
+.bypass-panel { width: min(840px, 94vw); outline: none; }
+.bypass-how { margin: 0 0 12px; color: var(--ink); font-size: calc(15px * var(--text-scale)); }
+.bypass-stage { position: relative; overflow: hidden; }
+.bypass-box { display: block; width: 100%; height: auto; user-select: none; }
+.bypass-status { min-height: 1.5em; margin-top: 8px; text-align: center; color: var(--ink-dim); font-size: calc(14px * var(--text-scale)); }
+.bypass-status.nudge { animation: bypass-nudge 0.6s var(--ease-decelerate); }
+@keyframes bypass-nudge { 0%, 40% { color: var(--warn); } 100% { color: var(--ink-dim); } }
+.bypass-actions { display: flex; justify-content: center; margin-top: 6px; }
+.bypass-spark { display: inline-flex; align-items: center; min-width: 150px; justify-content: center; }
+.bypass-spark .keycap { color: var(--void); border-color: rgba(7, 8, 10, 0.5); background: transparent; }
+.bypass-panel .panel-foot { margin-top: 10px; }
+
+/* The cover and the box. */
+.bx-cover { fill: #1b2026; stroke: var(--steel); stroke-width: 1.5; }
+.bx-cover-inner { fill: #151a1f; stroke: rgba(93, 102, 111, 0.35); }
+.bx-cover-rib { stroke: rgba(93, 102, 111, 0.4); stroke-width: 2; stroke-linecap: round; }
+.bx-hinge { fill: var(--steel); }
+.bx-body { fill: #20262d; stroke: var(--steel); stroke-width: 1.5; }
+.bx-inner { fill: #0e1216; stroke: rgba(93, 102, 111, 0.5); }
+.bx-stripe-dark { fill: #14171b; }
+.bx-stripe-warn { fill: var(--accent); opacity: 0.85; }
+.bx-rim-plate { fill: #14171b; }
+.bx-rim-text, .bx-key-text, .bx-plate-text, .bx-paper-text, .bx-unit { font-family: var(--font-display); font-weight: 700; }
+.bx-rim-text { fill: var(--ink-dim); font-size: 14px; letter-spacing: 0.12em; }
+.bx-rivet { fill: var(--steel); }
+.bx-lamp { fill: var(--warn); stroke: #07080a; stroke-width: 2; }
+.bx-lamp.open { fill: var(--success); }
+
+/* The cut wires. The whole row is the target, so a wire is easy to hit with a trackpad. */
+.bx-wire { cursor: pointer; outline: none; }
+.bx-wire-hit { fill: transparent; stroke: transparent; stroke-width: 1.5; }
+.bx-wire:hover .bx-wire-hit { fill: rgba(217, 164, 65, 0.06); }
+.bx-wire:focus-visible .bx-wire-hit { stroke: var(--accent-dim); }
+.bx-wire.selected .bx-wire-hit { fill: rgba(217, 164, 65, 0.1); stroke: var(--accent); }
+.bx-key { fill: var(--hull); stroke: var(--accent-dim); }
+.bx-key-text { fill: var(--accent); font-size: 15px; }
+.bx-grommet { fill: #07090b; stroke: var(--steel); }
+.bx-insulation { fill: none; stroke-width: 9; stroke-linecap: round; }
+.bx-copper { stroke: #c9803f; stroke-width: 4.5; stroke-linecap: round; }
+.bx-wire.selected .bx-copper { stroke: #f0b070; }
+.bx-badge { fill: #0e1216; stroke: rgba(255, 255, 255, 0.2); }
+/* The hint's last rung: the right wire's copper end catches the light. */
+.bx-glint { fill: none; stroke: #ffe2b0; stroke-width: 2; opacity: 0; pointer-events: none; }
+.bx-wire.glint .bx-glint { animation: bypass-glint 1.3s ease-in-out infinite; }
+@keyframes bypass-glint { 0%, 100% { opacity: 0; stroke-width: 1; } 50% { opacity: 0.95; stroke-width: 3.5; } }
+
+/* The tester: a cream analogue face, a red needle, the reading printed under it. */
+.bx-bezel { fill: #2a3138; stroke: var(--steel); stroke-width: 1.5; }
+.bx-face { fill: #e9e2cf; }
+.bx-tick { stroke: #3a3a36; stroke-width: 1.2; }
+.bx-tick.major { stroke-width: 2.2; }
+.bx-tick-text { fill: #2b2b28; font-family: var(--font-body); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bx-unit { fill: #6b6558; font-size: 15px; }
+.bx-needle { stroke: #c8382d; stroke-width: 2.6; stroke-linecap: round; }
+.bx-pivot { fill: #23282e; stroke: #07090b; }
+.bx-readout { fill: #07090b; stroke: var(--line); }
+/* Tabular figures, so the value does not shift sideways as the digits change. */
+.bx-reading { fill: var(--ink); font-family: var(--font-body); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bx-reading-label { fill: var(--grove); font-family: var(--font-body); font-size: 13px; }
+.bx-probe { fill: none; stroke: #c8382d; stroke-width: 3; stroke-linecap: round; opacity: 0.4; pointer-events: none; }
+.bx-probe.on { opacity: 1; }
+
+/* The lock: studs to spark against, the current meter, the bolt and its notches. */
+.bx-block, .bx-lock { fill: #1a1f25; stroke: rgba(93, 102, 111, 0.6); }
+.bx-stud { fill: #c9803f; stroke: #7a4a22; stroke-width: 2; }
+.bx-meter { cursor: pointer; }
+.bx-meter-hit { fill: transparent; }
+.bx-bar { fill: #07090b; stroke: var(--line); }
+.bx-band { fill: var(--success); opacity: 0.9; }
+.bx-marker line { stroke: var(--ink); stroke-width: 2.6; }
+.bx-marker polygon { fill: var(--ink); }
+.bx-meter.idle .bx-band, .bx-meter.idle .bx-marker { opacity: 0.3; }
+.bx-keeper { fill: #2c333a; stroke: rgba(93, 102, 111, 0.6); }
+.bx-bolt { fill: #aab2ba; stroke: #5d666f; }
+.bx-pip { fill: none; stroke: var(--steel); stroke-width: 1.5; }
+.bx-pip.on { fill: var(--success); stroke: var(--success); }
+.bx-plate { fill: #8f979e; stroke: #4a5158; }
+.bx-plate-text { fill: #14171b; font-size: 15px; letter-spacing: 0.06em; }
+
+/* A spark: a few centimetres of the panel for a tenth of a second, never the screen. */
+.bx-burst { opacity: 0; pointer-events: none; }
+.bx-burst-outer { fill: #ffd27a; }
+.bx-burst-core { fill: #fff8e0; }
+.bx-burst.hit { animation: bypass-burst 0.16s linear; }
+.bx-burst.miss { animation: bypass-burst 0.12s linear; }
+.bx-burst.miss polygon { transform: scale(0.5); }
+.bx-burst.miss .bx-burst-outer { fill: var(--accent); }
+.bx-burst.dull { animation: bypass-burst 0.2s linear; }
+.bx-burst.dull polygon { transform: scale(0.55); }
+.bx-burst.dull .bx-burst-outer { fill: #6b5a48; }
+.bx-burst.dull .bx-burst-core { fill: #8c7a66; }
+@keyframes bypass-burst { 0% { opacity: 1; } 60% { opacity: 0.9; } 100% { opacity: 0; } }
+
+/* The maintenance sticker inside the cover, and door B's tear. */
+.bx-paper { fill: #e6dcc0; stroke: transparent; stroke-width: 2.5; }
+.bx-paper-rule { stroke: #a8532a; stroke-width: 1.5; }
+.bx-paper-text { fill: #2a2118; font-size: 15px; }
+.bx-tear { fill: #151a1f; }
+/* Engineering 3: the missing digit, pencilled on the bare metal behind the tear. */
+.bx-pencil { fill: #a9afb5; font-family: var(--font-body); font-style: italic; font-size: 15px; opacity: 0.92; }
+.bx-sticker.pulse .bx-paper { animation: bypass-sticker 1.1s ease-in-out infinite; }
+@keyframes bypass-sticker { 0%, 100% { stroke: transparent; fill: #e6dcc0; } 50% { stroke: var(--accent); fill: #fff3d2; } }
+
+/* The lock open: the heading goes green and a green light travels across the box, once. */
+.bypass-panel.solved h2 { color: var(--success); }
+.bypass-panel.solved .bx-stud { fill: var(--success); stroke: #3d6b3d; }
+.bypass-panel.solved .bypass-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(124, 191, 124, 0.28) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: bypass-sweep 0.75s var(--ease-standard) forwards;
+  pointer-events: none;
+}
+@keyframes bypass-sweep { to { transform: translateX(100%); } }
+
+/* Reduced motion: the hints hold still instead of pulsing, and nothing sweeps. */
+body.reduced-motion .bx-wire.glint .bx-glint { animation: none; opacity: 0.9; stroke-width: 2.5; }
+body.reduced-motion .bx-sticker.pulse .bx-paper { animation: none; stroke: var(--accent); }
+body.reduced-motion .bypass-status.nudge { animation: none; }
+body.reduced-motion .bypass-panel.solved .bypass-stage::after { animation: none; display: none; }

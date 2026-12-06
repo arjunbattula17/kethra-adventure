@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildHazardStripeTexture, buildFloorStencilTexture } from '../ShipTextures';
 import type { InteriorCtx } from './ctx';
 import { ROOM_W, ROOM_D } from './ctx';
+import { DOOR, DOORS } from './layout';
 import {
   buildPaintedDeckTexture,
   buildDeckRoughnessTexture,
@@ -318,8 +319,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   // z ∈ [7.76, 7.92], i.e. entirely behind the 5.565 / 7.565 wall face, so none of it ever
   // rendered and every wall/deck junction in the room met as a bare seam.
   // It is broken wherever it would drive through something: the Column_Astra bases (measured world
-  // AABB x ∈ [5.117, 6.29], z ∈ [1.836, 2.164]) and the airlock opening, where the +Z wall shells
-  // stop at |x| = 2 and a 17 cm bar across the doorway would be a trip hazard.
+  // AABB x ∈ [5.117, 6.29], z ∈ [1.836, 2.164]) and the two doorways in the aft wall.
   const COLUMN_HALF_Z = 0.164 + 0.06;
   const sideKickRuns: [number, number][] = [
     [-KICK_Z, -2 - COLUMN_HALF_Z],
@@ -328,7 +328,8 @@ export function buildFloor(ctx: InteriorCtx): void {
   ];
   const endKickRuns: [number, [number, number][]][] = [
     [-1, [[-WALL_X, WALL_X]]],
-    [1, [[-WALL_X, -2], [2, WALL_X]]],
+    // The aft wall: a gap at each doorway (aftWall.ts, layout.ts), where a 17 cm bar would be a trip hazard.
+    [1, [[-WALL_X, DOORS.A.x - DOOR.half - DOOR.jamb], [DOORS.A.x + DOOR.half + DOOR.jamb, DOORS.B.x - DOOR.half - DOOR.jamb], [DOORS.B.x + DOOR.half + DOOR.jamb, WALL_X]]],
   ];
   for (const [z0, z1] of sideKickRuns) {
     const len = z1 - z0;
@@ -722,7 +723,8 @@ export function buildFloor(ctx: InteriorCtx): void {
     return g;
   };
   const grateA = gratePanel();
-  grateA.position.set(-2.5, 0.0, HALF_D - 1.6);
+  // Stacked in front of the centre bay, between the two doors, clear of the way to either.
+  grateA.position.set(0.5, 0.0, HALF_D - 1.6);
   grateA.rotation.y = 0.34;
   add(grounded(grateA));
   // The tilted panel measured z ∈ [6.308, 7.696] at HALF_D - 1.0, so its far corner drove 0.13 m
@@ -730,16 +732,16 @@ export function buildFloor(ctx: InteriorCtx): void {
   // 7.405 face. Its low corner also measured y = -0.002, 2 mm under the deck — the panel's own
   // tilt drops 0.057 below its origin, so the origin has to sit at 0.06, not 0.055.
   const grateB = grateA.clone();
-  grateB.position.set(-3.05, 0.06, 6.62);
+  grateB.position.set(-0.05, 0.06, 6.62);
   grateB.rotation.set(0.05, 0.62, 0.03);
   add(grateB);
   const grateC = grateA.clone();
-  grateC.position.set(-3.4, 0.0, HALF_D - 2.9);
+  grateC.position.set(-0.4, 0.0, HALF_D - 2.9);
   grateC.rotation.y = 1.32;
   add(grateC);
-  addContact('pad', -2.5, HALF_D - 1.6, 2.1, 1.15, -0.34, 0.0115);
-  addContact('pad', -3.05, 6.62, 2.1, 1.15, -0.62, 0.0115);
-  addContact('pad', -3.4, HALF_D - 2.9, 2.1, 1.15, -1.32, 0.0115);
+  addContact('pad', 0.5, HALF_D - 1.6, 2.1, 1.15, -0.34, 0.0115);
+  addContact('pad', -0.05, 6.62, 2.1, 1.15, -0.62, 0.0115);
+  addContact('pad', -0.4, HALF_D - 2.9, 2.1, 1.15, -1.32, 0.0115);
 
   // 14. localised wear
   // Motivated, not a uniform tint: traffic in the walking lane, oil where the deck is worked on,
@@ -747,7 +749,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   addWear('scuff', 0, 3.4, 2.6, 2.4);
   addWear('scuff', 0, 0.6, 2.8, 2.4, 0.25);
   addWear('scuff', 0, -1.4, 2.4, 2.0, -0.3);
-  addWear('scuff', -2.6, HALF_D - 2.3, 2.2, 2.0, 0.8);
+  addWear('scuff', 0.4, HALF_D - 2.3, 2.2, 2.0, 0.8);
   addWear('oil', TROUGH_X + 0.2, INSET_CZ + 0.4, 1.3, 1.3, 0.35);
   addWear('oil', -3.0, -1.8, 1.4, 1.4, 1.1);
   addWear('oil', 2.7, -2.4, 1.1, 1.1, -0.6);
