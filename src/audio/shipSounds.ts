@@ -1,0 +1,265 @@
+import { AudioSystem } from './AudioSystem';
+
+/**
+ * The sounds of the game aboard the Wren (DECISIONS D-44): the fault lamp, the three puzzles, the
+ * lights coming back, the doors. Synthesized like everything else here (no files), on the effects
+ * bus, so the volume sliders and the autoplay rule already apply: nothing sounds before the first
+ * click on the title, because the context does not run until then.
+ *
+ * Tones stay in A minor pentatonic with the rest of the game; the electrical and mechanical sounds
+ * are short bursts of filtered noise.
+ */
+
+/** One second of white noise, made once and shared by every burst. */
+let noiseBuffer: AudioBuffer | null = null;
+function noiseSource(ctx: AudioContext): AudioBufferSourceNode {
+  if (!noiseBuffer) {
+    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = noiseBuffer;
+  source.loop = true;
+  // A different stretch of the buffer each time, so repeated bursts don't sound stamped out.
+  source.loopStart = 0;
+  source.loopEnd = 1;
+  return source;
+}
+
+interface BurstOpts {
+  /** Seconds from now. */
+  at?: number;
+  type?: BiquadFilterType;
+  /** Filter frequency, and where it slides to by the end of the burst. */
+  freq: number;
+  to?: number;
+  q?: number;
+  vol: number;
+  attack?: number;
+}
+
+/** A burst of filtered noise with a fast attack and an exponential tail. */
+function burst(seconds: number, opts: BurstOpts): void {
+  const out = AudioSystem.effectsOutput();
+  if (!out) return;
+  const { ctx, bus } = out;
+  const t0 = ctx.currentTime + (opts.at ?? 0);
+  const source = noiseSource(ctx);
+  const filter = ctx.createBiquadFilter();
+  filter.type = opts.type ?? 'bandpass';
+  filter.frequency.setValueAtTime(opts.freq, t0);
+  if (opts.to) filter.frequency.exponentialRampToValueAtTime(opts.to, t0 + seconds);
+  filter.Q.value = opts.q ?? 1;
+  const gain = ctx.createGain();
+  const attack = opts.attack ?? 0.004;
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(opts.vol, t0 + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0006, t0 + attack + seconds);
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(bus);
+  source.start(t0, Math.random() * 0.9);
+  source.stop(t0 + attack + seconds + 0.05);
+}
+
+/** A tone that slides from one pitch to another. */
+function sweep(from: number, to: number, seconds: number, type: OscillatorType, vol: number, at = 0): void {
+  const out = AudioSystem.effectsOutput();
+  if (!out) return;
+  const { ctx, bus } = out;
+  const t0 = ctx.currentTime + at;
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t0);
+  osc.frequency.exponentialRampToValueAtTime(to, t0 + seconds);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.05, seconds * 0.3));
+  gain.gain.exponentialRampToValueAtTime(0.0006, t0 + seconds);
+  osc.connect(gain);
+  gain.connect(bus);
+  osc.start(t0);
+  osc.stop(t0 + seconds + 0.05);
+}
+
+/** A tone starting `at` seconds from now. */
+function note(freq: number, at: number, seconds: number, type: OscillatorType, vol: number): void {
+  sweep(freq, freq, seconds, type, vol, at);
+}
+
+/** The five notes a connected wire plays, lowest first: A minor pentatonic from A4. */
+const WIRE_NOTES = [440, 523.25, 587.33, 659.25, 783.99];
+
+export const ShipSounds = {
+  // ---- the cabin
+  /** The console's fault lamp coming on: a soft tick in time with the blink. */
+  lampTick(): void {
+    note(880, 0, 0.05, 'triangle', 0.012);
+  },
+  /** The weight going into a seat. */
+  seat(): void {
+    note(70, 0, 0.22, 'sine', 0.05);
+  },
+  /** A stutter of the lights as they come back: an electrical crackle, louder with `strength` (0..1). */
+  crackle(strength: number): void {
+    burst(0.09, { freq: 2600, q: 0.7, vol: 0.03 + 0.05 * strength, type: 'highpass' });
+    burst(0.05, { at: 0.03, freq: 5200, q: 2, vol: 0.02 + 0.03 * strength });
+    note(55, 0, 0.12, 'sawtooth', 0.012 + 0.015 * strength);
+  },
+  /** Power coming up along the deck: a rising sweep, `seconds` long. */
+  powerUp(seconds: number): void {
+    sweep(55, 220, seconds, 'triangle', 0.05);
+    sweep(110, 440, seconds, 'sine', 0.03, 0.08);
+    burst(seconds, { freq: 300, to: 2400, q: 0.6, vol: 0.012, attack: seconds * 0.4 });
+  },
+  /** The ventilation that starts with the lights. Returns the call that stops it. */
+  startVent(): () => void {
+    const out = AudioSystem.effectsOutput();
+    if (!out) return () => {};
+    const { ctx, bus } = out;
+    const source = noiseSource(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 420;
+    filter.Q.value = 0.5;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.012, ctx.currentTime + 2.5);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(bus);
+    source.start();
+    return () => {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
+      source.stop(ctx.currentTime + 0.5);
+    };
+  },
+
+  // ---- doors
+  /** A sealed door, tried: a heavy clunk. `soft` for the second and later tries. */
+  doorClunk(soft = false): void {
+    note(62, 0, 0.18, 'sine', soft ? 0.05 : 0.09);
+    burst(0.07, { freq: 240, q: 1.2, vol: soft ? 0.03 : 0.06, type: 'lowpass' });
+  },
+  /** The lock's relay closing once a bypass holds. */
+  relay(): void {
+    burst(0.03, { freq: 1800, q: 3, vol: 0.07 });
+    note(196, 0.01, 0.09, 'square', 0.02);
+  },
+  /** A door sliding open: a pneumatic hiss over `seconds`, with the leaf's low rumble. */
+  doorHiss(seconds: number): void {
+    burst(seconds, { freq: 5200, to: 1400, q: 0.4, vol: 0.04, attack: 0.05, type: 'highpass' });
+    sweep(48, 72, seconds, 'triangle', 0.035);
+    note(98, seconds - 0.05, 0.14, 'sine', 0.05);
+  },
+
+  // ---- Relink
+  /** The tangled stubs retracting into their terminals. */
+  zip(): void {
+    sweep(1400, 320, 0.22, 'sawtooth', 0.025);
+    burst(0.2, { freq: 3000, to: 700, q: 2, vol: 0.02 });
+  },
+  /** One cell of wire drawn. */
+  cell(): void {
+    note(1318.51, 0, 0.03, 'triangle', 0.016);
+  },
+  /** A cell refused: a short red buzz. */
+  refuse(): void {
+    note(123.47, 0, 0.11, 'sawtooth', 0.035);
+    note(130.81, 0, 0.11, 'sawtooth', 0.03);
+  },
+  /** A wire connected: the `n`th note of a rising chord (0 for the first wire joined). */
+  wire(n: number): void {
+    const f = WIRE_NOTES[Math.max(0, Math.min(WIRE_NOTES.length - 1, n))];
+    note(f, 0, 0.32, 'sine', 0.07);
+    note(f * 2, 0.02, 0.2, 'sine', 0.02);
+  },
+  /** The board solved: the chord resolves. */
+  relinkSolved(): void {
+    for (const [i, f] of [220, 329.63, 440, 659.25, 880].entries()) note(f, i * 0.05, 1.3, 'sine', 0.05);
+  },
+
+  // ---- Bypass
+  /** The tester's needle swinging to a reading. */
+  needle(): void {
+    sweep(520, 760, 0.08, 'triangle', 0.02);
+  },
+  /** A good spark: a bright crack. */
+  spark(): void {
+    burst(0.05, { freq: 4200, q: 0.6, vol: 0.11, type: 'highpass' });
+    note(1760, 0, 0.06, 'square', 0.02);
+  },
+  /** A missed spark: a fizzle and a buzz. */
+  fizzle(): void {
+    burst(0.16, { freq: 1500, to: 500, q: 1.5, vol: 0.035 });
+    note(98, 0.02, 0.14, 'sawtooth', 0.03);
+  },
+  /** The wrong wire sparked: dull, no crack. */
+  wrongFeed(): void {
+    burst(0.12, { freq: 500, q: 1, vol: 0.03, type: 'lowpass' });
+    note(82.41, 0, 0.16, 'triangle', 0.04);
+  },
+  /** The lock bolt moving one notch: `back` when it draws back (good), forward when it slips. */
+  bolt(back: boolean): void {
+    burst(0.04, { freq: back ? 900 : 500, q: 2.5, vol: 0.06 });
+    note(back ? 146.83 : 110, 0.01, 0.09, 'triangle', 0.04);
+  },
+
+  // ---- Clearance
+  /** The debris laser firing. */
+  zap(): void {
+    sweep(1900, 520, 0.09, 'sawtooth', 0.03);
+    burst(0.05, { freq: 3600, q: 1, vol: 0.02, type: 'highpass' });
+  },
+  /** A rock breaking: crunchier and lower for a bigger rock (`size` 0 small to 1 large). */
+  rockBreak(size: number): void {
+    const low = 900 - 520 * size;
+    burst(0.22 + 0.2 * size, { freq: low * 2, to: low * 0.5, q: 0.8, vol: 0.07 + 0.04 * size, type: 'lowpass' });
+    burst(0.07, { at: 0.02, freq: low * 3, q: 3, vol: 0.03 });
+    note(70 - 20 * size, 0, 0.2 + 0.15 * size, 'sine', 0.05);
+  },
+  /** A rock bumping the shield. */
+  shieldThud(): void {
+    note(58, 0, 0.34, 'sine', 0.11);
+    sweep(440, 196, 0.4, 'sine', 0.03);
+    burst(0.12, { freq: 300, q: 0.8, vol: 0.05, type: 'lowpass' });
+  },
+  /** A wave starting. */
+  waveStart(): void {
+    note(659.25, 0, 0.18, 'sine', 0.05);
+    note(880, 0.09, 0.26, 'sine', 0.05);
+  },
+  /** The last rock gone: a calm swell. */
+  hullClear(): void {
+    for (const [i, f] of [220, 329.63, 440, 523.25].entries()) note(f, i * 0.09, 1.8, 'sine', 0.045);
+  },
+
+  // ---- the pull-out
+  /** A slow, warm pad under the last shot. Returns the call that fades it. */
+  startPad(): () => void {
+    const out = AudioSystem.effectsOutput();
+    if (!out) return () => {};
+    const { ctx, bus } = out;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 3);
+    gain.connect(bus);
+    const oscs = [110, 164.81, 220, 277.18].map((f, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      osc.detune.value = i % 2 ? 5 : -5;
+      osc.connect(gain);
+      osc.start();
+      return osc;
+    });
+    return () => {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 2);
+      for (const osc of oscs) osc.stop(ctx.currentTime + 2.1);
+    };
+  },
+};

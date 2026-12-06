@@ -57,8 +57,8 @@ export const STRINGS = {
 
   // Credits. Required attribution for the CC BY planet maps (docs/ASSETS.md).
   'credits.planets': 'Planet maps adapted from Solar System Scope textures (solarsystemscope.com), based on NASA imagery. CC BY 4.0.',
-  'credits.kits': 'Ship interior and grove models: Modular Sci-Fi MegaKit and Stylized Nature MegaKit by Quaternius (quaternius.com). CC0.',
-  'credits.textures': 'Surface textures and Kethra’s small tree by Poly Haven (polyhaven.com). CC0.',
+  'credits.kits': 'Ship interior models: Modular Sci-Fi MegaKit by Quaternius (quaternius.com). CC0.',
+  'credits.textures': 'Surface textures by Poly Haven (polyhaven.com). CC0.',
   'credits.font': 'Rajdhani by Indian Type Foundry, and Atkinson Hyperlegible by the Braille Institute of America. Both SIL Open Font License 1.1.',
   'credits.three': 'Rendering by three.js (threejs.org). MIT License.',
   'credits.original': 'Made by TSA team #____: code, story, characters, sound and procedural art.',
@@ -66,6 +66,121 @@ export const STRINGS = {
   // Painted signage aboard the Wren.
   'sign.helm.code': 'WREN-01',
   'sign.helm.label': 'HELM',
+  'sign.deck.code': 'DECK 2',
+  'sign.deck.label': 'WREN',
+  'sign.door.gunner': 'TURRET',
+  'sign.door.pilot': 'HELM',
+  'sign.box.label': 'LOCK BYPASS',
+
+  // The objective strip, in the order the game shows them (src/ship/wake).
+  'objective.console.reach': 'Reach the navigation console.',
+  'objective.console.restore': 'Restore the lights.',
+  'objective.door.open': 'Open the door.',
+  'objective.door.bypass': 'Bypass the door lock.',
+  'objective.gunner.seat': 'Take the gunner’s seat.',
+  'objective.clearance': 'Clear the asteroids.',
+  'objective.door.other': 'Open the other door.',
+  'objective.pilot.seat': 'Take the pilot’s seat.',
+
+  // What E does, under the crosshair.
+  'prompt.console': 'Open the lighting board',
+  'prompt.door': 'Open the door',
+  'prompt.door.sealed': 'Door sealed',
+  'prompt.box': 'Open the bypass panel',
+  'prompt.seat.gunner': 'Take the gunner’s seat',
+  'prompt.seat.pilot': 'Take the pilot’s seat',
+
+  // ORION, the ship's computer: one caption at a time, twelve words at most. Shown with the
+  // speaker's name in front (ui/orion.ts). The story is still to be written: keep these plain.
+  'orion.wake': 'Power failure. Lighting offline. Navigation reports a fault.',
+  'orion.relink.open': 'Lighting bus scrambled. Reconnect every circuit. Lines cannot cross.',
+  'orion.relink.hint': 'Start with the wire that has the fewest options.',
+  'orion.relink.solved': 'Lighting bus restored. Bringing the decks up.',
+  'orion.door.locked': 'Door sealed. Lock has no power. Bypass panel beside it.',
+  'orion.bypass.solved': 'Bypass holds. Door opening.',
+  'orion.gunner.enter': 'Debris laser offline since the event. Seat is yours.',
+  'orion.clearance.start': 'Debris closing on the hull. Clear it.',
+  'orion.clearance.done': 'Hull clear. One door left.',
+  'orion.pilot.enter': 'Helm is locked to a pilot. Take the seat.',
+  'orion.outro': 'Helm accepted. All systems answering.',
+  'orion.name': 'ORION',
+
+  // Relink, the lighting board in the navigation console (src/ship/relink).
+  'relink.header': 'Lighting bus · Relink circuits',
+  'relink.how': 'Join each pair. Wires cannot cross. Use every cell.',
+  'relink.unfilled': 'Every cell must carry current.',
+  'relink.solved': 'Lighting bus restored',
+  'relink.showOne': 'Show me one wire',
+  'relink.fault': 'Lighting fault',
+  'relink.fault.sub': 'Bus scrambled · relink at this console',
+  'relink.wire.R': 'Red, triangle',
+  'relink.wire.G': 'Green, circle',
+  'relink.wire.B': 'Blue, square',
+  'relink.wire.Y': 'Yellow, star',
+  'relink.wire.V': 'Violet, diamond',
+
+  // Bypass, the door lock's hotwire box (src/ship/bypass).
+  'bypass.header': 'Door lock · Bypass',
+  'bypass.how': 'Find the 12 V wire. Spark it when the needle is in the green.',
+  'bypass.sticker': 'Lock feed 12 V',
+  'bypass.sticker.torn': 'Lock feed 1_ V',
+  'bypass.sticker.pencilled': 'Lock feed 12 V',
+  'bypass.plate': 'Lock · 12V DC',
+  'bypass.wrong': 'Wrong feed. No current to the lock.',
+  'bypass.pick': 'Touch the probe to a wire.',
+  'bypass.spark': 'Spark',
+  'bypass.volts': '{v} V',
+  'bypass.solved': 'Lock open',
+  'bypass.label.feed': 'Lock feed',
+  'bypass.label.lamp': 'Lamp',
+  'bypass.label.fan': 'Fan',
+  'bypass.label.heater': 'Heater',
+  'bypass.label.spare': 'Spare',
+  'bypass.label.dead': 'Dead',
+
+  // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
+  'clearance.wave': 'Wave {n} / {of}',
+  'clearance.rocks': 'Rocks',
+  'clearance.shield': 'Shield',
+  'clearance.recharging': 'Shield recharging…',
+  'clearance.proximity': 'Debris proximity',
+  'clearance.clear': 'Hull clear',
+
+  // The theme layer (THEME_STATS in content/tuning.ts): what each puzzle teaches.
+  'stat.engineering.relink': '+1 Engineering. You read circuits faster.',
+  'stat.perception.bypass': '+1 Perception. You spot movement sooner.',
+  'stat.engineering.clearance': '+1 Engineering. You read worn labels.',
+
+  // The controls panel on the left (src/ui/ControlsPanel.ts): a key and one word.
+  'controls.panel.title': 'Controls',
+  'controls.word.move': 'Move',
+  'controls.word.look': 'Look',
+  'controls.word.interact': 'Interact',
+  'controls.word.pause': 'Pause',
+  'controls.word.hide': 'Hide controls',
+  'controls.word.draw': 'Draw a wire',
+  'controls.word.cursor': 'Move the cursor',
+  'controls.word.pick': 'Pick up · put down',
+  'controls.word.clear': 'Clear a wire',
+  'controls.word.reset': 'Reset the board',
+  'controls.word.close': 'Close',
+  'controls.word.probe': 'Test a wire',
+  'controls.word.spark': 'Spark',
+  'controls.word.aim': 'Aim',
+  'controls.word.fire': 'Fire',
+
+  // The pilot room's screens, and the end card (src/ui/EndCard.ts). The second line is a
+  // placeholder until the story is written.
+  'helm.locked': 'Helm locked',
+  'helm.live': 'Helm accepted',
+  'end.line': 'The Wren is awake. Where is the crew?',
+  'end.credits': 'Credits',
+  'end.title': 'Back to title',
+  'end.returning': 'Returning to the title in {n} s',
+
+  // Settings added with the redesign.
+  'settings.controlsPanel': 'Show controls panel',
+  'settings.minimap': 'Show minimap',
 
 } as const;
 

@@ -29,14 +29,62 @@ export const BINDINGS = {
   sprint: { action: 'Sprint (hold)', keys: ['Shift'], codes: ['ShiftLeft', 'ShiftRight'] },
   jump: { action: 'Jump', keys: ['Space'], codes: ['Space'] },
   crouch: { action: 'Crouch (hold)', keys: ['C', 'Ctrl'], codes: ['KeyC', 'ControlLeft', 'ControlRight'] },
-  interact: { action: 'Interact, talk, read', keys: ['E'], codes: ['KeyE'], note: 'When a prompt appears at the centre of the screen.' },
+  interact: { action: 'Interact', keys: ['E'], codes: ['KeyE'], note: 'When a prompt appears at the centre of the screen.' },
   character: { action: 'Character sheet', keys: ['Tab'], codes: ['Tab'] },
   settings: { action: 'Settings', keys: ['O'], codes: ['KeyO'] },
   pause: { action: 'Pause menu, close a panel', keys: ['Esc'], codes: ['Escape'] },
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
+  hideControls: { action: 'Hide or show the controls panel', keys: ['H'], codes: ['KeyH'] },
+  minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
+  // Relink, the lighting board at the navigation console (src/ship/relink).
+  relinkDraw: { action: 'Lighting board: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a terminal, or from the end of a wire, through the cells. Drag back along a wire to shorten it.' },
+  relinkCursor: { action: 'Lighting board: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
+  relinkPick: { action: 'Lighting board: pick up or put down a wire', keys: ['Space'], codes: ['Space'], note: 'On a terminal or the end of a wire; the arrow keys then extend it.' },
+  relinkClear: { action: 'Lighting board: clear a wire', keys: ['Backspace', 'Right click'], codes: ['Backspace'] },
+  relinkReset: { action: 'Lighting board: reset', keys: ['R'], codes: ['KeyR'] },
+  // Bypass, the hotwire box beside each door (src/ship/bypass).
+  bypassProbe: { action: 'Door lock: test a wire', keys: ['Click', '1', '–', '5'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] },
+  bypassSpark: { action: 'Door lock: spark the wire', keys: ['Space', 'E', 'Click'], codes: ['Space', 'KeyE'], note: 'When the marker is inside the green band.' },
+  // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
+  turretAim: { action: 'Debris laser: aim', keys: ['Mouse', '←', '→', '↑', '↓', 'W', 'A', 'S', 'D'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'] },
+  turretFire: { action: 'Debris laser: fire', keys: ['Click', 'Space'], codes: ['Mouse0', 'Space'], note: 'Hold to keep firing.' },
 };
+
+/**
+ * What the controls panel on the left shows (src/ui/ControlsPanel.ts): key caps and one word each,
+ * for walking about and for each puzzle while it is open. `word` is a key in content/strings.ts.
+ */
+export const CONTROL_CONTEXTS = {
+  walk: [
+    { keys: ['W', 'A', 'S', 'D'], word: 'controls.word.move' },
+    { keys: ['Mouse'], word: 'controls.word.look' },
+    { keys: ['E'], word: 'controls.word.interact' },
+    { keys: ['Esc'], word: 'controls.word.pause' },
+    { keys: ['H'], word: 'controls.word.hide' },
+  ],
+  relink: [
+    { keys: ['Mouse drag'], word: 'controls.word.draw' },
+    { keys: ['←', '→', '↑', '↓'], word: 'controls.word.cursor' },
+    { keys: ['Space'], word: 'controls.word.pick' },
+    { keys: ['Backspace'], word: 'controls.word.clear' },
+    { keys: ['R'], word: 'controls.word.reset' },
+    { keys: ['Esc'], word: 'controls.word.close' },
+  ],
+  bypass: [
+    { keys: ['Click', '1–5'], word: 'controls.word.probe' },
+    { keys: ['Space', 'E'], word: 'controls.word.spark' },
+    { keys: ['Esc'], word: 'controls.word.close' },
+  ],
+  clearance: [
+    { keys: ['Mouse', 'Arrows'], word: 'controls.word.aim' },
+    { keys: ['Click', 'Space'], word: 'controls.word.fire' },
+    { keys: ['Esc'], word: 'controls.word.pause' },
+  ],
+};
+
+export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'lookLeft', 'lookRight', 'lookUp', 'lookDown', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip'];
+export const BINDING_ORDER = ['look', 'lookLeft', 'lookRight', 'lookUp', 'lookDown', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'turretAim', 'turretFire'];

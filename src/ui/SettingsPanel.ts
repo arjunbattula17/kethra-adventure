@@ -4,6 +4,8 @@ import { PanelManager } from './PanelManager';
 import { AudioSystem } from '../audio/AudioSystem';
 import { PlayerController } from '../player/PlayerController';
 import { motion } from '../motion';
+import { bus } from '../core/EventBus';
+import { t } from '../content/strings';
 
 const SETTINGS_KEY = 'kethra_settings_v2';
 const LEGACY_KEY = 'kethra_settings_v1';
@@ -22,7 +24,15 @@ interface Settings {
   reducedMotion: boolean;
   textSize: TextSize;
   sensitivity: number;
+  /** The controls panel on the left: shown at all, and folded down to its tab (H). */
+  controlsPanel: boolean;
+  controlsCollapsed: boolean;
+  /** The minimap, bottom left (M). */
+  minimap: boolean;
 }
+
+/** The settings other parts of the HUD read and flip (ControlsPanel, Minimap). */
+export type HudSetting = 'controlsPanel' | 'controlsCollapsed' | 'minimap';
 
 // Mirrors Engine.ts's TIERS (shadows) and PostProcessing.ts's setQuality() (ao/bloom) — the
 // preset each tier applies before a toggle is allowed to override it individually.
@@ -54,6 +64,9 @@ function defaults(): Settings {
     reducedMotion: osPrefersReducedMotion(),
     textSize: 'default',
     sensitivity: 1,
+    controlsPanel: true,
+    controlsCollapsed: false,
+    minimap: true,
   };
 }
 
@@ -83,6 +96,9 @@ function loadSettings(): Settings | null {
       reducedMotion: bool(p.reducedMotion, d.reducedMotion),
       textSize: p.textSize === 'large' || p.textSize === 'larger' ? p.textSize : 'default',
       sensitivity: num(p.sensitivity, 1, 0.4, 2.5),
+      controlsPanel: bool(p.controlsPanel, d.controlsPanel),
+      controlsCollapsed: bool(p.controlsCollapsed, d.controlsCollapsed),
+      minimap: bool(p.minimap, d.minimap),
     };
   } catch {
     return null;
@@ -163,7 +179,18 @@ class SettingsPanelImpl {
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
     this.applyAll(false);
+    bus.emit('settings:changed');
     if (rerender) this.render();
+  }
+
+  /** A HUD setting as it stands; `settings:changed` on the bus says when to read it again. */
+  hud(key: HudSetting): boolean {
+    return this.settings[key];
+  }
+
+  /** Flips a HUD setting from its own key (H, M), and remembers it. */
+  setHud(key: HudSetting, value: boolean): void {
+    if (this.settings[key] !== value) this.change({ [key]: value });
   }
 
   open(): void {
@@ -230,6 +257,13 @@ class SettingsPanelImpl {
     a11y.appendChild(text);
     a11y.appendChild(this.slider('Mouse sensitivity', s.sensitivity, 0.4, 2.5, 0.1, (v) => this.change({ sensitivity: v }), (v) => `${Math.round(v * 100)}%`));
     panel.appendChild(a11y);
+
+    // The HUD's two optional parts, each with its own key as well.
+    const hud = el('section', 'settings-section');
+    hud.appendChild(el('div', 'eyebrow', 'On screen'));
+    hud.appendChild(this.switchRow(t('settings.controlsPanel'), s.controlsPanel, (v) => this.change({ controlsPanel: v }), 'The list of keys on the left. H folds it away while you play.'));
+    hud.appendChild(this.switchRow(t('settings.minimap'), s.minimap, (v) => this.change({ minimap: v }), 'The map of the ship in the lower left. M hides it while you play.'));
+    panel.appendChild(hud);
 
     const foot = el('div', 'panel-foot');
     foot.innerHTML = '<span class="keycap">O</span> or <span class="keycap" style="margin-left:.5em">Esc</span> close';

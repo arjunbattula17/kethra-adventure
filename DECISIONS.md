@@ -737,8 +737,8 @@ seat, and the camera pulls out to show the whole ship.
   All of it is in the archive snapshot. MG2 Canopy is a different game and is archived, not deleted.
 - **Assets** (§2.4.4): 218 files, 87.7 MB, moved from `public/` to `archive/public/` (not served):
   the Quaternius nature kit (50.1 MB), the four `ship_*` photo texture sets (31.9 MB, used only by
-  Vessek and the old floor), Kethra's five texture sets, its small tree, and the planet maps the
-  title does not show (Vessek's three, Orrun's). `public/` is 16 MB. `tools/unused-assets.mjs`
+  the archived levels), Kethra's four texture sets and its small tree, Vessek's `metal_plate` set,
+  and the planet maps the title does not show (Vessek's three, Orrun's). `public/` is 16 MB. `tools/unused-assets.mjs`
   made the list and is how to check it again.
 - **Saves** (§2.4.6): the key is `kethra_save_v3_ship`. A save from the three-level game is under
   `kethra_save_v1`, which nothing reads now: it is ignored, not migrated, and Continue is offered

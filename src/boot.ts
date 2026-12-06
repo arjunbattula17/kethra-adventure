@@ -15,7 +15,8 @@ import { PauseMenu } from './ui/PauseMenu';
 import { t } from './content/strings';
 import { mulberry32 } from './core/rng';
 import { motion } from './motion';
-import { activeMiniGame } from './debug/hooks';
+import { activeMiniGame, solve } from './debug/hooks';
+import { ControlsPanel } from './ui/ControlsPanel';
 import { InputManager } from './core/InputManager';
 import { BEAT_ORDER, CHECKPOINTS, reached } from './ship/wake/beats';
 import type { Beat } from './ship/wake/beats';
@@ -75,6 +76,9 @@ export function startGame(): void {
   AudioSystem.init();
   CharacterPanel.init();
   SettingsPanel.init();
+  ControlsPanel.init();
+  // The puzzles' solvers, for the automated tests (debug/hooks.ts).
+  (window as any).__kethra = { solve };
 
   // The test and capture tools boot with these flags and skip the title screen; so does New Game
   // from the title itself, which reboots with ?newGame=1 when a save is loaded.
