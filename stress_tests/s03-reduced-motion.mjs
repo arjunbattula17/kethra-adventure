@@ -1,0 +1,66 @@
+// The whole game with Reduced motion on (Settings, or the system's own setting): every camera move
+// aboard becomes a cut behind a short dissolve, and every beat must still end in the same place as
+// it does with motion (the brief's §3.1, §3.3, §6.1 and §11: reduced motion respected everywhere new).
+//
+//   node stress_tests/s03-reduced-motion.mjs
+import { launch, newPage, boot, aboard, view, stand, wait, check, done } from './wake-lib.mjs';
+
+const browser = await launch();
+const settings = { kethra_settings_v2: JSON.stringify({ reducedMotion: true }) };
+const page = await newPage(browser, { storage: settings });
+const until = (test, seconds = 30) => page.waitForFunction(test, undefined, { timeout: seconds * 1000, polling: 100 });
+
+// Waking.
+await boot(page, '?beat=wake&tier=low');
+await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 120000 });
+check('reduced motion is on for this run', await page.evaluate(() => window.__DEBUG__.motion.reduced));
+const rolled = await page.evaluate(() => Math.abs(window.__DEBUG__.engine.getCurrentScene().camera.rotation.z));
+check('wake: the view on the deck is not rolled (§3.1)', rolled < 0.001, `roll ${rolled.toFixed(3)}`);
+await aboard(page, 'console', 20);
+let v = await view(page);
+check('wake: ends standing at the same spot, facing the console', Math.abs(v.yaw) < 0.3 && Math.abs(v.z - 0.6) < 0.2, `yaw ${v.yaw.toFixed(2)}, z ${v.z.toFixed(2)}`);
+
+// The lights, and the turn to the doors.
+await stand(page, 0, -2.6, 0);
+await wait(page, 0.3);
+await page.keyboard.press('KeyE');
+await wait(page, 0.6);
+await page.evaluate(() => window.__kethra.solve('wiring'));
+await aboard(page, 'doorA', 30);
+v = await view(page);
+check('lights: the cabin is at full power and the view faces the doors', v.power === 'full' && Math.abs(Math.abs(v.yaw) - Math.PI) < 0.2, `power ${v.power}, yaw ${v.yaw.toFixed(2)}`);
+check('the arrow does not bounce: it holds its height', await page.evaluate(async () => {
+  const arrow = window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('objective-arrow');
+  const a = arrow.position.y;
+  await new Promise((r) => setTimeout(r, 400));
+  return Math.abs(arrow.position.y - a) < 0.001;
+}));
+
+// The gunner's seat, there and back.
+await boot(page, '?beat=gunner&tier=low');
+await aboard(page, 'gunner');
+await stand(page, -3, 12.5, Math.PI);
+await wait(page, 0.3);
+await page.keyboard.press('KeyE');
+await until(() => window.__DEBUG__.flow.director.beat === 'clearance', 15);
+v = await view(page);
+check('gunner: seated in the turret', Math.abs(v.x + 3) < 0.05 && Math.abs(v.z - 13.9) < 0.05, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`);
+await wait(page, 3);
+await page.evaluate(() => window.__kethra.solve('clearance'));
+await aboard(page, 'doorB', 30);
+v = await view(page);
+check('gunner: standing again behind the seat, facing the way out', Math.abs(v.z - 12.4) < 0.1 && Math.abs(v.yaw) < 0.2, `z ${v.z.toFixed(2)}, yaw ${v.yaw.toFixed(2)}`);
+
+// The pilot's seat, the last shot and the end card.
+await boot(page, '?beat=pilot&tier=low');
+await aboard(page, 'pilot');
+await stand(page, 3, 11.3, Math.PI);
+await wait(page, 0.3);
+await page.keyboard.press('KeyE');
+await until(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'WakeOutroScene', 30);
+check('pilot: the helm hands over to the last shot', true);
+await page.waitForSelector('.end-card', { timeout: 20000 });
+check('the end card arrives', true);
+
+await browser.close();
+done([page]);

@@ -6,7 +6,8 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const SCENARIOS = ['bus-rules', 's01-saves', 's02-input', 's05-travel', 's06-vessek', 's07-flow', 's08-kethra', 's09-failures', 's10-console-boot', 's11-firstlight', 's12-governor', 's14-small', 's15-seams', 's04-endurance'];
+// The game aboard the Wren (DECISIONS D-44). The three-level game's scenarios are in ./archive/.
+const SCENARIOS = ['s01-checkpoints', 's02-input', 's03-reduced-motion'];
 
 const results = [];
 for (const name of SCENARIOS) {

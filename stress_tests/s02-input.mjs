@@ -1,0 +1,151 @@
+// Input a player was not asked for: keys mashed through the waking cinematic, a panel opened twice,
+// Esc out of a puzzle and back in, Esc in the turret, H and M, and the HUD at three window sizes.
+// Nothing here may throw, open a menu inside a cinematic, lose a puzzle's progress on Esc, or put
+// two HUD frames on top of each other (the brief's §5, §6.2, §6.3 and §11).
+//
+//   node stress_tests/s02-input.mjs
+import { launch, newPage, boot, aboard, view, stand, wait, pressEsc, check, done } from './wake-lib.mjs';
+
+const browser = await launch();
+const pages = [];
+const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel-overlay.visible') !== null);
+
+// Mashing through the waking cinematic.
+{
+  const page = await newPage(browser);
+  pages.push(page);
+  await boot(page, '?beat=wake&tier=low');
+  await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 120000 });
+  let opened = false;
+  for (let i = 0; i < 12; i++) {
+    for (const code of ['KeyE', 'Escape', 'Tab', 'KeyW', 'KeyH', 'KeyM', 'KeyR', 'Digit1']) await page.keyboard.press(code);
+    opened ||= (await overlayOpen(page)) && (await page.evaluate(() => document.querySelector('#pause-panel') !== null));
+    await wait(page, 0.2);
+  }
+  check('wake: no pause menu opens inside the cinematic', !opened);
+  await page.keyboard.press('Escape');
+  await aboard(page, 'console', 30);
+  check('wake: the cinematic still ends standing, with control', (await view(page)).free);
+}
+
+// Relink: E twice, Esc keeps what was drawn, the board still solves.
+{
+  const page = await newPage(browser);
+  pages.push(page);
+  await boot(page, '?beat=console&tier=low');
+  await aboard(page, 'console');
+  await stand(page, 0, -2.6, 0);
+  await wait(page, 0.3);
+  await page.keyboard.press('KeyE');
+  await page.keyboard.press('KeyE');
+  await wait(page, 1.6);
+  check('relink: E twice opens one board', (await page.locator('.panel-overlay.visible canvas').count()) === 1);
+  // Blue, with the keyboard: to its terminal at row 1, column 4, pick it up, draw down, left, down.
+  const picture = () => page.evaluate(() => document.querySelector('.panel-overlay.visible canvas')?.toDataURL().length ?? 0);
+  const empty = await picture();
+  for (const code of ['ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space', 'ArrowDown', 'ArrowLeft', 'ArrowDown', 'Space']) await page.keyboard.press(code);
+  await wait(page, 0.4);
+  const drawn = await picture();
+  check('relink: the keyboard draws a wire (§5.1, keyboard controls)', drawn !== empty);
+  await pressEsc(page);
+  await wait(page, 0.6);
+  check('relink: Esc closes the board', !(await overlayOpen(page)));
+  await page.keyboard.press('KeyE');
+  await wait(page, 0.8);
+  check('relink: reopened, the wire is still there (progress is kept)', (await picture()) !== empty);
+  check('relink: and the board still solves', await page.evaluate(() => window.__kethra.solve('wiring')));
+  await aboard(page, 'doorA', 30);
+}
+
+// Bypass: every key at once, then Esc and back.
+{
+  const page = await newPage(browser);
+  pages.push(page);
+  await boot(page, '?beat=bypassA&tier=low');
+  await aboard(page, 'bypassA');
+  await stand(page, -4.3, 6.3, Math.PI);
+  await wait(page, 0.3);
+  await page.keyboard.press('KeyE');
+  await wait(page, 0.8);
+  for (let i = 0; i < 6; i++) for (const code of ['Digit1', 'Space', 'Digit5', 'KeyE', 'Digit2', 'Space', 'Digit4', 'Space']) await page.keyboard.press(code);
+  check('bypass: mashing every key leaves the panel open and the door shut', (await overlayOpen(page)) && (await view(page)).doorA === 0);
+  await pressEsc(page);
+  await wait(page, 0.5);
+  check('bypass: Esc closes the panel', !(await overlayOpen(page)));
+  await page.keyboard.press('KeyE');
+  await wait(page, 0.6);
+  check('bypass: it opens again and solves', (await overlayOpen(page)) && (await page.evaluate(() => window.__kethra.solve('bypass'))));
+  await aboard(page, 'gunner', 20);
+}
+
+// Clearance: Esc pauses, and the rocks wait.
+{
+  const page = await newPage(browser);
+  pages.push(page);
+  await boot(page, '?beat=gunner&tier=low');
+  await aboard(page, 'gunner');
+  await stand(page, -3, 12.5, Math.PI);
+  await wait(page, 0.3);
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 15000 });
+  await wait(page, 5);
+  await pressEsc(page);
+  await wait(page, 0.4);
+  check('clearance: Esc opens the pause menu', await page.evaluate(() => document.querySelector('.panel-overlay.visible #pause-panel') !== null));
+  const clock = () => page.evaluate(() => window.__DEBUG__.motion.gameTime);
+  const before = await clock();
+  await wait(page, 1.5);
+  check('clearance: the game clock stops while paused', (await clock()) === before);
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await wait(page, 1);
+  check('clearance: and runs again on Resume', (await clock()) > before);
+  for (const code of ['Space', 'ArrowLeft', 'ArrowUp', 'KeyD', 'KeyW']) await page.keyboard.press(code);
+  check('clearance: the hull can still be cleared', await page.evaluate(() => window.__kethra.solve('clearance')));
+  await aboard(page, 'doorB', 30);
+}
+
+// H and M, remembered across a reload; and nothing overlaps at three sizes.
+{
+  const page = await newPage(browser);
+  pages.push(page);
+  await boot(page, '?beat=doorA&tier=low');
+  await aboard(page, 'doorA');
+  const cls = (sel, c) => page.evaluate(({ sel, c }) => document.querySelector(sel)?.classList.contains(c) ?? null, { sel, c });
+  check('H: the controls panel starts open', (await cls('#controls-panel', 'collapsed')) === false);
+  await page.keyboard.press('KeyH');
+  check('H: folds it to its tab', (await cls('#controls-panel', 'collapsed')) === true);
+  await page.keyboard.press('KeyM');
+  check('M: hides the minimap', (await cls('#minimap', 'off')) === true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.title-btn', { timeout: 60000 });
+  await boot(page, '?beat=doorA&tier=low');
+  await aboard(page, 'doorA');
+  check('H and M are remembered on the next visit', (await cls('#controls-panel', 'collapsed')) === true && (await cls('#minimap', 'off')) === true);
+  await page.keyboard.press('KeyH');
+  await page.keyboard.press('KeyM');
+
+  for (const [w, h] of [[1280, 720], [1920, 1080], [2560, 1440]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await wait(page, 0.6);
+    const clash = await page.evaluate(() => {
+      const frames = ['#objective-tracker', '#controls-panel', '#minimap', '#status-bar'].map((sel) => [sel, document.querySelector(sel).getBoundingClientRect()]);
+      const out = [];
+      for (let i = 0; i < frames.length; i++) {
+        for (let j = i + 1; j < frames.length; j++) {
+          const [a, ra] = frames[i];
+          const [b, rb] = frames[j];
+          if (ra.width && rb.width && ra.left < rb.right && rb.left < ra.right && ra.top < rb.bottom && rb.top < ra.bottom) out.push(`${a} over ${b}`);
+        }
+      }
+      const off = frames.filter(([, r]) => r.width && (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight)).map(([s]) => `${s} off screen`);
+      const map = document.querySelector('#minimap').getBoundingClientRect();
+      return { clashes: [...out, ...off], map: Math.round(map.width), text: parseFloat(getComputedStyle(document.querySelector('#objective-text')).fontSize) };
+    });
+    check(`${w} x ${h}: no HUD frame overlaps another or leaves the screen`, clash.clashes.length === 0, clash.clashes.join(', '));
+    check(`${w} x ${h}: the minimap is ${Math.round(Math.max(140, (180 * h) / 1080))} px (180 at 1080p, never under 140)`, Math.abs(clash.map - Math.max(140, (180 * h) / 1080)) <= 2, `${clash.map} px`);
+    check(`${w} x ${h}: the objective is at least 15 px tall text`, clash.text >= 15, `${clash.text} px`);
+  }
+}
+
+await browser.close();
+done(pages);
