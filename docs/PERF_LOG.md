@@ -365,3 +365,104 @@ Programs in all: 182; compiled after the black hole started: **148**; textures u
 | end card | 9.2 | **25.1** | **167.2** | **861.4** | 1236 | 52 | **28** | 14 | 19/26 | 4/6 | 0 | 0 |
 
 Programs in all: 194; compiled after the black hole started: **154**; textures uploaded after it: **197**; frames over 100 ms after the title's first frame: **1270**; longest stall: 13280 ms; heap per playthrough (MB): 17; engine at the end: {"tier":"low","auto":true,"renderScale":1,"capped":false,"benchmarkMs":null}.
+
+## 2026-12-06 · npm run perf, "final"
+
+`tools/perf-suite.mjs` against http://127.0.0.1:4194/kethra-adventure/, 1 playthrough(s) per profile, cold browser profile, headless Chrome on this machine's GPU (ANGLE D3D11). Raw data: `reports/perf/2026-12-06/`.
+
+### low (flow test: 1 check(s) failed)
+
+| Beat | s | median | p95 | p99 | max | >33 | >50 | >100 | calls avg/peak | tris k avg/peak | new progs | uploads |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| boot | 23.5 | **32.3** | **287.5** | **940.6** | 2197 | 110 | **101** | 80 | 0/28 | 0/1 | 70 | 43 |
+| title | 2.1 | **41.6** | **124.6** | **609.3** | 609 | 22 | **12** | 2 | 27/53 | 109/**212** | 4 | 0 |
+| black hole | 10.8 | **81.8** | **148.6** | **179** | 1873 | 99 | **85** | 34 | 27/28 | 105/106 | 1 | 0 |
+| cold open | 64.9 | **44.5** | **148.6** | **2478.8** | 9066 | 370 | **209** | 43 | 17/41 | 6/61 | 58 | 173 |
+| wake | 13.2 | **131.1** | **262.9** | **3545.9** | 3546 | 62 | **61** | 50 | 117/**184** | 132/148 | 6 | 1 |
+| walk to console | 7.5 | **149.1** | **320.3** | **514.9** | 515 | 44 | **41** | 32 | 132/134 | 141/141 | 3 | 0 |
+| Relink | 45.3 | **32.3** | **150.1** | **341.9** | 1226 | 409 | **271** | 100 | 0/128 | 0/141 | 29 | 0 |
+| lights return | 13.7 | **300.6** | **517.4** | **560.6** | 561 | 42 | **42** | 40 | 124/126 | 141/141 | 0 | 0 |
+| door A locked | 17.2 | **72.1** | **245.7** | **443** | 454 | 161 | **146** | 59 | 85/126 | 122/137 | 0 | 0 |
+| Bypass A | 25.7 | 21.8 | **56.7** | **86** | 569 | 285 | **84** | 4 | 0/62 | 0/105 | 0 | 0 |
+| door A opening | 18.6 | **71.5** | **189** | **266.7** | 577 | 170 | **142** | 77 | 68/**160** | 95/**162** | 0 | 0 |
+| turret room walk | 11.4 | **91.6** | **175.9** | **235.9** | 240 | 109 | **98** | 55 | 94/150 | 115/**162** | 0 | 0 |
+| sit glide | 2 | **40.6** | **96.8** | **197.3** | 197 | 26 | **15** | 2 | 28/31 | 21/21 | 0 | 0 |
+| Clearance | 40.3 | **44.9** | **99.1** | **132** | 206 | 555 | **360** | 40 | 23/25 | 7/9 | 0 | 0 |
+| stand up | 4.5 | **44** | **207.2** | **298.3** | 298 | 43 | **25** | 14 | 44/**174** | 32/**152** | 0 | 0 |
+| door B | 22.6 | **101.7** | **201.7** | **240.9** | 293 | 189 | **181** | 107 | 105/**174** | 128/149 | 0 | 0 |
+| Bypass B | 30.5 | **25.3** | **88.9** | **126.2** | 496 | 351 | **184** | 23 | 0/60 | 0/104 | 0 | 0 |
+| door B opening | 5 | **42** | **304** | **1185.5** | 1186 | 24 | **23** | 12 | 22/83 | 31/113 | 5 | 3 |
+| pilot room | 13.1 | **90.3** | **248.3** | **300.6** | 321 | 96 | **91** | 59 | 73/146 | 84/145 | 2 | 4 |
+| log and helm | 7.7 | **49.3** | **281.9** | **336.2** | 361 | 60 | **53** | 26 | 19/23 | 6/6 | 0 | 9 |
+| outro | 5.9 | **27.1** | **53.7** | **126.5** | 426 | 62 | **13** | 3 | 13/30 | 4/6 | 0 | 0 |
+| end card | 4.4 | **36.5** | **81.8** | **217.8** | 352 | 63 | **16** | 3 | 15/16 | 5/6 | 0 | 0 |
+| return to title | 3.1 | 13.6 | **109.1** | **379.2** | 379 | 27 | **17** | 5 | 26/53 | 107/**212** | 4 | 0 |
+
+Programs in all: 182; compiled after the black hole started: **148**; textures uploaded after it: **195**; frames over 100 ms after the title's first frame: **823**; longest stall: 9066 ms; heap per playthrough (MB): 15 → 22; engine at the end: {"tier":"low","auto":true,"renderScale":1,"capped":false,"benchmarkMs":null}.
+
+### auto (flow test: 1 check(s) failed)
+
+| Beat | s | median | p95 | p99 | max | >33 | >50 | >100 | calls avg/peak | tris k avg/peak | new progs | uploads |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| boot | 19.8 | 19 | **191.9** | **1003.1** | 1733 | 95 | **77** | 54 | 0/26 | 0/1 | 70 | 43 |
+| title | 3.7 | **24** | **58.5** | **153.1** | 323 | 38 | **10** | 2 | 26/53 | 107/**212** | 4 | 0 |
+| black hole | 10 | **43.1** | **120.4** | **178.2** | 1529 | 105 | **74** | 17 | 27/28 | 105/106 | 1 | 0 |
+| cold open | 55.1 | **24.3** | **89** | **278** | 5395 | 338 | **147** | 40 | 23/**301** | 12/**290** | 58 | 173 |
+| wake | 9.5 | **88.7** | **269.9** | **1274.5** | 1275 | 70 | **67** | 22 | 117/**167** | 133/143 | 4 | 1 |
+| walk to console | 5.5 | **91.6** | **160.6** | **165.3** | 165 | 53 | **52** | 23 | 126/134 | 134/141 | 4 | 0 |
+| Relink | 43.6 | 17.8 | 32.5 | **83.5** | 278 | 95 | **51** | 15 | 0/128 | 0/141 | 30 | 0 |
+| lights return | 4.9 | **60.3** | **167.9** | **310** | 310 | 57 | **46** | 13 | 124/127 | 141/141 | 0 | 0 |
+| door A locked | 14.6 | **47.7** | **103.2** | **160.9** | 168 | 197 | **129** | 15 | 79/125 | 107/137 | 0 | 0 |
+| Bypass A | 25.4 | 13.4 | **62.1** | **121.7** | 217 | 125 | **79** | 18 | 0/64 | 0/105 | 0 | 0 |
+| door A opening | 15.4 | 20.1 | **127.3** | **214.5** | 350 | 135 | **92** | 37 | 39/**151** | 55/**160** | 0 | 0 |
+| turret room walk | 9.3 | **34.6** | **146.7** | **227** | 273 | 100 | **61** | 23 | 71/**157** | 89/**162** | 0 | 0 |
+| sit glide | 2 | 16.9 | **56.3** | **175.8** | 176 | 13 | **6** | 2 | 12/31 | 9/21 | 0 | 0 |
+| Clearance | 40.1 | 18.2 | **67.3** | **141.2** | 280 | 222 | **136** | 37 | 10/25 | 3/9 | 0 | 0 |
+| stand up | 3.6 | 17.1 | **58.6** | **151** | 196 | 19 | **12** | 2 | 19/**174** | 13/**151** | 0 | 0 |
+| door B | 21.8 | **49.8** | **183.9** | **372.9** | 443 | 215 | **156** | 52 | 89/**174** | 107/149 | 0 | 0 |
+| Bypass B | 30.4 | 12.5 | **66.7** | **130.4** | 326 | 176 | **121** | 34 | 0/64 | 0/105 | 0 | 0 |
+| door B opening | 2.9 | 1.3 | **59.5** | **202.8** | 369 | 20 | **18** | 3 | 6/87 | 8/114 | 6 | 3 |
+| pilot room | 10.1 | **33.7** | **135** | **194.6** | 574 | 108 | **58** | 23 | 58/146 | 69/145 | 1 | 4 |
+| log and helm | 5.6 | 18.5 | **62.8** | **127.4** | 176 | 31 | **18** | 5 | 8/23 | 2/6 | 0 | 9 |
+| outro | 5.9 | 10.3 | **65** | **156** | 198 | 38 | **28** | 8 | 12/30 | 3/6 | 0 | 0 |
+| end card | 3.8 | 5.6 | **36.5** | **88.2** | 123 | 23 | **8** | 2 | 4/16 | 1/6 | 0 | 0 |
+| return to title | 4.9 | 17.7 | **160.3** | **236.4** | 355 | 37 | **22** | 13 | 26/53 | 107/**212** | 4 | 0 |
+
+Programs in all: 182; compiled after the black hole started: **148**; textures uploaded after it: **195**; frames over 100 ms after the title's first frame: **428**; longest stall: 5395 ms; heap per playthrough (MB): 16 → 22; engine at the end: {"tier":"low","auto":true,"renderScale":1,"capped":false,"benchmarkMs":null}.
+
+### high (flow test: 1 check(s) failed)
+
+| Beat | s | median | p95 | p99 | max | >33 | >50 | >100 | calls avg/peak | tris k avg/peak | new progs | uploads |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| boot | 8.6 | 0.9 | 5.8 | **32.2** | 2208 | 11 | **7** | 5 | 0/26 | 0/1 | 40 | 24 |
+| title | 5.5 | 8.9 | **76.2** | **112.4** | 437 | 38 | **34** | 4 | 36/63 | 156/**311** | 10 | 1 |
+| black hole | 14.5 | **29.1** | **110.2** | **9186.4** | 9186 | 40 | **37** | 10 | 36/37 | 154/156 | 1 | 0 |
+| cold open | 66.7 | 2.1 | **52** | **81.9** | 2693 | 377 | **318** | 18 | 5/41 | 1/46 | 59 | 173 |
+| wake | 16.5 | **143.3** | **538.1** | **2258.4** | 2258 | 54 | **54** | 53 | 278/**554** | 268/**482** | 12 | 3 |
+| walk to console | 8.3 | **224.2** | **397.1** | **398.4** | 398 | 36 | **35** | 35 | 317/322 | 282/282 | 1 | 0 |
+| Relink | 43.5 | 1.9 | 5.2 | **118.8** | 1350 | 136 | **131** | 119 | 0/302 | 0/282 | 5 | 0 |
+| lights return | 16.9 | **159.4** | **595.7** | **4584.5** | 4585 | 40 | **39** | 36 | 294/296 | 281/282 | 2 | 0 |
+| door A locked | 20.6 | **112.7** | **268.4** | **364.3** | 412 | 127 | **116** | 94 | 200/296 | 235/274 | 2 | 0 |
+| Bypass A | 25.4 | 3.8 | 6.2 | 11.7 | 747 | 21 | **21** | 15 | 0/148 | 0/209 | 3 | 0 |
+| door A opening | 23.7 | 2.4 | **207** | **334.2** | 521 | 132 | **119** | 89 | 50/**381** | 60/**342** | 3 | 0 |
+| turret room walk | 50 | **193.7** | **287.6** | **376.8** | 490 | 248 | **248** | 245 | 334/**363** | 286/**341** | 7 | 0 |
+
+Programs in all: 145; compiled after the black hole started: **105**; textures uploaded after it: **181**; frames over 100 ms after the title's first frame: **717**; longest stall: 9186 ms; heap per playthrough (MB): 17; engine at the end: {"tier":"high","auto":false,"renderScale":1,"capped":false,"benchmarkMs":null}.
+
+### Baseline → final, what moved (2026-12-06)
+
+The final tables above are from the deployed build (52bd582). Runs on this laptop drift with heat
+(Clearance, which no change touched, went 19 → 18 ms median but 0 → 37 frames over 100 ms at 4×),
+and the High run overlapped a smoke test on the live link and stopped at door B (it could not turn
+to a waypoint), so its whole-run counts are partial. What the changes were aimed at:
+
+| Moment | Profile | Worst frame before → after | Frames over 100 ms before → after |
+|---|---|---|---|
+| Bypass A first open | Low 6× / Auto 4× / High | 1450 → 569 / 968 → 217 / 5186 → 747 ms | |
+| Relink first open | Auto 4× / High | 549 → 278 / 4536 → 1350 ms | |
+| Cold open | Low 6× / Auto 4× / High | 13182 → 9066 / 7236 → 5395 / 6408 → 2693 ms | 93 → 43 / 66 → 40 / 53 → 18 |
+
+Not moved: the cabin's per-frame cost on the slowed profiles (cause 1), the background lighting
+upgrade's programs (148 programs after the black hole on Low and Auto, as before), the wake's
+handover frames. Whole-run frames over 100 ms after the title: Low 827 → 823, Auto 384 → 428
+(within the heat drift).
