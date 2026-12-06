@@ -898,3 +898,20 @@ stated differences from it. Built in code (`src/ship/bypass/art.ts`); the pictur
   still times out starting at `?beat=bypassA`, before the box opens (pre-existing, D-45).
 - **To undo:** revert the commit; `src/ship/bypass/` is self-contained, plus door A's line in
   `BYPASS` and the `bypass.*` strings.
+
+### D-47 · CHANGE · Performance pass "smooth on any laptop": `npm run perf`, panels warmed behind the cover, a longer held opening shot — *Done 2026-12-06 on branch perf/smooth-everywhere, reversible*
+
+- **Measuring:** `npm run perf` (`tools/perf-suite.mjs`) plays the whole game on the brief's Low, High
+  and Auto profiles with a per-frame probe (`tools/lib/perf-probe.mjs`); results per beat in
+  `docs/PERF_LOG.md` and `reports/perf/`. Baseline, ranked causes and what was done in PERF_LOG.
+- **Read for this machine:** the brief's 6× Low profile assumes a desktop processor; on the Intel UHD
+  laptop it is about twice as slow as a school Chromebook. High at 1080p is GPU-bound on that GPU
+  and can only be judged there for compiles and hitches.
+- **Kept:** the three puzzle panels drawn once, invisibly, behind the ship's loading cover
+  (`PanelManager.warm`); the intro's held opening shot waits up to 8 s for the ship's build (was 4 s).
+- **Dropped after measuring:** pacing the mesh merge; building the outro behind the ship's cover.
+- **Not done:** the brief's "zero programs after the black hole" is not met by design: the cabin's
+  lighting upgrade still compiles in the background during play (quick light loops first, unrolled
+  after; compiling all of them up front cost ~27 s cold on Intel UHD). Draw-call cost per frame on
+  the 6× profile is still the largest item (see PERF_LOG).
+- **To undo:** revert the commits on the branch; each change is its own commit.

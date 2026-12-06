@@ -389,6 +389,30 @@ standing in for a school laptop; not yet on the Intel UHD laptop. Counts from
 
 ---
 
+## 2026-12-06: "smooth on any laptop", on the redesigned ship
+
+**What's new for you:** `npm run perf` plays the whole game three ways (Low with the processor 6×
+slower, Auto at 4×, High at 1920×1080) and writes a per-beat table to `PERF_LOG.md`: frame times,
+stutters, draw calls, shader programs compiled late and textures uploaded late, each stutter with
+what caused it. Serve `dist/` first (`node tools/serve-like-pages.mjs 4194`) and pass
+`--base=http://127.0.0.1:4194/kethra-adventure/`. Add `?perf` (or `?fps`) to the link for the
+readout on a real laptop; it now names the beat. Please fill in `docs/PERF_HARDWARE_CHECKLIST.md` on
+the oldest laptop and a school Chromebook you can find.
+
+- **The puzzle panels open without a freeze.** The first time Relink or a Bypass box opened, the
+  screen froze for 0.8-1.9 s on our Intel UHD laptop while Chrome built its drawing shaders for the
+  panel's gradients; the second open never did. Now all three are drawn once, invisibly, while the
+  ship's loading screen is up. *Say:* "We found the first open of each puzzle froze the screen for a
+  second on school laptops, traced it to the browser's own graphics warm-up, and do that warm-up
+  behind the loading screen."
+- **The opening cinematic stays smooth on slow laptops.** The ship builds behind the opening shot,
+  which holds still while it does. The redesigned ship takes ~7 s to build on our laptop, longer than
+  the shot held (4 s), so the rest landed on the moving shot as 1-second jerks. The still shot now
+  waits up to 8 s; fast computers don't notice. *Say:* "On a slow laptop the opening shot waits a
+  few seconds longer instead of stuttering, because a hitch is worse than a wait."
+- **Tried and dropped:** building the ending's ship early (it only moved the cost), and splitting the
+  ship's mesh merge into pieces (no measurable change).
+
 ## How to talk about performance
 
 1. "We tested on a simulated school Chromebook, with the processor slowed six times and a slow
