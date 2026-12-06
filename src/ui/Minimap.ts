@@ -23,7 +23,7 @@ export interface MapView {
 
 /** The world the map covers, with a margin: the cabin and both side rooms. */
 const WORLD = { x0: CABIN.x0 - 0.9, x1: CABIN.x1 + 0.9, z0: CABIN.z0 - 0.9, z1: ROOMS.gunner.z1 + 1.6 };
-const COLORS = { wall: '#5d666f', dim: 'rgba(93, 102, 111, 0.5)', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${ARROW.COLOR.toString(16).padStart(6, '0')}` };
+const COLORS = { wall: '#5d666f', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${ARROW.COLOR.toString(16).padStart(6, '0')}` };
 
 /**
  * The minimap (DECISIONS D-44): a square in the lower left, drawn in 2D from the same layout
@@ -31,8 +31,9 @@ const COLORS = { wall: '#5d666f', dim: 'rgba(93, 102, 111, 0.5)', ink: '#eae2d0'
  * costs a few canvas strokes instead of a second camera's render.
  *
  * North-up and fixed, with the navigation console's end at the top. The cabin is always there;
- * a side room's outline appears only once its door has opened. Until then the door is a short red
- * bar with a padlock; after, a green gap with the padlock open, so the two differ in shape as well
+ * a side room's outline appears only once its door has opened. Until then (and once the lights are
+ * back: in the dark the doors are not marked at all) the door is a short red bar with a padlock;
+ * after, a gap with a green padlock standing open, so the two differ in shape as well
  * as colour. The player is an amber arrow turning with the view; the objective is a pulsing dot in
  * the 3D arrow's yellow.
  *
@@ -141,9 +142,10 @@ export class Minimap {
         g.stroke();
         this.chair(X(SEATS[d.room].x), Z(SEATS[d.room].z));
       } else {
-        // Shut: a bar across the doorway. Dark before the lights, red once the lock shows.
-        g.strokeStyle = state === 'sealed' ? COLORS.sealed : COLORS.dim;
-        g.lineWidth = 3;
+        // Shut: once the lights are back, a red bar across the doorway. Before that the doors are
+        // not on the map at all: the wall is drawn straight across, as the dark cabin shows it.
+        g.strokeStyle = state === 'sealed' ? COLORS.sealed : COLORS.wall;
+        g.lineWidth = state === 'sealed' ? 3 : 1.5;
         g.beginPath();
         g.moveTo(X(d.x - DOOR.half), Z(CABIN.z1));
         g.lineTo(X(d.x + DOOR.half), Z(CABIN.z1));

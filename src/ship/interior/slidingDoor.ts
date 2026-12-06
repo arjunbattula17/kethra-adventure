@@ -14,7 +14,8 @@ export class SlidingDoor {
   readonly leaf: THREE.Object3D;
   /** Blocks the doorway until the leaf has slid most of the way clear. */
   readonly collider: THREE.Box3;
-  private readonly closedBox: THREE.Box3;
+  /** The doorway as the shut door blocks it (tools/collision-check.mjs shuts a door on a player with it). */
+  readonly closedBox: THREE.Box3;
   private readonly closedX: number;
   private readonly travel: number;
   /** 0 shut, 1 open. */

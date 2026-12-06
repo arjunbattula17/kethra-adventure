@@ -1,200 +1,164 @@
-// Flood-fills a scene's walkable floor from the player's spawn using the player's own collider set
-// and capsule test, then reports whether every interaction target is still reachable. Catches the
-// two ways adding collision goes wrong: sealing the player in, and walling off an objective.
+// Where a player can and cannot walk aboard the Wren (DECISIONS D-44), found by flood-filling the
+// deck from where the player stands with the player's own colliders and capsule, in two states of
+// the ship: both doors shut, and both open. It fails if
+//   - with the doors shut, any reachable spot is outside the cabin and the recess in front of each
+//     shut leaf (a way through a wall or a door);
+//   - with them open, any reachable spot is outside the cabin, the two doorways and the two rooms;
+//   - anything the game asks the player to walk to cannot be reached: the console, each door, each
+//     hotwire box, each seat, and every spot a save resumes at;
+//   - a player standing in a doorway when its door is shut on them cannot walk out of it;
+//   - a spot a save or a seat stands the player on is inside a collider.
 //
-// Usage: node tools/collision-check.mjs [ship|kethra] [--map]
+//   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
+//   node tools/collision-check.mjs [--map]
+//
+// The rooms' sizes come from src/ship/interior/layout.ts, the same numbers the walls are built from.
 import { chromium } from 'playwright';
+import { AFT_WALL, CABIN, CONSOLE, DOOR, DOORS, ROOMS, SEATS, WAKE_SPOT } from '../src/ship/interior/layout.ts';
 
-const scene = process.argv.includes('kethra') ? 'kethra' : 'ship';
-// --baseline N restricts the test to the first N colliders, i.e. the hand-authored set a scene had
-// before geometry-derived ones were appended, so a failure can be attributed to this change or to
-// the level as it already stood.
-const baselineArg = process.argv.indexOf('--baseline');
-const baseline = baselineArg >= 0 ? Number(process.argv[baselineArg + 1]) : null;
-const baseUrl = process.env.BASE_URL || 'http://localhost:5180/kethra-adventure/';
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
-// ?jump=kethra goes straight to the grove; the old travel shortcut (emitting galaxy:travel_to) no
-// longer leaves the Wren, so the Kethra run timed out before measuring anything.
-await page.goto(`${baseUrl}?skipIntro=1&newGame=1&unlockKethra=1${scene === 'kethra' ? '&jump=kethra' : ''}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-await page.waitForFunction(() => !!window.__DEBUG__?.gameState, undefined, { timeout: 90000 });
-const wantClass = scene === 'kethra' ? 'KethraScene' : 'ShipInteriorScene';
-try {
-  await page.waitForFunction((cls) => {
-    const s = window.__DEBUG__.engine.getCurrentScene?.();
-    return !!(s && s.player && (s.kind ?? s.constructor.name) === cls && !window.__DEBUG__.flow.isTransitioning());
-  }, wantClass, { timeout: 240000 });
-} catch {
-  // Say what actually loaded rather than just timing out. This used to be a silent 90-second wait
-  // whenever the identity check failed — which it did for every production build, because
-  // constructor.name is mangled there and nothing said so.
-  const found = await page.evaluate(() => {
-    const s = window.__DEBUG__?.engine?.getCurrentScene?.();
-    return s ? { kind: s.kind ?? null, ctor: s.constructor.name, hasPlayer: !!s.player } : null;
-  });
-  console.error(`Timed out waiting for scene "${wantClass}". Current scene: ${JSON.stringify(found)}`);
-  console.error('If `kind` is null, the scene class is missing its `readonly kind` identity property.');
-  await browser.close();
-  process.exit(1);
+const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
+const STEP = 0.2;
+let failed = 0;
+function check(name, ok, detail = '') {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  -- ${detail}` : ''}`);
+  if (!ok) failed++;
 }
-await page.waitForTimeout(4000);
 
-const out = await page.evaluate((baseline) => {
-  const sc = window.__DEBUG__?.engine.getCurrentScene();
-  let boxes = sc.player.colliders.map((c) => c.box);
-  if (baseline !== null) boxes = boxes.slice(0, baseline);
-  const R = 0.35, H = 1.8, STEP_OVER = 0.25, MAX_STEP_UP = 0.45;
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const blocked = (x, z, feet) => {
-    for (const b of boxes) {
-      if (b.max.y <= feet + STEP_OVER || b.min.y >= feet + H) continue;
-      const dx = x - clamp(x, b.min.x, b.max.x);
-      const dz = z - clamp(z, b.min.z, b.max.z);
-      if (dx * dx + dz * dz < R * R) return true;
-    }
-    return false;
-  };
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 
-  // Grid bounds from the real walkable surfaces: the floor meshes, or for Kethra, whose floor is a
-  // height field with no meshes, its roads and stream. The valley reaches about 20 m past those at
-  // its widest (land.ts: the Heart's clearing, r 13 + REACH.site 5, its edge ragged by 1.6 and
-  // stood on 0.6 beyond), so 22 covers it.
-  const B3 = boxes[0].constructor;
-  const bounds = new B3();
-  bounds.makeEmpty();
-  const ground = sc.player.ground;
-  if (ground) {
-    const V = sc.player.rig.position.constructor;
-    for (const p of [...sc.land.paths, ...sc.land.stream]) bounds.expandByPoint(new V(p.x, 0, p.z));
-    bounds.expandByScalar(22);
-  } else {
-    for (const f of sc.player.floorTargets) bounds.union(new B3().setFromObject(f));
-  }
-  const X0 = Math.floor(bounds.min.x) - 1, X1 = Math.ceil(bounds.max.x) + 1;
-  const Z0 = Math.floor(bounds.min.z) - 1, Z1 = Math.ceil(bounds.max.z) + 1;
-  const G = 0.25;
-  const NX = Math.round((X1 - X0) / G) + 1, NZ = Math.round((Z1 - Z0) / G) + 1;
-  const idx = (i, j) => j * NX + i;
-
-  // Per-cell floor height, sampled with the player's own floor query so ramps, steps and slopes
-  // read exactly as they do in play. The rig is parked high first because over floor meshes
-  // sampleFloorHeight casts from rig.y + 2 with a 10-unit reach.
-  const spawn = sc.player.rig.position.clone();
-  sc.player.rig.position.y = 4;
-  const floorY = new Float32Array(NX * NZ).fill(NaN);
-  const open = new Uint8Array(NX * NZ);
-  let openCount = 0;
-  for (let j = 0; j < NZ; j++) {
-    for (let i = 0; i < NX; i++) {
-      const x = X0 + i * G, z = Z0 + j * G;
-      // The height field has a height everywhere; where the player may stand on it is its own rule
-      // (the valley's banks and the pond stop them as a collider would).
-      if (ground && !ground.canStand(x, z)) continue;
-      const y = sc.player.sampleFloorHeight(x, z);
-      if (y === null) continue; // off the play space
-      floorY[idx(i, j)] = y;
-      if (!blocked(x, z, y)) { open[idx(i, j)] = 1; openCount++; }
-    }
-  }
-  sc.player.rig.position.copy(spawn);
-
-  const si = Math.round((spawn.x - X0) / G), sj = Math.round((spawn.z - Z0) / G);
-  const spawnBlocked = !open[idx(si, sj)];
-  const seen = new Uint8Array(NX * NZ);
-  const queue = [];
-  if (!spawnBlocked) { seen[idx(si, sj)] = 1; queue.push([si, sj]); }
-  let head = 0, reach = queue.length, bigSteps = 0;
-  while (head < queue.length) {
-    const [i, j] = queue[head++];
-    const y0 = floorY[idx(i, j)];
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const ni = i + di, nj = j + dj;
-      if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue;
-      const k = idx(ni, nj);
-      if (seen[k] || !open[k]) continue;
-      // No step-up limit, because PlayerController has none for a grounded player: it zeroes
-      // velocityY every grounded frame, which makes its `|stepDiff| <= MAX_STEP_UP + 1 ||
-      // velocityY <= 0` test always true, and `rig.y <= floorY + 0.05` always true for a rise — so
-      // it snaps the player up an arbitrarily tall ledge as long as there is floor to snap to.
-      // Gating at MAX_STEP_UP here would model a stricter player than the game and could report a
-      // route sealed that is actually open. Steps over MAX_STEP_UP are counted instead, since they
-      // are climbs the level was probably not designed to allow.
-      if (floorY[k] - y0 > MAX_STEP_UP) bigSteps++;
-      seen[k] = 1; reach++; queue.push([ni, nj]);
-    }
-  }
-
-  // Both distances InteractionSystem actually uses, because it tries one then the other:
-  //   aim  - the crosshair raycast path. It compares the ray's hit distance on the object's real
-  //          geometry against range, so eye-to-nearest-point-of-bounds is an optimistic proxy for
-  //          it (optimistic because it ignores occlusion and assumes the player aims perfectly).
-  //   prox - the fallback. It compares the camera to the object's WORLD ORIGIN, not to its
-  //          geometry, so for an object whose group origin sits away from its meshes the two
-  //          numbers diverge wildly. Reporting only one of these is how an earlier version of this
-  //          tool certified a prop as reachable while its real proximity zone sat 8.6 m away at
-  //          its group's origin.
-  const targets = sc.interaction.interactables.map((it) => {
-    const origin = it.object.getWorldPosition(new (sc.player.rig.position.constructor)());
-    const b = new B3().setFromObject(it.object);
-    // A target with no geometry (an anchor found by standing near it) is just its origin.
-    if (b.isEmpty()) b.set(origin, origin);
-    let aim = Infinity, prox = Infinity, at = null;
-    for (let j = 0; j < NZ; j++) {
-      for (let i = 0; i < NX; i++) {
-        if (!seen[idx(i, j)]) continue;
-        const x = X0 + i * G, z = Z0 + j * G, eye = floorY[idx(i, j)] + 1.7;
+/** Boots at `beat` and flood-fills from the player's feet. Returns the reachable cells as "ix,iz". */
+async function survey(beat) {
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+  await page.goto(`${BASE}?beat=${beat}&tier=low`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true, undefined, { timeout: 180000, polling: 200 });
+  await page.waitForTimeout(1500);
+  const result = await page.evaluate((STEP) => {
+    const scene = window.__DEBUG__.engine.getCurrentScene();
+    const player = scene.player;
+    const boxes = player.colliders.map((c) => c.box);
+    const R = 0.35;
+    const H = 1.8;
+    const STEP_OVER = 0.25;
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const blocked = (x, z) => {
+      for (const b of boxes) {
+        if (b.max.y <= STEP_OVER || b.min.y >= H || b.min.x > b.max.x) continue;
         const dx = x - clamp(x, b.min.x, b.max.x);
-        const dy = eye - clamp(eye, b.min.y, b.max.y);
         const dz = z - clamp(z, b.min.z, b.max.z);
-        const a = Math.hypot(dx, dy, dz);
-        if (a < aim) { aim = a; at = [+x.toFixed(2), +z.toFixed(2)]; }
-        prox = Math.min(prox, Math.hypot(x - origin.x, eye - origin.y, z - origin.z));
+        if (dx * dx + dz * dz < R * R) return true;
+      }
+      return false;
+    };
+    const floor = (x, z) => player.sampleFloorHeight(x, z);
+    const start = [Math.round(player.rig.position.x / STEP), Math.round(player.rig.position.z / STEP)];
+    const seen = new Set([start.join(',')]);
+    const queue = [start];
+    while (queue.length) {
+      const [ix, iz] = queue.shift();
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = ix + dx;
+        const nz = iz + dz;
+        const key = `${nx},${nz}`;
+        if (seen.has(key) || Math.abs(nx * STEP) > 12 || Math.abs(nz * STEP) > 20) continue;
+        const y = floor(nx * STEP, nz * STEP);
+        if (y === null || Math.abs(y) > 0.45 || blocked(nx * STEP, nz * STEP)) continue;
+        seen.add(key);
+        queue.push([nx, nz]);
       }
     }
-    // The origin drifting far outside the object's own bounds means the proximity fallback fires
-    // somewhere the object is not — a phantom prompt.
-    const originOutside = Math.hypot(
-      origin.x - clamp(origin.x, b.min.x, b.max.x),
-      origin.y - clamp(origin.y, b.min.y, b.max.y),
-      origin.z - clamp(origin.z, b.min.z, b.max.z),
-    );
-    return {
-      label: typeof it.label === 'function' ? it.label() : it.label,
-      range: it.range,
-      aim: +aim.toFixed(2),
-      prox: +prox.toFixed(2),
-      standAt: at,
-      originOutside: +originOutside.toFixed(2),
-      ok: aim <= it.range || prox <= it.range,
-    };
-  });
-
-  const map = [];
-  for (let j = NZ - 1; j >= 0; j--) {
-    let row = (Z0 + j * G).toFixed(1).padStart(6) + ' ';
-    for (let i = 0; i < NX; i++) {
-      const k = idx(i, j);
-      row += seen[k] ? '.' : open[k] ? '?' : Number.isNaN(floorY[k]) ? ' ' : '#';
+    // A door shut on a player standing in its doorway: can they still walk out, both ways?
+    const escapes = {};
+    for (const id of ['A', 'B']) {
+      const { door } = scene.aft.doors[id];
+      const wasEmpty = door.collider.min.x > door.collider.max.x;
+      door.collider.copy(door.closedBox);
+      const x = door.closedBox.min.x + (door.closedBox.max.x - door.closedBox.min.x) / 2;
+      const z = (door.closedBox.min.z + door.closedBox.max.z) / 2;
+      escapes[id] = [-1, 1].map((dir) => {
+        player.rig.position.set(x, 0, z);
+        const moved = player.resolveCollisionXZ(player.rig.position.clone().add({ x: 0, y: 0, z: dir * 0.12 }));
+        return Math.abs(moved.z - z) > 0.05;
+      });
+      if (wasEmpty) door.collider.makeEmpty();
     }
-    map.push(row);
-  }
-
-  return { scene: sc.kind ?? sc.constructor.name, colliders: boxes.length, gridCells: NX * NZ, openCount, reach, bigSteps, spawnBlocked, targets, map };
-}, baseline);
-
-console.log(`${out.scene}: colliders=${out.colliders}  grid=${out.gridCells}  onFloor+clear=${out.openCount}  reachable-from-spawn=${out.reach}`);
-console.log(`spawn blocked: ${out.spawnBlocked ? 'YES  <-- FAIL' : 'no'}`);
-if (out.openCount !== out.reach) console.log(`NOTE: ${out.openCount - out.reach} clear cells are not reachable from spawn (walled off by colliders, or a separate floor)`);
-if (out.bigSteps) console.log(`NOTE: ${out.bigSteps} cell transitions need a step over MAX_STEP_UP; the player can make them but the level probably did not intend it`);
-for (const t of out.targets) {
-  const via = t.aim <= t.range ? 'aim' : t.prox <= t.range ? 'proximity only' : '-';
-  const status = t.ok ? 'OK  ' : 'FAIL';
-  console.log(`  ${status} "${t.label}"  aim ${t.aim}m / prox ${t.prox}m (range ${t.range}, via ${via}) from ${JSON.stringify(t.standAt)}`);
-  if (t.originOutside > 0.5) console.log(`       WARNING: object origin sits ${t.originOutside}m outside its own bounds — the proximity fallback fires where the object is not`);
+    return { cells: [...seen], blockedAt: (pts) => pts.map(([x, z]) => blocked(x, z)), escapes, colliders: boxes.length };
+  }, STEP);
+  const blockedAt = (pts) =>
+    page.evaluate(({ pts }) => {
+      const player = window.__DEBUG__.engine.getCurrentScene().player;
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      return pts.map(([x, z]) => player.colliders.some(({ box: b }) => {
+        if (b.max.y <= 0.25 || b.min.y >= 1.8 || b.min.x > b.max.x) return false;
+        const dx = x - clamp(x, b.min.x, b.max.x);
+        const dz = z - clamp(z, b.min.z, b.max.z);
+        return dx * dx + dz * dz < 0.35 * 0.35;
+      }));
+    }, { pts });
+  const stands = await blockedAt(STANDS.map((s) => [s[1], s[2]]));
+  await page.close();
+  return { reach: new Set(result.cells), escapes: result.escapes, colliders: result.colliders, stands };
 }
+
+const inRect = (x, z, r, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && z >= r.z0 - pad && z <= r.z1 + pad;
+const where = (x, z) => {
+  if (inRect(x, z, CABIN)) return 'cabin';
+  for (const id of ['A', 'B']) if (Math.abs(x - DOORS[id].x) <= DOOR.half && z > CABIN.z1 && z < AFT_WALL.back) return `door ${id}`;
+  // The gunner's bay runs past the room's far wall; nobody walks into it (the turret's ring fills its mouth).
+  for (const id of ['gunner', 'pilot']) if (inRect(x, z, ROOMS[id])) return id;
+  return null;
+};
+/** Whether any reachable cell is within `range` of a point: the player can get near enough to use it. */
+const near = (reach, x, z, range) => [...reach].some((key) => {
+  const [ix, iz] = key.split(',').map(Number);
+  return Math.hypot(ix * STEP - x, iz * STEP - z) <= range;
+});
+
+/** Every spot the game stands the player on: [what, x, z]. */
+const STANDS = [
+  ['waking', WAKE_SPOT.x, WAKE_SPOT.z],
+  ['the console approach', CONSOLE.x, CONSOLE.approachZ],
+  ['in front of door A', DOORS.A.x, AFT_WALL.face - 1.4],
+  ['in front of door B', DOORS.B.x, AFT_WALL.face - 1.4],
+  ['out of the gunner’s seat', SEATS.gunner.x, SEATS.gunner.standZ],
+  ['out of the pilot’s seat', SEATS.pilot.x, SEATS.pilot.standZ],
+];
+
+const shut = await survey('doorA');
+const open = await survey('pilot');
+
+const cellsOf = (reach) => [...reach].map((key) => key.split(',').map((n) => Number(n) * STEP));
+const strays = (reach, allowed) => cellsOf(reach).filter(([x, z]) => !allowed.includes(where(x, z)));
+
+// Shut, a doorway still has a recess in front of its leaf (the wall is 1.2 m thick and the leaf is
+// in the middle of it); how far in a player gets is the next check's.
+const shutStrays = strays(shut.reach, ['cabin', 'door A', 'door B']);
+check(`doors shut: all ${shut.reach.size} reachable spots are in the cabin or a doorway's recess (${shut.colliders} colliders)`, shutStrays.length === 0, shutStrays.slice(0, 4).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' | '));
+const openStrays = strays(open.reach, ['cabin', 'door A', 'door B', 'gunner', 'pilot']);
+check(`doors open: all ${open.reach.size} reachable spots are in the cabin, a doorway or a room`, openStrays.length === 0, openStrays.slice(0, 4).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' | '));
+
+check('the navigation console can be reached (within its 3.0 m)', near(shut.reach, CONSOLE.x, CONSOLE.z, 3.0));
+for (const id of ['A', 'B']) {
+  check(`door ${id} can be reached while shut (within 2.6 m)`, near(shut.reach, DOORS[id].x, AFT_WALL.face, 2.6));
+  check(`hotwire box ${id} can be reached (within 2.4 m)`, near(shut.reach, DOORS[id].box.x, AFT_WALL.face, 2.4));
+  check(`doorway ${id}: nobody gets past the shut leaf (no spot beyond the middle of the wall)`, !cellsOf(shut.reach).some(([x, z]) => where(x, z) === `door ${id}` && z > (AFT_WALL.face + AFT_WALL.back) / 2 - 0.3));
+  check(`doorway ${id} is walkable once its door is open`, cellsOf(open.reach).some(([x, z]) => where(x, z) === `door ${id}`));
+  check(`a player in doorway ${id} when its door is shut can walk out, either way`, shut.escapes[id].every(Boolean), `toward the cabin ${shut.escapes[id][0]}, toward the room ${shut.escapes[id][1]}`);
+}
+for (const id of ['gunner', 'pilot']) {
+  check(`the ${id}’s seat can be reached (within 2.4 m)`, near(open.reach, SEATS[id].x, SEATS[id].z, 2.4));
+  const inRoom = cellsOf(open.reach).filter(([x, z]) => where(x, z) === id).length;
+  check(`the ${id} room has room to walk in (${(inRoom * STEP * STEP).toFixed(1)} m² reachable)`, inRoom * STEP * STEP > 8);
+}
+STANDS.forEach(([what, x, z], i) => check(`standing spot "${what}" (${x}, ${z}) is clear of every collider`, !open.stands[i]));
+
 if (process.argv.includes('--map')) {
-  console.log('');
-  console.log('  reachable "."   blocked "#"   clear but unreachable "?"   off the floor " "');
-  for (const row of out.map) console.log(row);
+  // The deck from above, console end at the top: # reachable, . not.
+  for (let z = CABIN.z0 - 0.4; z <= ROOMS.gunner.z1 + 1.4; z += STEP * 2) {
+    let row = '';
+    for (let x = CABIN.x0 - 0.6; x <= CABIN.x1 + 0.6; x += STEP) row += open.reach.has(`${Math.round(x / STEP)},${Math.round(z / STEP)}`) ? '#' : '.';
+    console.log(row);
+  }
 }
 await browser.close();
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);
