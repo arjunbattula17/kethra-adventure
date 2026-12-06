@@ -815,6 +815,7 @@ seat, and the camera pulls out to show the whole ship.
     be reused; the kit's props bring materials the cabin did not have.
   - Nothing here was run on an Intel UHD laptop, a Chromebook or Safari, and nobody has played it
     by hand.
-- **Not merged.** `master` and `overhaul` are untouched and `redesign/wake-the-ship` is not pushed:
-  the brief's own rule is to merge only when its checklist passes, and the lines above do not.
+- **Not merged.** `master` and `overhaul` are untouched: the brief's own rule is to merge only when
+  its checklist passes, and the lines above do not. `redesign/wake-the-ship` was pushed to GitHub
+  as its own branch on 2026-12-05, at the team's request; the live site still serves the old game.
 - **To undo:** `git switch archive/full-game`.
