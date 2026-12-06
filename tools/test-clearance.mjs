@@ -136,6 +136,24 @@ for (const size of ['small', 'medium']) {
   check('and it splits into two small rocks', events(sim, 'split').length === 1 && halves.length === 2 && halves.every((r) => r.size === 'small' && r.radius === CLEARANCE.RADIUS.small && r.hits === 1));
   const inbound = halves.every((r) => r.x * r.vx + r.y * r.vy + r.z * r.vz < 0);
   check('both still inbound, parting sideways', inbound && Math.sign(halves[0].vx - rock.vx) !== Math.sign(halves[1].vx - rock.vx));
+  {
+    // Halves nobody shoots must still come to the shield: a rock that slid past would never end the wave.
+    const left = oneRock('large');
+    const big = living(left)[0];
+    fireAt(left, big);
+    wait(left, CLEARANCE.COOLDOWN);
+    fireAt(left, big);
+    let bumps = 0;
+    let apart = 0;
+    for (let t = 0; t < 30 && left.alive > 0; t += DT) {
+      const two = living(left);
+      if (two.length === 2) apart = Math.abs(bearing(two[0]).yaw - bearing(two[1]).yaw);
+      left.step(DT, still);
+      bumps += events(left, 'bump').length;
+    }
+    check('left alone, both halves reach the shield', bumps === 2 && left.alive === 0, `${bumps} bumps`);
+    check('and they have drawn well apart by then', apart > 20, `${apart.toFixed(0)} degrees apart at the shield`);
+  }
   wait(sim, CLEARANCE.COOLDOWN);
   fireAt(sim, halves[0]);
   wait(sim, CLEARANCE.COOLDOWN);

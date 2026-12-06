@@ -155,24 +155,41 @@ export class ShipPower {
   }
 
   /**
-   * Power wave from stage `from` to `to` with its front at world z `front`, running stern to helm.
-   * Point lights switch as the front passes them, deck strips switch per pixel, and everything else
-   * follows the wave's overall progress.
+   * Every light part of the way from stage `from` to `to` at once, `k` from 0 to 1: the stutter of
+   * the lights before they come back (ship/wake). The stage itself does not change.
    */
-  setWave(front: number, from: PowerStage, to: PowerStage): void {
+  setMix(from: PowerStage, to: PowerStage, k: number): void {
     const a = LEVELS[from];
     const b = LEVELS[to];
-    const progress = THREE.MathUtils.clamp((WAVE_AFT - front) / (WAVE_AFT - WAVE_FORE), 0, 1);
+    for (const e of this.entries) e.apply(THREE.MathUtils.lerp(a[e.role], b[e.role], k), from);
+  }
+
+  /**
+   * Power wave from stage `from` to `to` with its front at world z `front`. It runs stern to helm
+   * unless `toward` is 'aft', when it runs from the helm to the aft wall and its doors. Point lights
+   * switch as the front passes them, deck strips switch per pixel, and everything else follows the
+   * wave's overall progress.
+   */
+  setWave(front: number, from: PowerStage, to: PowerStage, toward: 'fore' | 'aft' = 'fore'): void {
+    const a = LEVELS[from];
+    const b = LEVELS[to];
+    const aft = toward === 'aft';
+    const progress = THREE.MathUtils.clamp((aft ? front - WAVE_FORE : WAVE_AFT - front) / (WAVE_AFT - WAVE_FORE), 0, 1);
     for (const e of this.entries) {
       if (e.role === 'strip') continue;
-      const k = e.z === undefined ? progress : THREE.MathUtils.smoothstep(e.z, front - 1, front + 1);
+      // Behind the front is lit: aft of it for a wave running forward, forward of it for one running aft.
+      const behind = e.z === undefined ? progress : THREE.MathUtils.smoothstep(e.z, front - 1, front + 1);
+      const k = e.z === undefined || !aft ? behind : 1 - behind;
       e.apply(THREE.MathUtils.lerp(a[e.role], b[e.role], k), k < 0.5 ? from : to);
     }
     for (const s of this.strips) {
       s.wave.uWave.value = 1;
       s.wave.uFront.value = front;
-      s.wave.uFrom.value.copy(from === 'emergency' ? EMERGENCY_AMBER : s.color).multiplyScalar(s.base * a.strip);
-      s.wave.uTo.value.copy(to === 'emergency' ? EMERGENCY_AMBER : s.color).multiplyScalar(s.base * b.strip);
+      // The strips' shader shows uTo aft of the front; a wave running aft swaps the two.
+      const lit = aft ? s.wave.uFrom : s.wave.uTo;
+      const unlit = aft ? s.wave.uTo : s.wave.uFrom;
+      unlit.value.copy(from === 'emergency' ? EMERGENCY_AMBER : s.color).multiplyScalar(s.base * a.strip);
+      lit.value.copy(to === 'emergency' ? EMERGENCY_AMBER : s.color).multiplyScalar(s.base * b.strip);
     }
     this.stage = progress >= 1 ? to : from;
   }

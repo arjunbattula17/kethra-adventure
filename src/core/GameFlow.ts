@@ -8,6 +8,10 @@ import { BackgroundPrep } from './BackgroundPrep';
 import { PACE } from './prepare';
 import { beatFromSave } from '../ship/wake/beats';
 import type { Beat } from '../ship/wake/beats';
+import { WakeDirector } from '../ship/wake/WakeDirector';
+import type { WakeOutroScene } from '../ship/WakeOutroScene';
+import { EndCard } from '../ui/EndCard';
+import { bus } from './EventBus';
 
 /**
  * Longest the intro's opening shot holds for the Wren's build (IntroScene.holdOpening). On an Intel UHD
@@ -61,12 +65,27 @@ export class GameFlow {
   private shipScene: ShipInteriorScene | null = null;
   /** The Wren, preparing itself behind the intro cinematic; consumed at the handover. */
   private shipPrep: BackgroundPrep<ShipInteriorScene> | null = null;
+  /** Plays the beats aboard (ship/wake). Public so the tools in tools/ can read it through __DEBUG__. */
+  director: WakeDirector | null = null;
 
   state: FlowState = 'boot';
   private busy = false;
 
+  /** The last shot, preparing itself while the player is in the pilot room. */
+  private outroPrep: Promise<BackgroundPrep<WakeOutroScene>> | null = null;
+
   constructor(engine: Engine) {
     this.engine = engine;
+    // The pilot room is one seat away from the end: the last shot is made ready from here, so the
+    // cut to it has nothing to wait for.
+    bus.on('wake:beat', (beat: Beat) => {
+      if (beat === 'pilot') void this.prepareOutro();
+    });
+  }
+
+  private prepareOutro(): Promise<BackgroundPrep<WakeOutroScene>> {
+    this.outroPrep ??= import('../ship/WakeOutroScene').then(({ WakeOutroScene }) => new BackgroundPrep(this.engine, new WakeOutroScene(), PACE.background));
+    return this.outroPrep;
   }
 
   /**
@@ -172,7 +191,7 @@ export class GameFlow {
     this.engine.start();
     mark('intro:uncovered');
     await UIManager.fadeFromBlack();
-    const prep = new BackgroundPrep(this.engine, new ShipInteriorScene(), PACE.playing);
+    const prep = new BackgroundPrep(this.engine, this.newShip(), PACE.playing);
     this.shipPrep = prep;
     void prep.built.then(buildDone);
     return true;
@@ -202,24 +221,62 @@ export class GameFlow {
         scene = null;
       }
     }
-    this.shipScene = scene ?? new ShipInteriorScene();
+    this.shipScene = scene ?? this.newShip();
     await this.engine.setScene(() => this.shipScene!, { prepared: scene !== null, onProgress: shipLoadingProgress });
     this.engine.start();
-    // The intro left its letterbox up for a cinematic to follow; until the wake is that cinematic
-    // (the next step of the redesign) the bars come down here.
-    UIManager.showLetterbox(false);
-    UIManager.setLookPromptEnabled(true);
+    // The intro left its letterbox up, and waking on the deck is the cinematic that uses it next.
+    this.director!.begin('wake');
     await UIManager.fadeFromBlack();
     mark('ship:playable');
-    SaveSystem.save();
+  }
+
+  /**
+   * A new Wren, with its director made as soon as the room is built: what the director draws (the
+   * arrow, the turret's rocks) is then compiled with the room, behind the same cover.
+   */
+  private newShip(): ShipInteriorScene {
+    const scene = new ShipInteriorScene();
+    scene.onBuilt = async () => {
+      this.director?.dispose();
+      this.director = new WakeDirector(scene, { onHelm: () => void this.go('outro', () => this.pullOut()) });
+      await this.director.prepare();
+    };
+    return scene;
+  }
+
+  /**
+   * The pull-out: the helm wakes and the view pushes out through the canopy aboard, then the cut to
+   * the outside, where the camera pulls away to show the whole ship. The end card follows the shot.
+   */
+  private async pullOut(): Promise<void> {
+    const ready = this.prepareOutro();
+    await this.director?.helmWakes();
+    const prep = await ready;
+    // The player is waiting on it now, if it is not done: finish at the pace a cinematic allows.
+    prep.pacer.pace = PACE.playing;
+    const outro = await prep.done;
+    outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro));
+    await this.engine.setScene(() => outro, { prepared: true, quiet: true });
+    this.director?.dispose();
+    this.director = null;
+    this.shipScene = null;
+  }
+
+  /** The end card, over the last shot. The save goes: Continue must not reopen a finished game. */
+  private async showEndCard(outro: WakeOutroScene): Promise<void> {
+    SaveSystem.clear();
+    outro.quiet();
+    UIManager.showLetterbox(false);
+    EndCard.show();
   }
 
   /** Straight aboard at a beat: Continue, a restart from the checkpoint, and the tools' ?beat=. */
-  private async boardAt(_beat: Beat): Promise<void> {
+  private async boardAt(beat: Beat): Promise<void> {
     await UIManager.fadeToBlack();
-    this.shipScene = new ShipInteriorScene();
+    this.shipScene = this.newShip();
     await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress });
     this.engine.start();
+    this.director!.begin(beat);
     await UIManager.fadeFromBlack();
     mark('ship:playable');
   }

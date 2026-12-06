@@ -180,11 +180,16 @@ export const CLEARANCE = {
   /** Radius by size, and the hits each takes. A large rock splits into two small ones. */
   RADIUS: { small: 0.7, medium: 1.3, large: 2.2 },
   HITS: { small: 1, medium: 1, large: 2 },
-  /** The three waves. `gap` is the seconds between rocks; `arc` the width of sky they come from. */
+  /**
+   * The three waves. Rocks arrive in groups of `group` (0.35 s apart within one), `gap` seconds
+   * between groups; `arc` is the width of sky they come from. The beam is instant and reaches a rock
+   * as soon as it appears, so the game is as long as this schedule: tools/test-clearance.mjs holds
+   * a competent player's run to 35 to 45 s.
+   */
   WAVES: [
-    { medium: 4, large: 0, small: 0, gap: 2, speed: 9, smallSpeed: 9, arc: 90 },
-    { medium: 4, large: 1, small: 0, gap: 1.1, speed: 12, smallSpeed: 12, arc: 120 },
-    { medium: 5, large: 1, small: 2, gap: 0.9, speed: 14, smallSpeed: 20, arc: 140 },
+    { medium: 4, large: 0, small: 0, gap: 2, group: 1, speed: 9, smallSpeed: 9, arc: 90 },
+    { medium: 4, large: 1, small: 0, gap: 5.2, group: 2, speed: 12, smallSpeed: 12, arc: 120 },
+    { medium: 5, large: 1, small: 2, gap: 4.4, group: 2, speed: 14, smallSpeed: 20, arc: 140 },
   ],
   /** Most rocks and dust motes alive at once (pooled: nothing is allocated mid-game). */
   MAX_ROCKS: 30,

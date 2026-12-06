@@ -69,7 +69,9 @@ export function buildInteriorColliders(ctx: InteriorCtx): THREE.Box3[] {
 
   ctx.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.visible || floor.has(mesh) || !isSolid(mesh)) return;
+    // A part that moves (a door's leaf) has a collider of its own that moves with it; a box read
+    // off where it stood at build time would block the doorway for good.
+    if (!mesh.isMesh || !mesh.visible || floor.has(mesh) || mesh.userData.ownCollider || !isSolid(mesh)) return;
     const geometry = mesh.geometry;
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     const local = geometry.boundingBox;

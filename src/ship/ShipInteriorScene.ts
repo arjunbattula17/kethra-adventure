@@ -20,6 +20,12 @@ import { buildCeiling } from './interior/ceiling';
 import { buildStarfieldWindow } from './interior/starfieldWindow';
 import { buildAftWall } from './interior/aftWall';
 import type { AftWall } from './interior/aftWall';
+import { buildGunnerRoom, buildPilotRoom, ROOM_KIT_PIECES } from './interior/sideRooms';
+import type { GunnerRoom, PilotRoom } from './interior/sideRooms';
+import { DOORS } from './interior/layout';
+import type { RoomId } from './interior/layout';
+import { buildSpaceSky } from '../galaxy/spaceSky';
+import type { SpaceSky } from '../galaxy/spaceSky';
 import { buildConsole } from './interior/console';
 import { buildSuspendedDisplay } from './interior/suspendedDisplay';
 import { buildDetailProps } from './interior/props';
@@ -105,6 +111,17 @@ export class ShipInteriorScene implements GameScene {
   consoleTarget: THREE.Object3D | null = null;
   /** The aft wall's two doors and their hotwire boxes. */
   aft!: AftWall;
+  /** The two rooms behind the aft wall. Each is drawn only once its door has started to open. */
+  rooms!: { gunner: GunnerRoom; pilot: PilotRoom };
+  /** Everything of the cabin that is drawn, as one group: left undrawn from the gunner's seat. */
+  private readonly cabin = new THREE.Group();
+  /** The stars beyond the side rooms' glass; drawn only while a side room is. */
+  private sky: SpaceSky | null = null;
+  /**
+   * Runs once the room is built, before the engine compiles and warms it: the director (ship/wake)
+   * adds what it draws here, so that is compiled behind the same cover and not in play.
+   */
+  onBuilt: (() => Promise<void> | void) | null = null;
   private statusLights: StatusLight[] = [];
   private animated: ((elapsed: number, dt: number) => void)[] = [];
   private noMerge = new Set<THREE.Object3D>();
@@ -126,7 +143,7 @@ export class ShipInteriorScene implements GameScene {
    */
   static preload(): Promise<unknown> {
     loadPbr('metal_plate_02');
-    return Promise.all([preloadKit(WALL_KIT_PIECES), pbrTexturesReady()]);
+    return Promise.all([preloadKit([...WALL_KIT_PIECES, ...ROOM_KIT_PIECES]), pbrTexturesReady()]);
   }
 
   private buildContext(): InteriorCtx {
@@ -227,13 +244,37 @@ export class ShipInteriorScene implements GameScene {
       o.updateMatrix();
       o.matrixAutoUpdate = false;
     });
+    // The cabin's drawn things into one group, so the view from the gunner's seat can leave all of it
+    // undrawn at once. Lights stay where they are: a light that stopped being drawn would change the
+    // light count, and every shader in the ship is compiled for that count.
+    this.cabin.name = 'cabin';
+    for (const child of [...this.scene.children]) if (!(child as THREE.Light).isLight) this.cabin.add(child);
+    this.scene.add(this.cabin);
+
+    // The two rooms behind the aft wall, built after the cabin's batching so each stays its own group.
+    const shadows = getActiveEngine()?.willDrawShadows() !== false;
+    const [gunner, pilot] = await timedAsync('ship:sideRooms', () =>
+      Promise.all([buildGunnerRoom(this.noMerge, ctx.animatedMaterials, this.ownLight, shadows), buildPilotRoom(this.noMerge, ctx.animatedMaterials, this.ownLight, shadows)]),
+    );
+    this.rooms = { gunner, pilot };
+    this.rooms.gunner.mount.camera = this.camera;
+    for (const room of [gunner, pilot]) {
+      room.group.visible = false;
+      this.scene.add(room.group, room.light);
+      this.floorMeshes.push(room.floor);
+    }
+    this.sky = buildSpaceSky({ seed: 0x2b3 });
+    this.sky.group.visible = false;
+    this.scene.add(this.sky.group);
+    for (const id of ['A', 'B'] as const) this.aft.doors[id].door.onStartOpening = () => this.setRoomShown(DOORS[id].room, true);
+    await pacer?.tick();
 
     this.scene.add(this.player.rig);
     this.player.setFloorTargets(this.floorMeshes);
     // roomColliders() stays as the hand-authored backstop for the hull and the two pieces of
     // hardware with gameplay colliders; propColliders is everything the room's own geometry says
     // should be solid.
-    this.player.setColliders([...this.roomColliders(), ...propColliders]);
+    this.player.setColliders([...this.roomColliders(), ...propColliders, ...gunner.colliders, ...pilot.colliders]);
     this.player.teleport(new THREE.Vector3(0, 1.7, 4), 0);
     // The deck is one sealed plane at y=0 with no pits, so this is a backstop against a physics
     // glitch rather than something reachable by walking.
@@ -260,7 +301,19 @@ export class ShipInteriorScene implements GameScene {
     if (this.starfield) this.ownLight.add(this.starfield).add(this.starfield.material as THREE.Material);
     this.power.collect(this.scene, this.ownLight, this.floorLedMats);
     this.power.apply(powerStageFor((f) => gameState.hasFlag(f)));
+    await this.onBuilt?.();
     bus.emit('scene:ship_interior:ready');
+  }
+
+  /** Draws a side room, or stops drawing it. Its door calls this as it starts to open. */
+  setRoomShown(id: RoomId, shown: boolean): void {
+    this.rooms[id].group.visible = shown;
+    if (this.sky) this.sky.group.visible = this.rooms.gunner.group.visible || this.rooms.pilot.group.visible;
+  }
+
+  /** Draws the cabin, or stops: from the gunner's seat only the turret bay and the sky are in view. */
+  setCabinShown(shown: boolean): void {
+    this.cabin.visible = shown;
   }
 
   /**
@@ -285,7 +338,8 @@ export class ShipInteriorScene implements GameScene {
   private applyLightBudget(max: number): void {
     const lights: THREE.PointLight[] = [];
     this.scene.traverse((o) => {
-      if ((o as THREE.PointLight).isPointLight) lights.push(o as THREE.PointLight);
+      // The side rooms' lights are dark until their doors open, and are not the budget's to drop.
+      if ((o as THREE.PointLight).isPointLight && o !== this.rooms.gunner.light && o !== this.rooms.pilot.light) lights.push(o as THREE.PointLight);
     });
     const reach = (l: THREE.PointLight) => l.intensity * l.distance * l.distance;
     lights.sort((a, b) => reach(b) - reach(a));
@@ -378,8 +432,15 @@ export class ShipInteriorScene implements GameScene {
     }
     if (flipped) this.ledColours!.needsUpdate = true;
     for (const tick of this.animated) tick(elapsed, dt);
-    this.aft.doors.A.door.update(dt);
-    this.aft.doors.B.door.update(dt);
+    for (const id of ['A', 'B'] as const) {
+      const { door } = this.aft.doors[id];
+      door.update(dt);
+      // A room's light comes up with its door, so it spills into the cabin as the leaf slides.
+      const room = this.rooms[DOORS[id].room];
+      room.light.intensity = room.lightBase * door.openness;
+      if (room.group.visible) room.update(dt, elapsed);
+    }
+    if (this.sky?.group.visible) this.sky.update(this.camera);
     this.onTick?.(dt, elapsed);
   }
 

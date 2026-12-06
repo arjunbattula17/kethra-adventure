@@ -1,0 +1,65 @@
+/* Relink, the lighting board inside the navigation console (src/ship/relink/RelinkPanel.ts): the
+   console's own plate, opened up. Hull plate with the panel's chamfered corners, a thin Steel frame,
+   the board in the middle. The five wire colours are the board's data (board.ts), drawn on the
+   canvas; nothing here names them. */
+.relink-panel {
+  --edge: var(--steel);
+  padding: 20px 24px 16px;
+  background-color: var(--hull);
+}
+/* A stencilled hardware label, not a sentence: capitals, as on the console's own placards. */
+.relink-panel .relink-title {
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: calc(15px * var(--text-scale));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.relink-frame {
+  padding: 8px;
+  background: var(--void);
+  box-shadow: inset 0 0 0 1px var(--line);
+  /* The canvas is a block; an inline line box under it would add a strip to the frame's foot. */
+  line-height: 0;
+}
+/* The board takes the finger or the mouse itself: no scroll, no pinch, no text selection mid-drag. */
+.relink-board { display: block; touch-action: none; user-select: none; cursor: crosshair; outline: none; }
+.relink-board:focus-visible { box-shadow: 0 0 0 1px var(--accent-dim); }
+.relink-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  /* Tall enough for the button from the start, so the panel does not jump when the hint offers it. */
+  min-height: 42px;
+  margin-top: 10px;
+}
+.relink-status { font-size: calc(14px * var(--text-scale)); color: var(--ink-dim); }
+/* "Every cell must carry current": something the player can act on, so the amber. */
+.relink-status.unfilled { color: var(--accent); }
+.relink-show-one { padding: 7px 12px; font-size: calc(14px * var(--text-scale)); }
+/* .btn sets display, which would otherwise show a button marked hidden. */
+.relink-show-one[hidden] { display: none; }
+.relink-foot { gap: 16px; margin-top: 8px; }
+.relink-foot > span { display: inline-flex; align-items: center; }
+
+/* Solved: the plate's edge and its label go green, and a band of green light crosses the panel once
+   (light travels: the game's signature motion). Under reduced motion the band is a blink too short to
+   see, and the green edge and label say it. */
+.relink-panel.solved { --edge: var(--success); --edge-tl: var(--success); }
+.relink-panel.solved .relink-title { color: var(--success); }
+.relink-panel.solved::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 42%, rgba(124, 191, 124, 0.3) 50%, transparent 58%) no-repeat;
+  background-size: 300% 100%;
+  animation: relink-sweep 0.9s var(--ease-decelerate) both;
+}
+@keyframes relink-sweep {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}

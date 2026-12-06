@@ -125,7 +125,7 @@ export class RelinkPanel {
   private statusEl: HTMLElement | null = null;
   private showOne: HTMLButtonElement | null = null;
   private palette: Palette = { void: '#07080a', steel: '#5d666f', ink: '#eae2d0', accent: '#d9a441', warn: '#d06a5c' };
-  private pixels = RELINK.BOARD_PX;
+  private pixels: number = RELINK.BOARD_PX;
   private ticker: { cancel(): void } | null = null;
   private closeTimer: { cancel(): void } | null = null;
   private lastFrame = 0;

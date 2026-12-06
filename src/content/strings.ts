@@ -71,6 +71,11 @@ export const STRINGS = {
   'sign.door.gunner': 'TURRET',
   'sign.door.pilot': 'HELM',
   'sign.box.label': 'LOCK BYPASS',
+  'sign.gunner.laser': 'DEBRIS LASER',
+  'sign.gunner.traverse': 'TRAVERSE',
+  'sign.pilot.helm': 'HELM CTRL',
+  'sign.pilot.attitude': 'ATTITUDE',
+  'sign.stow': 'STOW',
 
   // The objective strip, in the order the game shows them (src/ship/wake).
   'objective.console.reach': 'Reach the navigation console.',

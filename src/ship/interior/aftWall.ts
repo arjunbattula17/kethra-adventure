@@ -137,7 +137,9 @@ function buildDoorway(
 
   // The threshold: the deck slab stops at z = 8, so the doorway has its own plate, level with it,
   // which the player's ground ray must find.
-  const sill = block(scene, new THREE.BoxGeometry(DOOR.half * 2, 0.2, THICK + 0.3), dark, d.x, -0.1, mid);
+  // Its top is 4 mm proud of the deck: the cabin's slab runs under the wall as far as z = 8, and two
+  // surfaces at one height there would flicker.
+  const sill = block(scene, new THREE.BoxGeometry(DOOR.half * 2, 0.2, THICK + 0.3), dark, d.x, -0.096, mid);
   sill.castShadow = false;
   ctx.floorMeshes.push(sill);
   ctx.noMerge.add(sill);
@@ -169,7 +171,11 @@ function buildDoorway(
     leaf.add(name);
   }
   scene.add(leaf);
-  leaf.traverse((o) => ctx.noMerge.add(o));
+  leaf.traverse((o) => {
+    ctx.noMerge.add(o);
+    // The door's own collider stands in for the leaf (collision.ts).
+    o.userData.ownCollider = true;
+  });
 
   const doorway = new THREE.Box3(new THREE.Vector3(d.x - DOOR.half, 0, LEAF_Z - 0.2), new THREE.Vector3(d.x + DOOR.half, DOOR.height, LEAF_Z + 0.2));
   const door = new SlidingDoor(leaf, doorway, d.slide * (DOOR.half * 2 + 0.02));

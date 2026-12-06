@@ -47,9 +47,18 @@ export const ROOMS: Record<RoomId, { x0: number; x1: number; z0: number; z1: num
  * stands again on getting up. Both face aft (+Z), out through the glass.
  */
 export const SEATS: Record<RoomId, { x: number; z: number; eyeY: number; standZ: number }> = {
-  gunner: { x: -3, z: 12.75, eyeY: 1.32, standZ: 11.35 },
-  pilot: { x: 3, z: 12.35, eyeY: 1.26, standZ: 11.0 },
+  // The gunner's seat is in the mouth of the glass bay, so the whole of the turret's 140 degree
+  // sweep is glass: from further back, the room's side walls would hide the widest rocks.
+  gunner: { x: -3, z: 13.9, eyeY: 1.32, standZ: 12.4 },
+  pilot: { x: 3, z: 12.6, eyeY: 1.26, standZ: 11.2 },
 };
+
+/**
+ * The gunner room's glass bay, in plan: the two points where it leaves the room's far wall and
+ * how far out its flat centre pane stands. The sill's height and the glass's top are shared with
+ * the pilot's canopy.
+ */
+export const BAY = { halfMouth: 2.8, halfCentre: 1.5, depth: 0.98, sill: 0.45, top: 3.3 } as const;
 
 /** The navigation console (console.ts places it; this is the same point, for the map and the arrow). */
 export const CONSOLE = { x: 0, z: -4.8, approachZ: -3.0 } as const;

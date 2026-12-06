@@ -82,7 +82,11 @@ function materialSignature(mat: THREE.Material): string | null {
  * double-sided transparent materials; for thin glows and decals one pass looks the same as two.
  */
 /** The context fields batching needs; InteriorCtx satisfies it, and so can any scene's own object. */
-export type BatchCtx = Pick<InteriorCtx, 'scene' | 'noMerge' | 'animatedMaterials'>;
+export type BatchCtx = Pick<InteriorCtx, 'noMerge' | 'animatedMaterials'> & {
+  /** What to batch: the whole scene, or one group of it (a side room), which must sit at the origin
+   * unturned, since each mesh's world transform is baked into what replaces it. */
+  scene: THREE.Object3D;
+};
 
 function shareIdenticalMaterials(ctx: BatchCtx, meshes: THREE.Mesh[]): number {
   const canonical = new Map<string, THREE.Material>();

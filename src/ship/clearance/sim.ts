@@ -63,8 +63,12 @@ const GROUP_STAGGER = 0.35;
 const SPREAD = 14;
 /** How far a missed beam is drawn. */
 export const MISS_RANGE = 140;
-/** How fast the two halves of a large rock part, sideways, in metres a second. */
-const SPLIT_PUSH = 2.4;
+/**
+ * The two halves of a large rock: how far apart they start, and how far to either side of the
+ * window they are bound. Well inside the shield line, so a half left alone still reaches it.
+ */
+const SPLIT_START = 0.9;
+const SPLIT_BOUND = 3;
 
 export interface Rock {
   alive: boolean;
@@ -430,11 +434,11 @@ export class ClearanceSim {
   // ------------------------------------------------------------------ the laser
 
   /**
-   * The beam is an instant ray along the aim. A rock under the crosshair is hit, the nearest first;
-   * failing that, a rock whose edge is within ASSIST of the crosshair has the beam snap to it.
+   * The rock the beam would meet, fired now. The beam is an instant ray along the aim: a rock under
+   * the crosshair is hit, the nearest first; failing that, a rock whose edge is within ASSIST of
+   * the crosshair has the beam snap to it. Null over empty sky.
    */
-  private shoot(): void {
-    const cfg = this.cfg;
+  private pick(): Rock | null {
     const cp = Math.cos(this.aimPitch * RAD);
     const dx = Math.sin(this.aimYaw * RAD) * cp;
     const dy = Math.sin(this.aimPitch * RAD);
@@ -454,14 +458,24 @@ export class ClearanceSim {
           directDist = dist;
           direct = r;
         }
-      } else if (beyondEdge <= cfg.ASSIST && beyondEdge < snapBy) {
+      } else if (beyondEdge <= this.cfg.ASSIST && beyondEdge < snapBy) {
         snapBy = beyondEdge;
         snap = r;
       }
     }
-    const r = direct ?? snap;
+    return direct ?? snap;
+  }
+
+  /** Whether a shot fired now would meet a rock: the crosshair says so before the player commits. */
+  onTarget(): boolean {
+    return this.pick() !== null;
+  }
+
+  private shoot(): void {
+    const r = this.pick();
     if (!r) {
-      this.emit('fired', false, dx * MISS_RANGE, dy * MISS_RANGE, dz * MISS_RANGE, 'medium');
+      const cp = Math.cos(this.aimPitch * RAD);
+      this.emit('fired', false, Math.sin(this.aimYaw * RAD) * cp * MISS_RANGE, Math.sin(this.aimPitch * RAD) * MISS_RANGE, Math.cos(this.aimYaw * RAD) * cp * MISS_RANGE, 'medium');
       return;
     }
     // The beam ends on the face of the rock toward the turret.
@@ -475,23 +489,29 @@ export class ClearanceSim {
     if (r.size === 'large') this.split(r);
   }
 
-  /** A large rock comes apart into two small ones, still inbound, parting sideways. */
+  /**
+   * A large rock comes apart into two small ones, still inbound, parting sideways: each is bound
+   * for its own side of the window, so they draw apart as they come.
+   */
   private split(parent: Rock): void {
     this.emit('split', true, parent.x, parent.y, parent.z, 'large');
     // Sideways as the turret sees it: level, and square to the rock's bearing.
     const flat = Math.hypot(parent.x, parent.z) || 1;
     const sx = parent.z / flat;
     const sz = -parent.x / flat;
+    const speed = Math.hypot(parent.vx, parent.vy, parent.vz);
     for (let side = -1; side <= 1; side += 2) {
       const r = this.freeSlot();
       if (!r) return;
-      const out = this.cfg.RADIUS.small * 0.9 * side;
-      r.x = parent.x + sx * out;
+      r.x = parent.x + sx * SPLIT_START * side;
       r.y = parent.y;
-      r.z = parent.z + sz * out;
-      r.vx = parent.vx + sx * SPLIT_PUSH * side;
-      r.vy = parent.vy;
-      r.vz = parent.vz + sz * SPLIT_PUSH * side;
+      r.z = parent.z + sz * SPLIT_START * side;
+      const tx = sx * SPLIT_BOUND * side;
+      const tz = sz * SPLIT_BOUND * side;
+      const d = Math.hypot(tx - r.x, r.y, tz - r.z);
+      r.vx = ((tx - r.x) / d) * speed;
+      r.vy = (-r.y / d) * speed;
+      r.vz = ((tz - r.z) / d) * speed;
       this.arm(r, 'small');
     }
   }

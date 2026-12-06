@@ -40,13 +40,15 @@ const SHOTS = [
   ['gunner-right', -3, 11.2, 270, 0],
   ['gunner-back-to-door', -3, 12.4, 0, 0],
   ['gunner-up', -3, 11.0, 180, 50],
-  ['gunner-seat-view', -3, 12.75, 180, 0, 1.32],
+  ['gunner-seat-view', -3, 13.9, 180, 0, 1.32],
+  ['gunner-seat-left', -3, 13.9, 250, 0, 1.32],
+  ['gunner-seat-down', -3, 13.9, 180, -25, 1.32],
   ['pilot-from-door', 3, 9.3, 180, 0],
   ['pilot-left', 3, 11.0, 90, 0],
   ['pilot-right', 3, 11.0, 270, 0],
   ['pilot-back-to-door', 3, 12.0, 0, 0],
   ['pilot-up', 3, 10.8, 180, 50],
-  ['pilot-seat-view', 3, 12.35, 180, -4, 1.26],
+  ['pilot-seat-view', 3, 12.6, 180, -4, 1.26],
 ].filter((s) => !only.length || only.includes(s[0]));
 
 mkdirSync(outDir, { recursive: true });

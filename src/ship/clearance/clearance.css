@@ -1,0 +1,99 @@
+/* Clearance (src/ship/clearance/hud.ts): the turret's HUD over the 3D view. It takes no pointer
+   events: the mouse is the turret's. Colours and faces are the page's own tokens (src/style.css). */
+.clearance-hud { position: absolute; inset: 0; pointer-events: none; }
+
+/* Top centre: the wave, the rocks left, the shield. */
+.clearance-top {
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 16px;
+  font-size: calc(14px * var(--text-scale));
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+.clearance-wave {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(18px * var(--text-scale));
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  transition: color var(--dur-medium) var(--ease-decelerate);
+}
+.clearance-wave.lit { color: var(--accent); }
+.clearance-stat { display: inline-flex; align-items: center; gap: 8px; }
+.clearance-stat b { min-width: 1.3ch; color: var(--ink); font-size: calc(16px * var(--text-scale)); text-align: right; }
+.clearance-pips { display: inline-flex; gap: 4px; }
+.clearance-pips .pip { width: 10px; height: 10px; transition: background-color var(--dur-small) var(--ease-decelerate); }
+.clearance-pips .pip.on { background: var(--ink); }
+.clearance-hud.shield-low .clearance-pips .pip.on { background: var(--warn); }
+
+/* The crosshair: a ring and a centre dot, moved by a transform from the window's corner. */
+.clearance-cross {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1.5px solid rgba(234, 226, 208, 0.85);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+  will-change: transform;
+}
+.clearance-cross::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(234, 226, 208, 0.95);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+/* On a rock: amber, the colour of "you can act on this". */
+.clearance-cross.hot { border-color: var(--accent); }
+.clearance-cross.hot::before { background: var(--accent); }
+/* The ring tightens for the length of the beam. */
+.clearance-cross.fired::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  animation: clearance-fired 160ms var(--ease-decelerate) both;
+}
+@keyframes clearance-fired {
+  from { transform: scale(1.5); opacity: 0.9; }
+  to { transform: scale(0.7); opacity: 0; }
+}
+body.reduced-motion .clearance-cross.fired::after { animation: none; opacity: 0; }
+
+/* A line under the crosshair: the shield recharging, the hull clear. */
+.clearance-note {
+  position: absolute;
+  top: calc(50% + 64px);
+  left: 50%;
+  padding: 6px 14px;
+  background: var(--panel-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(17px * var(--text-scale));
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--dur-small) var(--ease-decelerate), transform var(--dur-small) var(--ease-decelerate);
+}
+.clearance-note.visible { opacity: 1; transform: translate(-50%, 0); }
+
+/* The radar arc, bottom centre, clear of the toasts (left) and the key strip (right). */
+.clearance-radar { position: absolute; bottom: 18px; left: 50%; width: 340px; height: 104px; transform: translateX(-50%); }
