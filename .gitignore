@@ -34,3 +34,4 @@ reports/interior-*.json
 # Raw frame recordings from npm run perf (summaries are kept)
 reports/perf/**/*.raw.json
 dist-prof
+dist-a

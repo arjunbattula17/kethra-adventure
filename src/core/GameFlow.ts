@@ -14,11 +14,14 @@ import { EndCard } from '../ui/EndCard';
 import { bus } from './EventBus';
 
 /**
- * Longest the intro's opening shot holds for the Wren's build (IntroScene.holdOpening). On an Intel UHD
- * laptop the build takes ~2 s once its files have arrived; on a slow connection the intro starts
- * anyway, and the rest of the build shows as the odd dropped frame rather than a longer wait.
+ * Longest the intro's opening shot holds for the Wren's build (IntroScene.holdOpening). The redesigned
+ * ship's build takes ~7 s behind the intro on an Intel UHD laptop (~2 s on the team's desktop), and its
+ * largest pieces (the star window, the console, the walls, the merge: 0.45-0.75 s each) came after a 4 s
+ * hold, on the moving cinematic, as frames of 0.5-1.2 s (docs/PERF_LOG.md, 2026-12-06). A still frame
+ * hides them; a slow machine now holds the quiet shot a little longer instead. On a slow connection or a
+ * very slow processor the intro still starts at the cap, and the rest shows as the odd dropped frame.
  */
-const SHIP_BUILD_HOLD_MS = 4000;
+const SHIP_BUILD_HOLD_MS = 8000;
 
 /** A scene's preparation stages, each with its share of the loading bar and what the bar says. */
 const STAGES = {
