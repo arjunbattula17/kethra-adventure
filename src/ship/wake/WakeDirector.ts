@@ -4,7 +4,7 @@ import type { Beat } from './beats';
 import { reached } from './beats';
 import { buildFault } from './fault';
 import type { Fault } from './fault';
-import { WakeEyes } from './WakeEyes';
+import { WakeEyes, warmWakeBlur } from './WakeEyes';
 import { RelinkPanel } from '../relink/RelinkPanel';
 import { BypassPanel } from '../bypass/BypassPanel';
 import { ClearanceGame } from '../clearance/ClearanceGame';
@@ -798,11 +798,13 @@ export class WakeDirector {
   /**
    * The three puzzle panels drawn once, unseen (PanelManager.warm), while the ship's loading cover is
    * up: their first open on screen then costs what a second one does. Panels already solved are skipped.
+   * Before the wake itself, the blur its eyes open through as well (warmWakeBlur).
    */
-  async warmPanels(): Promise<void> {
+  async warmPanels(beat: Beat): Promise<void> {
     const relink = this.relink.warmPanel();
     const boxes = [this.bypass.A.warmPanel(), this.bypass.B.warmPanel()].filter((p): p is HTMLElement => p !== null);
     await PanelManager.warm(relink ? [relink.root, ...boxes] : boxes, 4, () => relink?.paint());
+    if (beat === 'wake') await warmWakeBlur();
   }
 
   dispose(): void {

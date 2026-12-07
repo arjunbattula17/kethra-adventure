@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../core/rng';
 import { displayFontsReady } from '../core/loadFonts';
+import { sobelNormals } from '../core/pixelOps';
+import { PAINT_CONTEXT } from '../core/paintCanvas';
 
 /**
  * Procedural freighter hull: chamfered side profiles extruded with a one-segment bevel,
@@ -42,29 +44,23 @@ const PANEL = 1.6; // world units per tile of the panel texture
 
 let panelTex: { map: THREE.CanvasTexture; rough: THREE.CanvasTexture; normal: THREE.CanvasTexture } | null = null;
 
-/** A tangent-space normal map from a height canvas (Sobel), so seams are grooves and bolts bumps. */
+/**
+ * A tangent-space normal map from a height canvas (Sobel), so seams are grooves and bolts bumps.
+ * The arithmetic is core/pixelOps.ts's, and the height canvas is a software one (core/paintCanvas.ts):
+ * read back from the GPU, in the frame after New game's black hole while the intro's shaders were
+ * building there, the one 512 px sheet was a 0.2 s wait on the team's desktop (docs/PERF_LOG.md,
+ * 2026-12-07).
+ */
 function normalFromHeight(height: HTMLCanvasElement, strength: number): HTMLCanvasElement {
   const w = height.width;
   const h = height.height;
-  const src = height.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const src = height.getContext('2d', PAINT_CONTEXT)!.getImageData(0, 0, w, h).data;
   const out = document.createElement('canvas');
   out.width = w;
   out.height = h;
-  const ctx = out.getContext('2d')!;
+  const ctx = out.getContext('2d', PAINT_CONTEXT)!;
   const img = ctx.createImageData(w, h);
-  const at = (x: number, y: number) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)) * strength;
-      const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) * strength;
-      const len = Math.hypot(dx, dy, 1);
-      const i = (y * w + x) * 4;
-      img.data[i] = ((-dx / len) * 0.5 + 0.5) * 255;
-      img.data[i + 1] = ((dy / len) * 0.5 + 0.5) * 255;
-      img.data[i + 2] = ((1 / len) * 0.5 + 0.5) * 255;
-      img.data[i + 3] = 255;
-    }
-  }
+  sobelNormals(src, w, h, strength, img.data);
   ctx.putImageData(img, 0, 0);
   return out;
 }
@@ -79,7 +75,7 @@ function panelTextures(): { map: THREE.CanvasTexture; rough: THREE.CanvasTexture
   albedo.width = albedo.height = rough.width = rough.height = height.width = height.height = size;
   const a = albedo.getContext('2d')!;
   const r = rough.getContext('2d')!;
-  const hgt = height.getContext('2d')!;
+  const hgt = height.getContext('2d', PAINT_CONTEXT)!;
   hgt.fillStyle = 'rgb(128,128,128)';
   hgt.fillRect(0, 0, size, size);
   a.fillStyle = '#dcdcdc';

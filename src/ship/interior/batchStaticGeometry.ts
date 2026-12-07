@@ -108,6 +108,13 @@ function shareIdenticalMaterials(ctx: BatchCtx, meshes: THREE.Mesh[]): number {
   return replaced;
 }
 
+/**
+ * A copy of a geometry's buffers to bake a transform into. Not geometry.clone(): that constructs the
+ * geometry's own class first, so cloning a cylinder or an extrusion built a whole default one and
+ * threw it away, a third of this pass's time on the team's desktop (docs/PERF_LOG.md, 2026-12-07).
+ */
+const bakeable = (g: THREE.BufferGeometry): THREE.BufferGeometry => new THREE.BufferGeometry().copy(g);
+
 /** One geometry per instance, with the instance's transform baked in (for folding into a batch). */
 function expandInstances(mesh: THREE.InstancedMesh): THREE.BufferGeometry[] {
   mesh.updateWorldMatrix(true, false);
@@ -116,7 +123,7 @@ function expandInstances(mesh: THREE.InstancedMesh): THREE.BufferGeometry[] {
   for (let i = 0; i < mesh.count; i++) {
     mesh.getMatrixAt(i, m);
     m.premultiply(mesh.matrixWorld);
-    const g = mesh.geometry.clone();
+    const g = bakeable(mesh.geometry);
     g.applyMatrix4(m);
     out.push(g);
   }
@@ -220,7 +227,7 @@ export async function batchStaticGeometry(ctx: BatchCtx, pacer?: Pacer, opts: Ba
         continue;
       }
       m.updateWorldMatrix(true, false);
-      const g = m.geometry.clone();
+      const g = bakeable(m.geometry);
       g.applyMatrix4(m.matrixWorld);
       baked.push(g);
     }

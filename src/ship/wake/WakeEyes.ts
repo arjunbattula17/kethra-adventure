@@ -10,6 +10,32 @@ import { motion } from '../../motion';
  * dissolve() is the same cover used as a quick cross-fade, which is what reduced motion gets in
  * place of every camera move aboard.
  */
+/** The blur's strengths, in CSS pixels, come in steps of this (setBlur). */
+const BLUR_STEP = 0.25;
+
+/**
+ * Draws the waking blur once at every strength it passes through, unseen, while the ship's loading
+ * cover is up. The browser builds a shader for a blur the first time it draws one of a new size, a
+ * tenth to four tenths of a second each on the team's RTX 4060, and open() walks down through all of
+ * them in a second and a half: four or five freezes in the game's first two seconds
+ * (docs/PERF_LOG.md, 2026-12-07). The same full-screen layer open() uses, all but transparent, over
+ * the cover, a frame at each strength: squares in a corner did not build the full-screen shaders.
+ */
+export async function warmWakeBlur(): Promise<void> {
+  const layer = document.createElement('div');
+  layer.setAttribute('aria-hidden', 'true');
+  Object.assign(layer.style, { position: 'fixed', inset: '0', zIndex: '2147483000', pointerEvents: 'none', opacity: '0.003' });
+  document.body.appendChild(layer);
+  try {
+    for (let px = WAKE.BLUR_PX; px > 0; px -= BLUR_STEP) {
+      layer.style.backdropFilter = `blur(${px}px)`;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  } finally {
+    layer.remove();
+  }
+}
+
 export class WakeEyes {
   private readonly el = document.createElement('div');
   private readonly blur = document.createElement('div');
@@ -44,7 +70,7 @@ export class WakeEyes {
   }
 
   private setBlur(px: number): void {
-    const rounded = Math.round(px * 4) / 4;
+    const rounded = Math.round(px / BLUR_STEP) * BLUR_STEP;
     if (rounded === this.blurPx) return;
     this.blurPx = rounded;
     // None at all once clear: a zero blur still costs the compositor a pass.

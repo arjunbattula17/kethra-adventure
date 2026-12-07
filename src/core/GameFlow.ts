@@ -229,7 +229,7 @@ export class GameFlow {
     this.engine.start();
     // The intro left its letterbox up, and waking on the deck is the cinematic that uses it next.
     // Still behind the cover: the puzzle panels' first draw (WakeDirector.warmPanels).
-    await this.director!.warmPanels();
+    await this.director!.warmPanels('wake');
     this.director!.begin('wake');
     await UIManager.fadeFromBlack();
     mark('ship:playable');
@@ -281,7 +281,7 @@ export class GameFlow {
     this.shipScene = this.newShip();
     await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress });
     this.engine.start();
-    await this.director!.warmPanels();
+    await this.director!.warmPanels(beat);
     this.director!.begin(beat);
     await UIManager.fadeFromBlack();
     mark('ship:playable');
