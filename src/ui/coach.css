@@ -1,0 +1,104 @@
+/* Coach marks (src/ui/CoachMark.ts): a plate in the game's style pointing at one part of a puzzle. The
+   layer over everything takes every pointer while it is up; the ring round the target dims the rest. */
+.coach-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity var(--coach-fade, 0.18s) var(--ease-decelerate);
+}
+.coach-layer.shown { opacity: 1; }
+.coach-layer.leaving { opacity: 0; pointer-events: none; transition-timing-function: var(--ease-accelerate); }
+
+/* The soft amber ring round the target; its huge spread is what dims everything else. */
+.coach-spot {
+  position: fixed;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.95), 0 0 18px 5px rgba(217, 164, 65, 0.42), 0 0 0 200vmax rgba(4, 6, 8, 0.42);
+  pointer-events: none;
+  transition: left 0.18s var(--ease-standard), top 0.18s var(--ease-standard), width 0.18s var(--ease-standard), height 0.18s var(--ease-standard);
+}
+
+.coach-card {
+  --c: 10px;
+  --edge: var(--accent);
+  position: fixed;
+  width: min(330px, calc(100vw - 20px));
+  padding: 12px 14px 11px;
+  background-color: var(--hull, #14181d);
+  color: var(--ink);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  box-shadow: inset 0 0 0 1px var(--edge), inset 3px 0 0 var(--accent);
+  background-image:
+    linear-gradient(135deg, transparent calc(50% - 0.75px), var(--edge) calc(50% - 0.75px), var(--edge) calc(50% + 0.75px), transparent calc(50% + 0.75px)),
+    linear-gradient(135deg, transparent calc(50% - 0.75px), var(--edge) calc(50% - 0.75px), var(--edge) calc(50% + 0.75px), transparent calc(50% + 0.75px));
+  background-size: var(--c) var(--c), var(--c) var(--c);
+  background-position: top left, bottom right;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
+}
+.coach-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(15px * var(--text-scale));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.coach-body { margin: 5px 0 10px; font-size: calc(14px * var(--text-scale)); line-height: 1.4; color: var(--ink); }
+.coach-foot { display: flex; align-items: center; gap: 12px; }
+.coach-count { margin-right: auto; font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: calc(12px * var(--text-scale)); color: var(--ink-dim); }
+.coach-skip {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: calc(12px * var(--text-scale));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.coach-skip:hover, .coach-skip:focus-visible { color: var(--ink); outline: none; }
+.coach-next { padding: 6px 14px; font-size: calc(13px * var(--text-scale)); }
+
+/* The arrow: a small amber-edged wedge on the card's edge, toward the target. */
+.coach-arrow {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  background: var(--accent);
+  pointer-events: none;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.coach-arrow[data-side='below'] { clip-path: polygon(50% 0, 100% 100%, 0 100%); transform: translateY(1px); }
+.coach-arrow[data-side='above'] { clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateY(-1px); }
+.coach-arrow[data-side='right'] { clip-path: polygon(0 50%, 100% 0, 100% 100%); transform: translateX(1px); }
+.coach-arrow[data-side='left'] { clip-path: polygon(0 0, 100% 50%, 0 100%); transform: translateX(-1px); }
+
+/* The ? in a puzzle panel's top corner, which plays its tips again. */
+.coach-replay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent-dim);
+  border-radius: 50%;
+  background: rgba(8, 10, 12, 0.85);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.coach-replay:hover, .coach-replay:focus-visible { background: var(--accent); color: #0b0c0e; outline: none; }
+
+body.reduced-motion .coach-spot { transition: none; }

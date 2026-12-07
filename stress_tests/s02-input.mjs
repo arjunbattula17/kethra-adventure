@@ -32,7 +32,8 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
 {
   const page = await newPage(browser);
   pages.push(page);
-  await boot(page, '?beat=console&tier=low');
+  // Coach marks off: this plays the board's own keys from the first moment (the flow test covers the marks).
+  await boot(page, '?beat=console&tier=low&coach=off');
   await aboard(page, 'console');
   await stand(page, 0, -2.6, 0);
   await wait(page, 0.3);
@@ -62,7 +63,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
 {
   const page = await newPage(browser);
   pages.push(page);
-  await boot(page, '?beat=bypassA&tier=low');
+  await boot(page, '?beat=bypassA&tier=low&coach=off');
   await aboard(page, 'bypassA');
   await stand(page, -4.3, 6.3, Math.PI);
   await wait(page, 0.3);

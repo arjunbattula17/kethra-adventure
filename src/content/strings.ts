@@ -35,11 +35,6 @@ export const STRINGS = {
   'title.hudPlaceSub': 'Uncharted system',
   'title.hudEnd': 'The universe awaits',
   'title.hudSignal': 'Signal // Isilthe',
-  // The corner readouts as New game's black hole forms (ui/titleDevour.ts).
-  'title.void.place': 'Gravitational anomaly',
-  'title.void.placeSub': 'Mass reading off scale',
-  'title.void.end': 'Signal lost',
-  'title.void.signal': 'Lensing // Collapse',
   'title.continue': 'Continue',
   'title.newGame': 'New game',
   'title.controls': 'Controls',
@@ -99,7 +94,7 @@ export const STRINGS = {
   // speaker's name in front (ui/orion.ts). The story is still to be written: keep these plain.
   'orion.wake': 'Power failure. Lighting offline. Navigation reports a fault.',
   'orion.relink.open': 'Power bus down. Wire each breaker to its system. No crossing.',
-  'orion.relink.hint': 'Air plant first: longest run, one way round the scorch.',
+  'orion.relink.hint': 'Start with the screens. That wire has the least room.',
   'orion.relink.solved': 'Power bus restored. Bringing the decks up.',
   'orion.door.locked': 'Door sealed. Lock has no power. Bypass panel beside it.',
   'orion.bypass.solved': 'Bypass holds. Door opening.',
@@ -113,8 +108,7 @@ export const STRINGS = {
   // Relink, the cabin power bus in the navigation console (src/ship/relink). The header and the
   // hardware's stencils are drawn in capitals.
   'relink.header': 'Cabin power bus',
-  'relink.how': 'Wire each breaker to its system. Wires cannot cross. Watch the run meters.',
-  'relink.long': 'That breaker is out of cable. Drag back and find a shorter way.',
+  'relink.how': 'Wire each breaker to the port that looks the same. Wires cannot cross.',
   'relink.solved': 'Cabin power bus restored',
   'relink.junction.1': 'Sub-deck',
   'relink.junction.2': 'Junction',
@@ -140,10 +134,15 @@ export const STRINGS = {
   'relink.wire.B': 'Blue, square',
   'relink.wire.Y': 'Yellow, star',
   'relink.wire.V': 'Violet, diamond',
+  // Relink's one coach mark, the first time the board opens (ui/CoachMark.ts).
+  'coach.relink.title': 'Matching ports',
+  'coach.relink.body': 'Drag from a port on the junction to the port that looks the same.',
 
   // Bypass, the door lock's hotwire box (src/ship/bypass).
   'bypass.header': 'Door lock · Bypass',
-  'bypass.how': 'Touch the feed to the lock’s wire. Spark it while the needle is in the green.',
+  // The instruction line under the box: the step the player is on.
+  'bypass.step.1': 'Step 1: connect the feed to the right part',
+  'bypass.step.2': 'Step 2: pulse when the needle is green',
   // The feed's plate beside it; door B's is torn through the second digit ('_').
   'bypass.sticker': 'Feed 12V · Cabin bus',
   'bypass.sticker.torn': 'Feed 1_V · Cabin bus',
@@ -168,6 +167,28 @@ export const STRINGS = {
   'bypass.gauge': 'Bus stability',
   'bypass.wire': 'Wire {n}',
   'bypass.wire.named': 'Wire {n}: {part}, {v}V',
+  'bypass.feed': 'The feed’s copper end',
+  // Bypass's coach marks (ui/CoachMark.ts): door A's five, in order, the last two once step 2 begins,
+  // and door B's one. Titles are drawn in capitals.
+  'coach.bypass.power.title': 'Your power',
+  'coach.bypass.power.body': '12 V from the cabin bus. Drag this copper end to a wire below.',
+  'coach.bypass.parts.title': 'The door’s parts',
+  'coach.bypass.parts.body': 'Each part needs a different voltage. Read the plates.',
+  'coach.bypass.tag.title': 'Why it’s locked',
+  'coach.bypass.tag.body': 'Someone cut the lock’s power by hand.',
+  'coach.bypass.timing.title': 'Timing',
+  'coach.bypass.timing.body': 'The power is unstable. Press Space when the needle is in the green.',
+  'coach.bypass.bolt.title': 'The bolt',
+  'coach.bypass.bolt.body': 'Three clean pulses open the lock. A miss slides it back one.',
+  'coach.bypass.burned.title': 'Burned wiring',
+  'coach.bypass.burned.body': 'No colours here. Follow each wire with your eyes from its part to its end.',
+
+  // The coach mark's own buttons (ui/CoachMark.ts), and the ? that plays a puzzle's marks again.
+  'coach.next': 'Next',
+  'coach.done': 'Got it',
+  'coach.skip': 'Skip',
+  'coach.step': '{n} / {of}',
+  'coach.replay': 'Show the tips again',
 
   // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
   'clearance.wave': 'Wave {n} / {of}',
@@ -189,6 +210,9 @@ export const STRINGS = {
   'controls.word.interact': 'Interact',
   'controls.word.pause': 'Pause',
   'controls.word.hide': 'Hide controls',
+  // The tab on the panel's edge (a chevron): what a click on it does.
+  'controls.tab.hide': 'Hide the controls',
+  'controls.tab.show': 'Show the controls',
   'controls.word.draw': 'Draw a wire',
   'controls.word.cursor': 'Move the cursor',
   'controls.word.pick': 'Pick up · put down',

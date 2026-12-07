@@ -81,6 +81,19 @@ body:has(.bypass-panel) #cinematic-caption { top: 0; padding-top: 10px; }
 .bx-gauge-hit { cursor: pointer; }
 .bx-gauge-hit circle { fill: transparent; }
 
+/* The feed's copper end: take hold of it and drag it onto a wire's end. It pulses while the lock's
+   wire is still to be found (step 1). While it is held, every wire's end lights up as a place to drop
+   it, the one under it brightest. */
+.bx-feed-grab { cursor: grab; touch-action: none; }
+.bx-feed-hit { fill: transparent; }
+.bx-feed-pulse { fill: none; stroke: var(--accent); stroke-width: 2.5; opacity: 0; pointer-events: none; }
+.bypass-panel.step-1:not(.dragging-feed) .bx-feed-pulse { animation: bypass-feed-pulse 1.4s ease-in-out infinite; }
+body.reduced-motion .bypass-panel.step-1:not(.dragging-feed) .bx-feed-pulse { animation: none; opacity: 0.75; }
+@keyframes bypass-feed-pulse { 0%, 100% { opacity: 0.15; stroke-width: 2; } 50% { opacity: 0.95; stroke-width: 4; } }
+.bypass-panel.dragging-feed, .bypass-panel.dragging-feed * { cursor: grabbing !important; }
+.bypass-panel.dragging-feed .bx-end-hit { fill: rgba(217, 164, 65, 0.1); stroke: rgba(217, 164, 65, 0.55); stroke-width: 2; }
+.bypass-panel.dragging-feed .bx-end.drop-hot .bx-end-hit { fill: rgba(255, 214, 140, 0.3); stroke: #ffd68c; stroke-width: 3.5; filter: drop-shadow(0 0 6px rgba(255, 196, 110, 0.9)); }
+
 /* The hint's last rung: the right wire's copper end catches the light. */
 .bx-glint { fill: none; stroke: #ffe2b0; stroke-width: 2; opacity: 0; }
 .bx-glint.on { animation: bypass-glint 1.3s ease-in-out infinite; }

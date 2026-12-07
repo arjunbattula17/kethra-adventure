@@ -28,8 +28,6 @@ export const PLAYER = {
    * ledge. Jump buffer: a press this long before landing still jumps on touchdown. Neither changes
    * how high or far a jump goes, so the level layouts above are unaffected. */
   COYOTE_TIME: 0.1,
-  /** Keyboard turning speed (radians per second) for playing without a mouse. */
-  TURN_SPEED: 2.2,
   JUMP_BUFFER: 0.12,
   /** How far the camera dips on a hard landing, and how fast it springs back. */
   LAND_DIP: 0.09,
@@ -47,16 +45,40 @@ export const THEME_STATS = true;
  * Plain data with no imports, so the tools in tools/ can load it straight into Node.
  */
 export const WAKE = {
-  /** Waking on the deck: the eye's height lying down, and the roll of the head. */
+  /**
+   * Waking on the deck (WakeDirector.wake), seconds from the first frame. Each beat ends at its time:
+   * on the back looking at the ceiling as the eyes open (CEILING), the head rolled to the blinking
+   * console (CONSOLE), then the other way to the doors (DOORS), down at your own body (BODY), pushed
+   * up onto a knee (KNEEL), stood (STAND), and turned to face the console, where control is given
+   * (CONTROL). Hold Space to skip.
+   */
+  CEILING: 1.5,
+  CONSOLE: 3.0,
+  DOORS: 4.5,
+  BODY: 5.5,
+  KNEEL: 7.5,
+  STAND: 9.0,
+  CONTROL: 10.0,
+  /** The eye's height lying on the deck, with the head lifted to look along the body, and kneeling. */
   FLOOR_EYE: 0.25,
-  FLOOR_ROLL_DEG: 8,
-  /** Eyes open by, head turned to the console by, standing with control by. */
-  EYES_OPEN: 1.4,
-  HEAD_TURNED: 3.4,
-  STANDING: 5.6,
-  /** A blink closes this far, and takes this long each way. */
-  BLINK_DEPTH: 0.8,
-  BLINK_SECONDS: 0.18,
+  LIFTED_EYE: 0.36,
+  KNEEL_EYE: 0.9,
+  /** How far the view rolls toward the top of the head when it turns to one side lying down (0 none, 1 all the way). */
+  HEAD_ROLL: 0.38,
+  /** The eyes open from black across the first beat. A blink closes this far, and takes this long each way. */
+  EYES_OPEN: 1.5,
+  BLINK_DEPTH: 0.85,
+  BLINK_SECONDS: 0.32,
+  /** The soft, blurred view on waking (CSS pixels of blur), clear by the end of the first beat. */
+  BLUR_PX: 7,
+  /** The push up: how far the view leans forward with the effort (metres) and the strain's tremor (degrees). */
+  EFFORT_LEAN: 0.12,
+  STRAIN_DEG: 0.9,
+  /** Standing unsteadily: the sway's kick (degrees a second of roll) and its spring, which settles it. */
+  SWAY_KICK_DEG: 14,
+  SWAY_SPRING: { omega: 4.2, zeta: 0.32 },
+  /** Under reduced motion each key pose cuts to the next behind a cross-fade this long. */
+  POSE_FADE: 0.3,
   /** The console's fault lamp: blinks a second, lit for half of each. */
   LAMP_HZ: 1,
   /** "Reach the navigation console" becomes "Restore the lights" inside this distance. */
@@ -79,6 +101,14 @@ export const WAKE = {
   END_IDLE_SECONDS: 20,
 } as const;
 
+/** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */
+export const HUD = {
+  CONTROLS_SLIDE: 0.2,
+  COACH_FADE: 0.18,
+  /** The pause before a puzzle's first coach mark, so the panel has finished opening. */
+  COACH_DELAY: 0.35,
+} as const;
+
 /** The yellow objective arrow (src/ui/ObjectiveArrow.ts). */
 export const ARROW = {
   COLOR: 0xffd23f,
@@ -93,8 +123,7 @@ export const ARROW = {
 
 /**
  * Relink, the cabin power bus in the navigation console (src/ship/relink). The board itself, its
- * breakers, their runs and the stored solution are in relink/board.ts: change that and run
- * tools/test-relink.mjs.
+ * breakers and the stored solution are in relink/board.ts: change that and run tools/test-relink.mjs.
  */
 export const RELINK = {
   /** Seconds the panel has been open (not counting while it is closed) before each rung of help. */
@@ -107,6 +136,8 @@ export const RELINK = {
   GHOST_SECONDS: 3,
   /** A refused cell flashes red this long. */
   REFUSE_SECONDS: 0.15,
+  /** The port a dragged wire is heading for pulses this many times a second. */
+  TARGET_PULSE_HZ: 0.9,
   /** The tangled stubs shown as the board opens, before they retract. */
   SCRAMBLE_SECONDS: 0.8,
   /** The panel closes by itself this long after the board is solved. */

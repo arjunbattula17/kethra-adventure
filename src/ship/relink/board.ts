@@ -18,14 +18,17 @@
  *   upper case: the systems, where each wire lands
  *     S SCREENS (0,2)  R RADIO (2,0)  L LIGHTS (5,0)  A AIR PLANT (1,5)  D DOORS (6,3)
  *
- * Each breaker has a run: the most cable it can lay, counted in steps from cell to cell. The board
- * is solved when every breaker reaches its system, no wire crossing another and none over its run;
- * empty cells may stay empty. The runs are what make it a puzzle: red's 7 is exactly its one way
- * round the scorch, so yellow must not take (5,3) and green must stay out of the right-hand column.
- * tools/test-relink.mjs checks the board with the solver in rules.ts and must be run after any
- * change here. The stored paths are what the hints show; the rules accept any joined board.
+ * The board is solved when every breaker reaches its system, no wire crossing or overlapping another,
+ * entering the junction, a scorched cell or another wire's port; empty cells may stay empty. There is
+ * no limit on a wire's length. Red's only ways up are round the scorch by the right-hand column, so
+ * green must stay out of that column and yellow out of (5,3); the board has 112 answers, every one of
+ * them sharing yellow's route. tools/test-relink.mjs checks the board with the solver in rules.ts and
+ * must be run after any change here. The stored paths are what the hints show; the rules accept any
+ * joined board.
  *
- * Every wire has a symbol as well as a colour, so the board reads without colour vision.
+ * A breaker's port and its system's port are drawn identically (art.ts): the same round connector,
+ * the same colour ring, the same symbol, so a player sees two matching ports. Every wire has a symbol
+ * as well as a colour, so the board reads without colour vision.
  *
  * Plain data with no imports, so the test loads it straight into Node.
  */
@@ -44,8 +47,6 @@ export interface WireDef {
   /** The breaker's stencilled number, as on its tag. */
   breaker: string;
   system: SystemKind;
-  /** The most cable the breaker can lay, in steps from cell to cell. */
-  run: number;
   /** Its two terminals: the breaker's tap first, then the system. */
   ends: readonly [Cell, Cell];
   /** Its path in the stored solution, from the tap to the system. */
@@ -61,7 +62,7 @@ export interface Board {
   scorched: readonly Cell[];
   /** In breaker order, CB-1 first. */
   wires: readonly WireDef[];
-  /** The order the hints offer wires in: the one with the fewest options first. */
+  /** The order the hints offer wires in: the screens first (ORION's hint names them), then the rest. */
   hintOrder: readonly WireId[];
 }
 
@@ -77,7 +78,6 @@ export const BOARD: Board = {
       symbol: 'circle',
       breaker: 'CB-1',
       system: 'screens',
-      run: 7,
       ends: [[3, 4], [0, 2]],
       solution: [[3, 4], [2, 4], [1, 4], [0, 4], [0, 3], [0, 2]],
     },
@@ -87,7 +87,6 @@ export const BOARD: Board = {
       symbol: 'diamond',
       breaker: 'CB-2',
       system: 'radio',
-      run: 3,
       ends: [[2, 3], [2, 0]],
       solution: [[2, 3], [2, 2], [2, 1], [2, 0]],
     },
@@ -97,7 +96,6 @@ export const BOARD: Board = {
       symbol: 'square',
       breaker: 'CB-3',
       system: 'lights',
-      run: 3,
       ends: [[3, 1], [5, 0]],
       solution: [[3, 1], [4, 1], [5, 1], [5, 0]],
     },
@@ -107,7 +105,6 @@ export const BOARD: Board = {
       symbol: 'star',
       breaker: 'CB-4',
       system: 'doors',
-      run: 3,
       ends: [[4, 2], [6, 3]],
       solution: [[4, 2], [5, 2], [6, 2], [6, 3]],
     },
@@ -117,10 +114,9 @@ export const BOARD: Board = {
       symbol: 'triangle',
       breaker: 'CB-5',
       system: 'air',
-      run: 7,
       ends: [[4, 3], [1, 5]],
       solution: [[4, 3], [5, 3], [5, 4], [5, 5], [4, 5], [3, 5], [2, 5], [1, 5]],
     },
   ],
-  hintOrder: ['R', 'Y', 'B', 'V', 'G'],
+  hintOrder: ['G', 'R', 'Y', 'B', 'V'],
 };

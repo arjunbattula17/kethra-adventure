@@ -11,9 +11,9 @@ import type { Board, Cell, WireId } from './board';
  * The rules:
  *   - a wire starts at one of its terminals (its breaker's tap or its system) and runs through
  *     neighbouring cells (no diagonals);
- *   - it may not enter the junction, a scorched cell, another wire's cell or another wire's
- *     terminal: the move is refused, and nothing is overwritten;
- *   - it may not lay more cable than its breaker's run;
+ *   - it may not enter the junction, a scorched cell, another wire's cell (no crossing, no
+ *     overlapping) or another wire's terminal: the move is refused, and nothing is overwritten;
+ *   - it may be as long as it likes;
  *   - moving back along itself shortens it;
  *   - it is connected when it reaches its other terminal;
  *   - the board is solved when every wire is connected. Any board like that counts, not only the
@@ -28,8 +28,6 @@ export type RefusalReason =
   | 'terminal'
   /** The cell is the junction or scorched. */
   | 'blocked'
-  /** The wire has laid all its breaker's run: the panel flashes its meter. */
-  | 'long'
   /** The cell is not next to the wire's end, or is off the board. */
   | 'far'
   /** The wire is already connected: it can only be shortened. */
@@ -98,9 +96,10 @@ export class RelinkGame {
     return Math.max(0, this.paths.get(id)!.length - 1);
   }
 
-  /** The most cable a wire's breaker can lay. */
-  run(id: WireId): number {
-    return this.board.wires.find((w) => w.id === id)!.run;
+  /** The terminal a wire held from `from` is heading for: its other end. */
+  otherEnd(id: WireId, from: Cell): Cell {
+    const [a, b] = this.board.wires.find((w) => w.id === id)!.ends;
+    return same(a, from) ? b : a;
   }
 
   /** The end of a wire's path that can be extended, or null if nothing is drawn. */
@@ -155,8 +154,8 @@ export class RelinkGame {
 
   /**
    * Moves a wire's end into a neighbouring cell. Into its own path, it is cut back to there
-   * (retracing); into a free cell or its own far terminal, it grows if its breaker has the cable;
-   * anywhere else it is refused and nothing changes.
+   * (retracing); into a free cell or its own far terminal, it grows; anywhere else it is refused and
+   * nothing changes.
    */
   extend(id: WireId, row: number, col: number): MoveResult {
     const cell: Cell = [row, col];
@@ -175,7 +174,6 @@ export class RelinkGame {
     const terminal = this.terminals[this.index(cell)];
     if (terminal && terminal !== id) return { ok: false, reason: 'terminal', cell };
     if (this.owner[this.index(cell)]) return { ok: false, reason: 'occupied', cell };
-    if (this.used(id) >= this.run(id)) return { ok: false, reason: 'long', cell };
     path.push(cell);
     this.owner[this.index(cell)] = id;
     return { ok: true, kind: terminal === id ? 'connected' : 'extended' };
@@ -236,10 +234,10 @@ export class RelinkGame {
 }
 
 /**
- * Counts the ways to join every pair on a board, no wire crossing another, entering a blocked cell
- * or another's terminal, or laying more than its run; stopping at `limit`. Wire by wire, every
- * simple path within its run, cut short when the cells left to its terminal are more than the cable
- * left. A 6 x 7 board with runs this short takes a few milliseconds.
+ * Counts the ways to join every pair on a board, no wire crossing or overlapping another or entering
+ * a blocked cell or another's terminal; stopping at `limit`. Wire by wire, every simple path from its
+ * tap to its system. Two answers are different when any wire takes a different route. The 6 x 7 board
+ * has 112, counted in a few milliseconds.
  */
 export function countSolutions(board: Board, limit = 2): number {
   const { rows, cols } = board;
@@ -253,11 +251,9 @@ export function countSolutions(board: Board, limit = 2): number {
   const STEPS = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
   let count = 0;
 
-  function route(w: number, r: number, c: number, left: number): void {
+  function route(w: number, r: number, c: number): void {
     if (count >= limit) return;
-    const wire = board.wires[w];
-    const [tr, tc] = wire.ends[1];
-    if (Math.abs(tr - r) + Math.abs(tc - c) > left) return;
+    const [tr, tc] = board.wires[w].ends[1];
     for (const [dr, dc] of STEPS) {
       const rr = r + dr;
       const cc = c + dc;
@@ -267,7 +263,7 @@ export function countSolutions(board: Board, limit = 2): number {
         if (w + 1 === board.wires.length) count++;
         else {
           const next = board.wires[w + 1];
-          route(w + 1, next.ends[0][0], next.ends[0][1], next.run);
+          route(w + 1, next.ends[0][0], next.ends[0][1]);
         }
         if (count >= limit) return;
         continue;
@@ -275,14 +271,14 @@ export function countSolutions(board: Board, limit = 2): number {
       const j = rr * cols + cc;
       if (grid[j] !== FREE) continue;
       grid[j] = w;
-      route(w, rr, cc, left - 1);
+      route(w, rr, cc);
       grid[j] = FREE;
       if (count >= limit) return;
     }
   }
 
   const first = board.wires[0];
-  route(0, first.ends[0][0], first.ends[0][1], first.run);
+  route(0, first.ends[0][0], first.ends[0][1]);
   return count;
 }
 

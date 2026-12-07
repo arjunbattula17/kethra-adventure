@@ -728,10 +728,12 @@ export interface Live {
   ends: SVGGElement[];
   parts: SVGGElement[];
   gauge: SVGGElement;
+  /** The feed's copper end as something to take hold of: its grab area and its pulse ring, moved with the tip. */
+  feedGrab: SVGGElement;
 }
 
 /** The moving layer. `label(i)` is copper end `i`'s accessible name. */
-export function buildLive(door: 'A' | 'B', label: (i: number) => string, sparkLabel: string): Live {
+export function buildLive(door: 'A' | 'B', label: (i: number) => string, sparkLabel: string, feedLabel: string): Live {
   const art = DOORS[door];
   const id = (name: string): string => `bx${door}-live-${name}`;
   const url = (name: string): string => `url(#${id(name)})`;
@@ -842,8 +844,13 @@ export function buildLive(door: 'A' | 'B', label: (i: number) => string, sparkLa
       : [];
   const gauge = el('g', { class: 'bx-gauge-hit', role: 'button', 'aria-label': sparkLabel }, targets);
   el('circle', { cx: GAUGE.cx, cy: GAUGE.cy, r: GAUGE.bezel }, gauge);
+  // The feed's copper end, to drag onto a wire's end: a ring that pulses round it, and a grab area.
+  // Last, so it is over everything else that takes a pointer. Placed at the tip by the panel.
+  const feedGrab = el('g', { class: 'bx-feed-grab', 'aria-label': feedLabel }, targets);
+  el('circle', { r: 22, class: 'bx-feed-pulse' }, feedGrab);
+  el('circle', { r: 30, class: 'bx-feed-hit' }, feedGrab);
 
-  return { root, feed, lift, glint, burst, joint, arc, needle, needleShadow: shadowInner, bolt: boltG, lights, lamp, ends: endGroups, parts, gauge };
+  return { root, feed, lift, glint, burst, joint, arc, needle, needleShadow: shadowInner, bolt: boltG, lights, lamp, ends: endGroups, parts, gauge, feedGrab };
 }
 
 /** Where copper end `e`'s key sits: just off its wire, on the side away from the parts. */

@@ -119,16 +119,37 @@ async function makeSave() {
   await page.waitForTimeout(700);
   check('a click outside Controls closes it, and focus returns to it', !(await page.$('.panel-overlay.visible')) && (await page.evaluate(() => document.activeElement?.querySelector?.('.tb-label')?.textContent)) === 'Controls');
 
-  // New game: the black hole (src/galaxy/title/singularity) eats the backdrop and the menu, then the
-  // game loads in the dark it leaves.
+  // New game: every piece of the title's UI stops taking input at once and fades out together, gone as
+  // the black hole's explosion peaks (TIMELINE.peak, 2.65 s on its clock); then the game loads in the
+  // dark it leaves.
   await page.getByRole('button', { name: 'New game' }).click();
-  await page.waitForTimeout(2500);
-  const hole = await page.evaluate(() => {
-    const s = window.__DEBUG__.engine.getCurrentScene()?.singularity;
-    const moved = [...document.querySelectorAll('.title-screen .ts-letter, .title-screen .title-btn')].filter((e) => e.style.transform && e.style.transform !== 'none').length;
-    return { active: !!s?.active, t: s?.t ?? 0, moved, inert: document.querySelector('.title-screen')?.inert };
-  });
-  check('New game opens the black hole and the menu comes apart with it', hole.active && hole.t > 1.5 && hole.moved > 3 && hole.inert, JSON.stringify(hole));
+  const atOnce = await page.evaluate(() => ({ inert: document.querySelector('.title-screen')?.inert, events: getComputedStyle(document.querySelector('.title-screen .title-btn')).pointerEvents }));
+  check('New game: the whole title stops taking clicks at once', atOnce.inert === true && atOnce.events === 'none', JSON.stringify(atOnce));
+  const samples = [];
+  for (let i = 0; i < 80; i++) {
+    const s = await page.evaluate(() => {
+      const hole = window.__DEBUG__.engine.getCurrentScene()?.singularity;
+      const el = document.querySelector('.title-screen');
+      const parts = el ? [...el.querySelectorAll('.title-btn, .ts-wordmark, .ts-orbit, .ts-kicker, .ts-tagline, .ts-hud > *')] : [];
+      return {
+        active: !!hole?.active,
+        t: hole?.t ?? 99,
+        op: el ? Number(getComputedStyle(el).opacity) : 0,
+        moved: parts.filter((e) => e.style.transform && e.style.transform !== 'none').length,
+        faded: parts.filter((e) => e.style.opacity !== '').length,
+      };
+    });
+    samples.push(s);
+    if (s.t > 3.2) break;
+    await page.waitForTimeout(60);
+  }
+  const during = samples.filter((s) => s.t > 0.2 && s.t < 2.4);
+  const after = samples.filter((s) => s.t >= 2.7 && s.t < 90);
+  check('New game opens the black hole', samples.some((s) => s.active));
+  check('the UI fades while the explosion builds (part way at mid-build)', during.some((s) => s.op > 0.02 && s.op < 0.95), JSON.stringify(during.slice(0, 3)));
+  check('it fades steadily: never brighter again', samples.every((s, i) => i === 0 || s.op <= samples[i - 1].op + 1e-6));
+  check('it is gone by the explosion’s peak', after.length > 0 && after.every((s) => s.op <= 0.001), JSON.stringify(after.slice(0, 2)));
+  check('nothing pops, moves or fades on its own: it all goes together', samples.every((s) => s.moved === 0 && s.faded === 0));
   const dark = await page.waitForFunction(() => document.body.classList.contains('from-void'), null, { timeout: 15000 }).then(() => true, () => false);
   check('it ends on black, and the title is gone', dark && !(await page.$('.title-screen')));
   const intro = await page.waitForFunction(() => performance.getEntriesByName('intro:uncovered').length > 0, null, { timeout: 120000 }).then(() => true, () => false);

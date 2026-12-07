@@ -3,6 +3,7 @@ import type { ControlContext } from '../content/controls';
 import { t } from '../content/strings';
 import type { StringKey } from '../content/strings';
 import { bus } from '../core/EventBus';
+import { HUD } from '../content/tuning';
 import { PanelManager } from './PanelManager';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -11,12 +12,19 @@ import { SettingsPanel } from './SettingsPanel';
  * D-44). It replaces the opening tutorial: the keys a player needs are simply on screen, and while
  * a puzzle is open the list is that puzzle's keys instead.
  *
- * H folds it down to a small tab and back; Settings can switch it off altogether. Both are
- * remembered (SettingsPanel). The full list of every binding stays on the Controls screen, on the
- * title and in the pause menu.
+ * A tab on its right edge (a chevron: "<" while open, ">" while folded) slides it away to the screen's
+ * left edge and back in 200 ms (HUD.CONTROLS_SLIDE), leaving only the tab showing; H does the same. The
+ * tab takes a click while the mouse is free; while the game has the mouse captured the tab shows a
+ * small H key cap instead, since H is what works then. Folded or not is remembered between sessions
+ * (SettingsPanel, which keeps working where storage is blocked). Settings can still switch the panel
+ * off altogether, though nobody needs to. The full list of every binding stays on the Controls screen,
+ * on the title and in the pause menu.
  */
 class ControlsPanelImpl {
+  /** The dock: the plate and its tab, which slide together. The tab sits outside the plate, whose
+   * chamfered clip would cut it off. */
   private root = document.createElement('div');
+  private plate = document.createElement('div');
   private list = document.createElement('dl');
   private tab = document.createElement('button');
   private context: ControlContext | null = 'walk';
@@ -24,18 +32,28 @@ class ControlsPanelImpl {
   private stack: ControlContext[] = [];
 
   init(): void {
-    this.root.className = 'hud-frame controls-panel';
+    this.root.className = 'controls-panel';
     this.root.id = 'controls-panel';
+    this.plate.className = 'hud-frame controls-plate';
     const head = document.createElement('div');
     head.className = 'eyebrow';
     head.textContent = t('controls.panel.title');
     this.list.className = 'controls-panel-list';
     this.tab.type = 'button';
     this.tab.className = 'controls-panel-tab interactive';
-    this.tab.innerHTML = `<span class="keycap">${BINDINGS.hideControls.keys[0]}</span><span></span>`;
-    (this.tab.lastElementChild as HTMLElement).textContent = t('controls.panel.title');
-    this.tab.addEventListener('click', () => this.toggle());
-    this.root.append(head, this.list, this.tab);
+    // A chevron that points the way the panel will go, and the key that does the same.
+    this.tab.innerHTML = `<svg class="cp-chevron" viewBox="0 0 12 20" aria-hidden="true" focusable="false"><path d="M8.5 4L3.5 10l5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="keycap cp-key" aria-hidden="true">${BINDINGS.hideControls.keys[0]}</span>`;
+    this.tab.addEventListener('click', (e) => {
+      // Never the game's click: the canvas under the HUD would take it as "capture the mouse".
+      e.stopPropagation();
+      this.toggle();
+      this.tab.blur();
+    });
+    this.root.style.setProperty('--cp-slide', `${HUD.CONTROLS_SLIDE}s`);
+    this.plate.append(head, this.list);
+    this.root.append(this.plate, this.tab);
+    // Read from the document, not InputManager, which may hear this same event after this does.
+    document.addEventListener('pointerlockchange', () => this.root.classList.toggle('mouse-captured', document.pointerLockElement !== null));
     // In the left column, under the objective strip: the column stacks, so the two never overlap.
     document.querySelector('.hud-left')!.appendChild(this.root);
 
@@ -83,8 +101,12 @@ class ControlsPanelImpl {
   }
 
   private refresh(): void {
+    const folded = SettingsPanel.hud('controlsCollapsed');
     this.root.classList.toggle('off', !SettingsPanel.hud('controlsPanel'));
-    this.root.classList.toggle('collapsed', SettingsPanel.hud('controlsCollapsed'));
+    this.root.classList.toggle('collapsed', folded);
+    this.tab.setAttribute('aria-expanded', String(!folded));
+    this.tab.setAttribute('aria-label', t(folded ? 'controls.tab.show' : 'controls.tab.hide'));
+    this.tab.title = `${t(folded ? 'controls.tab.show' : 'controls.tab.hide')} (${BINDINGS.hideControls.keys[0]})`;
   }
 
   private render(): void {

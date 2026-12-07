@@ -10,7 +10,7 @@ import { PACE } from '../core/prepare';
 import { motion } from '../motion';
 import type { TitleScene } from '../galaxy/title/TitleScene';
 import type { KethraTitleScene } from '../galaxy/title/kethraTitle';
-import { createDevour, prepareDevour } from './titleDevour';
+import { createTitleFade } from './titleDevour';
 import { prepareSingularitySound, startSingularitySound } from '../audio/singularitySound';
 import { UIManager } from './UIManager';
 
@@ -32,9 +32,9 @@ import { UIManager } from './UIManager';
  * through the menu; Enter or Space picks. The credits, including the attribution the CC BY assets
  * require, are on the end card (ui/EndCard.ts).
  *
- * New game leaves another way when the ship-over-Kethra backdrop is up: a black hole opens in its sky and
- * eats the picture and the menu (collapse; galaxy/title/singularity), and the game loads in the dark it
- * leaves (UIManager.enterVoid).
+ * New game leaves another way when the ship-over-Kethra backdrop is up: the menu stops taking input at
+ * once and fades out while a black hole opens in its sky and eats the picture (collapse;
+ * galaxy/title/singularity), and the game loads in the dark it leaves (UIManager.enterVoid).
  */
 
 interface TitleOptions {
@@ -220,7 +220,7 @@ export const TitleScreen = {
       return b;
     };
     add('title.continue', 'continue', () => this.leave(opts.onContinue), opts.hasSave ? undefined : t(opts.saveState === 'unreadable' ? 'title.saveUnreadable' : 'title.noSave'));
-    add('title.newGame', 'newGame', (b) => this.collapse(opts.onNewGame, b));
+    add('title.newGame', 'newGame', () => this.collapse(opts.onNewGame));
     add('title.controls', 'controls', (b) => {
       AudioSystem.playUiClick();
       this.showControls(b);
@@ -232,9 +232,6 @@ export const TitleScreen = {
     });
 
     document.body.appendChild(el);
-    // The ship-over-Kethra backdrop can end New game with its black hole: the menu is made ready to be
-    // eaten now, while it is invisible (titleDevour.ts).
-    if (!isilthe()) prepareDevour(el);
     // The backdrop's code and maps start downloading now; it is built once the engine exists.
     chosen = pickBackdrop();
     void chosen.then((m) => m.preload()).catch(() => {});
@@ -335,12 +332,13 @@ export const TitleScreen = {
 
   /**
    * New game: the black hole (galaxy/title/singularity). The backdrop's scene runs the event and reports
-   * every frame; the menu is torn apart with it (titleDevour.ts) and the sound follows the same clock
+   * every frame. Every piece of the title's UI stops taking input at once and fades out together on the
+   * same clock, gone as the explosion peaks (titleDevour.ts); the sound follows that clock too
    * (singularitySound.ts). It ends on black: the screen is covered (UIManager.enterVoid) before anything
    * is removed, then `then` starts the game in that dark. Without the ship-over-Kethra backdrop on
    * screen (still coming, failed, or the Isilthe one) New game leaves the usual way.
    */
-  collapse(then: () => void, pressed: HTMLButtonElement): void {
+  collapse(then: () => void): void {
     if (leaving || !root) return;
     const live = scene && 'collapse' in scene && root.classList.contains('backdrop-live') ? scene : null;
     if (!live) {
@@ -359,8 +357,7 @@ export const TitleScreen = {
     el.classList.add('collapsing');
     el.inert = true;
     document.body.classList.add('title-collapsing');
-    const devour = createDevour(el, pressed, motion.reduced);
-    devour.onTear = (pan, size) => sound.whoosh(pan, size);
+    const fade = createTitleFade(el);
     // A key or a click hurries it along.
     const hurry = () => live.hurry();
     window.addEventListener('keydown', hurry);
@@ -369,13 +366,10 @@ export const TitleScreen = {
     const event = live.collapse({
       onFrame: (f) => {
         lastFrame = performance.now();
-        devour.frame(f);
+        fade.frame(f);
         sound.frame(f.t);
       },
-      onCue: (c) => {
-        sound.cue(c);
-        devour.cue(c);
-      },
+      onCue: (c) => sound.cue(c),
     });
     // A hidden tab draws no frames, so the event waits with it; this only catches frames stopping in a
     // visible one (a lost GPU), so the game still starts. A tab coming back starts the count again: an

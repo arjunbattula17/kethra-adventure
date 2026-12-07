@@ -2,8 +2,10 @@ import './bypass.css';
 import { PanelManager } from '../../ui/PanelManager';
 import { ControlsPanel } from '../../ui/ControlsPanel';
 import { orionSays } from '../../ui/orion';
+import { coachSeen, coachShowing, replayButton, showCoach } from '../../ui/CoachMark';
+import type { CoachStep, CoachTour } from '../../ui/CoachMark';
 import { t } from '../../content/strings';
-import { BYPASS, THEME_STATS } from '../../content/tuning';
+import { BYPASS, HUD, THEME_STATS } from '../../content/tuning';
 import { BINDINGS } from '../../content/controls';
 import { ShipSounds } from '../../audio/shipSounds';
 import { motion, MotionScope, SPRING } from '../../motion';
@@ -11,7 +13,7 @@ import type { SpringValue } from '../../motion';
 import { registerMiniGame, registerSolver } from '../../debug/hooks';
 import { BypassGame, bypassConfig, seededRandom } from './rules';
 import type { SparkResult } from './rules';
-import { BOLT, DOORS, FEED, GAUGE, arcPath, buildArt, buildLive, endsFor, feedPaths, needleAngle, wirePath } from './art';
+import { BOLT, DOORS, FEED, GAUGE, VIEW, arcPath, buildArt, buildLive, endsFor, feedPaths, needleAngle, wirePath } from './art';
 import type { Art, Live, Pt } from './art';
 
 /**
@@ -29,7 +31,34 @@ import type { Art, Live, Pt } from './art';
  *
  * One panel per door. Closing it (Esc) keeps everything: the wire under the feed, the bolt's
  * notches, where the hint clock has got to.
+ *
+ * The feed's copper end can be dragged onto a wire's end (or a wire's end clicked, or its number
+ * pressed). Coach marks (ui/CoachMark.ts) teach the box the first time: door A's first three as it
+ * opens, its last two once the feed is on the lock's wire and step 2 begins, door B's one as it
+ * opens. The needle and the hint clock stop while one is up; the ? in the corner shows them again.
  */
+
+/** The save flags that mark each part of the coach marks as seen. */
+const COACH = { A1: 'coach_bypass_a1', A2: 'coach_bypass_a2', B: 'coach_bypass_b' } as const;
+/** How near a wire's end (in the drawing's units) the feed must be let go to land on it. */
+const DROP_REACH = 52;
+
+/** The smallest box round all of `els`, on screen. */
+function around(els: Element[]): DOMRect | null {
+  let l = Infinity;
+  let t = Infinity;
+  let r = -Infinity;
+  let b = -Infinity;
+  for (const el of els) {
+    const box = el.getBoundingClientRect();
+    if (!box.width && !box.height) continue;
+    l = Math.min(l, box.left);
+    t = Math.min(t, box.top);
+    r = Math.max(r, box.right);
+    b = Math.max(b, box.bottom);
+  }
+  return l < r ? new DOMRect(l, t, r - l, b - t) : null;
+}
 
 /** No more bright bursts than this in any second, however fast Space is pressed. */
 const BURSTS_PER_SECOND = 3;
@@ -39,6 +68,8 @@ const REACT_SECONDS = 0.5;
 interface Drawn {
   panel: HTMLDivElement;
   status: HTMLDivElement;
+  /** The instruction line: the step the player is on. */
+  how: HTMLParagraphElement;
   art: Art;
   live: Live;
 }
@@ -62,6 +93,10 @@ export class BypassPanel {
   private disposed = false;
   /** The Engineering level this visit to the box is played at (1 with the theme layer off). */
   private level = 1;
+  private coach: CoachTour | null = null;
+  private coachTimer: { cancel(): void } | null = null;
+  /** The feed held by the pointer: its pointer, and the wire's end it would land on now. */
+  private grab: { pointer: number; hot: number | null } | null = null;
 
   constructor(opts: { door: 'A' | 'B'; engineering: () => number; onSolved: () => void }) {
     this.door = opts.door;
@@ -97,6 +132,7 @@ export class BypassPanel {
     this.boltSpring.snap(this.boltX(game.notches));
     this.refresh();
     this.drawNeedle();
+    this.coachTimer = this.scope.after(HUD.COACH_DELAY, () => this.tipsDue());
 
     // Every frame on the ui clock: the needle's sweep and the hint clock. A tween that never ends is
     // the scope's per-frame hook.
@@ -119,8 +155,10 @@ export class BypassPanel {
     if (this.isSolved || this.disposed) return;
     if (!this.isOpen) this.open();
     if (!this.game) return;
+    this.endCoach();
     // The success is the feed on the lock's wire, so the feed goes there first.
     if (!this.game.onLiveWire) this.touch(this.game.liveWire);
+    this.endCoach();
     this.game.forceOpen();
     this.apply('open');
   }
@@ -148,6 +186,148 @@ export class BypassPanel {
     }
     this.say('');
     this.refresh();
+    // Door A: the feed is on the lock's wire for the first time, and step 2 begins with its own marks.
+    if (this.door === 'A' && game.onLiveWire && !coachSeen(COACH.A2) && !this.coach) {
+      this.coachTimer?.cancel();
+      this.coachTimer = this.scope?.after(HUD.COACH_DELAY, () => this.tipsDue()) ?? null;
+    }
+  }
+
+  // ------------------------------------------------------------------ coach marks
+
+  /** The coach marks, by what they point at: door A's five in order, and door B's one. */
+  private tips(): { A: CoachStep[]; B: CoachStep[] } {
+    const d = (): Drawn | null => this.drawn;
+    const step = (target: () => Element | DOMRect | null, key: string): CoachStep => ({
+      target,
+      title: `coach.bypass.${key}.title` as CoachStep['title'],
+      body: `coach.bypass.${key}.body` as CoachStep['body'],
+    });
+    return {
+      A: [
+        step(() => d()?.live.feedGrab.querySelector('.bx-feed-pulse') ?? null, 'power'),
+        step(() => around(d()?.art.parts ?? []), 'parts'),
+        step(() => d()?.art.root.querySelector('.bx-tag') ?? null, 'tag'),
+        step(() => d()?.live.gauge ?? null, 'timing'),
+        step(() => around(d()?.live.lights ?? []), 'bolt'),
+      ],
+      B: [step(() => d()?.art.root.querySelector('.bx-wires') ?? null, 'burned')],
+    };
+  }
+
+  /** Shows whichever marks this box owes the player now, if any. */
+  private tipsDue(): void {
+    this.coachTimer = null;
+    const game = this.game;
+    if (!this.isOpen || this.isSolved || !game || this.coach) return;
+    const { A, B } = this.tips();
+    if (this.door === 'B') {
+      if (!coachSeen(COACH.B)) this.tour(B, { flag: COACH.B });
+      return;
+    }
+    if (!coachSeen(COACH.A1)) this.tour(A.slice(0, 3), { first: 1, total: 5, flag: COACH.A1, then: () => this.tipsDue() });
+    else if (game.onLiveWire && !coachSeen(COACH.A2)) this.tour(A.slice(3), { first: 4, total: 5, flag: COACH.A2 });
+  }
+
+  /** "?": every mark again, door A's five and, on door B, its own after them. */
+  private replayTips(): void {
+    if (!this.isOpen || this.isSolved) return;
+    this.coachTimer?.cancel();
+    this.coachTimer = null;
+    const { A, B } = this.tips();
+    this.tour(this.door === 'A' ? A : [...A, ...B], {});
+  }
+
+  private tour(steps: CoachStep[], opts: { first?: number; total?: number; flag?: string; then?: () => void }): void {
+    this.dropFeed(null);
+    this.coach = showCoach(steps, {
+      first: opts.first,
+      total: opts.total,
+      flag: opts.flag,
+      onEnd: () => {
+        this.coach = null;
+        this.lastTick = motion.clocks.ui.time;
+        this.drawn?.panel.focus({ preventScroll: true });
+        opts.then?.();
+      },
+    });
+  }
+
+  private endCoach(): void {
+    this.coachTimer?.cancel();
+    this.coachTimer = null;
+    this.coach?.end(true, true);
+    this.coach = null;
+  }
+
+  // ------------------------------------------------------------------ dragging the feed
+
+  /** Where a pointer is, in the drawing's units. */
+  private svgPoint(e: PointerEvent): Pt | null {
+    const box = this.drawn?.live.root.getBoundingClientRect();
+    if (!box?.width) return null;
+    return { x: ((e.clientX - box.left) / box.width) * VIEW.w, y: ((e.clientY - box.top) / box.height) * VIEW.h };
+  }
+
+  private onGrab = (e: PointerEvent): void => {
+    const d = this.drawn;
+    if (!d || !this.game || this.isSolved || coachShowing() || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.grab = { pointer: e.pointerId, hot: null };
+    d.live.feedGrab.setPointerCapture(e.pointerId);
+    d.panel.classList.add('dragging-feed');
+  };
+
+  private onDrag = (e: PointerEvent): void => {
+    if (!this.grab || this.grab.pointer !== e.pointerId || !this.game) return;
+    const p = this.svgPoint(e);
+    if (!p) return;
+    // The copper end follows the pointer, kept inside the wiring bay.
+    const tip = { x: Math.min(Math.max(p.x, 300), 840), y: Math.min(Math.max(p.y, 140), 380) };
+    this.feedX?.snap(tip.x);
+    this.feedY?.snap(tip.y);
+    const ends = endsFor(this.game.wireCount);
+    let hot: number | null = null;
+    let best = DROP_REACH;
+    ends.forEach((end, i) => {
+      const d = Math.hypot(end.x + end.ux * 12 - tip.x, end.y + end.uy * 12 - tip.y);
+      if (d < best) {
+        best = d;
+        hot = i;
+      }
+    });
+    if (hot !== this.grab.hot) {
+      this.grab.hot = hot;
+      this.drawn?.live.ends.forEach((g, i) => g.classList.toggle('drop-hot', i === hot));
+    }
+  };
+
+  private onDrop = (e: PointerEvent): void => {
+    if (!this.grab || this.grab.pointer !== e.pointerId) return;
+    this.dropFeed(e.type === 'pointerup' ? this.grab.hot : null);
+  };
+
+  /** Lets go of the feed: onto wire `onto`'s end, or back to where it was. */
+  private dropFeed(onto: number | null): void {
+    const d = this.drawn;
+    const held = this.grab;
+    this.grab = null;
+    d?.panel.classList.remove('dragging-feed');
+    d?.live.ends.forEach((g) => g.classList.remove('drop-hot'));
+    if (!held || !this.game) return;
+    if (onto !== null && onto !== this.game.selected) {
+      this.touch(onto);
+      return;
+    }
+    const tip = this.feedTarget(this.game.selected);
+    if (motion.reduced) {
+      this.feedX?.snap(tip.x);
+      this.feedY?.snap(tip.y);
+    } else {
+      this.feedX?.set(tip.x);
+      this.feedY?.set(tip.y);
+    }
   }
 
   private spark(): void {
@@ -207,7 +387,7 @@ export class BypassPanel {
   // ------------------------------------------------------------------ input
 
   private keydown = (e: KeyboardEvent): void => {
-    if (!this.isOpen || PanelManager.activeId !== 'bypass') return;
+    if (!this.isOpen || PanelManager.activeId !== 'bypass' || coachShowing()) return;
     const wire = BINDINGS.bypassProbe.codes.indexOf(e.code);
     if (wire >= 0) {
       e.preventDefault();
@@ -235,6 +415,8 @@ export class BypassPanel {
     // A tab left and come back to is one long frame: the needle must not jump the scale.
     const dt = Math.min(0.1, now - this.lastTick);
     this.lastTick = now;
+    // The needle and the hint clock wait while a coach mark is up.
+    if (coachShowing()) return;
     const hintsBefore = (game.stickerPulse ? 1 : 0) + (game.glint === null ? 0 : 2);
     game.tick(dt);
     this.drawNeedle();
@@ -255,6 +437,7 @@ export class BypassPanel {
     const live = this.drawn?.live;
     if (!live || !this.feedX || !this.feedY) return;
     const tip = { x: this.feedX.value, y: this.feedY.value };
+    live.feedGrab.setAttribute('transform', `translate(${tip.x.toFixed(1)} ${tip.y.toFixed(1)})`);
     // Pointing straight down at rest, and along the line out from rest once it has moved: the
     // blend keeps the turn smooth as it leaves.
     const away = { x: tip.x - FEED.rest.x, y: tip.y - FEED.rest.y };
@@ -308,6 +491,10 @@ export class BypassPanel {
     live.arc.setAttribute('d', arcPath(from, to));
     // The gauge wakes with the feed on any wire: it does not say which wire is the right one.
     d.panel.classList.toggle('idle', selected === null);
+    // The instruction line: step 1 until the feed is on the lock's wire, then step 2.
+    const two = game.onLiveWire;
+    d.panel.classList.toggle('step-1', !two);
+    d.how.textContent = t(two ? 'bypass.step.2' : 'bypass.step.1');
     live.lights.forEach((c, i) => c.classList.toggle('on', i < game.notches));
     live.lamp.classList.toggle('open', game.solved);
   }
@@ -400,10 +587,15 @@ export class BypassPanel {
       const part = doorArt.parts[doorArt.endToPart[i]];
       return part.name ? t('bypass.wire.named', { n: String(i + 1), part: t(part.name), v: String(volts[i]) }) : t('bypass.wire', { n: String(i + 1) });
     };
-    const live = buildLive(this.door, label, t('bypass.spark'));
+    const live = buildLive(this.door, label, t('bypass.spark'), t('bypass.feed'));
+    live.feedGrab.addEventListener('pointerdown', this.onGrab);
+    live.feedGrab.addEventListener('pointermove', this.onDrag);
+    live.feedGrab.addEventListener('pointerup', this.onDrop);
+    live.feedGrab.addEventListener('pointercancel', this.onDrop);
     const stage = document.createElement('div');
     stage.className = 'bypass-stage';
     stage.append(art.root, live.root);
+    panel.appendChild(replayButton(() => this.replayTips()));
 
     live.ends.forEach((g, i) => {
       g.addEventListener('click', () => this.touch(i));
@@ -423,7 +615,7 @@ export class BypassPanel {
     words.className = 'bypass-words';
     const how = document.createElement('p');
     how.className = 'bypass-how';
-    how.textContent = t('bypass.how');
+    how.textContent = t(game.onLiveWire ? 'bypass.step.2' : 'bypass.step.1');
     const status = document.createElement('div');
     status.className = 'bypass-status';
     status.setAttribute('role', 'status');
@@ -442,13 +634,15 @@ export class BypassPanel {
     (close.lastElementChild as HTMLElement).textContent = t('controls.word.close');
     row.append(words, sparkBtn, close);
     panel.append(stage, row);
-    return { panel, status, art, live };
+    return { panel, status, how, art, live };
   }
 
   // ------------------------------------------------------------------ closing
 
   /** The panel has closed (Esc, a click outside, another panel, or its own success). Progress stays in `game`. */
   private closed(): void {
+    this.endCoach();
+    this.grab = null;
     this.isOpen = false;
     for (const undo of this.undo.splice(0)) undo();
     this.scope?.dispose();

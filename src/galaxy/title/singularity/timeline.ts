@@ -9,6 +9,9 @@ export const TIMELINE = {
   implode: 0.62,
   birth: 1.15,
   fight: 1.3,
+  /** The explosion at its height: the disk at full light, 1.5 s after the birth. The title's UI has
+   * faded out by now (ui/titleDevour.ts), and only from here is the ship dragged toward the hole. */
+  peak: 2.65,
   /** The ship's engines start to fail. */
   shipLost: 3.25,
   capture: 3.7,

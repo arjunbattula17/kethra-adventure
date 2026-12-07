@@ -3,15 +3,17 @@ import { BOARD } from './board';
 import type { Cell, SystemKind, WireDef, WireId } from './board';
 import { HintLadder, RelinkGame, hintTimes } from './rules';
 import type { MoveResult } from './rules';
-import { ACROSS, DOWN, cellCentre, geometry, paintBreaker, paintJunctionLamps, paintStatic, paintSystemsLive, paintWire, rgba, traceSymbol } from './art';
+import { ACROSS, DOWN, cellCentre, geometry, paintBreaker, paintJunctionLamps, paintStatic, paintSystemsLive, paintWire, rgba, setTargetPulse, traceSymbol } from './art';
 import type { Geo, Labels, Live } from './art';
-import { RELINK, THEME_STATS } from '../../content/tuning';
+import { HUD, RELINK, THEME_STATS } from '../../content/tuning';
 import { BINDINGS } from '../../content/controls';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
 import { PanelManager } from '../../ui/PanelManager';
 import { ControlsPanel } from '../../ui/ControlsPanel';
 import { orionSays } from '../../ui/orion';
+import { coachSeen, coachShowing, replayButton, showCoach } from '../../ui/CoachMark';
+import type { CoachTour } from '../../ui/CoachMark';
 import { ShipSounds } from '../../audio/shipSounds';
 import { motion, MotionScope } from '../../motion';
 import { registerMiniGame, registerSolver } from '../../debug/hooks';
@@ -19,14 +21,18 @@ import { mulberry32 } from '../../core/rng';
 
 /**
  * Relink: the cabin power bus inside the navigation console. Five breakers round the sub-deck
- * junction on a 6 x 7 grid; run each one's cable to the system it powers, never crossing another
- * wire and never laying more than its run meter allows. This file is the panel: it draws the board
+ * junction on a 6 x 7 grid; run each one's cable from its port to the identical port at the system it
+ * powers, never crossing another wire. This file is the panel: it draws the board
  * (rules.ts, art.ts) on a canvas and turns the mouse, a finger and the keys into moves. The board's
  * state lives here between openings, so Esc closes the panel and keeps what was drawn.
  *
  * It opens through PanelManager, which pauses the game clock, so everything here that moves runs
- * on the ui clock.
+ * on the ui clock. The first time it opens, one coach mark points at a breaker's port (ui/CoachMark.ts);
+ * the hint ladder waits while it is up, and the ? in the corner shows it again.
  */
+
+/** The save flag that marks Relink's coach mark as seen. */
+const COACH_FLAG = 'coach_relink';
 
 /** How long the tangled stubs take to pull back into their terminals, once they start. */
 const RETRACT_SECONDS = 0.25;
@@ -34,8 +40,6 @@ const RETRACT_SECONDS = 0.25;
 const POINT_SECONDS = 5;
 /** The run of light along every wire when the board is solved. */
 const SOLVED_RUN_SECONDS = 0.7;
-/** How long a run meter flashes red when a wire is refused for want of cable. */
-const METER_FLASH_SECONDS = 0.45;
 /** The ticker's period: shorter than any display's frame, so it fires on every one. */
 const EVERY_FRAME = 1 / 240;
 
@@ -140,17 +144,16 @@ export class RelinkPanel {
   private introAt = -1;
   private solvedAt = -1;
   private readonly refused = new Map<number, number>();
-  /** Run meters flashing red, until a ui-clock time. */
-  private readonly meterFlash = new Map<WireId, number>();
-  /** The status line says the run is spent until the next move that lays or lifts cable. */
-  private outOfCable = false;
   private ghost: WireId | null = null;
   private pointed: { id: WireId; until: number } | null = null;
   private buttonOffered = false;
+  private coach: CoachTour | null = null;
+  private coachTimer: { cancel(): void } | null = null;
 
   constructor(opts: { engineering: () => number; onSolved: () => void }) {
     this.opts = opts;
     this.unregisterSolver = registerSolver('relink', () => this.solveNow());
+    setTargetPulse(RELINK.TARGET_PULSE_HZ);
   }
 
   get solved(): boolean {
@@ -166,6 +169,7 @@ export class RelinkPanel {
   solveNow(): void {
     if (this.isSolved) return;
     if (!this.openNow) this.show(true);
+    this.endCoach();
     this.introAt = -1;
     this.letGo();
     this.game.drawEverySolution();
@@ -226,6 +230,11 @@ export class RelinkPanel {
         if (!motion.reduced) this.playTangle();
       }
     }
+    // The coach mark, once per playthrough, after the tangle has cleared.
+    if (!quiet && !coachSeen(COACH_FLAG)) {
+      const wait = this.inIntro() ? RELINK.SCRAMBLE_SECONDS + RETRACT_SECONDS : HUD.COACH_DELAY;
+      this.coachTimer = this.fx.after(wait, () => this.showTips());
+    }
     this.lastFrame = this.now();
     this.ticker = this.fx.every(EVERY_FRAME, () => this.frame());
     this.refreshStatus();
@@ -268,6 +277,7 @@ export class RelinkPanel {
     this.showOne = root.querySelector('.relink-show-one');
     this.canvas = root.querySelector('canvas');
     this.titleEl!.textContent = t('relink.header');
+    (root.querySelector('.relink-head') as HTMLElement).appendChild(replayButton(() => this.showTips()));
     this.showOne!.textContent = t('relink.showOne');
     this.showOne!.hidden = !this.buttonOffered;
     this.showOne!.addEventListener('click', () => this.drawOne());
@@ -342,7 +352,52 @@ export class RelinkPanel {
     this.staticLayer = layer;
   }
 
+  /**
+   * The coach mark: one, pointing at a breaker's port on the junction. The hint ladder and the board
+   * wait while it is up.
+   */
+  private showTips(): void {
+    this.coachTimer?.cancel();
+    this.coachTimer = null;
+    if (!this.openNow || this.isSolved) return;
+    this.letGo();
+    const wire = BOARD.wires[0];
+    this.coach = showCoach(
+      [
+        {
+          target: () => {
+            const canvas = this.canvas;
+            if (!canvas) return null;
+            const box = canvas.getBoundingClientRect();
+            const scale = box.width / this.geo.w;
+            const [x, y] = cellCentre(this.geo, wire.ends[0]);
+            const r = this.geo.c * 0.22 * scale;
+            return new DOMRect(box.left + x * scale - r, box.top + y * scale - r, r * 2, r * 2);
+          },
+          title: 'coach.relink.title',
+          body: 'coach.relink.body',
+        },
+      ],
+      {
+        flag: COACH_FLAG,
+        onEnd: () => {
+          this.coach = null;
+          this.lastFrame = this.now();
+          this.canvas?.focus({ preventScroll: true });
+        },
+      },
+    );
+  }
+
+  private endCoach(): void {
+    this.coachTimer?.cancel();
+    this.coachTimer = null;
+    this.coach?.end(true, true);
+    this.coach = null;
+  }
+
   private closed(): void {
+    this.endCoach();
     this.openNow = false;
     this.letGo();
     this.ticker?.cancel();
@@ -360,7 +415,6 @@ export class RelinkPanel {
     this.stubs = null;
     this.ghost = null;
     this.refused.clear();
-    this.meterFlash.clear();
     this.root = this.canvas = null;
     this.staticLayer = null;
     this.titleEl = this.statusEl = this.showOne = null;
@@ -393,9 +447,9 @@ export class RelinkPanel {
 
   // ------------------------------------------------------------------ moves
 
-  /** Whether the board takes input right now. */
+  /** Whether the board takes input right now: not while the tangle plays or a coach mark is up. */
   private live(): boolean {
-    return this.openNow && !this.isSolved && !this.inIntro();
+    return this.openNow && !this.isSolved && !this.inIntro() && !coachShowing();
   }
 
   /** Lets go of whatever the pointer or the keyboard is holding. */
@@ -411,23 +465,12 @@ export class RelinkPanel {
     if (kind === 'extended') ShipSounds.cell();
     // The chord rises with each wire joined: the first plays its lowest note.
     else if (kind === 'connected') ShipSounds.wire(this.game.connectedCount - 1);
-    if (kind !== 'none') this.outOfCable = false;
     this.changed();
   }
 
-  /**
-   * A refused cell flashes red and buzzes; a wire out of cable flashes its run meter and says so.
-   * A wire that is simply finished, or a cell out of reach, stays quiet.
-   */
-  private refuse(result: MoveResult, id: WireId): void {
+  /** A refused cell flashes red and buzzes. A wire that is simply finished, or a cell out of reach, stays quiet. */
+  private refuse(result: MoveResult): void {
     if (result.ok) return;
-    if (result.reason === 'long') {
-      this.meterFlash.set(id, this.now() + METER_FLASH_SECONDS);
-      this.outOfCable = true;
-      this.refreshStatus();
-      ShipSounds.refuse();
-      return;
-    }
     if (result.reason !== 'occupied' && result.reason !== 'terminal' && result.reason !== 'blocked') return;
     this.refused.set(result.cell[0] * BOARD.cols + result.cell[1], this.now() + RELINK.REFUSE_SECONDS);
     ShipSounds.refuse();
@@ -441,14 +484,12 @@ export class RelinkPanel {
 
   private refreshStatus(): void {
     if (!this.statusEl || this.isSolved) return;
-    this.statusEl.textContent = t(this.outOfCable ? 'relink.long' : 'relink.how');
-    this.statusEl.classList.toggle('warn', this.outOfCable);
+    this.statusEl.textContent = t('relink.how');
   }
 
   private reset(): void {
     this.letGo();
     this.game.reset();
-    this.outOfCable = false;
     ShipSounds.zip();
     this.changed();
   }
@@ -458,7 +499,6 @@ export class RelinkPanel {
     if (this.drag?.id === id) this.drag = null;
     if (this.carrying === id) this.carrying = null;
     this.game.clear(id);
-    this.outOfCable = false;
     ShipSounds.cell();
     this.changed();
   }
@@ -483,8 +523,6 @@ export class RelinkPanel {
     this.carrying = null;
     this.ghost = null;
     this.pointed = null;
-    this.outOfCable = false;
-    this.meterFlash.clear();
     this.root?.classList.add('solved');
     if (this.titleEl) this.titleEl.textContent = t('relink.solved');
     if (this.statusEl) {
@@ -525,7 +563,6 @@ export class RelinkPanel {
       this.drag = { id, pointer: e.pointerId, cell };
       this.canvas!.setPointerCapture(e.pointerId);
       this.cursor = cell;
-      this.outOfCable = false;
     }
     this.changed();
   };
@@ -550,9 +587,8 @@ export class RelinkPanel {
   /**
    * Runs a wire toward the cell under the pointer, a neighbour at a time. A fast drag skips cells
    * and a slanting one clips corners, so the wire takes the steps between: the longer way first,
-   * the other if that is shut. Only the cell the pointer is actually in can be refused out loud
-   * (and a wire out of cable, wherever the pointer is); a corner the wire could not cut is not the
-   * player's mistake.
+   * the other if that is shut. Only the cell the pointer is actually in can be refused out loud; a
+   * corner the wire could not cut is not the player's mistake.
    */
   private dragTo(id: WireId, target: Cell): void {
     for (let steps = (BOARD.rows + BOARD.cols) * 2; steps > 0; steps--) {
@@ -573,11 +609,11 @@ export class RelinkPanel {
           took = true;
           break;
         }
-        if (same(option, target) || result.reason === 'long') shut ??= result;
+        if (same(option, target)) shut ??= result;
       }
       if (this.isSolved) return;
       if (!took) {
-        if (shut) this.refuse(shut, id);
+        if (shut) this.refuse(shut);
         this.draw();
         return;
       }
@@ -622,7 +658,7 @@ export class RelinkPanel {
     const id = this.carrying;
     const result = this.game.extend(id, next[0], next[1]);
     if (!result.ok) {
-      this.refuse(result, id);
+      this.refuse(result);
       this.draw();
       return;
     }
@@ -640,10 +676,7 @@ export class RelinkPanel {
       this.carrying = null;
     } else {
       this.carrying = this.game.pickUp(this.cursor[0], this.cursor[1]);
-      if (this.carrying) {
-        this.outOfCable = false;
-        ShipSounds.cell();
-      }
+      if (this.carrying) ShipSounds.cell();
     }
     this.changed();
   }
@@ -660,8 +693,8 @@ export class RelinkPanel {
     const now = this.now();
     const dt = now - this.lastFrame;
     this.lastFrame = now;
-    // Only time spent at the open, unsolved board counts toward a hint.
-    if (!this.isSolved) this.ladder?.tick(dt);
+    // Only time spent at the open, unsolved board counts toward a hint, and none while a coach mark is up.
+    if (!this.isSolved && !coachShowing()) this.ladder?.tick(dt);
     if (this.pointed && now >= this.pointed.until) this.pointed = null;
     this.draw();
   }
@@ -741,14 +774,16 @@ export class RelinkPanel {
     }
 
     // The hardware's lights, the ports, the junction's lamps, and the breakers over their cables.
+    // The port the held wire is heading for pulses gently: the one that looks the same as its start.
     const pointed = this.pointed?.id ?? null;
-    paintSystemsLive(ctx, g, live, pointed);
+    const held = this.drag?.id ?? this.carrying;
+    const heldPath = held ? this.game.path(held) : null;
+    const target = held && heldPath?.length && !this.game.isConnected(held) ? this.game.otherEnd(held, heldPath[0]) : null;
+    paintSystemsLive(ctx, g, live, { pointed, target });
     paintJunctionLamps(ctx, g, live);
     for (const wire of BOARD.wires) {
-      const flashUntil = this.meterFlash.get(wire.id);
-      const flash = flashUntil !== undefined && now < flashUntil && (still || Math.floor((flashUntil - now) * 10) % 2 === 0);
-      if (flashUntil !== undefined && now >= flashUntil) this.meterFlash.delete(wire.id);
-      paintBreaker(ctx, g, wire, this.words.rating[wire.id], { used: this.game.used(wire.id), joined: live.on(wire.id), flash, pointed: pointed === wire.id }, live);
+      const isTarget = target !== null && same(target, wire.ends[0]);
+      paintBreaker(ctx, g, wire, this.words.rating[wire.id], { joined: live.on(wire.id), pointed: pointed === wire.id, target: isTarget }, live);
     }
 
     this.drawTangle(ctx, now);

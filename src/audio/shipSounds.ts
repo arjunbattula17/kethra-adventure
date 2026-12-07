@@ -83,6 +83,33 @@ function sweep(from: number, to: number, seconds: number, type: OscillatorType, 
   osc.stop(t0 + seconds + 0.05);
 }
 
+/**
+ * A breath: noise through a soft band that slides from `freq` to `to`, swelling in and dying away
+ * over `seconds` (no click at either end), `at` seconds from now.
+ */
+function breath(at: number, seconds: number, freq: number, to: number, vol: number, q = 0.8): void {
+  const out = AudioSystem.effectsOutput();
+  if (!out) return;
+  const { ctx, bus } = out;
+  const t0 = ctx.currentTime + at;
+  const source = noiseSource(ctx);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(freq, t0);
+  filter.frequency.linearRampToValueAtTime(to, t0 + seconds);
+  filter.Q.value = q;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(vol, t0 + seconds * 0.35);
+  gain.gain.linearRampToValueAtTime(vol * 0.75, t0 + seconds * 0.7);
+  gain.gain.linearRampToValueAtTime(0, t0 + seconds);
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(bus);
+  source.start(t0, Math.random() * 0.9);
+  source.stop(t0 + seconds + 0.05);
+}
+
 /** A tone starting `at` seconds from now. */
 function note(freq: number, at: number, seconds: number, type: OscillatorType, vol: number): void {
   sweep(freq, freq, seconds, type, vol, at);
@@ -92,6 +119,19 @@ function note(freq: number, at: number, seconds: number, type: OscillatorType, v
 const WIRE_NOTES = [440, 523.25, 587.33, 659.25, 783.99];
 
 export const ShipSounds = {
+  // ---- waking on the deck
+  /** Coming to: one slow, heavy breath, in and out (about 3 s). */
+  heavyBreath(): void {
+    breath(0, 1.2, 620, 1050, 0.05);
+    breath(1.35, 1.7, 820, 420, 0.06, 0.7);
+  },
+  /** The push up off the floor: a short sharp breath in, held, and let out under the strain. */
+  effortBreath(): void {
+    breath(0, 0.32, 900, 1500, 0.05, 1);
+    breath(0.55, 0.95, 640, 320, 0.075, 1.1);
+    note(118, 0.6, 0.5, 'triangle', 0.012);
+  },
+
   // ---- the cabin
   /** The console's fault lamp coming on: a soft tick in time with the blink. */
   lampTick(): void {

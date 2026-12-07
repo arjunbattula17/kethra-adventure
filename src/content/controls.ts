@@ -17,15 +17,11 @@ export interface Binding {
 }
 
 export const BINDINGS = {
-  look: { action: 'Look around', keys: ['Mouse'], codes: [], note: 'Click the game first to capture the mouse.' },
-  lookLeft: { action: 'Look left (no mouse needed)', keys: ['←'], codes: ['ArrowLeft'] },
-  lookRight: { action: 'Look right (no mouse needed)', keys: ['→'], codes: ['ArrowRight'] },
-  lookUp: { action: 'Look up (no mouse needed)', keys: ['↑'], codes: ['ArrowUp'] },
-  lookDown: { action: 'Look down (no mouse needed)', keys: ['↓'], codes: ['ArrowDown'] },
-  forward: { action: 'Move forward', keys: ['W'], codes: ['KeyW'] },
-  back: { action: 'Move back', keys: ['S'], codes: ['KeyS'] },
-  left: { action: 'Move left', keys: ['A'], codes: ['KeyA'] },
-  right: { action: 'Move right', keys: ['D'], codes: ['KeyD'] },
+  look: { action: 'Look around', keys: ['Mouse'], codes: [], note: 'Click the game first to capture the mouse. Looking is with the mouse only.' },
+  forward: { action: 'Move forward', keys: ['W', '↑'], codes: ['KeyW', 'ArrowUp'] },
+  back: { action: 'Move back', keys: ['S', '↓'], codes: ['KeyS', 'ArrowDown'] },
+  left: { action: 'Move left', keys: ['A', '←'], codes: ['KeyA', 'ArrowLeft'] },
+  right: { action: 'Move right', keys: ['D', '→'], codes: ['KeyD', 'ArrowRight'] },
   sprint: { action: 'Sprint (hold)', keys: ['Shift'], codes: ['ShiftLeft', 'ShiftRight'] },
   jump: { action: 'Jump', keys: ['Space'], codes: ['Space'] },
   crouch: { action: 'Crouch (hold)', keys: ['C', 'Ctrl'], codes: ['KeyC', 'ControlLeft', 'ControlRight'] },
@@ -34,19 +30,21 @@ export const BINDINGS = {
   settings: { action: 'Settings', keys: ['O'], codes: ['KeyO'] },
   pause: { action: 'Pause menu, close a panel', keys: ['Esc'], codes: ['Escape'] },
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
-  hideControls: { action: 'Hide or show the controls panel', keys: ['H'], codes: ['KeyH'] },
+  hideControls: { action: 'Hide or show the controls panel', keys: ['H', 'Click its tab'], codes: ['KeyH'], note: 'The tab on the panel’s edge folds it to the screen’s left edge and back.' },
   minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
   // Relink, the cabin power bus at the navigation console (src/ship/relink).
-  relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a breaker or a system, or from the end of a wire, through the cells. Each breaker has only so much cable: its run meter shows it. Drag back along a wire to shorten it.' },
+  relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.' },
   relinkCursor: { action: 'Power bus: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
   relinkPick: { action: 'Power bus: pick up or put down a wire', keys: ['Space'], codes: ['Space'], note: 'On a breaker, a system or the end of a wire; the arrow keys then extend it.' },
   relinkClear: { action: 'Power bus: clear a wire', keys: ['Backspace', 'Right click'], codes: ['Backspace'] },
   relinkReset: { action: 'Power bus: reset', keys: ['R'], codes: ['KeyR'] },
   // Bypass, the hotwire box beside each door (src/ship/bypass).
-  bypassProbe: { action: 'Door lock: touch the feed to a wire', keys: ['Click', '1', '–', '5'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] },
+  bypassProbe: { action: 'Door lock: touch the feed to a wire', keys: ['Drag', 'Click', '1', '–', '5'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], note: 'Drag the feed’s copper end onto a wire’s end, or click the wire’s end.' },
+  coachNext: { action: 'Tips in a puzzle: next', keys: ['Enter', 'Space', 'Click'], codes: ['Enter', 'NumpadEnter', 'Space'], note: 'The ? in the panel’s corner shows the tips again.' },
+  coachSkip: { action: 'Tips in a puzzle: skip', keys: ['Esc'], codes: ['Escape'] },
   bypassSpark: { action: 'Door lock: spark the wire', keys: ['Space', 'E', 'Click'], codes: ['Space', 'KeyE'], note: 'When the needle is in the green.' },
   // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
-  turretAim: { action: 'Debris laser: aim', keys: ['Mouse', '←', '→', '↑', '↓', 'W', 'A', 'S', 'D'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'] },
+  turretAim: { action: 'Debris laser: aim', keys: ['Mouse', 'W', 'A', 'S', 'D', '←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'The turret does not walk, so the movement keys turn it.' },
   turretFire: { action: 'Debris laser: fire', keys: ['Click', 'Space'], codes: ['Mouse0', 'Space'], note: 'Hold to keep firing.' },
 };
 
@@ -57,6 +55,7 @@ export const BINDINGS = {
 export const CONTROL_CONTEXTS = {
   walk: [
     { keys: ['W', 'A', 'S', 'D'], word: 'controls.word.move' },
+    { keys: ['Arrows'], word: 'controls.word.move' },
     { keys: ['Mouse'], word: 'controls.word.look' },
     { keys: ['E'], word: 'controls.word.interact' },
     { keys: ['Esc'], word: 'controls.word.pause' },
@@ -71,12 +70,12 @@ export const CONTROL_CONTEXTS = {
     { keys: ['Esc'], word: 'controls.word.close' },
   ],
   bypass: [
-    { keys: ['Click', '1–5'], word: 'controls.word.probe' },
+    { keys: ['Drag', '1–5'], word: 'controls.word.probe' },
     { keys: ['Space', 'E'], word: 'controls.word.spark' },
     { keys: ['Esc'], word: 'controls.word.close' },
   ],
   clearance: [
-    { keys: ['Mouse', 'Arrows'], word: 'controls.word.aim' },
+    { keys: ['Mouse', 'WASD', 'Arrows'], word: 'controls.word.aim' },
     { keys: ['Click', 'Space'], word: 'controls.word.fire' },
     { keys: ['Esc'], word: 'controls.word.pause' },
   ],
@@ -87,4 +86,4 @@ export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'lookLeft', 'lookRight', 'lookUp', 'lookDown', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'turretAim', 'turretFire'];
+export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire'];

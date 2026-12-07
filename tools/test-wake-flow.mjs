@@ -1,8 +1,12 @@
 // The whole game, end to end, as a player meets it (DECISIONS D-44): the title, New game's black
 // hole, the cinematic, waking on the deck, and every beat aboard to the end card and back to the
-// title. Real key presses walk the route, turn the view and press E; only the three puzzles'
-// insides are finished through their debug solvers (window.__kethra.solve), since their rules have
-// unit tests of their own (tools/test-relink.mjs, test-bypass.mjs, test-clearance.mjs).
+// title. Real key presses walk the route and press E, the mouse turns the view (it is the only way to
+// look), and the arrow keys are checked to move and not to look. The controls panel's tab is clicked
+// and H pressed. Each puzzle's coach marks are read through as a player would (and the puzzle's
+// clocks checked to wait while they are up); the feed in the first Bypass box is dragged onto the
+// lock's wire with the mouse. Past that the three puzzles' insides are finished through their debug
+// solvers (window.__kethra.solve), since their rules have unit tests of their own
+// (tools/test-relink.mjs, test-bypass.mjs, test-clearance.mjs).
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/test-wake-flow.mjs [baseUrl] [--timing] [--tier low|medium|high] [--headed]
@@ -13,7 +17,10 @@
 //
 // --timing plays as a median first-time player would (no cinematic skipped, a few seconds' reading
 // at each new objective, each puzzle held open for as long as §5 of the brief expects it to take)
-// and prints the time per beat; the run after the title must land between 3:00 and 4:30.
+// and prints the time per beat; the run after the title must land between 3:00 and 4:30. Reading a
+// puzzle's coach marks (PLAYER.coach each) is counted inside that puzzle's time, not on top of it:
+// the brief's puzzle times are a first-time player's whole visit, and the tips are there to shorten
+// the working-out. The total with the tips on top is printed too.
 //
 // Measuring (tools/perf-suite.mjs, `npm run perf`, passes these):
 //   --perf=<file.json>   record every frame with tools/lib/perf-probe.mjs and write it out
@@ -37,8 +44,8 @@ const [W, H] = opt('size', '1280x720').split('x').map(Number);
 const LOOPS = Number(opt('loops', 1));
 const GPU = opt('gpu', PERF ? 'd3d11' : 'default');
 
-/** What a first-time player spends inside each puzzle, from §5 (seconds), and reading a new objective. */
-const PLAYER = { read: 3.5, relink: 42, bypassA: 25, clearance: 40, bypassB: 30 };
+/** What a first-time player spends inside each puzzle, from §5 (seconds), reading a new objective, and reading one coach mark. */
+const PLAYER = { read: 3.5, relink: 42, bypassA: 25, clearance: 40, bypassB: 30, coach: 2.5 };
 
 let failed = 0;
 function check(name, ok, detail = '') {
@@ -110,21 +117,69 @@ async function until(what, test, seconds = 60) {
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Turns with the arrow keys until the view faces (x, z). */
+/** Captures the mouse as a player does, with a click on the game, if it is not captured already. */
+async function capture() {
+  if (await page.evaluate(() => !!document.pointerLockElement)) return;
+  await page.mouse.click(W / 2, H / 2);
+  await page.waitForFunction(() => !!document.pointerLockElement, undefined, { timeout: 5000 });
+}
+
+/**
+ * Turns with the mouse until the view faces (x, z). The mouse is captured, so each move is felt as
+ * its movement alone; a move is sent as the browser sends one under pointer lock (a mousemove with
+ * movementX), since a real cursor would run into the window's edge on a long turn.
+ */
 async function face(x, z, tolerance = 0.07) {
-  for (let i = 0; i < 80; i++) {
+  await capture();
+  for (let i = 0; i < 60; i++) {
     const s = await state();
     const want = Math.atan2(-(x - s.x), -(z - s.z));
     const off = wrap(want - s.yaw);
     if (Math.abs(off) < tolerance) return;
-    const key = off > 0 ? 'ArrowLeft' : 'ArrowRight';
-    await page.keyboard.down(key);
-    // The keys turn at 2.2 rad/s: hold for about the time the turn needs, then look again.
-    await page.waitForTimeout(Math.max(25, Math.min(600, (Math.abs(off) / 2.2) * 1000 * 0.85)));
-    await page.keyboard.up(key);
-    await page.waitForTimeout(40);
+    // 0.0022 rad a pixel at the default sensitivity: move by most of the turn, then look again.
+    const px = Math.max(-500, Math.min(500, Math.round((-off / 0.0022) * 0.85)));
+    await page.evaluate((dx) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0, bubbles: true })), px || Math.sign(-off));
+    await page.waitForTimeout(60);
   }
   throw new Error(`could not turn to face ${x}, ${z}`);
+}
+
+/** The coach mark on screen: its title, text, counter and button, or null. */
+const coach = () =>
+  page.evaluate(() => {
+    const card = document.querySelector('.coach-layer.shown .coach-card');
+    if (!card) return null;
+    const q = (sel) => card.querySelector(sel)?.textContent ?? '';
+    return { title: q('.coach-title'), body: q('.coach-body'), count: q('.coach-count'), button: q('.coach-next') };
+  });
+async function coachUp(count, seconds = 6) {
+  await page.waitForFunction((c) => document.querySelector('.coach-layer.shown .coach-count')?.textContent === c, count, { timeout: seconds * 1000 * SLOW });
+  return coach();
+}
+/** Seconds spent reading coach marks in the puzzle now open (--timing), and in all. */
+let reading = 0;
+let readingAll = 0;
+/** Reads the coach mark (a player's moment with --timing) and presses `key` for Next. */
+async function coachNext(key = 'Enter') {
+  if (TIMING) {
+    await hold(PLAYER.coach);
+    reading += PLAYER.coach;
+    readingAll += PLAYER.coach;
+  }
+  await page.keyboard.press(key);
+  await page.waitForTimeout(260);
+}
+/** A pause inside a puzzle for a check to look at something; with --timing it is part of the puzzle's time. */
+async function inPuzzle(seconds) {
+  const t = Date.now();
+  await hold(seconds);
+  if (TIMING) reading += (Date.now() - t) / 1000;
+}
+/** The rest of a puzzle's time once its tips have been read (--timing), or `quick` seconds. */
+async function puzzleTime(seconds, quick) {
+  if (TIMING) await hold(Math.max(0, seconds - reading));
+  else await hold(quick);
+  reading = 0;
 }
 
 /** Walks to within `near` of (x, z) with W, turning to it first and again whenever it drifts off line. */
@@ -189,6 +244,51 @@ async function atBeat(beat, seconds = 60) {
 }
 
 // ---------------------------------------------------------------------------------- the run
+/** The controls panel's tab (with the mouse free, then captured) and H; the arrow keys move and never look. */
+async function controlsAndKeys() {
+  const dock = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('#controls-panel');
+      const tab = el.querySelector('.controls-panel-tab').getBoundingClientRect();
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem('kethra_settings_v2') ?? '{}').controlsCollapsed ?? null;
+      } catch {}
+      return { folded: el.classList.contains('collapsed'), right: el.getBoundingClientRect().right, tabLeft: tab.left, tabRight: tab.right, chevron: getComputedStyle(el.querySelector('.cp-chevron')).transform, key: getComputedStyle(el.querySelector('.cp-key')).display, saved };
+    });
+  check('controls: the panel starts open, its tab on its edge', !(await dock()).folded);
+  await page.locator('.controls-panel-tab').click();
+  await page.waitForTimeout(350);
+  let d = await dock();
+  check('controls: the tab folds it to a slim tab at the screen’s left edge, and that is remembered', d.folded && d.right <= 1 && d.tabLeft >= -1 && d.tabLeft < 4 && d.saved === true, JSON.stringify(d));
+  check('controls: folded, the chevron points the other way', d.chevron !== 'none');
+  await page.locator('.controls-panel-tab').click();
+  await page.waitForTimeout(350);
+  d = await dock();
+  check('controls: the tab opens it again', !d.folded && d.right > 200 && d.saved === false, JSON.stringify(d));
+  await capture();
+  // The panel hears the capture from the browser's pointerlockchange event, a moment after the lock.
+  await page.waitForFunction(() => document.querySelector('#controls-panel.mouse-captured') !== null, undefined, { timeout: 2000 }).catch(() => {});
+  check('controls: with the mouse captured the tab shows an H key cap', (await dock()).key !== 'none');
+  await press('KeyH');
+  await page.waitForTimeout(300);
+  check('controls: H folds it with the mouse captured', (await dock()).folded);
+  await press('KeyH');
+  await page.waitForTimeout(300);
+  check('controls: and H opens it', !(await dock()).folded);
+
+  // The arrow keys move as W, A, S, D do, and do not look.
+  const before = await state();
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(450);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.up('ArrowUp');
+  const after = await state();
+  check('keys: the arrow keys move the player', Math.hypot(after.x - before.x, after.z - before.z) > 0.5, `${Math.hypot(after.x - before.x, after.z - before.z).toFixed(2)} m`);
+  check('keys: and never turn the view (looking is the mouse’s)', Math.abs(after.yaw - before.yaw) < 1e-6);
+}
+
 const loopMemory = [];
 // "Back to title" reloads the page, and the probe with it: each page's recording is collected first.
 const dumps = [];
@@ -223,10 +323,17 @@ async function playthrough(loop) {
   } else await until('the ship', (s) => s.kind === 'ShipInteriorScene', 180);
   lap('S1 the ship in unknown space');
   check('S1 → S2: the cinematic hands over to the Wren, at the wake', (await state()).beat === 'wake' || (await state()).beat === 'console');
+  // The wake starts once the ship's loading cover lifts: its eyelids are the first thing it puts up.
+  await page.waitForSelector('.wake-eyes', { state: 'attached', timeout: 60000 * SLOW }).catch(() => {});
+  const gameClock = () => page.evaluate(() => window.__DEBUG__.motion.gameTime);
+  const wakeStarted = { wall: Date.now(), game: await gameClock() };
 
   // S2: waking on the floor, and S3: the walk to the console.
   let s = await atBeat('console', 30);
   lap('S2 waking on the floor');
+  // On the game's clock, which the wake runs on (slow frames in a software-drawn test stretch the wall clock).
+  const woke = (await gameClock()) - wakeStarted.game;
+  check('S2: the wake plays out, about 10 s of game time, before control is given', woke >= 9.5 && woke < 11, `${woke.toFixed(1)} s game time, ${((Date.now() - wakeStarted.wall) / 1000).toFixed(1)} s on the wall`);
   check('S2 ends standing, facing the console', Math.abs(wrap(s.yaw)) < 0.3 && Math.abs(s.z - 0.6) < 0.2, `yaw ${s.yaw.toFixed(2)}, z ${s.z.toFixed(2)}`);
   check('S3: the arrow is over the navigation console', s.target !== null && s.target[2] < -4.5);
   const only = await page.evaluate(() => {
@@ -234,6 +341,9 @@ async function playthrough(loop) {
     return { doors: scene.aft.doors.A.door.openness + scene.aft.doors.B.door.openness, rooms: scene.rooms.gunner.group.visible || scene.rooms.pilot.group.visible };
   });
   check('S3: both doors shut and neither room drawn', only.doors === 0 && !only.rooms);
+
+  // The controls panel's tab and the arrow keys: checked in the plain run (a timed player does neither).
+  if (!TIMING) await controlsAndKeys();
   await read();
   await walkTo(0, -2.9);
   s = await state();
@@ -245,8 +355,27 @@ async function playthrough(loop) {
   await press('KeyE');
   await until('the lighting board', (v) => v.panel, 5);
   check('S4: E at the console opens the lighting board', await page.locator('.panel-overlay.visible').isVisible());
-  if (TIMING) await hold(PLAYER.relink);
-  else await hold(1.2);
+  // Its one coach mark, once the tangle has cleared.
+  let c = await coachUp('1 / 1');
+  check('S4: one coach mark points at a breaker port', c.body === 'Drag from a port on the junction to the port that looks the same.' && c.button === 'Got it', JSON.stringify(c));
+  const ladder = () => page.evaluate(() => window.__DEBUG__.flow.director.relink.ladder?.elapsed ?? -1);
+  const l0 = await ladder();
+  // Reading the mark, a second of it here (the rest of a reader's time is in coachNext).
+  await hold(1);
+  if (TIMING) {
+    reading += 1;
+    readingAll += 1;
+  }
+  const l1 = await ladder();
+  check('S4: the hint ladder waits while the coach mark is up', Math.abs(l1 - l0) < 0.02, `${l0.toFixed(2)} → ${l1.toFixed(2)}`);
+  await page.keyboard.press('KeyR');
+  check('S4: and the board takes no key under it', (await coach()) !== null);
+  await coachNext('Enter');
+  check('S4: Got it (Enter) puts it away', (await coach()) === null);
+  await hold(0.6);
+  check('S4: the hint ladder runs again after it', (await ladder()) > l1 + 0.3);
+  if (TIMING) reading += 0.6;
+  await puzzleTime(PLAYER.relink, 0);
   check('S4: the board can be solved', await page.evaluate(() => window.__kethra.solve('wiring')));
   await until('the lights returning', (v) => v.beat === 'lights' || v.beat === 'doorA', 10);
   lap('S4 Relink');
@@ -274,8 +403,54 @@ async function playthrough(loop) {
   await face(-4.62, 7.6);
   await press('KeyE');
   await until('the bypass panel', (v) => v.panel, 5);
-  if (TIMING) await hold(PLAYER.bypassA);
-  else await hold(0.8);
+  // Its coach marks: three as it opens.
+  const boxA = () => page.evaluate(() => {
+    const p = window.__DEBUG__.flow.director.bypass.A;
+    return { phase: p.game?.phase ?? -1, selected: p.game?.selected ?? null, live: p.game?.onLiveWire ?? false, how: document.querySelector('.bypass-how')?.textContent ?? '' };
+  });
+  c = await coachUp('1 / 5');
+  check('S7: coach mark 1 / 5 points at the feed: YOUR POWER', c.title === 'Your power' && /Drag this copper end/.test(c.body), JSON.stringify(c));
+  const n0 = (await boxA()).phase;
+  await inPuzzle(0.8);
+  check('S7: the needle waits while a coach mark is up', (await boxA()).phase === n0);
+  await coachNext('Enter');
+  c = await coach();
+  check('S7: 2 / 5 points at the door’s parts', c?.count === '2 / 5' && c.title === 'The door’s parts', JSON.stringify(c));
+  await coachNext('Space');
+  c = await coach();
+  check('S7: 3 / 5 points at the red tag (Space is Next too)', c?.count === '3 / 5' && c.title === 'Why it’s locked' && c.button === 'Got it', JSON.stringify(c));
+  await coachNext('Enter');
+  check('S7: step 2’s marks wait for step 2', (await coach()) === null);
+  check('S7: the instruction line shows step 1', (await boxA()).how === 'Step 1: connect the feed to the right part');
+  await inPuzzle(0.4);
+  check('S7: the needle runs again', (await boxA()).phase !== n0);
+  // Drag the feed's copper end onto the lock solenoid's wire, the first end.
+  const where = await page.evaluate(() => {
+    const mid = (el) => {
+      const r = el.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    };
+    return { feed: mid(document.querySelector('.bx-feed-hit')), end: mid(document.querySelectorAll('.bx-end .bx-end-hit')[0]) };
+  });
+  await page.mouse.move(...where.feed);
+  await page.mouse.down();
+  for (let k = 1; k <= 12; k++) await page.mouse.move(where.feed[0] + ((where.end[0] - where.feed[0]) * k) / 12, where.feed[1] + ((where.end[1] - where.feed[1]) * k) / 12);
+  const dragging = await page.evaluate(() => ({ lit: document.querySelector('.bypass-panel.dragging-feed') !== null, hot: [...document.querySelectorAll('.bx-end')].map((g) => g.classList.contains('drop-hot')) }));
+  check('S7: dragging the feed lights every wire end, the one under it brightest', dragging.lit && dragging.hot.filter(Boolean).length === 1 && dragging.hot[0], JSON.stringify(dragging));
+  await page.mouse.up();
+  await inPuzzle(0.2);
+  let box = await boxA();
+  check('S7: dropped on the lock’s wire, the feed connects to it', box.selected === 0 && box.live, JSON.stringify(box));
+  check('S7: the instruction line shows step 2', box.how === 'Step 2: pulse when the needle is green');
+  c = await coachUp('4 / 5');
+  check('S7: step 2 begins with 4 / 5 at the gauge: TIMING', c.title === 'Timing' && /Space when the needle is in the green/.test(c.body), JSON.stringify(c));
+  await coachNext('Enter');
+  c = await coach();
+  check('S7: 5 / 5 at the bolt’s lights, then Got it', c?.count === '5 / 5' && c.title === 'The bolt' && c.button === 'Got it', JSON.stringify(c));
+  await coachNext('Enter');
+  check('S7: the marks are done', (await coach()) === null);
+  check('S7: they are remembered in the save', await page.evaluate(() => ['coach_relink', 'coach_bypass_a1', 'coach_bypass_a2'].every((f) => window.__DEBUG__.gameState.hasFlag(f))));
+  await puzzleTime(PLAYER.bypassA, 0.5);
   check('S7: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
   await tag('door A opening');
   s = await atBeat('gunner', 10);
@@ -347,8 +522,25 @@ async function playthrough(loop) {
   await face(4.62, 7.6);
   await press('KeyE');
   await until('the bypass panel', (v) => v.panel, 5);
-  if (TIMING) await hold(PLAYER.bypassB);
-  else await hold(0.8);
+  c = await coachUp('1 / 1');
+  check('S12: door B shows one new coach mark: BURNED WIRING', c.title === 'Burned wiring', JSON.stringify(c));
+  if (TIMING) {
+    await hold(PLAYER.coach);
+    reading += PLAYER.coach;
+    readingAll += PLAYER.coach;
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  check('S12: Esc skips it, and leaves the box open', (await coach()) === null && (await state()).panel);
+  if (!TIMING) {
+    await page.locator('.bypass-panel .coach-replay').click();
+    c = await coachUp('1 / 6');
+    check('S12: ? replays door A’s marks too, then door B’s (6 in all)', c.title === 'Your power', JSON.stringify(c));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    check('S12: and Esc skips the replay', (await coach()) === null && (await state()).panel);
+  }
+  await puzzleTime(PLAYER.bypassB, 0.5);
   check('S12: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
   await tag('door B opening');
   await atBeat('pilot', 10);
@@ -390,7 +582,11 @@ async function playthrough(loop) {
   console.log('\n  beat                               seconds');
   for (const [name, seconds] of times) console.log(`  ${name.padEnd(34)} ${seconds.toFixed(1).padStart(6)}`);
   console.log(`  ${'total after the title'.padEnd(34)} ${total.toFixed(1).padStart(6)}  (${Math.floor(total / 60)}:${String(Math.round(total % 60)).padStart(2, '0')})`);
-  if (TIMING) check('the run lands between 3:00 and 4:30 (§3)', total >= 180 && total <= 270, `${total.toFixed(0)} s`);
+  if (TIMING) {
+    const onTop = total + readingAll;
+    console.log(`  ${'(with the tips read on top)'.padEnd(34)} ${onTop.toFixed(1).padStart(6)}  (${Math.floor(onTop / 60)}:${String(Math.round(onTop % 60)).padStart(2, '0')})`);
+    check('the run lands between 3:00 and 4:30 (§3)', total >= 180 && total <= 270, `${total.toFixed(0)} s`);
+  }
   if (PERF) await page.evaluate(() => window.__perf.loopDone());
 }
 

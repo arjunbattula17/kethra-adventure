@@ -52,19 +52,22 @@ Buttons in every menu work with the mouse, or with \`Tab\` and \`Enter\`.
 A yellow arrow floats over whatever there is to do next, the line at the top left says what it is,
 and the map at the lower left shows where it is. Walk up to it and press \`E\`.
 
-1. **Wake.** After the opening you come to on the deck. The only light is a red lamp blinking on
-   the navigation console. Walk to it.
-2. **Relink (the lights).** The console's lighting board is scrambled. Join each pair of matching
-   terminals with a wire by dragging from one to the other. Wires cannot cross, and every cell of
-   the board must be used. Drag back along a wire to shorten it; right-click a wire to clear it;
+1. **Wake.** After the opening you come to on your back on the deck: you look round at the red
+   lamp blinking on the navigation console and at the two doors, push yourself up and stand
+   (about ten seconds; hold \`Space\` to skip). Walk to the console.
+2. **Relink (the lights).** The console's power bus is down. Each breaker on the junction has a
+   port, and the system it powers has an identical one: drag a wire from a port to the port that
+   looks the same. Wires cannot cross or overlap, and cannot go through the junction, the scorched
+   cells or another colour's port; a wire can be as long as it needs to be. While you drag, the port
+   you are heading for pulses. Drag back along a wire to shorten it; right-click a wire to clear it;
    \`R\` resets the board. Every colour also has its own shape.
 3. **The lights come back,** and you turn to face two doors. The arrow is on the right-hand one.
 4. **A sealed door.** The door will not open: its lock has no power. The arrow moves to the bypass
    box beside it.
-5. **Bypass (the lock).** Touch the tester to each wire to read its voltage on the meter, and pick
-   the one the label asks for (12 V). Then press \`Space\` when the moving marker is inside the green
-   band. A good spark draws the bolt back one notch; a miss lets it slip one. Three good sparks open
-   the door.
+5. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the cabin bus) onto the wire
+   of the part that needs 12 V; read the rating plates under the parts. Step 2: press \`Space\` when
+   the BUS STABILITY needle is in the green. A good pulse draws the bolt back one notch; a miss lets
+   it slide back one. Three good pulses open the door.
 6. **The gunner's seat.** Go through the door and sit in the turret.
 7. **Clearance (the rocks).** Rocks are drifting onto the hull. Turn the debris laser with the mouse
    or the arrow keys and fire with a click or \`Space\`; hold to keep firing. A rock that reaches the
@@ -80,6 +83,13 @@ opening the first door raises Perception, which makes the turret's radar mark th
 arrive; clearing the rocks raises Engineering again, which fills in the torn label. The character
 sheet (\`Tab\`) shows the six stats and what each does.
 
+**Tips.** The first time a puzzle opens, short tips point at its parts one at a time (\`Enter\` for
+the next, \`Esc\` to skip); the puzzle waits while they are up. The \`?\` in a puzzle's corner shows
+them again.
+
+**The controls list.** The list of keys on the left has a tab on its edge: click it (or press
+\`H\`) to slide the list away to the screen's edge and back. It remembers which you chose.
+
 **If you are stuck.** Every puzzle helps more the longer it is open. The lighting board gives a
 hint from ORION, then shows one wire as a ghost, then offers to draw a wire for you. The bypass box
 draws the eye to the label and then to the right wire, and widens the green band after a run of
@@ -94,9 +104,10 @@ map.
 each door opens and when the rocks are cleared. Continue on the title screen picks up at the last
 one. Finishing the game clears the save.
 
-**Playing without a mouse.** The arrow keys look around while \`W\` \`A\` \`S\` \`D\` move and \`E\`
-interacts. The lighting board has a keyboard cursor (arrows, \`Space\`, \`Backspace\`), the bypass box
-takes \`1\` to \`5\` and \`Space\`, and the turret aims with the arrow keys and fires with \`Space\`.
+**The arrow keys** move, exactly as \`W\` \`A\` \`S\` \`D\` do; both work at once. Looking around is
+with the mouse only. Inside the puzzles the arrow keys keep their own jobs: the lighting board has a
+keyboard cursor (arrows, \`Space\`, \`Backspace\`), the bypass box takes \`1\` to \`5\` and \`Space\`,
+and the turret aims with the mouse, \`W\` \`A\` \`S\` \`D\` or the arrow keys and fires with \`Space\`.
 `;
 
 writeFileSync(new URL('../docs/CONTROLS_AND_HOW_TO_PLAY.md', import.meta.url), doc);

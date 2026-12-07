@@ -915,3 +915,57 @@ stated differences from it. Built in code (`src/ship/bypass/art.ts`); the pictur
   after; compiling all of them up front cost ~27 s cold on Intel UHD). Draw-call cost per frame on
   the 6× profile is still the largest item (see PERF_LOG).
 - **To undo:** revert the commits on the branch; each change is its own commit.
+
+### D-48 · CHANGE · Playtest pass: the title fades out, the controls panel folds to a tab, Relink's ports match and its run rule is gone, coach marks teach the puzzles, a ten-second wake, arrow keys move — *Done 2026-12-06 on branch feat/playtest-pass, not merged, reversible*
+
+- **Black hole (ui/titleDevour.ts, singularity):** New game no longer tears the menu apart. Every piece
+  of the title's UI stops taking clicks at once and fades out together, as one layer, on the event's
+  own clock: from the click to the explosion's peak (new beat `TIMELINE.peak`, 2.65 s, the disk at
+  full light), quadratic ease-out. Only from the peak is the ship dragged toward the hole. The corner
+  readouts' "signal lost" swap and its flicker are gone (they cut). A key or click still hurries the
+  event, and the fade still ends exactly at the peak.
+- **Controls panel (ui/ControlsPanel.ts):** a chevron tab on its edge slides it to the screen's left
+  edge and back in 0.2 s (`HUD.CONTROLS_SLIDE`); H does the same. The tab takes clicks while the
+  mouse is free and shows a small H key cap while it is captured. Remembered through SettingsPanel
+  (safe with storage blocked). The left HUD column now sits over the look prompt's click catcher so
+  the tab can be clicked; panel overlays sit over the HUD, and the objective strip steps aside while
+  a panel is open (ORION's caption moves there).
+- **Relink:** one round connector (`port()` in art.ts) at both ends of every wire, differing only by
+  colour and its symbol, so a breaker's port and its system's port are identical; the square bezel at
+  the systems and the run meters are gone. The maximum-run rule is removed entirely ('long' refusal,
+  `run` on the board). Rules now: no crossing, overlapping, junction, scorched cell or other colour's
+  port; solved when all five are joined. The board has **112** distinct solutions (every one shares
+  yellow's route; red's only way up is the right-hand column). The port a dragged wire is heading
+  for pulses (`RELINK.TARGET_PULSE_HZ`). Hints start with the screens (ORION at 25 s: "Start with the
+  screens. That wire has the least room.").
+- **Coach marks (ui/CoachMark.ts):** a reusable callout (hull plate, amber edge, chamfers, arrow,
+  title, a line or two, "2 / 5", Next/Got it, Skip; amber ring on the target, the rest dimmed).
+  Enter/Space = Next, Esc = Skip, nothing reaches the puzzle underneath; puzzles stop their timers
+  and hint ladders while one is up. Once per playthrough (save flags `coach_*`), "?" replays them.
+  Relink: one mark at a breaker's port. Bypass door A: three as it opens, two more once the feed is
+  first on the lock's wire; door B: one ("Burned wiring"); its "?" replays door A's five too.
+  `?coach=off` skips them (the stress tests).
+- **Bypass, made easier to understand, not easier:** the feed's copper end can be dragged onto a
+  wire's end (click and 1-5 still work). It pulses during step 1; while dragged every wire end lights
+  as a drop target, the one under it brightest. The instruction line under the box shows the step
+  ("Step 1: connect the feed to the right part" / "Step 2: pulse when the needle is green").
+- **Wake (WakeDirector.wake, WAKE in tuning.ts):** ten seconds on the motion module's CameraPath
+  through key poses with springs for the effort's lean and the standing sway: on the back looking up
+  (soft, blurred, two slow blinks, a heavy breath), head rolled to the blinking console, then to the
+  doors, down at the body, pushed up onto a knee (lean, tremor, effort breath), stood with a sway that
+  settles, turned to the console with control. ORION over the head-rolls. Hold Space to skip.
+  Reduced motion: the same poses at the same times through short cross-fades, no roll.
+- **Keys:** arrow-key looking is removed; the arrow keys move exactly as W A S D do. Inside panels
+  they keep their panel jobs; the turret aims with the mouse, W A S D or the arrows.
+- **Checked by:** `tools/test-relink.mjs` (board solvable, 112 solutions, stored solution valid,
+  crossings/blocked cells/other ports refused, no length refusal), `tools/test-bypass.mjs`
+  (unchanged rules), `tools/test-wake-flow.mjs` (wake = 10.0 s of game time; the tab, H, arrow
+  keys; every coach mark, the timers held under them; the feed dragged), `tools/test-title.mjs`
+  (input off at once, a steady fade, gone by the peak, nothing moves), `npm run smoke`,
+  `stress_tests/s01` and `s03`. `--timing`: 4:19 after the title with tips read inside each puzzle's
+  time (4:37 with them on top), on the Intel UHD laptop.
+- **Open:** `stress_tests/s02-input.mjs` still times out booting `?beat=bypassA` as its third page
+  (also on master before this pass). The Relink hint names the screens as the wire with the least
+  room; by the solver, yellow (doors) is the most constrained (1 route in all 112 answers; green has
+  8). Ports keep their wire's symbol for colour-blind players.
+- **To undo:** revert the branch's commit.

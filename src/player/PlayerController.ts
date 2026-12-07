@@ -20,7 +20,7 @@ export interface FloorRaycastTarget {
 const {
   EYE_HEIGHT, WALK_SPEED, SPRINT_SPEED, CROUCH_SPEED, PLAYER_RADIUS, PLAYER_HEIGHT, CROUCH_HEIGHT, CLIMB_SPEED,
   STEP_OVER, GRAVITY, JUMP_SPEED, MOUSE_SENSITIVITY, MAX_STEP_UP,
-  COYOTE_TIME, JUMP_BUFFER, LAND_DIP, LAND_RECOVER, TURN_SPEED,
+  COYOTE_TIME, JUMP_BUFFER, LAND_DIP, LAND_RECOVER,
 } = PLAYER;
 // Crouching lowers the eye as far as it lowers the top of the capsule, so the eye stays 0.1 m under
 // the top either way. A smaller drop leaves a crouched eye above the capsule, and a roof that stops
@@ -281,13 +281,7 @@ export class PlayerController {
     const delta = InputManager.consumeMouseDelta();
     this.yaw -= delta.x * MOUSE_SENSITIVITY * PlayerController.sensitivity;
     this.pitch -= delta.y * MOUSE_SENSITIVITY * PlayerController.sensitivity;
-    // Keyboard-only play: the arrow keys look around, as the mouse does, and never move the player.
-    // Interaction targets are found by the way the player faces (InteractionSystem's proximity
-    // fallback), so looking is all a keyboard player needs.
-    if (held('lookLeft')) this.yaw += TURN_SPEED * dt;
-    if (held('lookRight')) this.yaw -= TURN_SPEED * dt;
-    if (held('lookUp')) this.pitch += TURN_SPEED * dt;
-    if (held('lookDown')) this.pitch -= TURN_SPEED * dt;
+    // Looking is the mouse's alone: the arrow keys move, as W, A, S and D do (content/controls.ts).
     this.pitch = THREE.MathUtils.clamp(this.pitch, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
 
     this.rig.rotation.set(0, this.yaw, 0);

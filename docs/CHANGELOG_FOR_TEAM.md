@@ -6,6 +6,24 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Playtest pass: clearer puzzles, a real wake-up, arrow keys move (2026-12-06)
+
+Details: DECISIONS D-48. On the branch `feat/playtest-pass`, not merged.
+- **What a player meets:** New game's menu now fades away as the black hole builds instead of being
+  torn apart. The controls list has a tab to fold it to the screen's edge (or press H). Relink's two
+  ends of a wire are now the same round port, so pairs are obvious, and wires can be any length (the
+  run meters are gone). The first time each puzzle opens, short tips point at its parts one at a
+  time; the puzzle waits while they are up, and "?" shows them again. Bypass's feed can be dragged
+  onto a wire, and a step line says what to do now. You wake on your back, look round, push up and
+  stand in about ten seconds. The arrow keys walk; the mouse looks.
+- **Why:** playtesters didn't see which ports belonged together, didn't know what to do in the
+  bypass box, and expected the arrow keys to move.
+- **Say to a judge:** "Every puzzle teaches itself the first time with tips that point at the real
+  parts, and nothing runs while you read them. The wake-up is a camera path with spring physics: you
+  look round from the floor, push yourself up and steady yourself."
+
+---
+
 ## Bypass becomes the lock's hotwire box (2026-12-06)
 
 Details: DECISIONS D-46. On the branch `feat/relink-blueprint`, not merged.

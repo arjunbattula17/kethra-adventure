@@ -27,11 +27,17 @@ import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
 import { THEME_STATS, WAKE } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
-import { motion, ease, SPRING, stepSpring } from '../../motion';
+import { motion, ease, SPRING, stepSpring, CameraPath } from '../../motion';
 
 /** Standing eye height, as PlayerController holds it. */
 const EYE = 1.7;
 const DEG = Math.PI / 180;
+
+/** 0 before `a`, 1 after `b`, smoothly between. */
+function smoothstep(t: number, a: number, b: number): number {
+  const k = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1);
+  return k * k * (3 - 2 * k);
+}
 
 /** The shortest way round from one yaw to another. */
 function turn(from: number, to: number): number {
@@ -288,54 +294,172 @@ export class WakeDirector {
 
   // S2 · waking on the floor --------------------------------------------------------------
 
+  /**
+   * The wake's key poses, in world space: where the eye is, where it looks, and which way is up on
+   * screen, each reached at its beat's time (WAKE in content/tuning.ts). Lying on the back, head at
+   * `head`, feet toward +X: the ceiling, the head rolled to the console, back through the ceiling and
+   * over to the doors, then lifted to look down along the body; up onto a knee looking at the floor,
+   * stood, and turned to the console. The last pose is exactly the standing one control starts from.
+   */
+  private wakeKeys(): { at: number; eye: THREE.Vector3; look: THREE.Vector3; up: THREE.Vector3; ease: (k: number) => number }[] {
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const W = WAKE;
+    const stand = V(WAKE_SPOT.x, EYE, WAKE_SPOT.z);
+    const head = V(WAKE_SPOT.x - 0.5, W.FLOOR_EYE, WAKE_SPOT.z);
+    const headUp = V(-1, 0, 0);
+    const worldUp = V(0, 1, 0);
+    // Turned to one side lying down, the view rolls partway toward the top of the head.
+    const sideUp = worldUp.clone().lerp(headUp, W.HEAD_ROLL).normalize();
+    const monitor = V(MONITOR_ANCHOR.x, MONITOR_ANCHOR.y, MONITOR_ANCHOR.z);
+    const doors = V(0, 1.5, AFT_WALL.face);
+    const { yaw, pitch } = this.consoleView();
+    const facing = V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    const up = head.clone().add(V(0.3, 3, 0));
+    const lying = head.clone().add(V(0, 0.01, 0));
+    return [
+      { at: 0, eye: head.clone(), look: head.clone().add(V(0.25, 3, 0.05)), up: headUp, ease: ease.standard },
+      { at: W.CEILING, eye: head.clone().add(V(0, 0.005, 0)), look: head.clone().add(V(0.35, 3, -0.12)), up: headUp, ease: ease.standard },
+      { at: W.CONSOLE, eye: lying.clone().add(V(0, 0, -0.04)), look: monitor, up: sideUp, ease: ease.accelerate },
+      // Back through the ceiling on the way to the other side, never through the floor.
+      { at: (W.CONSOLE + W.DOORS) / 2, eye: lying, look: up, up: headUp, ease: ease.decelerate },
+      { at: W.DOORS, eye: lying.clone().add(V(0, 0, 0.04)), look: doors, up: sideUp, ease: ease.standard },
+      { at: W.BODY, eye: V(head.x + 0.05, W.LIFTED_EYE, head.z), look: V(head.x + 1.7, 0.02, head.z), up: worldUp, ease: ease.standard },
+      { at: W.KNEEL, eye: V(stand.x - 0.15, W.KNEEL_EYE, stand.z), look: V(stand.x + 0.9, 0, stand.z), up: worldUp, ease: ease.standard },
+      { at: W.STAND, eye: stand.clone(), look: V(stand.x + 4, EYE - 0.35, stand.z), up: worldUp, ease: ease.standard },
+      { at: W.CONTROL, eye: stand.clone(), look: stand.clone().addScaledVector(facing, 4), up: worldUp, ease: ease.standard },
+    ];
+  }
+
+  /** Standing at the wake spot, facing the console's blinking lamp: where the wake hands over. */
+  private consoleView(): { yaw: number; pitch: number } {
+    return {
+      yaw: Math.atan2(WAKE_SPOT.x - MONITOR_ANCHOR.x, WAKE_SPOT.z - MONITOR_ANCHOR.z),
+      pitch: Math.atan2(MONITOR_ANCHOR.y - EYE, Math.hypot(MONITOR_ANCHOR.x - WAKE_SPOT.x, MONITOR_ANCHOR.z - WAKE_SPOT.z)),
+    };
+  }
+
+  /**
+   * S2, waking on the deck, about ten seconds (WAKE): the eyes open from black through two slow
+   * blinks on a soft, blurred ceiling with a heavy breath; the head rolls to the blinking console,
+   * then the other way to the doors in the emergency light (ORION speaks over these), then down at
+   * your own body; a push up onto a knee with a lean and a tremor of effort and an effort breath;
+   * up the rest of the way with an unsteady sway that settles; and a turn to face the console, where
+   * control is given. The eye and the look follow one camera path through the key poses (motion's
+   * CameraPath), each beat easing in and out; the effort's lean and the standing sway are springs.
+   * Hold Space to skip. Reduced motion: the same key poses at the same times, each reached by a short
+   * cross-fade, with no roll, lean, tremor or sway.
+   */
   private async wake(): Promise<void> {
     const { scene } = this;
-    const { player, camera } = scene;
+    const { camera } = scene;
     this.takeControl();
-    const floor: Pose = { x: WAKE_SPOT.x, z: WAKE_SPOT.z, eye: WAKE.FLOOR_EYE, yaw: 1.05, pitch: 72 * DEG };
-    const consolePitch = (eye: number) => Math.atan2(MONITOR_ANCHOR.y - eye, Math.abs(MONITOR_ANCHOR.z - WAKE_SPOT.z));
-    const consoleYaw = Math.atan2(WAKE_SPOT.x - MONITOR_ANCHOR.x, WAKE_SPOT.z - MONITOR_ANCHOR.z);
-    const roll = WAKE.FLOOR_ROLL_DEG * DEG;
-    this.standAt(floor);
-    camera.rotation.z = roll;
+    const keys = this.wakeKeys();
+    const path = new CameraPath(keys.map((k) => ({ position: k.eye, target: k.look })), { pace: 'keys' });
+    const view = new THREE.PerspectiveCamera();
+    const rig = new THREE.Vector3(WAKE_SPOT.x, 0, WAKE_SPOT.z);
+    const upNow = new THREE.Vector3();
+    this.standAt({ x: rig.x, z: rig.z, eye: WAKE.FLOOR_EYE, yaw: 0, pitch: 0 });
     this.eyes = new WakeEyes();
-    orionSays('orion.wake');
+    const W = WAKE;
+    const n = keys.length - 1;
+
+    /** The path's progress and the screen's up at `t` seconds, each beat eased on its own curve. */
+    const at = (t: number): number => {
+      let i = 0;
+      while (i < n - 1 && t >= keys[i + 1].at) i++;
+      const k = THREE.MathUtils.clamp((t - keys[i].at) / (keys[i + 1].at - keys[i].at), 0, 1);
+      const e = keys[i].ease(k);
+      upNow.copy(keys[i].up).lerp(keys[i + 1].up, e).normalize();
+      return (i + e) / n;
+    };
+    /** Puts the eye at path progress `u`, and returns the view for the offsets to work on. */
+    const place = (u: number): void => {
+      view.up.copy(upNow);
+      path.apply(view, u);
+      camera.position.copy(view.position).sub(rig);
+      camera.quaternion.copy(view.quaternion);
+    };
 
     let finish!: () => void;
     const done = new Promise<void>((resolve) => (finish = resolve));
     this.skip = new HoldToSkip({ onSkip: () => finish() });
     this.skip.show();
 
+    // Sounds and ORION, each once, when the wake's clock reaches them (a skip plays none of the rest).
+    const cues: [number, () => void][] = [
+      [0.2, () => ShipSounds.heavyBreath()],
+      [W.CEILING, () => orionSays('orion.wake')],
+      [W.BODY + 0.15, () => ShipSounds.effortBreath()],
+    ];
+    let cue = 0;
+    const cueTo = (t: number) => {
+      while (cue < cues.length && t >= cues[cue][0]) cues[cue++][1]();
+    };
+
     if (motion.reduced) {
-      // No roll, no sway: the floor's view, then a short cross-fade to the standing one.
-      camera.rotation.z = 0;
-      this.eyes.open(1);
+      // The key poses at their times, each reached behind a short cross-fade. Seen level: a pose is
+      // only where the eye is and which way it looks (no roll), as a standing player's view is.
+      const still = (k: (typeof keys)[number]): void => {
+        const d = k.look.clone().sub(k.eye);
+        const yaw = Math.atan2(-d.x, -d.z);
+        const pitch = THREE.MathUtils.clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)), -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
+        this.standAt({ x: k.eye.x, z: k.eye.z, eye: k.eye.y, yaw, pitch });
+      };
+      const poses = [W.CEILING, W.CONSOLE, W.DOORS, W.BODY, W.KNEEL, W.STAND, W.CONTROL];
+      const poseIndex = [1, 2, 4, 5, 6, 7, 8];
+      let shown = 0;
+      let fading = false;
       let elapsed = 0;
+      still(keys[1]);
       scene.onTick = (dt) => {
         elapsed += dt;
-        if (elapsed >= WAKE.EYES_OPEN + 0.6) finish();
+        cueTo(elapsed);
+        if (shown === 0) this.eyes?.open(elapsed);
+        if (!fading && shown < poses.length - 1 && elapsed >= poses[shown]) {
+          fading = true;
+          const next = poseIndex[++shown];
+          void this.eyes?.dissolve(W.POSE_FADE, () => still(keys[next])).then(() => (fading = false));
+        }
+        if (elapsed >= W.CONTROL) finish();
       };
       await done;
-      await this.eyes.dissolve(0.3, () => this.standAt({ x: floor.x, z: floor.z, eye: EYE, yaw: consoleYaw, pitch: consolePitch(EYE) }));
     } else {
+      const lean = { x: 0, v: 0 };
       const sway = { x: 0, v: 0 };
+      let leaned = false;
+      let swayed = false;
       let elapsed = 0;
       scene.onTick = (dt) => {
         elapsed += dt;
-        this.eyes?.open(elapsed);
-        // The head turns to the console: down from the ceiling and round, until the blinking lamp is centred.
-        const turned = ease.standard(THREE.MathUtils.clamp((elapsed - WAKE.EYES_OPEN) / (WAKE.HEAD_TURNED - WAKE.EYES_OPEN), 0, 1));
-        // Standing: the eye rises on a spring, so the last of the rise settles instead of stopping dead.
-        const rising = elapsed >= WAKE.HEAD_TURNED;
-        if (rising) stepSpring(sway, 1, SPRING.heavy, dt);
-        const up = rising ? sway.x : 0;
-        const eye = THREE.MathUtils.lerp(WAKE.FLOOR_EYE, EYE, up);
-        player.yaw = THREE.MathUtils.lerp(floor.yaw, consoleYaw, turned);
-        player.pitch = THREE.MathUtils.lerp(floor.pitch, consolePitch(eye), turned);
-        player.rig.rotation.set(0, player.yaw, 0);
-        camera.position.set(0, eye, 0);
-        camera.rotation.set(player.pitch, 0, roll * (1 - Math.min(1, up)) * (1 - turned * 0.4));
-        if (elapsed >= WAKE.STANDING) finish();
+        const t = Math.min(elapsed, W.CONTROL);
+        cueTo(t);
+        this.eyes?.open(t);
+        place(at(t));
+        // Breathing, lying down: the chest lifts the view a little, slowly.
+        const lyingK = 1 - smoothstep(t, W.DOORS, W.BODY);
+        camera.position.y += Math.sin((t / 3.2) * Math.PI * 2) * 0.008 * lyingK;
+        // The push up: a short lean forward on a spring, and a tremor of strain while the arms take it.
+        if (!leaned && t >= W.BODY + 0.25) {
+          leaned = true;
+          lean.v = W.EFFORT_LEAN * 9;
+        }
+        stepSpring(lean, 0, SPRING.heavy, dt);
+        camera.translateZ(-lean.x);
+        camera.rotateX(-lean.x * 0.9);
+        const strain = Math.sin(Math.PI * THREE.MathUtils.clamp((t - W.BODY - 0.2) / (W.KNEEL - W.BODY - 0.3), 0, 1));
+        const tremor = (Math.sin(t * 46) * 0.6 + Math.sin(t * 70 + 1) * 0.4) * W.STRAIN_DEG * DEG * strain;
+        camera.rotateZ(tremor);
+        camera.rotateX(tremor * 0.5);
+        // Standing the rest of the way: unsteady, a sway that the spring settles before the turn ends.
+        if (!swayed && t >= W.KNEEL + 0.6) {
+          swayed = true;
+          sway.v = W.SWAY_KICK_DEG * DEG;
+        }
+        stepSpring(sway, 0, W.SWAY_SPRING, dt);
+        const hold = 1 - smoothstep(t, W.STAND + 0.3, W.CONTROL);
+        camera.rotateZ(sway.x * hold);
+        camera.translateX(sway.x * 0.35 * hold);
+        if (elapsed >= W.CONTROL) finish();
       };
       await done;
     }
@@ -345,7 +469,8 @@ export class WakeDirector {
     this.eyes?.dispose();
     this.eyes = null;
     // Skipped or played, the beat ends in the same place: standing, facing the console.
-    this.standAt({ x: floor.x, z: floor.z, eye: EYE, yaw: consoleYaw, pitch: consolePitch(EYE) });
+    const { yaw, pitch } = this.consoleView();
+    this.standAt({ x: rig.x, z: rig.z, eye: EYE, yaw, pitch });
     this.checkpoint('awake');
     this.setBeat('console');
     this.handControl();

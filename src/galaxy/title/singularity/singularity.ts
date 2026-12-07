@@ -42,13 +42,13 @@ const LINK_SETTLE = 0.35;
 const GENTLE_SPEED = 1.8;
 
 /**
- * New game's way out of the title: a black hole is born in the sky over Kethra and eats the picture,
- * the menu with it, and the game starts in the dark it leaves.
+ * New game's way out of the title: the menu fades away as a black hole is born in the sky over Kethra
+ * and eats the picture, and the game starts in the dark it leaves.
  *
  * One clock (seconds since the click, TIMELINE) drives everything: the lens pass (lensPass.ts), the
  * gravity well bent into the scene's own shaders (gravityWell.ts), the sparks it feeds on (embers.ts),
- * the camera, the ship, the grade, and, through the per-frame report and the cues, the menu being torn
- * off the screen (ui/titleDevour.ts) and the sound (audio/singularitySound.ts). Nothing is
+ * the camera, the ship, the grade, and, through the per-frame report and the cues, the menu fading
+ * out (ui/titleDevour.ts) and the sound (audio/singularitySound.ts). Nothing is
  * scheduled on wall-clock timers, so a slow frame slows the whole event together and nothing drifts
  * out of step.
  *
@@ -58,8 +58,9 @@ const GENTLE_SPEED = 1.8;
  *  - implode: light from the whole frame converges on that point.
  *  - birth: the hole opens with a flash; a shockwave refracts across the screen and jolts the menu.
  *  - feed: the disk ignites and spins up, Kethra's limb, the sun and the stars bend into an Einstein
- *    ring, rocks, dust and sparks wind into it, the menu is pulled apart piece by piece. The ship lights
- *    its engines and turns to run, holds, loses, and is torn apart.
+ *    ring, rocks, dust and sparks wind into it. The title's UI, fading since the click, is gone by the
+ *    peak (the disk at full light). The ship lights its engines and turns to run, and from the peak is
+ *    dragged back, loses, and is torn apart.
  *  - capture: the camera is turned to face the hole, the shaking grows.
  *  - plunge: it falls in; the field of view opens as it goes (a dolly zoom), the light blue-shifts.
  *  - horizon: black. The last sound cuts. A moment of silence, then the game.
@@ -227,7 +228,7 @@ export class Singularity {
 
     // The disk ignites over a second and a half, spreads, heats, and spins faster as we near it.
     // In the fall the disk fills the frame: each pixel of it is kept from blowing out to white.
-    u.uDiskGain.value = born ? smooth(since / 1.5) * (1 - 0.35 * plunge) : 0;
+    u.uDiskGain.value = born ? smooth(since / (T.peak - T.birth)) * (1 - 0.35 * plunge) : 0;
     u.uDiskOut.value = 4 + 9 * smooth(since / 2.6);
     u.uDiskHeat.value = 0.75 + 0.2 * grow + 0.25 * plunge;
     this.diskTime += step * (0.5 + 1.6 * grow + 7 * plunge);
@@ -311,9 +312,10 @@ export class Singularity {
     this.q.copy(st.q).slerp(st.away, turn);
     this.q2.setFromAxisAngle(X_AXIS, Math.sin(turn * Math.PI) * 0.55);
     this.q.multiply(this.q2);
-    // Clear of the pull a little, then dragged back toward the hole, faster and faster.
+    // Clear of the pull a little, then, once the explosion has peaked and the title's UI is gone,
+    // dragged back toward the hole, faster and faster.
     const escape = 2.4 * smooth(range(t, T.fight, T.fight + 1.7));
-    const dragT = Math.max(t - (T.fight + 1.2), 0);
+    const dragT = Math.max(t - T.peak, 0);
     const drag = 0.5 * 7 * dragT * dragT;
     group.position.copy(st.p).addScaledVector(st.awayDir, escape - drag);
     // The hull shudders under the strain.

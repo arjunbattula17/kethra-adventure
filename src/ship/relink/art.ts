@@ -7,8 +7,12 @@ import { mulberry32 } from '../../core/rng';
  * in code. The board's grid sits in the middle; the systems it powers stand round it in the margins,
  * on the cabin's walls, each with a stencilled plate: the navigation console's screens above, the
  * radio and the lights on the port wall, the air plant on the starboard wall, the two aft doors
- * below. The junction is a steel plate across its two cells, the breakers' tags and run meters are
- * in their tap cells, and the two burnt cells are scorched.
+ * below. The junction is a steel plate across its two cells, the breakers' tags are in their tap
+ * cells, and the two burnt cells are scorched.
+ *
+ * Every port is the same round connector (port()), at the breaker where a wire starts and at the
+ * system where it ends, differing only by its wire's colour ring and symbol: a breaker's port and its
+ * system's port are identical, so the two read as a pair.
  *
  * Everything that never changes while the panel is open is painted once into a cached layer
  * (paintStatic); the panel paints the rest over it every frame. Sizes are in cells (`g.c`), so the
@@ -32,6 +36,12 @@ export interface Geo {
 
 export function geometry(cell: number): Geo {
   return { c: cell, gx: MARGIN.left * cell, gy: MARGIN.top * cell, w: ACROSS * cell, h: DOWN * cell };
+}
+
+/** How often the port a dragged wire is heading for pulses (tuning.ts RELINK.TARGET_PULSE_HZ, passed in by the panel). */
+let targetHz = 0.9;
+export function setTargetPulse(hz: number): void {
+  targetHz = hz;
 }
 
 /** The words stencilled on the hardware, from the string table. */
@@ -248,7 +258,6 @@ export function paintStatic(ctx: CanvasRenderingContext2D, g: Geo, labels: Label
   for (const cell of BOARD.scorched) paintScorch(ctx, g, cell);
   for (const wire of BOARD.wires) paintConduit(ctx, g, wire);
   for (const wire of BOARD.wires) paintHardware(ctx, g, wire, labels);
-  for (const wire of BOARD.wires) paintPortBezel(ctx, g, wire.ends[1]);
   paintJunction(ctx, g, labels);
 }
 
@@ -490,26 +499,6 @@ function paintConduit(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef): voi
   ctx.lineCap = 'round';
 }
 
-/** The square steel bezel a system's port sits in. */
-function paintPortBezel(ctx: CanvasRenderingContext2D, g: Geo, cell: Cell): void {
-  const { c } = g;
-  const [x, y] = cellCentre(g, cell);
-  const s = c * 0.6;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-  ctx.beginPath();
-  ctx.roundRect(x - s / 2 - 1, y - s / 2, s + 2, s + 3, c * 0.07);
-  ctx.fill();
-  ctx.fillStyle = metalFill(ctx, y - s / 2, s, '#3d444a', '#16191c');
-  ctx.beginPath();
-  ctx.roundRect(x - s / 2, y - s / 2, s, s, c * 0.06);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(150, 160, 168, 0.5)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  const k = s * 0.36;
-  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rivet(ctx, x + sx * k, y + sy * k, Math.max(1.1, c * 0.022));
-}
-
 /** The junction: one steel plate across its two cells, its seam showing, stencilled. */
 function paintJunction(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): void {
   const { c } = g;
@@ -732,8 +721,16 @@ function doorSlabs(g: Geo, p: Place): [number, number][] {
 
 // ---------------------------------------------------------------------------------- live layer
 
-/** The systems' own lights, and each port's ring: lit when its wire is joined. */
-export function paintSystemsLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live, pointed: WireId | null): void {
+/** Which ports are drawing the eye this frame: a hint's wire (both its ports), and the port a dragged wire is heading for. */
+export interface PortMarks {
+  pointed: WireId | null;
+  target: Cell | null;
+}
+
+const isCell = (a: Cell | null, b: Cell) => a !== null && a[0] === b[0] && a[1] === b[1];
+
+/** The systems' own lights, and each system's port: lit when its wire is joined. */
+export function paintSystemsLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live, marks: PortMarks): void {
   const { c } = g;
   for (const wire of BOARD.wires) {
     const on = live.on(wire.id);
@@ -845,9 +842,8 @@ export function paintSystemsLive(ctx: CanvasRenderingContext2D, g: Geo, live: Li
     }
     ctx.restore();
 
-    // The port's ring.
-    const [x, y] = cellCentre(g, wire.ends[1]);
-    socket(ctx, g, wire, x, y, on, pointed === wire.id, live);
+    // The system's port: the same connector as its breaker's.
+    port(ctx, g, wire, wire.ends[1], on, marks.pointed === wire.id, isCell(marks.target, wire.ends[1]), live);
   }
 }
 
@@ -864,9 +860,27 @@ function lamp(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.shadowBlur = 0;
 }
 
-/** A terminal: a ring in the wire's colour with its symbol inside, glowing once joined. */
-function socket(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, x: number, y: number, joined: boolean, pointed: boolean, live: Live): void {
+/**
+ * A port: the one round connector every wire starts and ends at, a dark steel body with a ring in the
+ * wire's colour and its symbol inside, glowing once joined. `pointed` is a hint's quick pulse;
+ * `target` is the slower, gentler pulse on the port a dragged wire is heading for.
+ */
+function port(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, cell: Cell, joined: boolean, pointed: boolean, target: boolean, live: Live): void {
   const { c } = g;
+  const [x, y] = cellCentre(g, cell);
+  if (target && !joined) {
+    const k = live.still ? 0.5 : 0.5 + 0.5 * Math.sin(live.now * targetHz * Math.PI * 2);
+    ctx.save();
+    ctx.strokeStyle = wire.color;
+    ctx.shadowColor = wire.color;
+    ctx.shadowBlur = c * 0.18 * (0.4 + k);
+    ctx.lineWidth = Math.max(1.5, c * 0.03);
+    ctx.globalAlpha = 0.35 + 0.45 * k;
+    ctx.beginPath();
+    ctx.arc(x, y, c * (0.25 + 0.025 * k), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (pointed) {
     ctx.strokeStyle = wire.color;
     ctx.lineWidth = 2;
@@ -922,23 +936,22 @@ export function paintJunctionLamps(ctx: CanvasRenderingContext2D, g: Geo, live: 
 }
 
 export interface BreakerState {
-  used: number;
   joined: boolean;
-  /** The meter flashes red: a move was refused for want of cable. */
-  flash: boolean;
   pointed: boolean;
+  /** A dragged wire is heading for this breaker's port. */
+  target: boolean;
 }
 
 /**
  * A breaker in its tap cell: its tag above (number and rating, with its colour on the tag's edge),
- * its socket, and its run meter under it: cable laid of cable allowed.
+ * and its port, the same connector as its system's.
  */
 export function paintBreaker(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, rating: string, state: BreakerState, live: Live): void {
   const { c } = g;
   const [x, y] = cellCentre(g, wire.ends[0]);
   const pad = tilePad(g);
   const inner = c - 2 * pad;
-  socket(ctx, g, wire, x, y, state.joined, state.pointed, live);
+  port(ctx, g, wire, wire.ends[0], state.joined, state.pointed, state.target, live);
 
   // The tag.
   const text = `${wire.breaker} ${rating.toUpperCase()}`;
@@ -961,24 +974,6 @@ export function paintBreaker(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDe
   // The longest tag (CB-2 COMMS) may go a pixel under the stencils' least size to stay on its tag.
   fitText(ctx, text, c * 0.155, tagW - stripe - 4, c * 0.01, MIN_TEXT - 1);
   ctx.fillText(text, x + stripe / 2, tagY + tagH / 2 + 0.5);
-  ctx.letterSpacing = '0px';
-
-  // The run meter: a dark readout, filled in the wire's colour as cable is laid.
-  const meterH = Math.max(MIN_TEXT + 4, c * 0.2);
-  const meterW = inner - c * 0.2;
-  const meterY = y + c / 2 - pad - c * 0.035 - meterH;
-  const full = state.used >= wire.run;
-  ctx.fillStyle = '#04070a';
-  ctx.fillRect(x - meterW / 2, meterY, meterW, meterH);
-  ctx.fillStyle = state.flash ? 'rgba(208, 106, 92, 0.75)' : rgba(wire.color, state.joined ? 0.45 : 0.3);
-  ctx.fillRect(x - meterW / 2, meterY, (meterW * (state.flash ? 1 : Math.min(1, state.used / wire.run))), meterH);
-  ctx.strokeStyle = state.flash ? '#d06a5c' : full && !state.joined ? '#d9a441' : 'rgba(120, 140, 155, 0.7)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(Math.round(x - meterW / 2) + 0.5, Math.round(meterY) + 0.5, Math.round(meterW) - 1, Math.round(meterH) - 1);
-  const reading = `${state.used} / ${wire.run}`;
-  ctx.fillStyle = state.flash ? '#ffe2dc' : full && !state.joined ? '#f0c060' : '#e6ebee';
-  fitText(ctx, reading, c * 0.155, meterW - 4, 0.5);
-  ctx.fillText(reading, x, meterY + meterH / 2 + 0.5);
   ctx.letterSpacing = '0px';
 }
 

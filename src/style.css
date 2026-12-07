@@ -1084,25 +1084,51 @@ body.title-open .panel-overlay {
 .char-actions { display: flex; gap: 8px; margin-top: 16px; }
 /* Left HUD column: the objective with the frost meter stacked under it when there is one. */
 .hud-left { position: absolute; top: 20px; left: calc(20px + var(--safe-x)); display: flex; flex-direction: column; gap: 6px; width: min(400px, 40vw); }
+/* Over the look prompt's full-screen click catcher (z-index 15), so the controls panel's tab takes a
+   click while the mouse is free; the column itself takes no pointer, so the rest still reaches the prompt.
+   A panel's overlay is over both, and over the minimap: a puzzle covers the HUD, never the other way. */
+.hud-left { z-index: 16; pointer-events: none; }
+#ui-root .panel-overlay { z-index: 17; }
+/* With a panel up ORION's caption sits at the top of the screen, where the objective strip is: the strip
+   steps aside until the panel closes. */
+body:has(.panel-overlay.visible) #objective-tracker { opacity: 0; }
 .hud-left > .hud-frame { position: static; }
 
 /* The controls panel (src/ui/ControlsPanel.ts): in the left column under the objective strip, so the
-   two stack and never overlap. Key caps and one word each. H folds it down to its tab. */
-.controls-panel { width: 220px; padding: 9px 12px 10px; font-size: calc(13px * var(--text-scale)); pointer-events: none; }
+   two stack and never overlap. Key caps and one word each. The tab on its right edge (or H) slides it
+   off to the screen's left edge, where only the tab still shows. */
+.controls-panel { position: relative; width: 220px; font-size: calc(13px * var(--text-scale)); pointer-events: none; transition: transform var(--cp-slide, 0.2s) var(--ease-standard, ease); }
+.hud-left > .controls-panel > .hud-frame { position: static; }
+.controls-plate { padding: 9px 12px 10px; }
 .controls-panel .eyebrow { margin-bottom: 6px; }
 .controls-panel-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 0; align-items: center; }
 .controls-panel-list dt { display: flex; flex-wrap: wrap; gap: 3px; }
 .controls-panel-list dd { margin: 0; color: var(--ink); line-height: 1.25; }
 .controls-panel .keycap { margin: 0; min-width: 1.7em; height: 1.55em; font-size: calc(12px * var(--text-scale)); }
-.controls-panel-tab { display: none; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink-dim); font: inherit; cursor: pointer; pointer-events: auto; }
-.controls-panel.collapsed { width: auto; align-self: flex-start; padding: 6px 10px; }
-.controls-panel.collapsed .eyebrow, .controls-panel.collapsed .controls-panel-list { display: none; }
-.controls-panel.collapsed .controls-panel-tab { display: inline-flex; }
+.controls-panel-tab {
+  position: absolute; left: 100%; top: 8px; width: 22px; min-height: 40px; margin-left: -1px; padding: 6px 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--panel-bg); border: 0; border-radius: 0; box-shadow: inset -1px 0 0 var(--line), inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+  color: var(--ink-dim); font: inherit; cursor: pointer; pointer-events: auto;
+}
+.controls-panel-tab:hover, .controls-panel-tab:focus-visible { color: var(--accent); box-shadow: inset -1px 0 0 var(--accent-dim), inset 0 1px 0 var(--accent-dim), inset 0 -1px 0 var(--accent-dim); outline: none; }
+.controls-panel-tab .cp-chevron { width: 10px; height: 16px; transition: transform var(--cp-slide, 0.2s) var(--ease-standard, ease); }
+/* Folded, it points the other way: ">" to bring the panel back. */
+.controls-panel.collapsed .cp-chevron { transform: scaleX(-1); }
+/* The H key cap shows only while the game has the mouse (the tab can't be clicked then). */
+.controls-panel-tab .cp-key { display: none; min-width: 1.3em; height: 1.3em; padding: 0 0.2em; font-size: calc(10px * var(--text-scale)); }
+.controls-panel.mouse-captured .cp-key { display: inline-flex; }
+/* Folded: slid left until its right edge meets the screen's, leaving the tab at the edge. */
+.controls-panel.collapsed { transform: translateX(calc(-100% - 20px - var(--safe-x))); }
+body.reduced-motion .controls-panel, body.reduced-motion .controls-panel-tab .cp-chevron { transition: none; }
 .controls-panel.off, .controls-panel.held { display: none; }
 
 /* The eyelids of waking on the deck (src/ship/wake/WakeEyes.ts): a dark cover over the view, clearest in
    the middle, which the director fades and blinks. First in #ui-root, so the HUD and the letterbox are over it. */
 .wake-eyes { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.72) 0%, #000 var(--wake-iris, 100%)); }
+/* Under the lids: the soft, blurred view of the first moments, cleared by the director. */
+.wake-blur { position: absolute; inset: 0; pointer-events: none; }
 
 /* The end card (src/ui/EndCard.ts): the last shot fades to Void, the wordmark, one line, two buttons. */
 body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hidden; }
@@ -1253,13 +1279,9 @@ body.conducting #status-bar,
 body.conducting #toast-stack { opacity: 0; transition: opacity var(--dur-small) var(--ease-accelerate); }
 
 /* New game's black hole (galaxy/title/singularity, ui/titleDevour.ts). While it runs nothing on the title
-   takes a pointer and there is no cursor; the corner readouts lose the signal. */
+   takes a pointer and there is no cursor (the UI itself fades out, ui/titleDevour.ts). */
 body.title-collapsing, body.title-collapsing * { cursor: none !important; }
 .title-screen.collapsing, .title-screen.collapsing * { pointer-events: none; }
-.title-screen.ts-alarm .ts-hud { color: rgba(255, 178, 128, 0.92); animation: ts-alarm 0.16s steps(1) 4; }
-.title-screen.ts-alarm .ts-hud-signal { opacity: 0.95; color: rgba(255, 150, 110, 0.95); animation: none; }
-body.reduced-motion .title-screen.ts-alarm .ts-hud { animation: none; }
-@keyframes ts-alarm { 50% { opacity: 0.25; } }
 /* The dark it leaves: the cover and the loading screen are true black, and the loading bar only comes
    up if the load runs long (UIManager.enterVoid). */
 body.from-void .scan-cover,
