@@ -29,9 +29,12 @@
 //   --novsync            frames as fast as they can be drawn (their real cost)
 //   --gpu=<angle>        d3d11 (default with --perf), swiftshader, or default
 //   --loops=<n>          play the whole game n times in one page (memory across playthroughs)
+//   --cpuprofile=<file>  a CPU profile of the first page (to the end card), for tools/perf-longtasks.mjs
+//   --trace=<file>       a Chrome trace of the first page with the GPU process in it, for tools/perf-gpu-stalls.mjs
+//   --tracefrom=<tag>    start that trace at a tagged beat (a whole run overflows the trace buffer)
 import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { installProbe } from './lib/perf-probe.mjs';
+import { installProbe, installUiLog } from './lib/perf-probe.mjs';
 
 const args = process.argv.slice(2);
 const BASE = args.find((a) => !a.startsWith('--') && a.startsWith('http')) || 'http://localhost:4180/kethra-adventure/';
@@ -43,6 +46,9 @@ const CPU = Number(opt('cpu', 1));
 const [W, H] = opt('size', '1280x720').split('x').map(Number);
 const LOOPS = Number(opt('loops', 1));
 const GPU = opt('gpu', PERF ? 'd3d11' : 'default');
+const CPUPROFILE = opt('cpuprofile', null);
+const TRACE = opt('trace', null);
+const TRACE_FROM = opt('tracefrom', null);
 
 /** What a first-time player spends inside each puzzle, from §5 (seconds), reading a new objective, and reading one coach mark. */
 const PLAYER = { read: 3.5, relink: 42, bypassA: 25, clearance: 40, bypassB: 30, coach: 2.5 };
@@ -65,9 +71,27 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 if (PERF) await page.addInitScript(installProbe);
-if (CPU > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: CPU });
+let tracing = false;
+const startTrace = async () => {
+  tracing = true;
+  await browser.startTracing(page, { categories: ['gpu', 'gpu.angle', 'skia', 'skia.gpu', 'skia.shaders', 'disabled-by-default-skia.shaders', 'blink.user_timing'] });
+  // A mark the report reads to put the trace's clock on the page's.
+  await page.evaluate(() => performance.mark('trace:start')).catch(() => {});
+};
+if (TRACE) await page.addInitScript(installUiLog);
+if (TRACE && !TRACE_FROM) await startTrace();
+const cdp = CPU > 1 || CPUPROFILE ? await page.context().newCDPSession(page) : null;
+if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+if (CPUPROFILE) {
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+  await cdp.send('Profiler.start');
+}
 /** Names the moment for the probe (no-op when not measuring). */
-const tag = (name) => (PERF ? page.evaluate((n) => (n ? window.__perf?.tag(n) : window.__perf?.untag()), name).catch(() => {}) : Promise.resolve());
+const tag = async (name) => {
+  if (TRACE && !tracing && name === TRACE_FROM) await startTrace();
+  if (PERF) await page.evaluate((n) => (n ? window.__perf?.tag(n) : window.__perf?.untag()), name).catch(() => {});
+};
 const problems = [];
 page.on('pageerror', (e) => problems.push(`error: ${e.message}`));
 page.on('console', (m) => {
@@ -292,8 +316,29 @@ async function controlsAndKeys() {
 const loopMemory = [];
 // "Back to title" reloads the page, and the probe with it: each page's recording is collected first.
 const dumps = [];
+let profiled = false;
+let traced = false;
 const collect = async () => {
   if (PERF) dumps.push(await page.evaluate(() => window.__perf.dump()));
+  if (TRACE && tracing && !traced) {
+    traced = true;
+    writeFileSync(TRACE, await browser.stopTracing());
+    writeFileSync(TRACE + '.ui.json', JSON.stringify(await page.evaluate(() => window.__uiLog ?? [])));
+  }
+  if (CPUPROFILE && !profiled) {
+    profiled = true;
+    // A busy function at a known page time: where the profile's clock and performance.now() meet.
+    const syncAt = await page.evaluate(() => {
+      const t = performance.now();
+      (function __profSync() {
+        const end = performance.now() + 12;
+        while (performance.now() < end);
+      })();
+      return t;
+    });
+    const { profile } = await cdp.send('Profiler.stop');
+    writeFileSync(CPUPROFILE, JSON.stringify({ syncAt, profile }));
+  }
 };
 async function playthrough(loop) {
   if (loop === 0) await page.goto(BASE + (tier ? `?tier=${tier}` : ''), { waitUntil: 'domcontentloaded', timeout: 30000 });

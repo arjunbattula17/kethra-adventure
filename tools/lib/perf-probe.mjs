@@ -258,6 +258,29 @@ export function installProbe() {
   };
 }
 
+/**
+ * Runs in the page, before the game: a log of what the page's own DOM put on screen and when (elements
+ * added, classes changed), for tools/perf-gpu-stalls.mjs to name the interface change behind a stall of
+ * the browser's rasteriser. The latest 20,000 or so; each entry is a time and a short description.
+ */
+export function installUiLog() {
+  if (window.__uiLog) return;
+  const log = (window.__uiLog = []);
+  const name = (el) => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : '')).slice(0, 90);
+  const start = () => {
+    new MutationObserver((records) => {
+      const t = performance.now();
+      for (const r of records) {
+        if (log.length > 20000) log.splice(0, 5000);
+        if (r.type === 'attributes') log.push([t, 'class ' + name(r.target)]);
+        else for (const n of r.addedNodes) if (n.nodeType === 1) log.push([t, 'added ' + name(n)]);
+      }
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  };
+  if (document.documentElement) start();
+  else document.addEventListener('readystatechange', start, { once: true });
+}
+
 // ------------------------------------------------------------------------------- node side
 
 /** One recording from several pages (one per reload), on one time line and one list of labels. */

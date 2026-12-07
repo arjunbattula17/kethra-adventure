@@ -105,6 +105,21 @@ function ceilingOriginal(data, W, H, strength, out) {
     }
   }
 }
+function hullOriginal(src, w, h, strength, out) {
+  const at = (x, y) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)) * strength;
+      const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) * strength;
+      const len = Math.hypot(dx, dy, 1);
+      const i = (y * w + x) * 4;
+      out[i] = ((-dx / len) * 0.5 + 0.5) * 255;
+      out[i + 1] = ((dy / len) * 0.5 + 0.5) * 255;
+      out[i + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+      out[i + 3] = 255;
+    }
+  }
+}
 
 // ---- synthetic height fields ----
 let seed = 1;
@@ -132,10 +147,13 @@ const cases = [
   ['displays', displaysOriginal, centralNormalsInv, true],
   ['starfield', starfieldOriginal, centralNormalsFromBytes, false],
   ['ceiling', ceilingOriginal, sobelNormals, false],
+  // The hull's own copy wrote unrounded values into the clamped array, which rounds a tie to the even
+  // byte where Math.round rounds it up: about 22 bytes in a million differ, by 1/255.
+  ['hull', hullOriginal, sobelNormals, false, 3e-5],
 ];
-const strengths = [0.3, 0.35, 1.4, 1.5, 1.8, 2.6, 3.4, 5.0, 7.5, 11, 24];
+const strengths = [0.3, 0.35, 1.4, 1.5, 1.6, 1.8, 2.6, 3.4, 5.0, 7.5, 11, 24];
 let failures = 0;
-for (const [name, orig, next, squareOnly] of cases) {
+for (const [name, orig, next, squareOnly, tolerance = 1e-5] of cases) {
   let bytes = 0;
   let diffs = 0;
   let worst = 0;
@@ -158,7 +176,7 @@ for (const [name, orig, next, squareOnly] of cases) {
       }
     }
   }
-  const ok = worst <= 1 && diffs / bytes < 1e-5;
+  const ok = worst <= 1 && diffs / bytes < tolerance;
   if (!ok) failures++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(12)} ${diffs} of ${bytes} bytes differ (worst ${worst})   ${(tOld / 1000).toFixed(2)} s -> ${(tNew / 1000).toFixed(2)} s (${(tOld / tNew).toFixed(1)}x)`);
 }
