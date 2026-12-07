@@ -466,3 +466,42 @@ Not moved: the cabin's per-frame cost on the slowed profiles (cause 1), the back
 upgrade's programs (148 programs after the black hole on Low and Auto, as before), the wake's
 handover frames. Whole-run frames over 100 ms after the title: Low 827 → 823, Auto 384 → 428
 (within the heat drift).
+
+## 2026-12-07 · The desktop pass (RTX 4060, i5-14400F)
+
+A second machine: a desktop with a discrete card, where steady play was already fast (High, 1920×1080:
+cabin median 4-6.5 ms with vsync off) and what was left was freezes. Tables: `reports/perf/2026-12-07/`
+(`*-desk-base` before, `*-desk-after` after; the folder's date is UTC). The High "after" file's
+"return to title" row holds a 25-minute stall: the PC went to sleep there, after the last beat of play.
+
+**What the vsync-off tables overstate here.** With vsync off this card draws around a thousand frames a
+second, Chrome's GPU process falls behind, and ordinary WebGL calls (`uniformMatrix4fv`,
+`bindVertexArray`) wait 70-350 ms on it: the "script/GC/layout" frames in sit glide, Clearance, stand
+up, log and helm and the outro. A CPU profile names them (`tools/perf-longtasks.mjs`), a trace of the
+GPU process shows what it was doing (`tools/perf-gpu-stalls.mjs`). With vsync on, as a player has it,
+those beats have no frame over 33 ms.
+
+**Fixed.**
+
+| What | Where it showed | Before → after |
+|---|---|---|
+| The waking blur built a shader for each new strength as the eyes opened (`warmWakeBlur`, WakeEyes.ts: each strength drawn once behind the loading cover) | The first 2 s of play, vsync on, 3 cold runs each | four freezes of 100-417 ms after the cover lifts → none after the first 0.3 s; frames drawn in the 5.7 s around the cover lifting 215-240 → 275-280 |
+| The intro ship's height map was read back from the GPU while the intro's shaders were building there (shipHull.ts: a software canvas, and pixelOps' Sobel) | `IntroScene:init`, during the black hole, vsync on, 3 cold runs each | 207-210 ms → 57-66 ms, one long task each; the five canvas textures are byte-identical |
+| `geometry.clone()` built a default cylinder or extrusion before copying over it (batchStaticGeometry.ts: copies the buffers only) | `ship:batch`, High / Auto 4× | 374 → 219-232 ms / 647 → 546 ms; draw calls and triangles unchanged |
+| The three together | `ShipInteriorScene:init`, High / Auto 4× | 2106 → 1827-1939 ms / 4004 → 3305 ms |
+
+The blur's warm-up adds 28 frames (and the shader builds themselves, about 0.8 s here) to the wait
+behind the cover.
+
+**Found, not changed.**
+
+- After a pause of 10 s or more (a puzzle panel), the first three to five frames back take 35-70 ms
+  with the main thread idle: the card has idled down. Redrawing the frozen frame on every display
+  frame while paused prevents it; ten times a second does not (`tools/perf-resume.mjs --redraw`).
+  Drawing the cabin at full rate under a puzzle would take the GPU from the panel on the Intel UHD
+  laptop, so the pause stays as it is.
+- When New game is the page's first click, the audio context and the black hole's noise buffers are
+  made in the click's frame (36 ms and 29 ms in the profile); `prepareSingularitySound` only runs
+  ahead if an earlier click turned sound on.
+- The wake's handover behind the cover is still the longest wait: the warm-up frame (0.8 s with vsync
+  on) and the puzzle panels' first raster (1.3 s).

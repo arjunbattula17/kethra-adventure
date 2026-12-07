@@ -1,0 +1,3152 @@
+{
+ "profile": "auto",
+ "label": "desk-base",
+ "base": "http://127.0.0.1:4196/kethra-adventure/",
+ "flowFailed": 0,
+ "problems": [],
+ "engine": {
+  "tier": "high",
+  "auto": true,
+  "renderScale": 1,
+  "capped": false,
+  "benchmarkMs": null
+ },
+ "times": [
+  [
+   "S1 the ship in unknown space",
+   32.55
+  ],
+  [
+   "S2 waking on the floor",
+   11.317
+  ],
+  [
+   "S3 the walk to the console",
+   4.86
+  ],
+  [
+   "S4 Relink",
+   45.013
+  ],
+  [
+   "S5 the lights return",
+   4.097
+  ],
+  [
+   "S6 door A is sealed",
+   7.134
+  ],
+  [
+   "S7 Bypass, door A",
+   34.493
+  ],
+  [
+   "S8 door A opens",
+   5.366
+  ],
+  [
+   "S9 the gunner’s seat",
+   10.279
+  ],
+  [
+   "S10 Clearance",
+   43.589
+  ],
+  [
+   "S11 door B is sealed",
+   8.621
+  ],
+  [
+   "S12 Bypass, door B",
+   36.252
+  ],
+  [
+   "S13 door B opens",
+   1.195
+  ],
+  [
+   "S14 the pilot’s seat",
+   5.666
+  ],
+  [
+   "S15 the pull-out",
+   10.774
+  ],
+  [
+   "S16 the end card",
+   7.172
+  ]
+ ],
+ "beats": [
+  {
+   "beat": "boot",
+   "seconds": 8.6,
+   "frames": 857,
+   "median": 2.1,
+   "p95": 31.5,
+   "p99": 69.2,
+   "max": 388,
+   "over33": 25,
+   "over50": 14,
+   "over100": 7,
+   "callsAvg": 0,
+   "callsPeak": 26,
+   "trisAvgK": 0,
+   "trisPeakK": 1,
+   "newPrograms": 70,
+   "uploads": 43,
+   "shaderMs": 12,
+   "uploadMs": 113
+  },
+  {
+   "beat": "title",
+   "seconds": 5.2,
+   "frames": 1206,
+   "median": 3.2,
+   "p95": 9.5,
+   "p99": 15.5,
+   "max": 204,
+   "over33": 1,
+   "over50": 1,
+   "over100": 1,
+   "callsAvg": 36,
+   "callsPeak": 63,
+   "trisAvgK": 156,
+   "trisPeakK": 311,
+   "newPrograms": 10,
+   "uploads": 1,
+   "shaderMs": 124,
+   "uploadMs": 0
+  },
+  {
+   "beat": "black hole",
+   "seconds": 7.3,
+   "frames": 1630,
+   "median": 3.5,
+   "p95": 10.6,
+   "p99": 14.7,
+   "max": 152,
+   "over33": 1,
+   "over50": 1,
+   "over100": 1,
+   "callsAvg": 38,
+   "callsPeak": 38,
+   "trisAvgK": 155,
+   "trisPeakK": 156,
+   "newPrograms": 1,
+   "uploads": 0,
+   "shaderMs": 11,
+   "uploadMs": 0
+  },
+  {
+   "beat": "cold open",
+   "seconds": 32.1,
+   "frames": 6973,
+   "median": 2.9,
+   "p95": 9.7,
+   "p99": 21.6,
+   "max": 858,
+   "over33": 37,
+   "over50": 22,
+   "over100": 11,
+   "callsAvg": 28,
+   "callsPeak": 1236,
+   "trisAvgK": 7,
+   "trisPeakK": 1349,
+   "newPrograms": 74,
+   "uploads": 175,
+   "shaderMs": 606,
+   "uploadMs": 537
+  },
+  {
+   "beat": "wake",
+   "seconds": 11.7,
+   "frames": 778,
+   "median": 10,
+   "p95": 37.6,
+   "p99": 58.4,
+   "max": 1163,
+   "over33": 48,
+   "over50": 8,
+   "over100": 4,
+   "callsAvg": 114,
+   "callsPeak": 353,
+   "trisAvgK": 134,
+   "trisPeakK": 339,
+   "newPrograms": 7,
+   "uploads": 1,
+   "shaderMs": 35,
+   "uploadMs": 3
+  },
+  {
+   "beat": "walk to console",
+   "seconds": 5,
+   "frames": 440,
+   "median": 6.9,
+   "p95": 32.5,
+   "p99": 46.1,
+   "max": 65,
+   "over33": 19,
+   "over50": 2,
+   "over100": 0,
+   "callsAvg": 157,
+   "callsPeak": 158,
+   "trisAvgK": 141,
+   "trisPeakK": 141,
+   "newPrograms": 4,
+   "uploads": 0,
+   "shaderMs": 19,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Relink",
+   "seconds": 45,
+   "frames": 11299,
+   "median": 2.5,
+   "p95": 12.1,
+   "p99": 26.3,
+   "max": 45,
+   "over33": 4,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 0,
+   "callsPeak": 149,
+   "trisAvgK": 0,
+   "trisPeakK": 141,
+   "newPrograms": 28,
+   "uploads": 0,
+   "shaderMs": 181,
+   "uploadMs": 0
+  },
+  {
+   "beat": "lights return",
+   "seconds": 4.1,
+   "frames": 250,
+   "median": 9.8,
+   "p95": 46.3,
+   "p99": 62.7,
+   "max": 73,
+   "over33": 30,
+   "over50": 8,
+   "over100": 0,
+   "callsAvg": 143,
+   "callsPeak": 148,
+   "trisAvgK": 140,
+   "trisPeakK": 141,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 8,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door A locked",
+   "seconds": 11.7,
+   "frames": 942,
+   "median": 8.4,
+   "p95": 39.4,
+   "p99": 46.7,
+   "max": 58,
+   "over33": 63,
+   "over50": 3,
+   "over100": 0,
+   "callsAvg": 98,
+   "callsPeak": 138,
+   "trisAvgK": 118,
+   "trisPeakK": 136,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 27,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Bypass A",
+   "seconds": 28.7,
+   "frames": 7743,
+   "median": 2.7,
+   "p95": 7.4,
+   "p99": 31,
+   "max": 62,
+   "over33": 2,
+   "over50": 1,
+   "over100": 0,
+   "callsAvg": 0,
+   "callsPeak": 69,
+   "trisAvgK": 0,
+   "trisPeakK": 103,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door A opening",
+   "seconds": 10.1,
+   "frames": 1680,
+   "median": 2.2,
+   "p95": 31,
+   "p99": 46.6,
+   "max": 60,
+   "over33": 48,
+   "over50": 3,
+   "over100": 0,
+   "callsAvg": 39,
+   "callsPeak": 176,
+   "trisAvgK": 50,
+   "trisPeakK": 166,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 1,
+   "uploadMs": 0
+  },
+  {
+   "beat": "turret room walk",
+   "seconds": 4.9,
+   "frames": 551,
+   "median": 7.8,
+   "p95": 18,
+   "p99": 24.8,
+   "max": 41,
+   "over33": 3,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 89,
+   "callsPeak": 143,
+   "trisAvgK": 108,
+   "trisPeakK": 160,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "sit glide",
+   "seconds": 1.9,
+   "frames": 303,
+   "median": 3.5,
+   "p95": 16.4,
+   "p99": 23.3,
+   "max": 47,
+   "over33": 2,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 31,
+   "callsPeak": 34,
+   "trisAvgK": 30,
+   "trisPeakK": 31,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Clearance",
+   "seconds": 40,
+   "frames": 10052,
+   "median": 3.4,
+   "p95": 7.5,
+   "p99": 10.8,
+   "max": 23,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 26,
+   "callsPeak": 28,
+   "trisAvgK": 7,
+   "trisPeakK": 9,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 3,
+   "uploadMs": 0
+  },
+  {
+   "beat": "stand up",
+   "seconds": 3.5,
+   "frames": 771,
+   "median": 3.2,
+   "p95": 10.9,
+   "p99": 31,
+   "max": 63,
+   "over33": 5,
+   "over50": 1,
+   "over100": 0,
+   "callsAvg": 35,
+   "callsPeak": 204,
+   "trisAvgK": 17,
+   "trisPeakK": 152,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 2,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door B",
+   "seconds": 12.9,
+   "frames": 817,
+   "median": 15.7,
+   "p95": 39.6,
+   "p99": 53.2,
+   "max": 79,
+   "over33": 44,
+   "over50": 10,
+   "over100": 0,
+   "callsAvg": 52,
+   "callsPeak": 204,
+   "trisAvgK": 48,
+   "trisPeakK": 149,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 3,
+   "uploadMs": 0
+  },
+  {
+   "beat": "Bypass B",
+   "seconds": 30.7,
+   "frames": 9904,
+   "median": 2.9,
+   "p95": 5.8,
+   "p99": 8.1,
+   "max": 23,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 0,
+   "callsPeak": 69,
+   "trisAvgK": 0,
+   "trisPeakK": 103,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "door B opening",
+   "seconds": 2.4,
+   "frames": 1026,
+   "median": 0.7,
+   "p95": 7.2,
+   "p99": 30.5,
+   "max": 118,
+   "over33": 5,
+   "over50": 4,
+   "over100": 1,
+   "callsAvg": 2,
+   "callsPeak": 100,
+   "trisAvgK": 3,
+   "trisPeakK": 118,
+   "newPrograms": 7,
+   "uploads": 7,
+   "shaderMs": 6,
+   "uploadMs": 6
+  },
+  {
+   "beat": "pilot room",
+   "seconds": 5.5,
+   "frames": 466,
+   "median": 6.9,
+   "p95": 31.1,
+   "p99": 32.1,
+   "max": 33,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 23,
+   "callsPeak": 157,
+   "trisAvgK": 27,
+   "trisPeakK": 139,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "log and helm",
+   "seconds": 5.4,
+   "frames": 617,
+   "median": 2.7,
+   "p95": 30.8,
+   "p99": 31.6,
+   "max": 32,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 4,
+   "callsPeak": 26,
+   "trisAvgK": 1,
+   "trisPeakK": 6,
+   "newPrograms": 0,
+   "uploads": 9,
+   "shaderMs": 2,
+   "uploadMs": 15
+  },
+  {
+   "beat": "outro",
+   "seconds": 5.5,
+   "frames": 2400,
+   "median": 2,
+   "p95": 4,
+   "p99": 6.6,
+   "max": 26,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 12,
+   "callsPeak": 30,
+   "trisAvgK": 4,
+   "trisPeakK": 6,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "end card",
+   "seconds": 3.5,
+   "frames": 1200,
+   "median": 2.2,
+   "p95": 7.3,
+   "p99": 10.2,
+   "max": 15,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 16,
+   "callsPeak": 16,
+   "trisAvgK": 5,
+   "trisPeakK": 6,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 1,
+   "uploadMs": 0
+  },
+  {
+   "beat": "return to title",
+   "seconds": 7.9,
+   "frames": 2215,
+   "median": 3,
+   "p95": 6.4,
+   "p99": 11.7,
+   "max": 60,
+   "over33": 1,
+   "over50": 1,
+   "over100": 0,
+   "callsAvg": 36,
+   "callsPeak": 63,
+   "trisAvgK": 156,
+   "trisPeakK": 311,
+   "newPrograms": 11,
+   "uploads": 1,
+   "shaderMs": 20,
+   "uploadMs": 0
+  }
+ ],
+ "totals": {
+  "programsAll": 212,
+  "programsAfterBlackHole": 172,
+  "uploadsAfterBlackHole": 198,
+  "framesOver100AfterTitle": 21,
+  "longestStall": 1163,
+  "heapPerLoop": [
+   17103425,
+   21237803
+  ],
+  "memoryPerLoop": [
+   {
+    "t": 10513.299999952316,
+    "beat": "title",
+    "heap": 17103425,
+    "geometries": 25,
+    "textures": 29,
+    "programs": 34
+   },
+   {
+    "t": 10900.199999928474,
+    "beat": "return to title",
+    "heap": 21237803,
+    "geometries": 25,
+    "textures": 29,
+    "programs": 35
+   }
+  ]
+ },
+ "hitches": [
+  {
+   "t": 380,
+   "ms": 176,
+   "beat": "boot",
+   "causes": [
+    "script/GC/layout (long task 81+97ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1370,
+   "ms": 388,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1216ms, title:bakes 360ms, boot:engine 329ms, engine:renderer 305ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1603,
+   "ms": 52,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1216ms, title:bakes 360ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1689,
+   "ms": 69,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1216ms, title:bakes 360ms, title:planets 94ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1777,
+   "ms": 88,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1216ms, title:planets 94ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1935,
+   "ms": 122,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1216ms, title:rocks 667ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 2043,
+   "ms": 108,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1216ms, title:rocks 667ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 5511,
+   "ms": 204,
+   "beat": "title",
+   "causes": [
+    "spans: TitleScene:firstDraw 319ms, TitleScene:warmup 170ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 10752,
+   "ms": 152,
+   "beat": "black hole",
+   "causes": [
+    "script/GC/layout (long task 144ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 18061,
+   "ms": 214,
+   "beat": "boot",
+   "causes": [
+    "3 new program(s)",
+    "spans: IntroScene:compile 638ms, IntroScene:init 204ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 18113,
+   "ms": 52,
+   "beat": "boot",
+   "causes": [
+    "spans: IntroScene:compile 638ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 20610,
+   "ms": 218,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:floor 204ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 20734,
+   "ms": 124,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 21129,
+   "ms": 395,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:ceiling 115ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 21987,
+   "ms": 858,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:starfieldWindow 378ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 22492,
+   "ms": 505,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:console 420ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 22640,
+   "ms": 148,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:suspendedDisplay 70ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 23523,
+   "ms": 858,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:walls 578ms, ship:aftWall 562ms, ship:props 267ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 24255,
+   "ms": 732,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:batch 647ms, ship:colliders 16ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 24365,
+   "ms": 110,
+   "beat": "cold open",
+   "causes": [
+    "spans: ShipInteriorScene:init 4004ms, ship:sideRooms 76ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 32136,
+   "ms": 81,
+   "beat": "cold open",
+   "causes": [
+    "2 upload(s) 5ms",
+    "spans: ShipInteriorScene:upload 1288ms, upload:slow HTMLCanvasElement 1840x1812 72ms"
+   ],
+   "uploads": [
+    "512x512 HTMLCanvasElement (sub) 3.5ms",
+    "512x512 HTMLCanvasElement (sub) 1.8ms"
+   ]
+  },
+  {
+   "t": 49633,
+   "ms": 552,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49691,
+   "ms": 59,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49753,
+   "ms": 61,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49805,
+   "ms": 52,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49862,
+   "ms": 57,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49924,
+   "ms": 62,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49978,
+   "ms": 55,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50031,
+   "ms": 53,
+   "beat": "cold open",
+   "causes": [
+    "shaders 77ms (5 new)",
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50176,
+   "ms": 145,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50232,
+   "ms": 56,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50293,
+   "ms": 61,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50356,
+   "ms": 62,
+   "beat": "cold open",
+   "causes": [
+    "spans: ship:benchmark 1320ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51329,
+   "ms": 534,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:firstDraw 78ms, ShipInteriorScene:warmup 40ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51527,
+   "ms": 121,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 105ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51737,
+   "ms": 112,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 110ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 52907,
+   "ms": 1163,
+   "beat": "wake",
+   "causes": [
+    "script/GC/layout (long task 1141ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 54073,
+   "ms": 79,
+   "beat": "wake",
+   "causes": [
+    "draw calls stalled 63ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 54255,
+   "ms": 58,
+   "beat": "wake",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 55340,
+   "ms": 62,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 48987ms, upgradeQuickLights:compile 48793ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 61083,
+   "ms": 62,
+   "beat": "wake",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 48987ms, upgradeQuickLights:compile 48793ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 65009,
+   "ms": 56,
+   "beat": "walk to console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 48987ms, upgradeQuickLights:compile 48793ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 67165,
+   "ms": 65,
+   "beat": "walk to console",
+   "causes": [
+    "1 new program(s)",
+    "spans: ShipInteriorScene:upgradeLights 48987ms, upgradeQuickLights:compile 48793ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 112526,
+   "ms": 55,
+   "beat": "lights return",
+   "causes": [
+    "script/GC/layout (long task 59ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 112869,
+   "ms": 56,
+   "beat": "lights return",
+   "causes": [
+    "draw calls stalled 7ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 113054,
+   "ms": 61,
+   "beat": "lights return",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 113559,
+   "ms": 62,
+   "beat": "lights return",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 114254,
+   "ms": 67,
+   "beat": "lights return",
+   "causes": [
+    "script/GC/layout (long task 56ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 114546,
+   "ms": 73,
+   "beat": "lights return",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 114745,
+   "ms": 62,
+   "beat": "lights return",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116171,
+   "ms": 63,
+   "beat": "lights return",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 116935,
+   "ms": 56,
+   "beat": "door A locked",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 117119,
+   "ms": 58,
+   "beat": "door A locked",
+   "causes": [
+    "shaders 5ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 118138,
+   "ms": 54,
+   "beat": "door A locked",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 139414,
+   "ms": 62,
+   "beat": "Bypass A",
+   "causes": [
+    "script/GC/layout (long task 62ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 158241,
+   "ms": 58,
+   "beat": "door A opening",
+   "causes": [
+    "script/GC/layout (long task 69ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 159556,
+   "ms": 56,
+   "beat": "door A opening",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 159926,
+   "ms": 60,
+   "beat": "door A opening",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 216861,
+   "ms": 63,
+   "beat": "stand up",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 217665,
+   "ms": 58,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 218039,
+   "ms": 62,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 67ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 218117,
+   "ms": 78,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 67+78ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 218178,
+   "ms": 61,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 78ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 218410,
+   "ms": 62,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 218579,
+   "ms": 61,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 54ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 218658,
+   "ms": 79,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 54+55ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 218753,
+   "ms": 63,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 52ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 222026,
+   "ms": 53,
+   "beat": "door B",
+   "causes": [
+    "script/GC/layout (long task 63ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 223524,
+   "ms": 53,
+   "beat": "door B",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 262340,
+   "ms": 58,
+   "beat": "door B opening",
+   "causes": [
+    "3 upload(s) 5ms"
+   ],
+   "uploads": [
+    "512x284 HTMLCanvasElement (sub) 1.4ms",
+    "512x284 HTMLCanvasElement (sub) 0.6ms",
+    "512x284 HTMLCanvasElement (sub) 3.3ms"
+   ]
+  },
+  {
+   "t": 262478,
+   "ms": 118,
+   "beat": "door B opening",
+   "causes": [
+    "spans: WakeOutroScene:compile 998ms, WakeOutroScene:init 106ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 262585,
+   "ms": 60,
+   "beat": "door B opening",
+   "causes": [
+    "1 new program(s)",
+    "spans: WakeOutroScene:compile 998ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 262662,
+   "ms": 65,
+   "beat": "door B opening",
+   "causes": [
+    "spans: WakeOutroScene:compile 998ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 285052,
+   "ms": 202,
+   "beat": "boot",
+   "causes": [
+    "script/GC/layout (long task 125+110ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 285176,
+   "ms": 124,
+   "beat": "boot",
+   "causes": [
+    "script/GC/layout (long task 110+98ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 285669,
+   "ms": 53,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1009ms, title:bakes 149ms, boot:engine 37ms, engine:renderer 15ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 285815,
+   "ms": 52,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1009ms, title:bakes 149ms, title:planets 44ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 286602,
+   "ms": 53,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 1009ms, title:rocks 733ms, engine:environment 577ms, title:ship 76ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 287432,
+   "ms": 60,
+   "beat": "return to title",
+   "causes": [
+    "spans: TitleScene:firstDraw 295ms, TitleScene:warmup 42ms"
+   ],
+   "uploads": []
+  }
+ ],
+ "lateProgs": [
+  {
+   "beat": "black hole",
+   "name": "",
+   "owners": [],
+   "key": "47,51,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "52,53,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "54,55,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "points,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-paint",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-windows",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-bells",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-stern",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "hull-stencil",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "points,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "56,57,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_01",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-tints",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-tints",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_03",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Decal_Red",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_03_Cables_Blue",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "surface-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "M_Decal_Screen",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_01",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "M_Black",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_02-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "M_Light-surfaces",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "MI_Trim_01",
+   "owners": [],
+   "key": "physical,STANDARD,,PHYSICAL,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,QUICK_LIGHTS,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "58,59,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "points,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "52,53,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "54,55,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "depth,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "depth,highp,srgb-linear,false,,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "depth,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "depth,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "normal,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "normal,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "60,61,PERSPECTIVE_CAMERA,1,SAMPLES,16,NORMAL_VECTOR_TYPE,1,DEPTH_SWIZZLING,x,SCREEN_SPACE_RADIUS,0,SCREEN_SPACE_RADIUS_SCALE,100,SCENE_CLIP_BOX,0,highp,srgb-lin"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "60,62,SAMPLES,16,SAMPLE_VECTORS,vec3[SAMPLES](vec3(1, 0, 0),vec3(0.7071067811865476, 0.7071067811865475, 0.06666666666666667),vec3(6.123233995736766e-17, 1, 0.1"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "45,46,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "63,64,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "65,66,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "65,67,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "",
+   "owners": [],
+   "key": "65,68,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "cold open",
+   "name": "OutputShader",
+   "owners": [],
+   "key": "69,70,SRGB_TRANSFER,,ACES_FILMIC_TONE_MAPPING,,onBeforeCompile(){}"
+  },
+  {
+   "beat": "cold open",
+   "name": "FXAAShader",
+   "owners": [],
+   "key": "71,72,highp,srgb,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "wake",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "walk to console",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "walk to console",
+   "name": "",
+   "owners": [
+    "cabin/drive-throttle/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "walk to console",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "walk to console",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]",
+    "cabin/door-A/Mesh [MeshStandardMaterial]",
+    "cabin/door-A/Mesh [MeshStandardMaterial]",
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "MI_Trim_01",
+   "owners": [
+    "cabin/door-A/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "cabin/door-A/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "cabin/door-B/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "cabin/door-B/Mesh [MeshPhysicalMaterial MI_Trim_01]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial canvas-atlas-0-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "canvas-atlas-0-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial canvas-atlas-0-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]",
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial]",
+    "cabin/Mesh [MeshStandardMaterial]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "cabin/Mesh [MeshPhysicalMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "Relink",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "MI_Trim_03",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial MI_Trim_03]",
+    "gunner-room/Mesh [MeshStandardMaterial MI_Trim_03]",
+    "gunner-room/Mesh [MeshStandardMaterial MI_Trim_03]",
+    "pilot-room/Mesh [MeshStandardMaterial MI_Trim_03]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "MI_Decal_Red",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial MI_Decal_Red]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "MI_Trim_03_Cables_Blue",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial MI_Trim_03_Cables_Blue]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "surface-surfaces",
+   "owners": [
+    "cabin/Mesh [MeshStandardMaterial surface-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "M_Decal_Screen",
+   "owners": [
+    "gunner-room/Scene/Prop_Computer/Plane097 [MeshStandardMaterial M_Decal_Screen]",
+    "pilot-room/Scene/Prop_Computer/Plane097 [MeshStandardMaterial M_Decal_Screen]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "Relink",
+   "name": "MI_Trim_01",
+   "owners": [
+    "gunner-room/Scene/Prop_Computer/Plane097_1 [MeshPhysicalMaterial MI_Trim_01]",
+    "pilot-room/Scene/Prop_Computer/Plane097_1 [MeshPhysicalMaterial MI_Trim_01]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "Relink",
+   "name": "M_Black",
+   "owners": [
+    "gunner-room/Scene/Prop_Computer/Plane097_2 [MeshStandardMaterial M_Black]",
+    "pilot-room/Scene/Prop_Computer/Plane097_2 [MeshStandardMaterial M_Black]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "MI_Trim_02-surfaces",
+   "owners": [
+    "gunner-room/Mesh [MeshStandardMaterial MI_Trim_02-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "M_Light-surfaces",
+   "owners": [
+    "gunner-room/Mesh [MeshStandardMaterial M_Light-surfaces]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "Relink",
+   "name": "MI_Trim_01",
+   "owners": [
+    "gunner-room/Mesh [MeshPhysicalMaterial MI_Trim_01]",
+    "pilot-room/Mesh [MeshPhysicalMaterial MI_Trim_01]"
+   ],
+   "key": "physical,STANDARD,,PHYSICAL,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "Relink",
+   "name": "",
+   "owners": [
+    "gunner-room/Mesh [MeshStandardMaterial transparent]"
+   ],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door B opening",
+   "name": "",
+   "owners": [],
+   "key": "52,53,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door B opening",
+   "name": "",
+   "owners": [],
+   "key": "54,55,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-paint",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-windows",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-bells",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-stern",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "door B opening",
+   "name": "hull-stencil",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,306,1024,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "0,1,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "0,2,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "0,3,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fa"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "lambert,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "boot",
+   "name": "SphericalGaussianBlur",
+   "owners": [],
+   "key": "4,5,n,20,CUBEUV_TEXEL_WIDTH,0.0013020833333333333,CUBEUV_TEXEL_HEIGHT,0.0009765625,CUBEUV_MAX_MIP,8.0,highp,srgb-linear,false,,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "PMREMGGXConvolution",
+   "owners": [],
+   "key": "4,6,GGX_SAMPLES,256,CUBEUV_TEXEL_WIDTH,0.0013020833333333333,CUBEUV_TEXEL_HEIGHT,0.0009765625,CUBEUV_MAX_MIP,8.0,highp,srgb-linear,false,,false,false,false,fals"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "7,8,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "9,10,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "9,11,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "12,13,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "14,15,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "16,17,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "basic,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "18,19,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "20,21,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "22,21,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "23,24,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "23,24,DECAL,1,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "25,26,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "27,28,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "27,29,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "30,31,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "32,33,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "34,35,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "36,37,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "boot",
+   "name": "",
+   "owners": [],
+   "key": "38,39,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "40,41,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "42,43,KERNEL_RADIUS,6,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "42,43,KERNEL_RADIUS,10,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "42,43,KERNEL_RADIUS,14,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "42,43,KERNEL_RADIUS,18,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "42,43,KERNEL_RADIUS,22,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "42,44,NUM_MIPS,5,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "45,46,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "47,48,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  },
+  {
+   "beat": "return to title",
+   "name": "OutputShader",
+   "owners": [],
+   "key": "49,50,SRGB_TRANSFER,,ACES_FILMIC_TONE_MAPPING,,onBeforeCompile(){}"
+  },
+  {
+   "beat": "return to title",
+   "name": "",
+   "owners": [],
+   "key": "47,51,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal"
+  }
+ ],
+ "lateUploads": [
+  {
+   "t": 18684.4,
+   "beat": "boot",
+   "list": [
+    "64x64 HTMLCanvasElement (sub) 0.2ms",
+    "512x512 HTMLCanvasElement (sub) 0.3ms",
+    "512x512 HTMLCanvasElement (sub) 0.1ms",
+    "512x512 HTMLCanvasElement (sub) 0.0ms",
+    "1024x256 HTMLCanvasElement (sub) 0.0ms"
+   ],
+   "n": 5,
+   "ms": 0.6000000238418579
+  },
+  {
+   "t": 31594.8,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 1.5ms",
+    "512x512 HTMLCanvasElement (sub) 7.5ms"
+   ],
+   "n": 2,
+   "ms": 9
+  },
+  {
+   "t": 31596.5,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 7.4ms"
+   ],
+   "n": 1,
+   "ms": 7.399999976158142
+  },
+  {
+   "t": 31619,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 1.6ms",
+    "512x512 HTMLCanvasElement (sub) 5.3ms"
+   ],
+   "n": 2,
+   "ms": 6.899999976158142
+  },
+  {
+   "t": 31631.5,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 3.4ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms"
+   ],
+   "n": 2,
+   "ms": 4.399999976158142
+  },
+  {
+   "t": 31671.9,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 1.4ms",
+    "256x256 HTMLCanvasElement (sub) 1.5ms",
+    "512x512 HTMLCanvasElement (sub) 2.4ms"
+   ],
+   "n": 3,
+   "ms": 5.299999952316284
+  },
+  {
+   "t": 31678.9,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 4.6ms"
+   ],
+   "n": 1,
+   "ms": 4.600000023841858
+  },
+  {
+   "t": 31701.2,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 6.2ms"
+   ],
+   "n": 1,
+   "ms": 6.199999928474426
+  },
+  {
+   "t": 31734.8,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 1.2ms",
+    "256x256 HTMLCanvasElement (sub) 1.1ms",
+    "256x256 HTMLCanvasElement (sub) 1.3ms"
+   ],
+   "n": 3,
+   "ms": 3.6000001430511475
+  },
+  {
+   "t": 31743.8,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 2.0ms",
+    "256x256 HTMLCanvasElement (sub) 1.0ms"
+   ],
+   "n": 2,
+   "ms": 3
+  },
+  {
+   "t": 31761.2,
+   "beat": "cold open",
+   "list": [
+    "2048x560 HTMLCanvasElement (sub) 20.3ms"
+   ],
+   "n": 1,
+   "ms": 20.300000071525574
+  },
+  {
+   "t": 31796.1,
+   "beat": "cold open",
+   "list": [
+    "1024x280 HTMLCanvasElement (sub) 2.5ms",
+    "1024x280 HTMLCanvasElement (sub) 1.8ms",
+    "1024x280 HTMLCanvasElement (sub) 2.3ms"
+   ],
+   "n": 3,
+   "ms": 6.600000023841858
+  },
+  {
+   "t": 31806.8,
+   "beat": "cold open",
+   "list": [
+    "128x128 HTMLCanvasElement (sub) 0.1ms",
+    "512x512 HTMLCanvasElement (sub) 1.6ms",
+    "192x128 HTMLCanvasElement (sub) 0.1ms",
+    "1024x320 HTMLCanvasElement (sub) 1.9ms",
+    "1x1 Uint8Array (sub) 0.0ms",
+    "536x268 HTMLCanvasElement (sub) 0.8ms"
+   ],
+   "n": 6,
+   "ms": 4.5
+  },
+  {
+   "t": 31834.5,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 1.3ms",
+    "128x128 HTMLCanvasElement (sub) 0.1ms",
+    "1536x768 HTMLCanvasElement (sub) 6.5ms"
+   ],
+   "n": 3,
+   "ms": 7.899999976158142
+  },
+  {
+   "t": 31855.6,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 2.2ms",
+    "384x384 HTMLCanvasElement (sub) 0.5ms",
+    "768x384 HTMLCanvasElement (sub) 1.4ms",
+    "1536x768 HTMLCanvasElement (sub) 7.3ms"
+   ],
+   "n": 4,
+   "ms": 11.400000095367432
+  },
+  {
+   "t": 31859.5,
+   "beat": "cold open",
+   "list": [
+    "128x64 HTMLCanvasElement (sub) 0.1ms",
+    "256x64 HTMLCanvasElement (sub) 1.0ms",
+    "128x128 HTMLCanvasElement (sub) 0.6ms",
+    "256x64 HTMLCanvasElement (sub) 0.0ms",
+    "256x64 HTMLCanvasElement (sub) 0.1ms",
+    "128x128 HTMLCanvasElement (sub) 0.5ms",
+    "128x128 HTMLCanvasElement (sub) 0.1ms"
+   ],
+   "n": 7,
+   "ms": 2.399999976158142
+  },
+  {
+   "t": 31880.7,
+   "beat": "cold open",
+   "list": [
+    "128x256 HTMLCanvasElement (sub) 0.2ms",
+    "128x256 HTMLCanvasElement (sub) 0.4ms",
+    "128x256 HTMLCanvasElement (sub) 0.5ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "2048x2048 ImageBitmap (sub) 31.6ms"
+   ],
+   "n": 8,
+   "ms": 33.700000047683716
+  },
+  {
+   "t": 31937.1,
+   "beat": "cold open",
+   "list": [
+    "2048x2048 ImageBitmap (sub) 10.8ms"
+   ],
+   "n": 1,
+   "ms": 10.799999952316284
+  },
+  {
+   "t": 31982.3,
+   "beat": "cold open",
+   "list": [
+    "2048x2048 ImageBitmap (sub) 12.8ms"
+   ],
+   "n": 1,
+   "ms": 12.800000071525574
+  },
+  {
+   "t": 31983.6,
+   "beat": "cold open",
+   "list": [
+    "1024x192 HTMLCanvasElement (sub) 2.6ms",
+    "1024x192 HTMLCanvasElement (sub) 0.7ms",
+    "1024x192 HTMLCanvasElement (sub) 0.7ms",
+    "1024x192 HTMLCanvasElement (sub) 1.0ms"
+   ],
+   "n": 4,
+   "ms": 5
+  },
+  {
+   "t": 31997.5,
+   "beat": "cold open",
+   "list": [
+    "1024x192 HTMLCanvasElement (sub) 1.3ms",
+    "2004x792 HTMLCanvasElement (sub) 9.4ms"
+   ],
+   "n": 2,
+   "ms": 10.700000047683716
+  },
+  {
+   "t": 32018.8,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "1072x268 HTMLCanvasElement (sub) 2.0ms",
+    "256x128 HTMLCanvasElement (sub) 0.2ms",
+    "256x128 HTMLCanvasElement (sub) 0.1ms",
+    "128x128 HTMLCanvasElement (sub) 0.1ms",
+    "2016x1148 HTMLCanvasElement (sub) 17.9ms"
+   ],
+   "n": 8,
+   "ms": 21.100000023841858
+  },
+  {
+   "t": 32055.6,
+   "beat": "cold open",
+   "list": [
+    "1840x1812 HTMLCanvasElement (sub) 70.4ms"
+   ],
+   "n": 1,
+   "ms": 70.39999997615814
+  },
+  {
+   "t": 32136.1,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 3.5ms",
+    "512x512 HTMLCanvasElement (sub) 1.8ms"
+   ],
+   "n": 2,
+   "ms": 5.299999952316284
+  },
+  {
+   "t": 32152.6,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 3.8ms",
+    "512x512 HTMLCanvasElement (sub) 1.5ms"
+   ],
+   "n": 2,
+   "ms": 5.299999952316284
+  },
+  {
+   "t": 32168.9,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 1.8ms",
+    "512x512 HTMLCanvasElement (sub) 2.1ms",
+    "512x512 ImageBitmap (sub) 0.4ms"
+   ],
+   "n": 3,
+   "ms": 4.299999952316284
+  },
+  {
+   "t": 32178,
+   "beat": "cold open",
+   "list": [
+    "512x512 ImageBitmap (sub) 0.7ms",
+    "512x512 ImageBitmap (sub) 0.4ms",
+    "512x512 HTMLCanvasElement (sub) 1.4ms"
+   ],
+   "n": 3,
+   "ms": 2.5000001192092896
+  },
+  {
+   "t": 32199.1,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 2.3ms",
+    "1904x1584 HTMLCanvasElement (sub) 17.4ms"
+   ],
+   "n": 2,
+   "ms": 19.699999928474426
+  },
+  {
+   "t": 32232.4,
+   "beat": "cold open",
+   "list": [
+    "256x128 HTMLCanvasElement (sub) 1.4ms",
+    "512x512 HTMLCanvasElement (sub) 1.7ms",
+    "512x512 HTMLCanvasElement (sub) 1.9ms"
+   ],
+   "n": 3,
+   "ms": 4.9999998807907104
+  },
+  {
+   "t": 32236.3,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 1.9ms",
+    "128x128 HTMLCanvasElement (sub) 0.1ms",
+    "512x512 HTMLCanvasElement (sub) 1.5ms",
+    "512x512 HTMLCanvasElement (sub) 3.6ms"
+   ],
+   "n": 4,
+   "ms": 7.100000023841858
+  },
+  {
+   "t": 32247.7,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 2.4ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.5ms",
+    "512x512 HTMLCanvasElement (sub) 1.6ms"
+   ],
+   "n": 5,
+   "ms": 5
+  },
+  {
+   "t": 32260.5,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 1.3ms",
+    "512x512 HTMLCanvasElement (sub) 1.8ms",
+    "256x256 HTMLCanvasElement (sub) 1.2ms"
+   ],
+   "n": 3,
+   "ms": 4.300000190734863
+  },
+  {
+   "t": 32271.5,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.7ms",
+    "128x128 HTMLCanvasElement (sub) 0.6ms",
+    "128x128 HTMLCanvasElement (sub) 0.1ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 3.5ms"
+   ],
+   "n": 11,
+   "ms": 6.800000071525574
+  },
+  {
+   "t": 32299.8,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 1.1ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "536x268 HTMLCanvasElement (sub) 0.6ms",
+    "512x512 HTMLCanvasElement (sub) 1.8ms",
+    "512x512 HTMLCanvasElement (sub) 1.6ms"
+   ],
+   "n": 6,
+   "ms": 5.700000047683716
+  },
+  {
+   "t": 32302.8,
+   "beat": "cold open",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 2.5ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "128x128 HTMLCanvasElement (sub) 0.5ms"
+   ],
+   "n": 5,
+   "ms": 3.700000047683716
+  },
+  {
+   "t": 32314.8,
+   "beat": "cold open",
+   "list": [
+    "128x128 HTMLCanvasElement (sub) 0.1ms",
+    "128x128 HTMLCanvasElement (sub) 0.2ms",
+    "192x192 HTMLCanvasElement (sub) 0.2ms",
+    "256x192 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "128x256 HTMLCanvasElement (sub) 0.1ms",
+    "64x64 HTMLCanvasElement (sub) 0.0ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.6ms"
+   ],
+   "n": 11,
+   "ms": 2.399999976158142
+  },
+  {
+   "t": 32324.8,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 1.4ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.4ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 3.4ms"
+   ],
+   "n": 10,
+   "ms": 6.9999998807907104
+  },
+  {
+   "t": 32338.9,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 0.9ms",
+    "256x256 HTMLCanvasElement (sub) 0.5ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 1.6ms",
+    "256x64 HTMLCanvasElement (sub) 0.0ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.2ms",
+    "256x256 HTMLCanvasElement (sub) 0.4ms"
+   ],
+   "n": 8,
+   "ms": 4.099999904632568
+  },
+  {
+   "t": 32352.6,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 6.3ms"
+   ],
+   "n": 1,
+   "ms": 6.299999952316284
+  },
+  {
+   "t": 32365.8,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 6.5ms"
+   ],
+   "n": 1,
+   "ms": 6.5
+  },
+  {
+   "t": 32379.2,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 5.8ms"
+   ],
+   "n": 1,
+   "ms": 5.800000071525574
+  },
+  {
+   "t": 32391.5,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 5.5ms"
+   ],
+   "n": 1,
+   "ms": 5.5
+  },
+  {
+   "t": 32403.7,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 5.8ms"
+   ],
+   "n": 1,
+   "ms": 5.800000071525574
+  },
+  {
+   "t": 32414.3,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLCanvasElement (sub) 7.1ms"
+   ],
+   "n": 1,
+   "ms": 7.099999904632568
+  },
+  {
+   "t": 32436.8,
+   "beat": "cold open",
+   "list": [
+    "256x128 HTMLCanvasElement (sub) 1.0ms",
+    "2048x2048 ImageBitmap (sub) 12.5ms"
+   ],
+   "n": 2,
+   "ms": 13.5
+  },
+  {
+   "t": 32464.8,
+   "beat": "cold open",
+   "list": [
+    "2048x2048 ImageBitmap (sub) 10.5ms"
+   ],
+   "n": 1,
+   "ms": 10.5
+  },
+  {
+   "t": 32483.8,
+   "beat": "cold open",
+   "list": [
+    "2048x2048 ImageBitmap (sub) 20.1ms"
+   ],
+   "n": 1,
+   "ms": 20.100000023841858
+  },
+  {
+   "t": 32541.4,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 ImageBitmap (sub) 5.9ms"
+   ],
+   "n": 1,
+   "ms": 5.899999976158142
+  },
+  {
+   "t": 32586.4,
+   "beat": "cold open",
+   "list": [
+    "512x256 HTMLCanvasElement (sub) 2.0ms",
+    "512x200 HTMLCanvasElement (sub) 0.6ms",
+    "128x128 HTMLCanvasElement (sub) 0.1ms"
+   ],
+   "n": 3,
+   "ms": 2.6999999284744263
+  },
+  {
+   "t": 32590.6,
+   "beat": "cold open",
+   "list": [
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 0.3ms",
+    "256x256 HTMLCanvasElement (sub) 1.8ms"
+   ],
+   "n": 3,
+   "ms": 2.399999976158142
+  },
+  {
+   "t": 32647.1,
+   "beat": "cold open",
+   "list": [
+    "512x318 HTMLCanvasElement (sub) 0.6ms"
+   ],
+   "n": 1,
+   "ms": 0.6000000238418579
+  },
+  {
+   "t": 32667.5,
+   "beat": "cold open",
+   "list": [
+    "2048x2048 ImageBitmap (sub) 15.8ms"
+   ],
+   "n": 1,
+   "ms": 15.799999952316284
+  },
+  {
+   "t": 32696.4,
+   "beat": "cold open",
+   "list": [
+    "2048x2048 ImageBitmap (sub) 10.9ms"
+   ],
+   "n": 1,
+   "ms": 10.899999976158142
+  },
+  {
+   "t": 32716.6,
+   "beat": "cold open",
+   "list": [
+    "2048x2048 ImageBitmap (sub) 26.3ms"
+   ],
+   "n": 1,
+   "ms": 26.299999952316284
+  },
+  {
+   "t": 32823.5,
+   "beat": "cold open",
+   "list": [
+    "1036x408 HTMLCanvasElement (sub) 4.5ms",
+    "1024x1024 HTMLImageElement (sub) 10.9ms"
+   ],
+   "n": 2,
+   "ms": 15.400000095367432
+  },
+  {
+   "t": 32845.1,
+   "beat": "cold open",
+   "list": [
+    "1024x1024 HTMLImageElement (sub) 11.3ms"
+   ],
+   "n": 1,
+   "ms": 11.300000071525574
+  },
+  {
+   "t": 32854.7,
+   "beat": "cold open",
+   "list": [
+    "128x128 HTMLCanvasElement (sub) 0.0ms",
+    "512x284 HTMLCanvasElement (sub) 0.5ms",
+    "512x284 HTMLCanvasElement (sub) 0.5ms",
+    "512x284 HTMLCanvasElement (sub) 0.6ms",
+    "1036x408 HTMLCanvasElement (sub) 6.5ms"
+   ],
+   "n": 5,
+   "ms": 8.100000023841858
+  },
+  {
+   "t": 49081.2,
+   "beat": "cold open",
+   "list": [
+    "5x5 Uint8Array (sub) 0.0ms",
+    "64x64 Uint8Array (sub) 0.1ms"
+   ],
+   "n": 2,
+   "ms": 0.09999990463256836
+  },
+  {
+   "t": 54570.1,
+   "beat": "wake",
+   "list": [
+    "1024x464 HTMLCanvasElement (sub) 2.6ms"
+   ],
+   "n": 1,
+   "ms": 2.600000023841858
+  },
+  {
+   "t": 262339.7,
+   "beat": "door B opening",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 1.4ms",
+    "512x284 HTMLCanvasElement (sub) 0.6ms",
+    "512x284 HTMLCanvasElement (sub) 3.3ms"
+   ],
+   "n": 3,
+   "ms": 5.300000071525574
+  },
+  {
+   "t": 263461.5,
+   "beat": "door B opening",
+   "list": [
+    "512x512 HTMLCanvasElement (sub) 0.0ms",
+    "512x512 HTMLCanvasElement (sub) 0.2ms",
+    "512x512 HTMLCanvasElement (sub) 0.0ms"
+   ],
+   "n": 3,
+   "ms": 0.20000004768371582
+  },
+  {
+   "t": 263478.2,
+   "beat": "door B opening",
+   "list": [
+    "1024x256 HTMLCanvasElement (sub) 0.0ms"
+   ],
+   "n": 1,
+   "ms": 0
+  },
+  {
+   "t": 271425.5,
+   "beat": "log and helm",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 1.2ms",
+    "512x284 HTMLCanvasElement (sub) 0.9ms",
+    "512x284 HTMLCanvasElement (sub) 1.1ms"
+   ],
+   "n": 3,
+   "ms": 3.1999999284744263
+  },
+  {
+   "t": 271917.6,
+   "beat": "log and helm",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 0.7ms",
+    "512x284 HTMLCanvasElement (sub) 0.7ms",
+    "512x284 HTMLCanvasElement (sub) 0.8ms"
+   ],
+   "n": 3,
+   "ms": 2.200000047683716
+  },
+  {
+   "t": 272442.5,
+   "beat": "log and helm",
+   "list": [
+    "512x284 HTMLCanvasElement (sub) 3.2ms",
+    "512x284 HTMLCanvasElement (sub) 3.0ms",
+    "512x284 HTMLCanvasElement (sub) 3.1ms"
+   ],
+   "n": 3,
+   "ms": 9.300000071525574
+  },
+  {
+   "t": 287372.80000000005,
+   "beat": "return to title",
+   "list": [
+    "1x1 Uint8Array (sub) 0.0ms"
+   ],
+   "n": 1,
+   "ms": 0
+  }
+ ],
+ "table": "| Beat | s | median | p95 | p99 | max | >33 | >50 | >100 | calls avg/peak | tris k avg/peak | new progs | uploads |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| boot | 8.6 | 2.1 | 31.5 | **69.2** | 388 | 25 | **14** | 7 | 0/26 | 0/1 | 70 | 43 |\n| title | 5.2 | 3.2 | 9.5 | 15.5 | 204 | 1 | 1 | 1 | 36/63 | 156/**311** | 10 | 1 |\n| black hole | 7.3 | 3.5 | 10.6 | 14.7 | 152 | 1 | 1 | 1 | 38/38 | 155/**156** | 1 | 0 |\n| cold open | 32.1 | 2.9 | 9.7 | 21.6 | 858 | 37 | **22** | 11 | 28/**1236** | 7/**1349** | 74 | 175 |\n| wake | 11.7 | 10 | **37.6** | **58.4** | 1163 | 48 | **8** | 4 | 114/**353** | 134/**339** | 7 | 1 |\n| walk to console | 5 | 6.9 | 32.5 | **46.1** | 65 | 19 | **2** | 0 | 157/**158** | 141/141 | 4 | 0 |\n| Relink | 45 | 2.5 | 12.1 | 26.3 | 45 | 4 | 0 | 0 | 0/149 | 0/141 | 28 | 0 |\n| lights return | 4.1 | 9.8 | **46.3** | **62.7** | 73 | 30 | **8** | 0 | 143/148 | 140/141 | 0 | 0 |\n| door A locked | 11.7 | 8.4 | **39.4** | **46.7** | 58 | 63 | **3** | 0 | 98/138 | 118/136 | 0 | 0 |\n| Bypass A | 28.7 | 2.7 | 7.4 | 31 | 62 | 2 | 1 | 0 | 0/69 | 0/103 | 0 | 0 |\n| door A opening | 10.1 | 2.2 | 31 | **46.6** | 60 | 48 | **3** | 0 | 39/**176** | 50/**166** | 0 | 0 |\n| turret room walk | 4.9 | 7.8 | 18 | 24.8 | 41 | 3 | 0 | 0 | 89/143 | 108/**160** | 0 | 0 |\n| sit glide | 1.9 | 3.5 | 16.4 | 23.3 | 47 | 2 | 0 | 0 | 31/34 | 30/31 | 0 | 0 |\n| Clearance | 40 | 3.4 | 7.5 | 10.8 | 23 | 0 | 0 | 0 | 26/28 | 7/9 | 0 | 0 |\n| stand up | 3.5 | 3.2 | 10.9 | 31 | 63 | 5 | 1 | 0 | 35/**204** | 17/**152** | 0 | 0 |\n| door B | 12.9 | 15.7 | **39.6** | **53.2** | 79 | 44 | **10** | 0 | 52/**204** | 48/149 | 0 | 0 |\n| Bypass B | 30.7 | 2.9 | 5.8 | 8.1 | 23 | 0 | 0 | 0 | 0/69 | 0/103 | 0 | 0 |\n| door B opening | 2.4 | 0.7 | 7.2 | 30.5 | 118 | 5 | **4** | 1 | 2/100 | 3/118 | 7 | 7 |\n| pilot room | 5.5 | 6.9 | 31.1 | 32.1 | 33 | 0 | 0 | 0 | 23/**157** | 27/139 | 0 | 0 |\n| log and helm | 5.4 | 2.7 | 30.8 | 31.6 | 32 | 0 | 0 | 0 | 4/26 | 1/6 | 0 | 9 |\n| outro | 5.5 | 2 | 4 | 6.6 | 26 | 0 | 0 | 0 | 12/30 | 4/6 | 0 | 0 |\n| end card | 3.5 | 2.2 | 7.3 | 10.2 | 15 | 0 | 0 | 0 | 16/16 | 5/6 | 0 | 0 |\n| return to title | 7.9 | 3 | 6.4 | 11.7 | 60 | 1 | 1 | 0 | 36/63 | 156/**311** | 11 | 1 |\n\nPrograms in all: 212; compiled after the black hole started: **172**; textures uploaded after it: **198**; frames over 100 ms after the title's first frame: **21**; longest stall: 1163 ms; heap per playthrough (MB): 17 → 21; engine at the end: {\"tier\":\"high\",\"auto\":true,\"renderScale\":1,\"capped\":false,\"benchmarkMs\":null}."
+}
