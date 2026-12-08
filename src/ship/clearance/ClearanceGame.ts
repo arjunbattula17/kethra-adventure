@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { CLEARANCE, THEME_STATS } from '../../content/tuning';
 import { BINDINGS } from '../../content/controls';
 import { t } from '../../content/strings';
+import type { StringKey } from '../../content/strings';
 import { InputManager } from '../../core/InputManager';
+import { gameState } from '../../core/GameState';
 import { getActiveEngine } from '../../core/EngineRegistry';
 import { mulberry32 } from '../../core/rng';
 import { PLACED_VERTEX, rockGeometry, rockMaterial, rockTextures } from '../../galaxy/title/asteroids';
@@ -312,7 +314,13 @@ export class ClearanceGame {
 
   private sim: ClearanceSim | null = null;
   private hud: ClearanceHud | null = null;
-  private readonly input: TurretInput = { turnYaw: 0, turnPitch: 0, mouseYaw: 0, mousePitch: 0, free: false, freeX: 0, freeY: 0, fire: false };
+  private readonly input: TurretInput = { turnYaw: 0, turnPitch: 0, mouseYaw: 0, mousePitch: 0, free: false, freeX: 0, freeY: 0, fire: false, assist: false };
+  /** Aim assist: on or off, how many rocks have reached the hull, and the line under the crosshair about it. */
+  private assist = false;
+  private bumps = 0;
+  private offered = false;
+  private assistNote: 'clearance.assist.how' | 'clearance.assist.offer' | null = null;
+  private assistNoteLeft = 0;
   private readonly radar: RadarView = { yaw: 0, pitch: 0, halfWidth: 45, halfHeight: 30, yawLimit: CLEARANCE.YAW_LIMIT, range: CLEARANCE.SPAWN_DISTANCE, flagged: -1, sweep: -1 };
   private readonly idle: IdleRock[] = [];
   private idleWanted = false;
@@ -461,21 +469,22 @@ export class ClearanceGame {
     this.idleWanted = on && !this.started;
   }
 
-  /** The 2 s scan, ORION's line, then "Wave 1 / 3". */
-  start(): void {
+  /** The scan, with the line that says why the rocks have to go and ORION's own, then "ROUND 1". */
+  start(line: StringKey): void {
     if (this.started) return;
     if (!this.holder) {
       // Asked to start before it was built: build first, rather than leave the gunner in the seat.
-      void this.prepare().then(() => this.start());
+      void this.prepare().then(() => this.start(line));
       return;
     }
     this.started = true;
     this.idleWanted = false;
     // Repeatable under ?seed, which replaces Math.random (boot.ts).
     this.sim = new ClearanceSim(CLEARANCE, mulberry32(Math.floor(Math.random() * 0xffffffff)), THEME_STATS ? this.perception() : 0);
-    const hud = new ClearanceHud(CLEARANCE.SHIELDS);
+    const hud = new ClearanceHud(CLEARANCE.SHIELDS, () => this.setAssist(!this.assist));
     this.hud = hud;
     hud.mount();
+    hud.setBrief(true);
     hud.setWave(t('clearance.proximity'), true);
     hud.setRocks(0);
     hud.setShields(CLEARANCE.SHIELDS);
@@ -491,7 +500,34 @@ export class ClearanceGame {
       registerSolver('clearance', () => this.winNow()),
       registerMiniGame({ name: 'Clearance', win: () => this.winNow(), fail: () => this.sim?.spendShield() }),
     );
-    orionSays('orion.clearance.start');
+    orionSays(line);
+  }
+
+  /** The game taken down where it stands, unfinished: the asteroid strike interrupts it. */
+  abort(): void {
+    this.completed = true;
+    this.stop();
+  }
+
+  /**
+   * Aim assist on or off (the T key, or its switch on the HUD). It is the turret's one hint, so the
+   * first time it goes on the performance record says so.
+   */
+  setAssist(on: boolean): void {
+    this.assist = on;
+    this.hud?.setAssist(on);
+    if (on) gameState.noteHint('clearance', 'assist');
+    this.assistNote = on ? 'clearance.assist.how' : null;
+    this.assistNoteLeft = on ? 5 : 0;
+  }
+
+  /** The player is clearly struggling: the switch pulses and a line says which key it is. */
+  private offerAssist(): void {
+    if (this.assist || this.offered) return;
+    this.offered = true;
+    this.hud?.offerAssist();
+    this.assistNote = 'clearance.assist.offer';
+    this.assistNoteLeft = 8;
   }
 
   /** The room calls this every frame; a paused engine simply stops calling it. */
@@ -511,7 +547,7 @@ export class ClearanceGame {
   /** Debug and tests: the hull clear, at once. */
   winNow(): void {
     if (this.completed) return;
-    if (!this.started) this.start();
+    if (!this.started) this.start('orion.clearance.clean');
     if (!this.sim || this.clearing >= 0) return;
     // finish() leaves its event for a step that will never read it (a finished game no longer steps).
     this.sim.finish();
@@ -559,7 +595,12 @@ export class ClearanceGame {
     input.mouseYaw = 0;
     input.mousePitch = 0;
     input.free = false;
-    if (InputManager.pointerLocked) {
+    if (InputManager.wasJustPressed(BINDINGS.turretAssist.codes[0])) this.setAssist(!this.assist);
+    input.assist = this.assist;
+    // With aim assist the turret aims itself: the crosshair stays in the middle, wherever the cursor is.
+    if (this.assist) {
+      this.cursorKnown = false;
+    } else if (InputManager.pointerLocked) {
       const perPixel = CLEARANCE.MOUSE_TURN * PlayerController.sensitivity;
       input.mouseYaw = this.mouseX * perPixel;
       input.mousePitch = -this.mouseY * perPixel;
@@ -599,7 +640,9 @@ export class ClearanceGame {
     }
     hud.setRocks(sim.rocksLeft);
     hud.setShields(sim.shields);
-    hud.setNote(sim.phase === 'recharge' ? 'clearance.recharging' : null);
+    this.assistNoteLeft -= dt;
+    hud.setNote(sim.phase === 'recharge' ? 'clearance.recharging' : this.assistNoteLeft > 0 ? this.assistNote : null);
+    hud.setBrief(sim.phase === 'intro');
     if (input.free) hud.setCross(this.cursorX, this.cursorY, sim.onTarget());
     else hud.setCross(window.innerWidth / 2, window.innerHeight / 2, sim.onTarget());
     const radar = this.radar;
@@ -618,7 +661,11 @@ export class ClearanceGame {
         this.hud?.fired();
         this.fireBeam(sim, e);
         // A hit that does not break the rock still shows: a few sparks off its face.
-        if (e.hit) this.burst(this.embers, e.x, e.y, e.z, 5, 5, 0.35, 1, 0.72, 0.35);
+        if (e.hit) {
+          this.burst(this.embers, e.x, e.y, e.z, 5, 5, 0.35, 1, 0.72, 0.35);
+          _hit.set(-e.x, e.y, e.z).applyMatrix4(this.toWorld).project(this.mount.camera);
+          this.hud?.pop((_hit.x * 0.5 + 0.5) * window.innerWidth, (0.5 - _hit.y * 0.5) * window.innerHeight);
+        }
         break;
       case 'broke': {
         const w = SIZE_WEIGHT[e.size];
@@ -628,6 +675,8 @@ export class ClearanceGame {
         break;
       }
       case 'bump':
+        gameState.noteMistake('clearance');
+        if (++this.bumps >= CLEARANCE.OFFER_AFTER_BUMPS) this.offerAssist();
         ShipSounds.shieldThud();
         // The whole window lights for a moment: asked for like any other flash, and kept faint
         // when one has just been shown or motion is reduced.
@@ -639,12 +688,16 @@ export class ClearanceGame {
       case 'waveStart':
         ShipSounds.waveStart();
         this.waveLit = CLEARANCE.WAVE_PAUSE;
+        this.hud?.showRound(sim.wave + 1);
+        break;
+      case 'recharge':
+        this.offerAssist();
         break;
       case 'cleared':
         this.cleared();
         break;
       default:
-        // A split shows as the two rocks it leaves; a recharge is drawn from the phase (drawShield).
+        // A split shows as the two rocks it leaves.
         break;
     }
   }
@@ -654,6 +707,7 @@ export class ClearanceGame {
     if (this.clearing >= 0 || this.completed) return;
     this.clearing = CLEAR_HOLD;
     this.calmFor = 0;
+    gameState.notePuzzleSolved('clearance');
     ShipSounds.hullClear();
     orionSays('orion.clearance.done');
     this.hud?.setNote('clearance.clear');
@@ -779,4 +833,5 @@ export class ClearanceGame {
 
 const _from = new THREE.Vector3();
 const _to = new THREE.Vector3();
+const _hit = new THREE.Vector3();
 const _ahead = new THREE.Vector3(0, 0, 1);

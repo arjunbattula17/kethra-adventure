@@ -11,6 +11,8 @@ import { ShipSounds } from '../../audio/shipSounds';
 import { motion, MotionScope, SPRING } from '../../motion';
 import type { SpringValue } from '../../motion';
 import { registerMiniGame, registerSolver } from '../../debug/hooks';
+import { gameState } from '../../core/GameState';
+import type { PuzzleId } from '../wake/performance';
 import { BypassGame, bypassConfig, seededRandom } from './rules';
 import type { SparkResult } from './rules';
 import { BOLT, DOORS, FEED, GAUGE, VIEW, arcPath, buildArt, buildLive, endsFor, feedPaths, needleAngle, wirePath } from './art';
@@ -76,6 +78,8 @@ interface Drawn {
 
 export class BypassPanel {
   private readonly door: 'A' | 'B';
+  /** This box in the performance record (ship/wake/performance.ts). */
+  private readonly puzzle: PuzzleId;
   private readonly engineering: () => number;
   private readonly onSolved: () => void;
   private game: BypassGame | null = null;
@@ -100,6 +104,7 @@ export class BypassPanel {
 
   constructor(opts: { door: 'A' | 'B'; engineering: () => number; onSolved: () => void }) {
     this.door = opts.door;
+    this.puzzle = opts.door === 'A' ? 'bypassA' : 'bypassB';
     this.engineering = opts.engineering;
     this.onSolved = opts.onSolved;
   }
@@ -346,6 +351,7 @@ export class BypassPanel {
         break;
       case 'wrong-feed':
         // The current goes somewhere: the part on the end of that wire answers, and the lock does not.
+        gameState.noteMistake(this.puzzle);
         ShipSounds.wrongFeed();
         this.burst('dull');
         this.react(game.selected);
@@ -358,6 +364,7 @@ export class BypassPanel {
         this.say('');
         break;
       case 'miss': {
+        gameState.noteMistake(this.puzzle);
         ShipSounds.fizzle();
         // The bolt only sounds when it moves: with it home there is nothing to slip.
         if (this.boltSpring && this.boltSpring.target !== this.boltX(game.notches)) ShipSounds.bolt(false);
@@ -368,6 +375,7 @@ export class BypassPanel {
       case 'open':
         if (this.isSolved) return;
         this.isSolved = true;
+        gameState.notePuzzleSolved(this.puzzle);
         ShipSounds.spark();
         ShipSounds.bolt(true);
         ShipSounds.relay();
@@ -419,6 +427,9 @@ export class BypassPanel {
     if (coachShowing()) return;
     const hintsBefore = (game.stickerPulse ? 1 : 0) + (game.glint === null ? 0 : 2);
     game.tick(dt);
+    // A hint counts as used from the moment it shows.
+    if (game.stickerPulse) gameState.noteHint(this.puzzle, 'sticker');
+    if (game.glint !== null) gameState.noteHint(this.puzzle, 'glint');
     this.drawNeedle();
     if ((game.stickerPulse ? 1 : 0) + (game.glint === null ? 0 : 2) !== hintsBefore) this.refresh();
   }

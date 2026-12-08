@@ -46,6 +46,8 @@ export const BINDINGS = {
   // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
   turretAim: { action: 'Debris laser: aim', keys: ['Mouse', 'W', 'A', 'S', 'D', '←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'The turret does not walk, so the movement keys turn it.' },
   turretFire: { action: 'Debris laser: fire', keys: ['Click', 'Space'], codes: ['Mouse0', 'Space'], note: 'Hold to keep firing.' },
+  turretAssist: { action: 'Debris laser: aim assist on or off', keys: ['T', 'Click its button'], codes: ['KeyT'], note: 'With aim assist on the turret turns to the nearest rock by itself. Press Space to fire.' },
+  mute: { action: 'Sound on or off', keys: ['N', 'Click the speaker'], codes: ['KeyN'], note: 'The speaker button is in the top right corner. Volume sliders are in Settings.' },
 };
 
 /**
@@ -77,6 +79,7 @@ export const CONTROL_CONTEXTS = {
   clearance: [
     { keys: ['Mouse', 'WASD', 'Arrows'], word: 'controls.word.aim' },
     { keys: ['Click', 'Space'], word: 'controls.word.fire' },
+    { keys: ['T'], word: 'controls.word.assist' },
     { keys: ['Esc'], word: 'controls.word.pause' },
   ],
 };
@@ -86,4 +89,4 @@ export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire'];
+export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist'];

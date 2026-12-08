@@ -9,7 +9,13 @@
 // (tools/test-relink.mjs, test-bypass.mjs, test-clearance.mjs).
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/test-wake-flow.mjs [baseUrl] [--timing] [--tier low|medium|high] [--headed]
+//   node tools/test-wake-flow.mjs [baseUrl] [--timing] [--music] [--tier low|medium|high] [--headed]
+//
+// The music (DECISIONS D-49) is checked both ways. The plain run is the game as it ships until the
+// team's tracks arrive: no track listed in public/music/tracks.json, so every section must fall back
+// to the built-in bed and no audio file may be asked for. --music serves a stand-in track for each of
+// the five sections and checks that each plays, looping, in its section, and that the finale rises to
+// full as the end screen's wordmark lights.
 //
 // It fails on: a beat out of order, an objective that does not match the brief's list, an arrow
 // that is not on the objective, a file the game asked for and did not get, and any console error
@@ -49,6 +55,7 @@ const GPU = opt('gpu', PERF ? 'd3d11' : 'default');
 const CPUPROFILE = opt('cpuprofile', null);
 const TRACE = opt('trace', null);
 const TRACE_FROM = opt('tracefrom', null);
+const MUSIC = args.includes('--music');
 
 /** What a first-time player spends inside each puzzle, from §5 (seconds), reading a new objective, and reading one coach mark. */
 const PLAYER = { read: 3.5, relink: 42, bypassA: 25, clearance: 40, bypassB: 30, coach: 2.5 };
@@ -70,6 +77,31 @@ const browser = await chromium.launch({
   ],
 });
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+const audioAsked = [];
+page.on('request', (r) => {
+  if (/\.(ogg|wav|mp3|m4a)(\?|$)/.test(r.url())) audioAsked.push(r.url());
+});
+if (MUSIC) {
+  // One second of a quiet tone, 16-bit mono WAV, for every section.
+  const samples = 44100;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(44100, 24);
+  wav.writeUInt32LE(88200, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(samples * 2, 40);
+  for (let i = 0; i < samples; i++) wav.writeInt16LE(Math.round(Math.sin((i / 44100) * 2 * Math.PI * 220) * 2000), 44 + i * 2);
+  const listed = Object.fromEntries(['opening', 'ship', 'puzzle', 'asteroids', 'finale'].map((s) => [s, `${s}.wav`]));
+  await page.route('**/music/tracks.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(listed) }));
+  await page.route('**/music/*.wav', (r) => r.fulfill({ contentType: 'audio/wav', body: wav }));
+}
 if (PERF) await page.addInitScript(installProbe);
 let tracing = false;
 const startTrace = async () => {
@@ -166,6 +198,21 @@ async function face(x, z, tolerance = 0.07) {
     await page.waitForTimeout(60);
   }
   throw new Error(`could not turn to face ${x}, ${z}`);
+}
+
+/** The built-in bed a section falls back to while it has no composed track (null: the scene's own ambience). */
+const BED = { opening: null, ship: 'wren', puzzle: 'wren', asteroids: 'wren', finale: null };
+/** The music in `where` is `section`'s: its track, looping (--music), or its built-in bed (the plain run). */
+async function musicIs(where, section) {
+  const right = (m) => m.section === section && (MUSIC ? m.track === section && m.loops : m.track === null && m.bed === BED[section]);
+  let m;
+  for (let i = 0; i < 50; i++) {
+    m = await page.evaluate(() => window.__DEBUG__.music.state());
+    if (right(m)) break;
+    await page.waitForTimeout(100);
+  }
+  check(MUSIC ? `music: ${where} plays the ${section} track, looping` : `music: with no track listed, ${where} keeps the built-in sound`, right(m), JSON.stringify(m));
+  return m;
 }
 
 /** The coach mark on screen: its title, text, counter and button, or null. */
@@ -268,8 +315,70 @@ async function atBeat(beat, seconds = 60) {
 }
 
 // ---------------------------------------------------------------------------------- the run
-/** The controls panel's tab (with the mouse free, then captured) and H; the arrow keys move and never look. */
-async function controlsAndKeys() {
+/**
+ * The gated tutorial (the playtest brief, B; DECISIONS D-49): three prompts in the middle of the
+ * screen, one at a time, each staying until the player has done what it says.
+ */
+async function tutorial() {
+  const gate = () =>
+    page.evaluate(() => {
+      const card = document.querySelector('.gate .gate-card');
+      if (!card) return null;
+      const r = card.getBoundingClientRect();
+      return {
+        title: card.querySelector('.gate-title').textContent,
+        cx: (r.left + r.right) / 2 / innerWidth,
+        cy: (r.top + r.bottom) / 2 / innerHeight,
+        teaching: window.__DEBUG__.flow.director.teaching,
+      };
+    });
+  const turn = async (px) => {
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate((dx) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0, bubbles: true })), px / 4);
+      await page.waitForTimeout(60);
+    }
+  };
+  const moved = async (code, ms) => {
+    const a = await state();
+    await page.keyboard.down(code);
+    await page.waitForTimeout(ms);
+    await page.keyboard.up(code);
+    const b = await state();
+    return Math.hypot(b.x - a.x, b.z - a.z);
+  };
+  const centred = (g) => Math.abs(g.cx - 0.5) < 0.02 && Math.abs(g.cy - 0.5) < 0.06;
+
+  let g = await gate();
+  check('tutorial 1: "Click to look around", in the middle of the screen', g?.title === 'Click to look around' && centred(g) && g.teaching, JSON.stringify(g));
+  const early = await moved('KeyW', 500);
+  check('tutorial 1: walking waits until the player has looked around', early < 0.01, `${early.toFixed(2)} m`);
+  // The controls panel's tab, while the mouse is still free: checked in the plain run (a timed player leaves it alone).
+  if (!TIMING) await controlsPanel();
+  await capture();
+  await page.waitForTimeout(200);
+  g = await gate();
+  check('tutorial 1: after the click it asks for the mouse to be moved', g?.title === 'Now move the mouse to look around', JSON.stringify(g));
+  // Away from the console and its arrow, so the third prompt has something to ask for.
+  await turn(360);
+  await page.waitForTimeout(150);
+  g = await gate();
+  check('tutorial 2: "Use W A S D to move" comes once the view has turned, in the middle of the screen', g?.title === 'Use W A S D to move' && centred(g), JSON.stringify(g));
+  const walked = await moved('KeyW', 900);
+  check('tutorial 2: W walks now', walked > 0.5, `${walked.toFixed(2)} m`);
+  await page.waitForFunction(() => document.querySelector('.gate .gate-title')?.textContent !== 'Use W A S D to move', undefined, { timeout: 1500 }).catch(() => moved('KeyS', 900));
+  await page.waitForTimeout(150);
+  g = await gate();
+  check('tutorial 3: "The yellow arrow marks your objective" comes once the player has walked', g?.title === 'The yellow arrow marks your objective' && Math.abs(g.cx - 0.5) < 0.02, JSON.stringify(g));
+  await hold(1.5);
+  check('tutorial 3: it stays while the player is turned away from the arrow', (await gate())?.teaching === true);
+  const s = await state();
+  await face(s.target[0], s.target[2]);
+  await page.waitForFunction(() => !window.__DEBUG__.flow.director.teaching, undefined, { timeout: 6000 * SLOW }).catch(() => {});
+  check('tutorial 3: facing the arrow ends the tutorial', (await page.evaluate(() => window.__DEBUG__.flow.director.teaching)) === false);
+}
+
+/** The controls panel's tab (with the mouse free, then captured) and H. */
+async function controlsPanel() {
   const dock = () =>
     page.evaluate(() => {
       const el = document.querySelector('#controls-panel');
@@ -300,8 +409,10 @@ async function controlsAndKeys() {
   await press('KeyH');
   await page.waitForTimeout(300);
   check('controls: and H opens it', !(await dock()).folded);
+}
 
-  // The arrow keys move as W, A, S, D do, and do not look.
+/** The arrow keys move as W, A, S, D do, and do not look. */
+async function arrowKeys() {
   const before = await state();
   await page.keyboard.down('ArrowUp');
   await page.keyboard.down('ArrowLeft');
@@ -360,6 +471,7 @@ async function playthrough(loop) {
   await until('the intro', (s) => s.kind === 'IntroScene', 120);
   clock = Date.now();
   const started = clock;
+  await musicIs('the opening cutscene', 'opening');
   if (!TIMING) {
     await page.waitForSelector('.hold-skip', { timeout: 30000 });
     await page.keyboard.down('Space');
@@ -387,8 +499,18 @@ async function playthrough(loop) {
   });
   check('S3: both doors shut and neither room drawn', only.doors === 0 && !only.rooms);
 
-  // The controls panel's tab and the arrow keys: checked in the plain run (a timed player does neither).
-  if (!TIMING) await controlsAndKeys();
+  await tutorial();
+  if (!TIMING) await arrowKeys();
+  await musicIs('the ship', 'ship');
+  // The sound button (the playtest brief, P4): on screen, and it or N turns everything off and on.
+  const sound = () => page.evaluate(() => ({ muted: document.querySelector('.sound-button').classList.contains('muted'), level: window.__DEBUG__.audio.outputLevel() }));
+  check('sound: the speaker button is on screen, sound on', (await page.locator('.sound-button').isVisible()) && (await sound()).level > 0);
+  await press('KeyN');
+  let heard = await sound();
+  check('sound: N turns all sound off, and the button shows it', heard.muted && heard.level === 0, JSON.stringify(heard));
+  await press('KeyN');
+  heard = await sound();
+  check('sound: N turns it back on', !heard.muted && heard.level > 0, JSON.stringify(heard));
   await read();
   await walkTo(0, -2.9);
   s = await state();
@@ -400,6 +522,7 @@ async function playthrough(loop) {
   await press('KeyE');
   await until('the lighting board', (v) => v.panel, 5);
   check('S4: E at the console opens the lighting board', await page.locator('.panel-overlay.visible').isVisible());
+  await musicIs('a puzzle', 'puzzle');
   // Its one coach mark, once the tangle has cleared.
   let c = await coachUp('1 / 1');
   check('S4: one coach mark points at a breaker port', c.body === 'Drag from a port on the junction to the port that looks the same.' && c.button === 'Got it', JSON.stringify(c));
@@ -428,6 +551,7 @@ async function playthrough(loop) {
   // S5: the lights come back and the view turns to the doors.
   s = await atBeat('doorA', 20);
   lap('S5 the lights return');
+  await musicIs('the ship after a puzzle', 'ship');
   check('S5 ends facing the two doors', Math.abs(Math.abs(wrap(s.yaw)) - Math.PI) < 0.2, `yaw ${s.yaw.toFixed(2)}`);
   check('S5: the arrow is over door A, on the right', s.target !== null && s.target[0] < -2 && s.target[2] > 7);
   check('S5: Engineering went up (the theme layer, §8)', (await page.evaluate(() => window.__DEBUG__.gameState.data.attributes.engineering)) === 2);
@@ -448,6 +572,13 @@ async function playthrough(loop) {
   await face(-4.62, 7.6);
   await press('KeyE');
   await until('the bypass panel', (v) => v.panel, 5);
+  // The playtest brief, A: ORION's line before a puzzle follows how the one before it went.
+  const said = await page.evaluate(() => {
+    const r = window.__DEBUG__.gameState.data.performance.relink;
+    return { caption: document.querySelector('#cinematic-caption')?.textContent ?? '', went: r.hintsUsed.length > 0 ? 'hints' : r.mistakes > 0 ? 'mistakes' : 'clean' };
+  });
+  const LINE = { clean: 'This lock should be a breeze.', mistakes: 'Take this lock slowly.', hints: 'Read the labels on this one.' };
+  check('S7: ORION’s line at the box follows how the lights went', said.caption.endsWith(LINE[said.went]), JSON.stringify(said));
   // Its coach marks: three as it opens.
   const boxA = () => page.evaluate(() => {
     const p = window.__DEBUG__.flow.director.bypass.A;
@@ -466,7 +597,7 @@ async function playthrough(loop) {
   check('S7: 3 / 5 points at the red tag (Space is Next too)', c?.count === '3 / 5' && c.title === 'Why it’s locked' && c.button === 'Got it', JSON.stringify(c));
   await coachNext('Enter');
   check('S7: step 2’s marks wait for step 2', (await coach()) === null);
-  check('S7: the instruction line shows step 1', (await boxA()).how === 'Step 1: connect the feed to the right part');
+  check('S7: the instruction line shows step 1', (await boxA()).how === 'Step 1: connect the feed to the lock’s wire');
   await inPuzzle(0.4);
   check('S7: the needle runs again', (await boxA()).phase !== n0);
   // Drag the feed's copper end onto the lock solenoid's wire, the first end.
@@ -534,8 +665,11 @@ async function playthrough(loop) {
   await atBeat('clearance', 10);
   await tag('Clearance');
   lap('S9 the gunner’s seat');
+  await musicIs('the asteroid game', 'asteroids');
 
   // S10: Clearance.
+  check('S10: the reason for it is on screen before the first rock: clear them so it is safe to leave', await page.evaluate(() => /safe to leave/.test(document.querySelector('.clearance-brief')?.textContent ?? '')));
+  check('S10: the aim assist switch is on screen', await page.locator('.clearance-assist').isVisible());
   check('S10: the cabin is not drawn from the turret', !(await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('cabin').visible)));
   if (TIMING) await hold(PLAYER.clearance);
   else await hold(3);
@@ -568,7 +702,7 @@ async function playthrough(loop) {
   await press('KeyE');
   await until('the bypass panel', (v) => v.panel, 5);
   c = await coachUp('1 / 1');
-  check('S12: door B shows one new coach mark: BURNED WIRING', c.title === 'Burned wiring', JSON.stringify(c));
+  check('S12: door B shows one new coach mark: SCORCHED LABELS', c.title === 'Scorched labels', JSON.stringify(c));
   if (TIMING) {
     await hold(PLAYER.coach);
     reading += PLAYER.coach;
@@ -603,6 +737,8 @@ async function playthrough(loop) {
   await tag('log and helm');
   await press('KeyE');
   lap('S14 the pilot’s seat');
+  const seated = await musicIs('the pilot’s seat', 'finale');
+  if (MUSIC) check('music: the finale comes in under full volume', seated.level < 0.75, `${seated.level.toFixed(2)}`);
 
   // S15: the pull-out, and S16: the end card.
   await until('the last shot', (v) => v.kind === 'WakeOutroScene', 30);
@@ -612,7 +748,25 @@ async function playthrough(loop) {
   // The card arrives in turn: the dark, the name, the line, the buttons.
   await page.waitForFunction(() => document.querySelector('.end-wordmark')?.getAttribute('aria-label') === 'KETHRA', undefined, { timeout: 10000 }).catch(() => {});
   check('S16: the end card names the game', (await page.locator('.end-wordmark').getAttribute('aria-label')) === 'KETHRA');
+  if (MUSIC) {
+    await page.waitForFunction(() => window.__DEBUG__.music.state().level > 0.98, undefined, { timeout: 8000 }).catch(() => {});
+    const m = await musicIs('the end screen', 'finale');
+    check('music: the finale is at full volume once KETHRA is lit', m.level > 0.98, `${m.level.toFixed(2)}`);
+  }
   await page.waitForTimeout(2200);
+  // The run's mistakes and hints decide the ending (the playtest brief, A): none of either is Smooth Ride, number 2.
+  const ended = await page.evaluate(() => {
+    const p = window.__DEBUG__.gameState.data.performance;
+    return {
+      name: document.querySelector('.end-name')?.textContent ?? '',
+      unlocked: document.querySelector('.end-unlocked')?.textContent ?? '',
+      mistakes: Object.values(p).reduce((n, r) => n + r.mistakes, 0),
+      everyHint: Object.values(p).every((r) => r.hintsUsed.length >= r.hintsOffered),
+    };
+  });
+  const want = ended.everyHint ? ['No Hints Left', 3] : ended.mistakes === 0 ? ['Smooth Ride', 2] : ['Rough Trip', 1];
+  check('S16: the end screen names the ending the run earned and its number of 3', ended.name === want[0] && ended.unlocked === `Ending #${want[1]} of 3 unlocked`, JSON.stringify(ended));
+  check('S16: it offers Play again', await page.getByRole('button', { name: 'Play again' }).isVisible());
   check('S16: the save is gone (Continue will not reopen a finished game)', await page.evaluate(() => localStorage.getItem('kethra_save_v3_ship') === null));
   await page.getByRole('button', { name: 'Credits' }).click();
   check('S16: Credits shows the CC BY attribution', await page.getByText('CC BY 4.0').isVisible());
@@ -664,6 +818,7 @@ if (PERF) {
   writeFileSync(PERF, JSON.stringify({ args, failed, problems: [...new Set(problems)], loopMemory, engine, times, dumps }));
   console.log(`perf data written to ${PERF}`);
 }
+if (!MUSIC) check('music: with no track listed, no audio file is asked for', audioAsked.length === 0, audioAsked.slice(0, 3).join(' | '));
 const unique = [...new Set(problems)];
 check('no console error or warning, and no missing file, through the run', unique.length === 0, unique.slice(0, 6).join(' | '));
 await browser.close();

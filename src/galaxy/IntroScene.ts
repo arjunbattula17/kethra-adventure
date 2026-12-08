@@ -5,6 +5,7 @@ import { displayFontsReady } from '../core/loadFonts';
 import { UIManager } from '../ui/UIManager';
 import { HoldToSkip } from '../ui/HoldToSkip';
 import { AudioSystem } from '../audio/AudioSystem';
+import { Music } from '../audio/Music';
 import { getSharedEnvironment } from '../core/Environment';
 import { t, wordCount } from '../content/strings';
 import type { StringKey } from '../content/strings';
@@ -133,6 +134,14 @@ const CREW_GLOW_OFFSET = new THREE.Vector3(2.6, 0.2, 1.4);
 // structure the camera can actually see (the bells themselves face away from every shot).
 const ENGINE_LIGHT_OFFSET = new THREE.Vector3(-4.4, 0.3, 1.8);
 const DRIFT_PER_SECOND = 0.13;
+/**
+ * The stars streaming past the running ship (DECISIONS D-49): the playtests saw the opening shot as
+ * a still camera on a still ship. Short streaks run bow to stern along the ship's own axis, from the
+ * first frame (the held opening shot included), and stop with everything else when the sky goes
+ * white: the ship is then adrift. Units a second, the seconds of travel a streak is drawn as, how
+ * much of the speed reduced motion keeps, and the box they fill round the ship (its own axes).
+ */
+const STREAK = { count: 240, lowCount: 110, speed: 52, trail: 0.045, reduced: 0.35, opacity: 0.85, halfLength: 46, clear: 2.6 } as const;
 // Normal running lights are the hull's own teal; after the white sky only emergency amber answers.
 const WINDOW_RUNNING_COLOR = 0x8fd8ff;
 const WINDOW_EMERGENCY_COLOR = 0xffb45a;
@@ -250,6 +259,8 @@ export class IntroScene implements GameScene {
   private settleStartedAt = 0;
   private finished = false;
   private stopAmbient: (() => void) | null = null;
+  private streaks!: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  private musicStarted = false;
 
   // Hold to skip, offered from the moment the clock starts; before that the opening shot is holding
   // while GameFlow builds the interior (holdOpening), and the handover would only wait for it anyway.
@@ -257,6 +268,7 @@ export class IntroScene implements GameScene {
 
   async init(): Promise<void> {
     UIManager.setLookPromptEnabled(false);
+    UIManager.setCrosshairVisible(false);
     UIManager.showLetterbox(true);
     const lowTier = getActiveEngine()?.getQualityTier() === 'low';
 
@@ -276,6 +288,8 @@ export class IntroScene implements GameScene {
     this.sky.setBrightness(LEVEL.sky);
     this.scene.add(this.sky.group);
     this.scene.add(this.buildDust(lowTier ? 90 : 220));
+    this.streaks = this.buildStreaks(lowTier ? STREAK.lowCount : STREAK.count);
+    this.scene.add(this.streaks);
 
     this.ship = hull.group;
     this.ship.position.set(-3.5, 0, 0);
@@ -312,6 +326,53 @@ export class IntroScene implements GameScene {
     this.buildCues();
     this.placeCamera(0);
 
+  }
+
+  /** The streaks' heads, in the ship's axes; each is drawn from its head back along +X. */
+  private buildStreaks(count: number): THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> {
+    const positions = new Float32Array(count * 6);
+    const colors = new Float32Array(count * 6);
+    for (let i = 0; i < count; i++) {
+      let y = 0;
+      let z = 0;
+      // Not through the hull: none starts inside a tube round the ship's axis.
+      do {
+        y = -10 + Math.random() * 20;
+        z = -34 + Math.random() * 42;
+      } while (Math.hypot(y, z) < STREAK.clear);
+      const x = (Math.random() * 2 - 1) * STREAK.halfLength;
+      positions.set([x, y, z, x, y, z], i * 6);
+      const b = 0.25 + Math.random() * 0.65;
+      // Bright at the head, gone at the tail.
+      colors.set([b * 0.85, b * 0.93, b, 0, 0, 0], i * 6);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const streaks = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: STREAK.opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    streaks.frustumCulled = false;
+    return streaks;
+  }
+
+  /** Moves the streaks for a frame: at full speed while the ship runs, fading to nothing as it dies. */
+  private flyStars(dt: number, running: number): void {
+    const speed = STREAK.speed * running * (motion.reduced ? STREAK.reduced : 1);
+    const material = this.streaks.material;
+    material.opacity = STREAK.opacity * Math.min(1, speed / 12);
+    this.streaks.visible = material.opacity > 0.01;
+    if (!this.streaks.visible) return;
+    this.streaks.position.copy(this.ship.position);
+    this.streaks.rotation.copy(this.ship.rotation);
+    const attr = this.streaks.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const pos = attr.array as Float32Array;
+    const trail = speed * STREAK.trail;
+    for (let i = 0; i < pos.length; i += 6) {
+      let x = pos[i] - speed * dt;
+      if (x < -STREAK.halfLength) x += STREAK.halfLength * 2;
+      pos[i] = x;
+      pos[i + 3] = x + trail;
+    }
+    attr.needsUpdate = true;
   }
 
   /** Sparse near-field dust between the camera and the hull, for parallax. */
@@ -437,7 +498,13 @@ export class IntroScene implements GameScene {
     // arrives or the wall-clock cap passes, so the choreography starts on smooth frames. Steady
     // means no frame over 50 ms, measured in seconds rather than frame counts so the gate behaves
     // the same at any refresh rate.
+    if (!this.musicStarted) {
+      this.musicStarted = true;
+      Music.play('opening');
+    }
     if (!this.started) {
+      // The held shot is not a still: the ship is under way, and the stars say so.
+      this.flyStars(dt, 1);
       if (this.openingHeld()) return;
       const now = performance.now();
       if (this.settleStartedAt === 0) this.settleStartedAt = now;
@@ -470,6 +537,7 @@ export class IntroScene implements GameScene {
 
     // The ship's own systems: running, then dead, then back one at a time.
     const running = runningAmount(t);
+    this.flyStars(dt, running);
     const blinkOn = (from: number, offset: number) => t >= from && (t - from + offset) % TIMELINE.beaconPeriod < 0.16;
     if (this.navPort) {
       const on = running > 0 ? blinkOn(0, 0) : blinkOn(TIMELINE.firstBlink, 0);

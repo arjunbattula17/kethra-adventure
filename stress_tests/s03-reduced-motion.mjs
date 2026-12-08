@@ -29,12 +29,21 @@ await page.evaluate(() => window.__kethra.solve('wiring'));
 await aboard(page, 'doorA', 30);
 v = await view(page);
 check('lights: the cabin is at full power and the view faces the doors', v.power === 'full' && Math.abs(Math.abs(v.yaw) - Math.PI) < 0.2, `power ${v.power}, yaw ${v.yaw.toFixed(2)}`);
-check('the arrow does not bounce: it holds its height', await page.evaluate(async () => {
+// DECISIONS D-49: playtesters missed a still arrow, and Reduced motion follows the computer's own
+// setting, so the arrow keeps a small bounce (ARROW.BOUNCE × BOUNCE_REDUCED = 0.12 m) instead of none.
+const bounce = await page.evaluate(async () => {
   const arrow = window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('objective-arrow');
-  const a = arrow.position.y;
-  await new Promise((r) => setTimeout(r, 400));
-  return Math.abs(arrow.position.y - a) < 0.001;
-}));
+  let low = Infinity;
+  let high = -Infinity;
+  const until = performance.now() + 1800;
+  while (performance.now() < until) {
+    low = Math.min(low, arrow.position.y);
+    high = Math.max(high, arrow.position.y);
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+  return high - low;
+});
+check('the arrow still bounces, by no more than its reduced height', bounce > 0.04 && bounce <= 0.125, `${bounce.toFixed(3)} m`);
 
 // The gunner's seat, there and back.
 await boot(page, '?beat=gunner&tier=low');

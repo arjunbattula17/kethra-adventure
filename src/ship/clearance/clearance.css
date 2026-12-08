@@ -95,5 +95,111 @@ body.reduced-motion .clearance-cross.fired::after { animation: none; opacity: 0;
 }
 .clearance-note.visible { opacity: 1; transform: translate(-50%, 0); }
 
+/* Before the first round: why the rocks have to go. Large, centred, on its own dark plate. */
+.clearance-brief {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  width: min(820px, 86vw);
+  padding: 16px 24px;
+  background: rgba(8, 10, 14, 0.82);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  font-size: calc(30px * var(--text-scale));
+  line-height: 1.3;
+  color: #fff;
+  text-align: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity var(--dur-medium) var(--ease-decelerate);
+}
+.clearance-brief.visible { opacity: 1; }
+
+/* "ROUND 2": the largest thing on the screen, white, in the middle, each time a round begins. */
+.clearance-banner {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(64px, 11vw, 150px);
+  letter-spacing: 0.08em;
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 4px 26px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+.clearance-banner.show { animation: clearance-round var(--round-seconds) var(--ease-decelerate) both; }
+@keyframes clearance-round {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.04); }
+}
+body.reduced-motion .clearance-banner.show { animation-name: clearance-round-still; }
+@keyframes clearance-round-still {
+  0%, 100% { opacity: 0; }
+  14%, 78% { opacity: 1; }
+}
+
+/* A yellow "+1" where a shot lands. */
+.clearance-pop {
+  position: absolute;
+  margin: -22px 0 0 14px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(42px * var(--text-scale));
+  color: #ffe04a;
+  text-shadow: 0 0 2px #000, 0 2px 8px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+}
+.clearance-pop.show { animation: clearance-pop var(--hit-seconds) var(--ease-decelerate) both; }
+@keyframes clearance-pop {
+  0% { opacity: 1; transform: translateY(0) scale(0.8); }
+  25% { opacity: 1; transform: translateY(-14px) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-46px) scale(1); }
+}
+body.reduced-motion .clearance-pop.show { animation-name: clearance-pop-still; }
+@keyframes clearance-pop-still {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The aim assist switch, under the top bar: always there, and the one part of the HUD that takes a click. */
+.clearance-assist {
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: calc(17px * var(--text-scale));
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.clearance-assist kbd {
+  min-width: 1.7em;
+  padding: 1px 6px;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-align: center;
+}
+.clearance-assist b { min-width: 2.4em; padding: 1px 8px; border-radius: 4px; background: rgba(234, 226, 208, 0.16); text-align: center; }
+.clearance-assist.on { border-color: #ffd84a; }
+.clearance-assist.on b { background: #ffd84a; color: #17120b; }
+.clearance-assist.offered { animation: clearance-offer 1.1s ease-in-out infinite; }
+@keyframes clearance-offer {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 216, 74, 0); border-color: var(--line); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 216, 74, 0.55); border-color: #ffd84a; }
+}
+body.reduced-motion .clearance-assist.offered { animation: none; border-color: #ffd84a; box-shadow: 0 0 0 3px rgba(255, 216, 74, 0.55); }
+
 /* The radar arc, bottom centre, clear of the toasts (left) and the key strip (right). */
 .clearance-radar { position: absolute; bottom: 18px; left: 50%; width: 340px; height: 104px; transform: translateX(-50%); }

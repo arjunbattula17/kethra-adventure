@@ -13,8 +13,9 @@ import { stepSpring } from '../motion';
  * director (ship/wake) only shows it when its target is in the room the player is in, or in sight
  * through an open door.
  *
- * Moving to a new target, it shrinks to nothing and pops up at the new place. With reduced motion
- * it does not bounce; it pulses in brightness instead.
+ * Moving to a new target, it shrinks to nothing and pops up at the new place. The bounce is a ball's:
+ * thrown up, slowing, falling back and off again without a pause, which catches the eye where a
+ * steady bob did not. With reduced motion it bounces less and pulses in brightness as well.
  */
 export class ObjectiveArrow {
   readonly object = new THREE.Group();
@@ -93,12 +94,13 @@ export class ObjectiveArrow {
     this.object.visible = s > 0.001;
     if (!this.target) return;
 
-    const bounce = motion.reduced ? 0 : Math.sin(this.time * Math.PI * 2 * ARROW.BOUNCE_HZ) * ARROW.BOUNCE;
+    const phase = (this.time * ARROW.BOUNCE_HZ) % 1;
+    const bounce = 4 * phase * (1 - phase) * ARROW.BOUNCE * (motion.reduced ? ARROW.BOUNCE_REDUCED : 1);
     this.base.copy(this.target);
     this.object.position.set(this.base.x, this.base.y + ARROW.ABOVE + ARROW.HEIGHT / 2 + bounce, this.base.z);
     // Turned about the vertical only, to face the camera: a billboard that stays upright.
     this.object.rotation.y = Math.atan2(camera.matrixWorld.elements[12] - this.object.position.x, camera.matrixWorld.elements[14] - this.object.position.z);
-    // Reduced motion's stand-in for the bounce: a gentle pulse of brightness.
+    // Reduced motion's smaller bounce comes with a gentle pulse of brightness.
     if (motion.reduced) this.fill.color.setHex(ARROW.COLOR).multiplyScalar(0.82 + 0.18 * Math.sin(this.time * 3));
   }
 

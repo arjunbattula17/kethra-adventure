@@ -1,0 +1,40 @@
+/* The gated tutorial (src/ui/Tutorial.ts): one large card in the middle of the screen. It takes no
+   clicks: the click that captures the mouse goes to the game underneath. */
+.gate { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 16; }
+.gate-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: min(860px, 88vw);
+  padding: 22px 40px 24px;
+  background: rgba(6, 8, 12, 0.9);
+  border: 3px solid #ffd84a;
+  border-radius: 10px;
+  text-align: center;
+  transition: transform var(--dur-medium) var(--ease-decelerate), opacity var(--dur-medium) var(--ease-decelerate);
+}
+/* The third card is about the arrow in the middle of the view, so it sits above it. */
+.gate-high .gate-card { transform: translateY(-21vh); }
+.gate-count { font-family: var(--font-display); font-weight: 700; font-size: calc(17px * var(--text-scale)); letter-spacing: 0.14em; text-transform: uppercase; color: #ffd84a; }
+.gate-title { font-family: var(--font-display); font-weight: 700; font-size: calc(40px * var(--text-scale)); line-height: 1.15; color: #fff; }
+.gate-sub { font-size: calc(22px * var(--text-scale)); color: var(--ink); }
+.gate-sub:empty { display: none; }
+.gate-keys { display: none; grid-template-columns: repeat(3, 60px); grid-template-rows: repeat(2, 60px); gap: 8px; margin: 6px 0; }
+.gate-keys.visible { display: grid; }
+.gate-keys kbd {
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 30px;
+  color: #fff;
+}
+.gate-key-w { grid-column: 2; grid-row: 1; }
+.gate-key-a { grid-column: 1; grid-row: 2; }
+.gate-key-s { grid-column: 2; grid-row: 2; }
+.gate-key-d { grid-column: 3; grid-row: 2; }
+.gate-done .gate-card { border-color: #9be29b; }
+.gate-done .gate-title { color: #9be29b; }

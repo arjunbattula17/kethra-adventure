@@ -98,7 +98,40 @@ export const WAKE = {
   OUTRO_PUSH: 2,
   OUTRO_ARC: 5.5,
   /** The end card returns to the title by itself after this long with no input. */
-  END_IDLE_SECONDS: 20,
+  END_IDLE_SECONDS: 45,
+} as const;
+
+/**
+ * The endings (src/ship/wake/performance.ts decides which; src/ui/EndCard.ts shows it).
+ */
+export const ENDINGS = {
+  /** Seconds with no key, click or mouse movement before the secret ending (src/core/IdleWatch.ts). */
+  IDLE_SECONDS: 300,
+  /** The same, shortened for recording it (the ending shortcuts, src/debug/endings.ts). */
+  IDLE_SECONDS_SHORT: 10,
+  /** Smooth Ride: at most this many mistakes in the whole run. */
+  SMOOTH_MAX_MISTAKES: 0,
+  /** Rough Trip: from this many mistakes the engine shows a warning too, and ORION says so at the helm. */
+  ROUGH_MISTAKES: 6,
+  /** The secret ending aboard: the jolt, then the dark, before the cut outside (seconds). */
+  STRIKE_SHAKE: 0.9,
+  STRIKE_HOLD: 3.6,
+  /** The last shot: when the status readout comes up, and how long the ship's leaving (or drifting) is watched after the camera settles. */
+  OUTRO_STATUS_AT: 2.2,
+  OUTRO_DEPART: 5,
+} as const;
+
+/** The three prompts after waking (src/ui/Tutorial.ts): how much of each the player must do. */
+export const TUTORIAL = {
+  /** Looking around: this much turning of the view, in radians. */
+  LOOK: 0.6,
+  /** Walking: this far, in metres. */
+  MOVE: 1.2,
+  /** The arrow: held within this angle of the middle of the view (degrees), for this long (seconds). */
+  ARROW_ANGLE: 14,
+  ARROW_SECONDS: 0.5,
+  /** The arrow's prompt stays at least this long (seconds): a player already facing the arrow still has time to read it. */
+  ARROW_READ: 2.5,
 } as const;
 
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */
@@ -113,10 +146,14 @@ export const HUD = {
 export const ARROW = {
   COLOR: 0xffd23f,
   HEIGHT: 0.35,
-  /** How far above the target's interaction point it floats, and its bounce. */
+  /**
+   * How far above the target's interaction point it floats, and its bounce: thrown up `BOUNCE` metres
+   * and falling back as a ball does, `BOUNCE_HZ` times a second. Reduced motion keeps this share of it.
+   */
   ABOVE: 0.5,
-  BOUNCE: 0.12,
-  BOUNCE_HZ: 1.4,
+  BOUNCE: 0.3,
+  BOUNCE_HZ: 1.15,
+  BOUNCE_REDUCED: 0.4,
   /** Shrinking away from one target and popping up at the next. */
   MOVE_SECONDS: 0.21,
 } as const;
@@ -190,9 +227,13 @@ export const BYPASS = {
  * or a target that can be hurt.
  */
 export const CLEARANCE = {
-  /** How far the turret turns each way. */
-  YAW_LIMIT: 70,
-  PITCH_LIMIT: 35,
+  /**
+   * How far the turret turns each way. The flat front pane of the bay is 44 degrees to either side of
+   * the seat, and the rocks come through that pane alone (WAVES, `arc`): the turret turns far enough
+   * to put the crosshair on the widest of them (the halves of a split rock part a little) and no further.
+   */
+  YAW_LIMIT: 40,
+  PITCH_LIMIT: 24,
   /** Keyboard aiming: top speed, and the seconds it takes to reach it (small corrections stay small). */
   KEY_TURN: 75,
   KEY_RAMP: 0.25,
@@ -212,24 +253,36 @@ export const CLEARANCE = {
   /** After this many restarts of one wave, its rocks come this much slower (never said). */
   EASE_AFTER: 2,
   EASE_SPEED: 0.7,
-  /** The pause between waves, and the scan before the first. */
-  WAVE_PAUSE: 1.5,
-  INTRO_SECONDS: 2,
+  /**
+   * The pause between rounds, while "ROUND 2" is on screen, and the scan before the first, which is
+   * as long as the line that says why the rocks have to go takes to read.
+   */
+  WAVE_PAUSE: 2.2,
+  INTRO_SECONDS: 4.5,
+  /** How long "ROUND 1" stays up, and a "+1" where a shot lands (seconds). */
+  ROUND_SECONDS: 1.9,
+  HIT_SECONDS: 0.75,
+  /** Aim assist: how fast the turret turns itself onto the next rock (degrees a second). */
+  ASSIST_TURN: 150,
+  /** Aim assist is offered once this many rocks have reached the hull, or a round has been dealt again. */
+  OFFER_AFTER_BUMPS: 2,
   /** How far out a rock appears. */
   SPAWN_DISTANCE: 70,
   /** Radius by size, and the hits each takes. A large rock splits into two small ones. */
   RADIUS: { small: 0.7, medium: 1.3, large: 2.2 },
   HITS: { small: 1, medium: 1, large: 2 },
   /**
-   * The three waves. Rocks arrive in groups of `group` (0.35 s apart within one), `gap` seconds
-   * between groups; `arc` is the width of sky they come from. The beam is instant and reaches a rock
-   * as soon as it appears, so the game is as long as this schedule: tools/test-clearance.mjs holds
-   * a competent player's run to 35 to 45 s.
+   * The three rounds. Rocks arrive in groups of `group` (0.35 s apart within one), `gap` seconds
+   * between groups; `arc` is the width of sky they come from, every one inside the front pane. The
+   * beam is instant and reaches a rock as soon as it appears, so the game is as long as this
+   * schedule: tools/test-clearance.mjs holds a competent player's run to 35 to 50 s. The third round
+   * is the second with one more rock and one small one, a little faster: the playtests found the old
+   * third (two fast small rocks across 140 degrees) too much.
    */
   WAVES: [
-    { medium: 4, large: 0, small: 0, gap: 2, group: 1, speed: 9, smallSpeed: 9, arc: 90 },
-    { medium: 4, large: 1, small: 0, gap: 5.2, group: 2, speed: 12, smallSpeed: 12, arc: 120 },
-    { medium: 5, large: 1, small: 2, gap: 4.4, group: 2, speed: 14, smallSpeed: 20, arc: 140 },
+    { medium: 4, large: 0, small: 0, gap: 2, group: 1, speed: 9, smallSpeed: 9, arc: 50 },
+    { medium: 4, large: 1, small: 0, gap: 5.2, group: 2, speed: 10.5, smallSpeed: 10.5, arc: 56 },
+    { medium: 5, large: 1, small: 1, gap: 5, group: 2, speed: 11.5, smallSpeed: 13, arc: 60 },
   ],
   /** Most rocks and dust motes alive at once (pooled: nothing is allocated mid-game). */
   MAX_ROCKS: 30,

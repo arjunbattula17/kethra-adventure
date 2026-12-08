@@ -1,4 +1,6 @@
 import { bus } from './EventBus';
+import { HINTS, PUZZLE_ORDER, newPerformance } from '../ship/wake/performance';
+import type { Performance, PuzzleId } from '../ship/wake/performance';
 
 export type AttributeKey =
   | 'insight'
@@ -76,6 +78,8 @@ export interface GameStateData {
   playerPosition: { x: number; y: number; z: number } | null;
   /** The course locked by Belt Run (MG1), with `points` as flat x,y,z triples in Mkm. */
   course: PlottedCourse | null;
+  /** How each puzzle went: mistakes, hints used, hints offered (ship/wake/performance.ts). Dialogue and the endings both read this. */
+  performance: Performance;
 }
 
 export interface PlottedCourse {
@@ -118,6 +122,7 @@ function defaultState(): GameStateData {
     planetsUnlocked: [],
     playerPosition: null,
     course: null,
+    performance: newPerformance(),
   };
 }
 
@@ -192,6 +197,17 @@ function migrateSave(raw: unknown): GameStateData {
     }
   }
 
+  const savedPerformance = (saved.performance ?? {}) as Record<string, unknown>;
+  for (const id of PUZZLE_ORDER) {
+    const entry = savedPerformance[id] as Record<string, unknown> | undefined;
+    if (!entry || typeof entry !== 'object') continue;
+    const record = base.performance[id];
+    record.mistakes = Math.max(0, Math.floor(num(entry.mistakes, 0)));
+    // Only hints this puzzle has, each once: the count offered is the code's, not the save's.
+    record.hintsUsed = HINTS[id].filter((name) => strs(entry.hintsUsed, []).includes(name));
+    record.solved = entry.solved === true;
+  }
+
   return base;
 }
 
@@ -207,6 +223,24 @@ export class GameState {
       this.data.flags.push(flag);
       bus.emit('flag:set', flag);
     }
+  }
+
+  /** A mistake at a puzzle, as performance.ts defines one for it. */
+  noteMistake(puzzle: PuzzleId): void {
+    this.data.performance[puzzle].mistakes += 1;
+    bus.emit('performance:changed', puzzle);
+  }
+
+  /** A hint shown or asked for, by its name in performance.ts's HINTS; counted once. */
+  noteHint(puzzle: PuzzleId, hint: string): void {
+    const used = this.data.performance[puzzle].hintsUsed;
+    if (used.includes(hint) || !HINTS[puzzle].includes(hint)) return;
+    used.push(hint);
+    bus.emit('performance:changed', puzzle);
+  }
+
+  notePuzzleSolved(puzzle: PuzzleId): void {
+    this.data.performance[puzzle].solved = true;
   }
 
   /** Sets the objective and its optional second line; a new objective without one clears the old. */

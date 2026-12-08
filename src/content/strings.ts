@@ -99,10 +99,24 @@ export const STRINGS = {
   'orion.door.locked': 'Door sealed. Lock has no power. Bypass panel beside it.',
   'orion.bypass.solved': 'Bypass holds. Door opening.',
   'orion.gunner.enter': 'Debris laser offline since the event. Seat is yours.',
-  'orion.clearance.start': 'Debris closing on the hull. Clear it.',
   'orion.clearance.done': 'Hull clear. One door left.',
   'orion.pilot.enter': 'Helm is locked to a pilot. Take the seat.',
-  'orion.outro': 'Helm accepted. All systems answering.',
+  // What ORION says before a puzzle, by how the one before it went (ship/wake/performance.ts,
+  // `rate`): clean, with mistakes, or with a hint. Then the helm's line, by the ending.
+  'orion.bypassA.clean': 'Lights back without a slip. This lock should be a breeze.',
+  'orion.bypassA.mistakes': 'The lights took a few tries. Take this lock slowly.',
+  'orion.bypassA.hints': 'The lights needed my help. Read the labels on this one.',
+  'orion.clearance.clean': 'Clean work on that lock. The laser should suit you.',
+  'orion.clearance.mistakes': 'That lock fought back. Rocks are simpler: point and fire.',
+  'orion.clearance.hints': 'The lock needed a pointer. Out here, I can aim for you.',
+  'orion.bypassB.clean': 'Not one rock touched us. One lock left. Easy.',
+  'orion.bypassB.mistakes': 'A few rocks got through. Steady hands for this last lock.',
+  'orion.bypassB.hints': 'We cleared them together. Last lock: follow each wire by colour.',
+  'orion.outro.smooth': 'Helm accepted. Every system green. Smooth ride home.',
+  'orion.outro.rough': 'Helm accepted. A few warnings. We will manage.',
+  'orion.outro.rougher': 'Helm accepted. Engine is running rough. Hold on.',
+  'orion.outro.noHints': 'Helm accepted. I have no hints left. You fly.',
+  'orion.strike': 'Asteroid strike. Engine is out. We are adrift.',
   'orion.name': 'ORION',
 
   // Relink, the cabin power bus in the navigation console (src/ship/relink). The header and the
@@ -141,7 +155,7 @@ export const STRINGS = {
   // Bypass, the door lock's hotwire box (src/ship/bypass).
   'bypass.header': 'Door lock · Bypass',
   // The instruction line under the box: the step the player is on.
-  'bypass.step.1': 'Step 1: connect the feed to the right part',
+  'bypass.step.1': 'Step 1: connect the feed to the lock’s wire',
   'bypass.step.2': 'Step 2: pulse when the needle is green',
   // The feed's plate beside it; door B's is torn through the second digit ('_').
   'bypass.sticker': 'Feed 12V · Cabin bus',
@@ -162,6 +176,7 @@ export const STRINGS = {
   'bypass.diagram.motor': 'Motor',
   'bypass.diagram.lamp': 'Lamp',
   'bypass.diagram.display': 'Display',
+  'bypass.diagram.relay': 'Relay',
   'bypass.tag.1': 'Lock isolated ·',
   'bypass.tag.2': 'Do not close',
   'bypass.gauge': 'Bus stability',
@@ -180,8 +195,8 @@ export const STRINGS = {
   'coach.bypass.timing.body': 'The power is unstable. Press Space when the needle is in the green.',
   'coach.bypass.bolt.title': 'The bolt',
   'coach.bypass.bolt.body': 'Three clean pulses open the lock. A miss slides it back one.',
-  'coach.bypass.burned.title': 'Burned wiring',
-  'coach.bypass.burned.body': 'No colours here. Follow each wire with your eyes from its part to its end.',
+  'coach.bypass.burned.title': 'Scorched labels',
+  'coach.bypass.burned.body': 'Each wire has its own colour. Follow one from its part down to its end.',
 
   // The coach mark's own buttons (ui/CoachMark.ts), and the ? that plays a puzzle's marks again.
   'coach.next': 'Next',
@@ -191,7 +206,16 @@ export const STRINGS = {
   'coach.replay': 'Show the tips again',
 
   // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
-  'clearance.wave': 'Wave {n} / {of}',
+  'clearance.wave': 'Round {n} / {of}',
+  // Big and centred: why the rocks have to go, then each round as it starts.
+  'clearance.brief': 'Rocks are drifting around the ship. Clear them so it is safe to leave.',
+  'clearance.round': 'ROUND {n}',
+  'clearance.hit': '+1',
+  'clearance.assist': 'Aim assist',
+  'clearance.assist.on': 'ON',
+  'clearance.assist.off': 'OFF',
+  'clearance.assist.how': 'Aim assist is on. Press Space to fire.',
+  'clearance.assist.offer': 'Having trouble? Press T for aim assist.',
   'clearance.rocks': 'Rocks',
   'clearance.shield': 'Shield',
   'clearance.recharging': 'Shield recharging…',
@@ -223,12 +247,56 @@ export const STRINGS = {
   'controls.word.spark': 'Spark',
   'controls.word.aim': 'Aim',
   'controls.word.fire': 'Fire',
+  'controls.word.assist': 'Aim assist',
+  'controls.word.mute': 'Sound on · off',
+
+  // The three prompts a new game opens with, one at a time in the middle of the screen
+  // (src/ui/Tutorial.ts). Each stays until the player has done it.
+  'tutorial.step': 'Step {n} of {of}',
+  'tutorial.look.click': 'Click to look around',
+  'tutorial.look.move': 'Now move the mouse to look around',
+  'tutorial.move': 'Use W A S D to move',
+  'tutorial.move.also': 'The arrow keys work too',
+  'tutorial.arrow': 'The yellow arrow marks your objective',
+  'tutorial.arrow.do': 'Turn until you are facing it',
+  'tutorial.done': 'Follow the arrow',
+
+  // The sound button in the top right corner (src/ui/SoundButton.ts).
+  'sound.on': 'Sound is on. Click to mute.',
+  'sound.off': 'Sound is off. Click to turn it on.',
 
   // The pilot room's screens, and the end card (src/ui/EndCard.ts). The second line is a
   // placeholder until the story is written.
   'helm.locked': 'Helm locked',
   'helm.live': 'Helm accepted',
-  'end.line': 'The Wren is awake. Where is the crew?',
+  // The four endings (ship/wake/performance.ts, `chooseEnding`): a name, the closing line, and why
+  // this run earned it. "Ending #4 of 3" is the secret one, on purpose.
+  'end.unlocked': 'Ending #{n} of {of} unlocked',
+  'end.rough.name': 'Rough Trip',
+  'end.rough.line': 'It’s going to be a rough trip home.',
+  'end.rough.why': 'Mistakes along the way: {n}. The Wren flies, with a few warnings showing.',
+  'end.smooth.name': 'Smooth Ride',
+  'end.smooth.line': 'Smooth ride home from here.',
+  'end.smooth.why': 'Every puzzle solved without a single mistake.',
+  'end.noHints.name': 'No Hints Left',
+  'end.noHints.line': 'No hints to guide you home from here.',
+  'end.noHints.why': 'You used every hint the ship had to give.',
+  'end.stranded.name': 'Adrift',
+  'end.stranded.line': 'The engine is out. The Wren drifts, and waits for rescue.',
+  'end.stranded.why': 'The ship sat still too long, and a passing asteroid found it.',
+  'end.again': 'Play again',
+  'end.status': 'Ship status',
+  'status.engine': 'Engine',
+  'status.hull': 'Hull',
+  'status.power': 'Power',
+  'status.doors': 'Doors',
+  'status.guidance': 'ORION guidance',
+  'status.ok': 'OK',
+  'status.warning': 'WARNING',
+  'status.manual': 'MANUAL',
+  'status.damaged': 'DAMAGED',
+  'status.offline': 'OFFLINE',
+  'status.failed': 'FAILED',
   'end.credits': 'Credits',
   'end.title': 'Back to title',
   'end.returning': 'Returning to the title in {n} s',
@@ -236,6 +304,10 @@ export const STRINGS = {
   // Settings added with the redesign.
   'settings.controlsPanel': 'Show controls panel',
   'settings.minimap': 'Show minimap',
+  // The ending shortcuts (src/debug/endings.ts).
+  'debug.idle.short': 'Idle timer: {n} seconds',
+  'debug.idle.normal': 'Idle timer: {n} minutes',
+  'settings.reducedMotion.os': 'On because this computer has animations turned off. Untick it to see the cutscenes move.',
 
 } as const;
 

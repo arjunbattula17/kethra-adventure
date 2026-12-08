@@ -7,6 +7,9 @@ import { CharacterPanel } from './rpg/CharacterPanel';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { gameState } from './core/GameState';
 import { bus } from './core/EventBus';
+import { installEndingShortcuts } from './debug/endings';
+import { SoundButton } from './ui/SoundButton';
+import { Music } from './audio/Music';
 import { SaveSystem } from './core/SaveSystem';
 import { AudioSystem } from './audio/AudioSystem';
 import { setActiveEngine } from './core/EngineRegistry';
@@ -77,19 +80,23 @@ export function startGame(): void {
   CharacterPanel.init();
   SettingsPanel.init();
   ControlsPanel.init();
+  SoundButton.init();
   // The puzzles' solvers, for the automated tests (debug/hooks.ts).
   (window as any).__kethra = { solve };
 
   // The test and capture tools boot with these flags and skip the title screen; so does New Game
   // from the title itself, which reboots with ?newGame=1 when a save is loaded.
-  const bootFlags = ['newGame', 'beat'].some((k) => params.has(k));
+  const bootFlags = ['newGame', 'beat', 'ending'].some((k) => params.has(k));
   // load() returns false on unreadable JSON. It used to be called for its side effect and the success
   // toast shown regardless, so a corrupt save told the player their journey had been restored and
   // then dropped them into a fresh game. The toast now waits for the player to press Continue.
   let savedJourney: 'none' | 'loaded' | 'unreadable' = 'none';
   // ?beat=<name> starts a fresh game aboard at that beat (src/ship/wake/beats.ts), with the state a
   // save would hold there: for the tools in tools/, which test one beat without playing up to it.
-  const beatParam = params.get('beat');
+  // ?ending=1 to 4 goes straight to that ending (the same as the key shortcut in debug/endings.ts),
+  // from a fresh game at the pilot room.
+  const endingParam = (['rough', 'smooth', 'noHints', 'stranded'] as const)[Number(params.get('ending')) - 1] ?? null;
+  const beatParam = endingParam ? 'pilot' : params.get('beat');
   const startBeat = BEAT_ORDER.find((b) => b === beatParam) ?? null;
   if (params.get('newGame') || startBeat) {
     SaveSystem.clear();
@@ -97,6 +104,7 @@ export function startGame(): void {
     // Drop the flag from the address bar, so a later reload continues instead of wiping progress.
     params.delete('newGame');
     params.delete('beat');
+    params.delete('ending');
     history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
   } else if (SaveSystem.hasSave()) {
     savedJourney = SaveSystem.load() ? 'loaded' : 'unreadable';
@@ -153,7 +161,8 @@ export function startGame(): void {
       },
     });
     // A read-only probe for the test tools (tools/*.mjs). The interactive harness only loads with ?debug.
-    (window as any).__DEBUG__ = { engine, flow, gameState, bus, audio: AudioSystem, motion, miniGame: activeMiniGame };
+    (window as any).__DEBUG__ = { engine, flow, gameState, bus, audio: AudioSystem, music: Music, motion, miniGame: activeMiniGame };
+    installEndingShortcuts(flow);
     if (params.has('debug')) void import('./debug/DebugHarness').then(({ startDebugHarness }) => startDebugHarness(engine, flow));
     // The performance readout for any machine (debug/PerfOverlay.ts): the backquote key toggles it,
     // ?fps opens it at load. Loaded on first use; closed, it costs nothing.
@@ -168,7 +177,9 @@ export function startGame(): void {
   if (bootFlags) {
     ensureEngine();
     if (savedJourney === 'loaded') UIManager.toast(t('toast.continue'));
-    void flow.start(startBeat);
+    void flow.start(startBeat).then(() => {
+      if (endingParam) flow.jumpToEnding(endingParam);
+    });
   } else {
     document.body.classList.add('title-open');
     TitleScreen.show({

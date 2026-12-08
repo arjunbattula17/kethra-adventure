@@ -54,23 +54,35 @@ export interface DoorArt {
   endToPart: readonly number[];
   /** The feed's insulation. */
   feed: string;
-  /** Door B: blackened wires, soot over the box, and the parts' names burnt off. */
+  /** Door B: scorched wires, soot in the box's corners, and the names burnt off the parts' plates. */
   sooty: boolean;
-  /** Door B: a point each wire passes through on its way down, which tangles them. */
-  tangle: readonly Pt[];
 }
 
 const YELLOW = '#e2b21f';
 const RED = '#c8423c';
 const BLUE = '#3a78d6';
 const GREEN = '#3ba566';
-/** Insulation blackened by the fire behind door B. */
-const SOOT = '#2b2826';
+/**
+ * Door B's insulation: scorched, but each wire still its own colour, apart in hue and in lightness
+ * (bone, orange, blue, green, violet), so one can be followed through the crossing by eye. None is
+ * the feed's yellow: on this door the colour does not give the lock away.
+ */
+const SCORCHED = ['#cfc8b6', '#d07a2e', '#3f86d6', '#4ea660', '#a9569c'] as const;
+
+/** What the wiring diagram on the cover calls each kind of part. */
+const DIAGRAM: Record<PartKind, StringKey> = {
+  coil: 'bypass.diagram.lock',
+  motor: 'bypass.diagram.motor',
+  lamp: 'bypass.diagram.lamp',
+  display: 'bypass.diagram.display',
+  relay: 'bypass.diagram.relay',
+};
 
 /**
  * Door A teaches: its lock's wire is the feed's colour, and every plate names its part. Door B's wires
- * are all blackened and cross on their way down, and only the ratings survive on its plates. Each
- * end's reading is BYPASS[door].volts (tuning.ts), in the order of the copper ends.
+ * cross on their way down and its plates have lost their names to the fire: only the ratings survive
+ * there, and the diagram on the cover still names the parts in their order. Each end's reading is
+ * BYPASS[door].volts (tuning.ts), in the order of the copper ends.
  */
 export const DOORS: Record<'A' | 'B', DoorArt> = {
   A: {
@@ -83,26 +95,20 @@ export const DOORS: Record<'A' | 'B', DoorArt> = {
     endToPart: [0, 1, 2, 3],
     feed: YELLOW,
     sooty: false,
-    tangle: [],
   },
   B: {
     parts: [
-      { kind: 'lamp', name: null, colour: SOOT },
-      { kind: 'coil', name: null, colour: SOOT },
-      { kind: 'relay', name: null, colour: SOOT },
-      { kind: 'display', name: null, colour: SOOT },
-      { kind: 'motor', name: null, colour: SOOT },
+      { kind: 'lamp', name: null, colour: SCORCHED[0] },
+      { kind: 'coil', name: null, colour: SCORCHED[1] },
+      { kind: 'relay', name: null, colour: SCORCHED[2] },
+      { kind: 'display', name: null, colour: SCORCHED[3] },
+      { kind: 'motor', name: null, colour: SCORCHED[4] },
     ],
-    endToPart: [4, 3, 0, 1, 2],
+    // Short runs with four crossings, each wire its own colour (the playtests could not follow the
+    // old knot of seven crossings). The lock's wire is still the fourth end.
+    endToPart: [2, 0, 4, 1, 3],
     feed: '#a3851f',
     sooty: true,
-    tangle: [
-      { x: 640, y: 334 },
-      { x: 636, y: 362 },
-      { x: 486, y: 352 },
-      { x: 526, y: 326 },
-      { x: 606, y: 310 },
-    ],
   },
 };
 
@@ -169,8 +175,7 @@ export function wirePath(door: 'A' | 'B', i: number): string {
   const u = { x: e.ux, y: e.uy };
   const s = add(e, u, COPPER);
   const px = partX(art.parts.length, art.endToPart[i]);
-  const mid = art.tangle[i];
-  return smooth([s, add(s, u, art.sooty ? 22 : 32), ...(mid ? [mid] : []), { x: px, y: PART_TOP - 30 }, { x: px, y: PART_TOP + 2 }]);
+  return smooth([s, add(s, u, art.sooty ? 22 : 32), { x: px, y: PART_TOP - 30 }, { x: px, y: PART_TOP + 2 }]);
 }
 
 /** Frayed strands at a copper end at `tip`, pointing along `dir`. */
@@ -451,14 +456,13 @@ export function buildArt(door: 'A' | 'B', volts: readonly number[], opts: { torn
   buildBoltPlate(root, door, url);
   el('circle', { cx: LAMP.x, cy: LAMP.y, r: 13, fill: url('chrome'), stroke: '#08090a' }, root);
 
-  // Door B: soot over everything the fire reached.
+  // Door B: soot where the fire reached, kept to bare metal. None of it lies over a wire, a plate or
+  // a label: weathering never covers something the player has to read.
   if (art.sooty) {
     for (const [x, y, rx, ry, o] of [
-      [470, 300, 170, 120, 0.85],
-      [720, 420, 120, 80, 0.6],
-      [380, 470, 90, 50, 0.7],
-      [360, 78, 80, 30, 0.8],
-      [1040, 500, 80, 40, 0.5],
+      [322, 78, 46, 20, 0.6],
+      [1096, 196, 34, 60, 0.45],
+      [846, 300, 22, 110, 0.5],
     ] as const)
       soot(x, y, rx, ry, root, url, o);
   }
@@ -478,34 +482,27 @@ function buildCover(root: SVGSVGElement, art: DoorArt, url: (n: string) => strin
   el('polygon', { points: '14,52 246,70 246,520 14,538', fill: url('grime') }, g);
   el('polygon', { points: '24,64 236,79 236,511 24,526', fill: 'none', stroke: 'rgba(255,255,255,0.07)', 'stroke-width': 2 }, g);
   for (const [x, y] of [[30, 72], [230, 86], [30, 518], [230, 504]]) screw(x, y, 4, g, url, x);
-  // The paper, stained and worn at its corners.
+  // The paper: a little grit, and nothing over what is printed on it.
   const paper = '34,104 226,116 226,476 34,488';
   el('polygon', { points: paper, fill: url('paper'), stroke: 'rgba(40,30,20,0.6)' }, g);
-  el('polygon', { points: paper, fill: url('grime') }, g);
-  el('polygon', { points: paper, fill: url('grime'), transform: 'translate(-60 -40)', opacity: 0.6 }, g);
+  el('polygon', { points: paper, fill: url('grime'), opacity: 0.35 }, g);
 
-  // FEED, the bus down its trunk, an arrow to each part's box.
+  // FEED, the bus down its trunk, an arrow to each part's box: the parts top to bottom as they stand
+  // left to right in the box. Large and dark on the pale paper, on both doors.
   const d = el('g', { class: 'bx-diagram' }, g);
   const count = art.parts.length;
-  const top = 160;
-  const bottom = 432;
+  const top = 152;
+  const bottom = 440;
   const ys = Array.from({ length: count }, (_, i) => top + ((bottom - top) * i) / (count - 1));
-  el('rect', { x: 44, y: 280, width: 58, height: 34, class: 'bx-diagram-box' }, d);
-  stencil(t('bypass.diagram.feed').toUpperCase(), 73, 303, 18, 50, 'bx-stencil bx-diagram-text', d, 0.02, 14);
-  el('path', { d: `M 102 297 H 118 M 118 ${ys[0]} V ${ys[count - 1]}`, class: 'bx-diagram-line' }, d);
+  el('rect', { x: 40, y: 275, width: 62, height: 44, class: 'bx-diagram-box' }, d);
+  stencil(t('bypass.diagram.feed').toUpperCase(), 71, 305, 23, 54, 'bx-stencil bx-diagram-text', d, 0.02, 16);
+  el('path', { d: `M 102 297 H 114 M 114 ${ys[0]} V ${ys[count - 1]}`, class: 'bx-diagram-line' }, d);
   ys.forEach((y, i) => {
-    el('path', { d: `M 118 ${y} H 140`, class: 'bx-diagram-line' }, d);
-    el('polygon', { points: `140,${y - 5} 149,${y} 140,${y + 5}`, class: 'bx-diagram-arrow' }, d);
-    el('rect', { x: 150, y: y - 16, width: 68, height: 32, class: 'bx-diagram-box' }, d);
-    const name = art.parts[i].name;
-    if (name) stencil(t(`bypass.diagram.${name.split('.').pop()}` as StringKey).toUpperCase(), 184, y + 6.5, 17, 60, 'bx-stencil bx-diagram-text', d, 0.02, 13);
+    el('path', { d: `M 114 ${y} H 124`, class: 'bx-diagram-line' }, d);
+    el('polygon', { points: `123,${y - 6} 133,${y} 123,${y + 6}`, class: 'bx-diagram-arrow' }, d);
+    el('rect', { x: 134, y: y - 20, width: 88, height: 40, class: 'bx-diagram-box' }, d);
+    stencil(t(DIAGRAM[art.parts[i].kind]).toUpperCase(), 178, y + 8, 23, 78, 'bx-stencil bx-diagram-text', d, 0.02, 15);
   });
-  if (art.sooty) {
-    // Door B's cover was nearest the fire: the boxes' names are burnt away.
-    soot(170, 300, 90, 160, g, url, 0.9);
-    soot(70, 150, 60, 50, g, url, 0.6);
-    el('polygon', { points: '226,116 226,190 200,170 214,140 190,118', fill: '#121416' }, g);
-  }
   // The hinges.
   for (const y of [128, 410]) {
     el('rect', { x: 240, y, width: 26, height: 52, rx: 3, fill: url('steel-dark'), stroke: '#07080a' }, root);
@@ -513,21 +510,26 @@ function buildCover(root: SVGSVGElement, art: DoorArt, url: (n: string) => strin
   }
 }
 
-/** The feed's plate beside it: "FEED 12V · CABIN BUS". Door B's is torn through its second digit. */
+/**
+ * The feed's plate beside it: "FEED 12V · CABIN BUS". Door B's is torn through its second digit, and
+ * the tear is marked as a question: an amber ring round the gap with a "?" in it. The missing digit
+ * is on the lock's own plate under the bolt.
+ */
 function buildFeedPlate(root: SVGSVGElement, opts: { torn: boolean; pencilled: boolean }, url: (n: string) => string): SVGGElement {
   const g = el('g', { class: 'bx-feed-plate' }, root);
   const x = 308;
   const y = 116;
-  const w = 214;
-  const h = 34;
+  const w = 236;
+  const h = 40;
   el('polygon', { points: chamfer(x - 3, y - 3, w + 6, h + 6, 7), class: 'bx-pulse-ring' }, g);
   steelPlate(x, y, w, h, g, url, false);
   for (const sx of [x + 8, x + w - 8]) screw(sx, y + h / 2, 3, g, url, sx);
   const text = t(opts.torn ? 'bypass.sticker.torn' : 'bypass.sticker').toUpperCase();
   const hole = text.indexOf('_');
-  const size = fit(text.replace('_', '2'), 19, w - 34, 0.04, 14);
+  const size = fit(text.replace('_', '2'), 23, w - 34, 0.04, 16);
+  const line = y + 28;
   if (hole < 0) {
-    stencil(text, x + w / 2, y + 24, size, w - 34, 'bx-stencil bx-plate-text', g, 0.04, size);
+    stencil(text, x + w / 2, line, size, w - 34, 'bx-stencil bx-plate-text', g, 0.04, size);
     return g;
   }
   // Torn: the text in two halves either side of a gouge the width of one digit.
@@ -543,16 +545,20 @@ function buildFeedPlate(root: SVGSVGElement, opts: { torn: boolean; pencilled: b
   const digit = width('2');
   const total = width(before) + digit + width(after);
   const left = x + w / 2 - total / 2;
-  const a = el('text', { x: f(left), y: y + 24, class: 'bx-stencil bx-plate-text', 'font-size': size, 'letter-spacing': '0.04em' }, g);
+  const a = el('text', { x: f(left), y: line, class: 'bx-stencil bx-plate-text', 'font-size': size, 'letter-spacing': '0.04em' }, g);
   a.textContent = before;
-  const b = el('text', { x: f(left + width(before) + digit), y: y + 24, class: 'bx-stencil bx-plate-text', 'font-size': size, 'letter-spacing': '0.04em' }, g);
+  const b = el('text', { x: f(left + width(before) + digit), y: line, class: 'bx-stencil bx-plate-text', 'font-size': size, 'letter-spacing': '0.04em' }, g);
   b.textContent = after;
   const gx = left + width(before) + digit / 2;
-  el('polygon', { points: `${f(gx - 7)},${y + h} ${f(gx - 8)},${y + 20} ${f(gx - 4)},${y + 8} ${f(gx - 6)},${y} ${f(gx + 6)},${y} ${f(gx + 8)},${y + 12} ${f(gx + 6)},${y + 22} ${f(gx + 8)},${y + h}`, class: 'bx-gouge' }, g);
+  el('polygon', { points: `${f(gx - 8)},${y + h} ${f(gx - 9)},${y + 24} ${f(gx - 5)},${y + 10} ${f(gx - 7)},${y} ${f(gx + 7)},${y} ${f(gx + 9)},${y + 14} ${f(gx + 7)},${y + 26} ${f(gx + 9)},${y + h}`, class: 'bx-gouge' }, g);
   if (opts.pencilled) {
     const pencilled = t('bypass.sticker.pencilled').toUpperCase();
-    const p = el('text', { x: f(gx), y: y + 24, class: 'bx-pencil', 'text-anchor': 'middle', transform: `rotate(-8 ${f(gx)} ${y + 18})` }, g);
+    const p = el('text', { x: f(gx), y: line, class: 'bx-pencil', 'text-anchor': 'middle', transform: `rotate(-8 ${f(gx)} ${y + 20})` }, g);
     p.textContent = pencilled[hole] ?? '';
+  } else {
+    el('circle', { cx: f(gx), cy: y + h / 2, r: 15, class: 'bx-clue-ring' }, g);
+    const q = el('text', { x: f(gx), y: line - 1, class: 'bx-stencil bx-clue', 'text-anchor': 'middle', 'font-size': size }, g);
+    q.textContent = '?';
   }
   return g;
 }
@@ -649,8 +655,9 @@ function buildPart(root: SVGSVGElement, art: DoorArt, part: PartArt, j: number, 
     stencil(t(part.name).toUpperCase(), x, PLATE.y + 17, 16, pw - 26, 'bx-stencil bx-plate-text', g, 0.03, 13);
     stencil(rating, x, PLATE.y + 35, 16, pw - 26, 'bx-stencil bx-plate-text', g, 0.03, 13);
   } else {
-    soot(x, PLATE.y + 13, pw * 0.46, 11, g, url);
-    stencil(rating, x, PLATE.y + 33, 18, pw - 26, 'bx-stencil bx-plate-text', g, 0.03, 14);
+    // The name's line is scorched away; the rating under it is whole.
+    soot(x, PLATE.y + 8, pw * 0.4, 7, g, url, 0.8);
+    stencil(rating, x, PLATE.y + 34, 21, pw - 26, 'bx-stencil bx-plate-text', g, 0.03, 15);
   }
   return g;
 }
@@ -702,7 +709,7 @@ function buildBoltPlate(root: SVGSVGElement, door: 'A' | 'B', url: (n: string) =
   if (door === 'B') {
     // Door B: the lock's own plate, riveted under the bolt. The torn feed plate's answer is here.
     steelPlate(876, 484, 242, 38, root, url);
-    stencil(t('bypass.plate').toUpperCase(), 997, 510, 19, 200, 'bx-stencil bx-plate-text', root, 0.05, 15);
+    stencil(t('bypass.plate').toUpperCase(), 997, 512, 24, 206, 'bx-stencil bx-plate-text', root, 0.05, 16);
   } else {
     for (let i = 0; i < 6; i++) el('rect', { x: 920 + i * 26, y: 488, width: 14, height: 30, rx: 3, fill: '#07080a', stroke: 'rgba(255,255,255,0.06)' }, root);
   }

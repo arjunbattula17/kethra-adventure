@@ -969,3 +969,91 @@ stated differences from it. Built in code (`src/ship/bypass/art.ts`); the pictur
   room; by the solver, yellow (doors) is the most constrained (1 route in all 112 answers; green has
   8). Ports keep their wire's symbol for colour-blind players.
 - **To undo:** revert the branch's commit.
+
+### D-49 · CHANGE · Second playtest pass: tracked performance, branching lines and four endings, a gated tutorial, the asteroid game through the front window with aim assist, music playback and a sound button — *Done 2026-12-07 on branch perf/full-pass, reversible*
+
+From two playtests (one player at home with mouse games, one who never plays games) and the team's
+decisions. The standing rule for this pass: a judge may be older, may have limited vision and may
+never have played a game, so anything essential is large, centred, high contrast and cannot be
+skipped past.
+
+- **Where things were handled before this pass.** Puzzle completion: each puzzle called its
+  `onSolved` and the director set a checkpoint. Hints: Relink's ladder (RelinkPanel), Bypass's timed
+  nudges (BypassPanel). Mistakes: counted nowhere; each puzzle only reacted on the spot.
+- **Tracking (ship/wake/performance.ts, core/GameState.ts `performance`).** One record per puzzle,
+  saved with the checkpoints: `mistakes`, `hintsUsed`, `hintsOffered`, `solved`. Dialogue and endings
+  both read it and nothing else.
+  - *Mistake:* Relink, a move the board refuses (once per refused cell); Bypass, the feed on a wrong
+    wire or a pulse outside the band; Clearance, a rock that reaches the shield.
+  - *Hints:* Relink has three (ORION's line, the ghost wire, "Show me one wire"); each Bypass box has
+    two (the feed plate's pulse, the glint on the correct wire). Clearance had no hint system, so aim
+    assist is its one hint.
+- **Branching lines.** ORION's line before each puzzle after the first is one of three, by how the
+  puzzle before it went (`rate`: any hint, else any mistake, else clean): at door A's box (after the
+  lights), in the gunner's seat (after door A), at door B's box (after the rocks). The line at the helm
+  follows the ending.
+- **Endings (`chooseEnding`), checked in this order, first match wins:**
+  1. *Secret, "Adrift", shown as Ending #4 of 3:* no key, click, mouse movement or wheel for
+     `ENDINGS.IDLE_SECONDS` (300 s) while the player has control of the ship.
+  2. *No Hints Left (#3):* every hint of every puzzle used.
+  3. *Smooth Ride (#2):* total mistakes ≤ `ENDINGS.SMOOTH_MAX_MISTAKES` (0).
+  4. *Rough Trip (#1):* every other run. From `ENDINGS.ROUGH_MISTAKES` (6) mistakes its closing line
+     and readout are the rougher ones (the engine shows a warning too).
+- **The idle timer (core/IdleWatch.ts, GameFlow.idleCounts).** It counts only aboard the ship with
+  the player in control. It is held, not reset, during cutscenes and transitions, while a tutorial
+  prompt or a coach mark is waiting, while the pause or settings menu is open, and while the tab is
+  hidden. It counts while a puzzle is open (the brief's example is never turning on the lights). Any
+  input resets it.
+- **Each ending closes differently (ship/WakeOutroScene.ts `LOOKS`, ui/StatusReadout.ts, ui/EndCard.ts).**
+  The same last shot, staged four ways: Smooth Ride flies off cleanly, all systems OK in green; Rough
+  Trip limps on a flickering amber engine with WARNING beside each system whose puzzle had mistakes;
+  No Hints Left leaves with its beacons off and GUIDANCE: MANUAL; Adrift is dark and slowly tumbling,
+  one amber light blinking, ENGINE FAILED, HULL DAMAGED, the rest OFFLINE. Every line carries a mark
+  and a word as well as its colour. The end screen has the ending's name, its line, "Ending #X of 3
+  unlocked", why, the readout, and Play again (a reload into a new game, so every record is new).
+- **The strike (WakeDirector.strike).** A thud, a short shake (none under reduced motion), the lights
+  drop to emergency, ORION: "Asteroid strike. Engine is out. We are adrift." Nothing breaks apart and
+  nobody is hurt.
+- **Gated tutorial (ui/Tutorial.ts).** Three cards in the middle of the screen, one at a time: click
+  to look around (then move the mouse), W A S D to move (walking is off until the first is done), the
+  yellow arrow marks your objective (turn to face it; shown at least `TUTORIAL.ARROW_READ` seconds).
+  The third sits above the middle so it does not cover the arrow. Once per playthrough. The corner
+  list stays, larger and at full contrast, and is drawn over the puzzles' dimming.
+- **The arrow** bounces as a thrown ball does (`ARROW.BOUNCE`, `BOUNCE_HZ`); less under reduced motion.
+- **Asteroid game.** Rocks come only inside the front pane (arcs 50/56/60°, turret limits 40°/24°).
+  A subtitle and ORION give the reason before the first rock. "ROUND n" in large white letters at the
+  start of each round. A yellow "+1" at every hit. Round 3: five medium, one large, one small (was
+  more and faster). Aim assist: an always-visible switch (or T); the turret turns to the next rock and
+  the player presses Space; offered by itself after `CLEARANCE.OFFER_AFTER_BUMPS` rocks get through.
+- **Door B's box.** Each wire its own colour and four crossings instead of a knot; the diagram's boxes
+  are labelled in large stencil; the smudges are off the information; the torn corner is ringed with a
+  "?" so it reads as a clue; step 1 now says "connect the feed to the lock's wire"; both instruction
+  lines are the same brightness.
+- **The fly-in "regression".** The title's fly-in plays on a cold load. It was skipped when Reduced
+  motion was on, and Reduced motion follows the computer's own "animation effects" setting, so on such
+  a machine it never played; the same setting held the opening's camera still and cut the stand-up
+  into stills. Now the fly-in plays slowly under reduced motion (`FLIGHT.reducedPace`), and Settings
+  says when the computer's setting is what turned Reduced motion on.
+- **Opening cutscene.** Stars stream past the running ship from the first frame and stop when the sky
+  goes white (IntroScene `STREAK`).
+- **Stand-up.** One continuous camera move: the keys are joined by a monotone curve that never comes
+  to rest between poses.
+- **Pilot-seat zoom-out.** Five worlds behind the ship (galaxy/outroSystem.ts): a ringed gas giant,
+  Kethra, Isilthe, a rust world and a moon.
+- **Music (audio/Music.ts, public/music/README.md).** One looping track per section (opening, ship,
+  puzzle, asteroids, finale), two-second crossfades, the finale rising to full as KETHRA lights on
+  the end screen. Tracks are listed in `public/music/tracks.json`; a section with none keeps the
+  built-in synthesized sound, so nothing is asked for that is not there. OGG Vorbis, 44.1 kHz stereo.
+- **Sound button (ui/SoundButton.ts).** Top right on every screen; N does the same.
+- **Debug.** `Ctrl+Shift+Alt+1`…`4` jump to an ending (4 plays the strike in full, with no debug text);
+  `Ctrl+Shift+Alt+0` or `?idle` shortens the idle timer to 10 s; `?ending=1..4` does the same from the
+  address bar.
+- **Changed from the brief, and why.** Smooth Ride allows hints (the brief defines it by mistakes
+  alone). "A lot of mistakes" is not a gate on Rough Trip, because the brief also makes it the default;
+  the threshold changes how rough it looks. The brief's "teammate asked why is this here" item had its
+  subject left blank and its attachments did not arrive, so it is not done.
+- **Verified.** `tools/test-endings.mjs`, `test-clearance.mjs`, `test-relink.mjs`, `test-bypass.mjs`;
+  `tools/test-wake-flow.mjs` (now through the tutorial, with the branching line, the ending and the
+  sound button checked, and `--music` for the composed tracks); `test-title.mjs`, `smoke.mjs`,
+  `test-resilience.mjs`, `intro-check.mjs`, `test-hidden.mjs`.
+- **To undo:** revert the pass's commit.

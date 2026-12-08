@@ -156,6 +156,8 @@ export function buildPlanetInstance(
   position: THREE.Vector3,
   sunPosition: THREE.Vector3,
   camera: THREE.Camera,
+  /** A world with no files of its own (galaxy/outroSystem.ts paints them): its maps, given outright. */
+  maps?: { day: THREE.Texture; night: THREE.Texture; ring?: THREE.Texture },
 ): PlanetInstance {
   const group = new THREE.Group();
   group.position.copy(position);
@@ -166,8 +168,8 @@ export function buildPlanetInstance(
   const cloudAmount = CLOUDY[def.id] ?? 0;
 
   const uniforms = {
-    uDayMap: { value: planetTexture(`${def.id}_day.jpg`, true) },
-    uNightMap: { value: planetTexture(`${def.id}_night.jpg`, true) },
+    uDayMap: { value: maps?.day ?? planetTexture(`${def.id}_day.jpg`, true) },
+    uNightMap: { value: maps?.night ?? planetTexture(`${def.id}_night.jpg`, true) },
     uCloudMap: { value: planetTexture('clouds.jpg', false) },
     uSunDir: { value: sunDir },
     uCameraPos: { value: camera.position.clone() },
@@ -189,7 +191,7 @@ export function buildPlanetInstance(
     ring = new THREE.Mesh(
       buildRingGeometry(def.radius * 1.4, def.radius * 2.3, 96),
       new THREE.MeshBasicMaterial({
-        map: planetTexture(`${def.id}_ring.png`, true),
+        map: maps?.ring ?? planetTexture(`${def.id}_ring.png`, true),
         transparent: true,
         side: THREE.DoubleSide,
         depthWrite: false,

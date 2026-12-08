@@ -131,6 +131,8 @@ const FLIGHT = {
    * little further than the composition before it glides (~2 units past where it used to stop).
    */
   composedAt: 3,
+  /** Reduced motion still shows the way in, flown at this much of the speed: a glide, not a dash. */
+  reducedPace: 0.3,
   /** Its heading at the start, turned from the composed one about its up axis (degrees; + = toward the left of frame). */
   turn: 16,
   /** The arc into the composed heading: its length along the path, in units. */
@@ -384,8 +386,8 @@ export class KethraTitleScene implements GameScene {
     step('planets');
     await pacer?.tick();
 
-    // A later visit, or reduced motion: no entrance, the ship is already drifting.
-    if (flightFlown || motion.reduced) this.flightClock = FLIGHT.composedAt;
+    // A later visit: no entrance, the ship is already drifting.
+    if (flightFlown) this.flightClock = FLIGHT.composedAt;
     this.solveShip();
     const view = { tanH: TAN_H, tanV: TAN_V };
     const light = { sunDir: this.light, rimDir: this.sunSeen, bounceDir };
@@ -507,6 +509,17 @@ export class KethraTitleScene implements GameScene {
     return points;
   }
 
+  /**
+   * Flight time from the clock. Reduced motion used to skip the way in altogether, which on a machine
+   * with animations turned off read as the fly-in being broken (DECISIONS D-49); it is flown slowly
+   * instead, and the drift after it runs at its own pace.
+   */
+  private flightTime(clock: number): number {
+    if (!motion.reduced || clock <= 0) return clock;
+    const slow = clock * FLIGHT.reducedPace;
+    return slow < FLIGHT.composedAt ? slow : FLIGHT.composedAt + clock - FLIGHT.composedAt / FLIGHT.reducedPace;
+  }
+
   /** Places the ship at flight time t: the one owner of its group's transform. */
   private flyShip(t: number): void {
     const time = Math.max(t, 0);
@@ -576,7 +589,7 @@ export class KethraTitleScene implements GameScene {
     this.debris.update(e);
     const hole = this.singularity?.active ? this.singularity : null;
     hole?.advance(dt);
-    this.flyShip(e + this.flightClock);
+    this.flyShip(this.flightTime(e + this.flightClock));
     this.ship.update(e, hole ? hole.driveShip(this.ship.group, this.thrust) : this.thrust);
     // More dust lit up as the hole feeds on it.
     if (hole) this.fx.setDust(0.9 + 0.8 * clamp01((hole.t - 1.2) / 2.5));

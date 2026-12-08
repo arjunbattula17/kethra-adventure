@@ -19,14 +19,19 @@ import type { MapView } from '../../ui/Minimap';
 import { UIManager } from '../../ui/UIManager';
 import { HoldToSkip } from '../../ui/HoldToSkip';
 import { orionSays } from '../../ui/orion';
+import { Tutorial } from '../../ui/Tutorial';
+import { coachSeen } from '../../ui/CoachMark';
+import { rate, totalMistakes } from './performance';
+import type { EndingId, PuzzleId } from './performance';
 import { PanelManager } from '../../ui/PanelManager';
 import { gameState } from '../../core/GameState';
 import { SaveSystem } from '../../core/SaveSystem';
 import { bus } from '../../core/EventBus';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
-import { THEME_STATS, WAKE } from '../../content/tuning';
+import { ENDINGS, THEME_STATS, WAKE } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
+import { Music } from '../../audio/Music';
 import { motion, ease, SPRING, stepSpring, CameraPath } from '../../motion';
 
 /** Standing eye height, as PlayerController holds it. */
@@ -86,6 +91,9 @@ export class WakeDirector {
   private stopVent: (() => void) | null = null;
   private lampWasOn = false;
   private disposed = false;
+  private tutorial: Tutorial | null = null;
+  /** The pilot has taken the seat: the music is the finale's from here. */
+  private atHelm = false;
 
   constructor(scene: ShipInteriorScene, opts: { onHelm: () => void }) {
     this.scene = scene;
@@ -117,7 +125,7 @@ export class WakeDirector {
   /** The seven things in the ship that E can ever act on, each enabled by its beat alone. */
   private register(): void {
     const { scene } = this;
-    const idle = () => !this.directing;
+    const idle = () => !this.directing && !this.tutorial?.active;
     this.unhook.push(
       scene.interaction.register({
         object: scene.consoleTarget!,
@@ -143,7 +151,11 @@ export class WakeDirector {
           label: t('prompt.box'),
           range: 2.4,
           enabled: () => idle() && this.beat === bypass,
-          onInteract: () => this.bypass[id].open(),
+          onInteract: () => {
+            // The branching line, the first time the box is opened: how the puzzle before this one went.
+            this.sayOnce(id === 'A' ? this.lineFor('bypassA', 'relink') : this.lineFor('bypassB', 'clearance'));
+            this.bypass[id].open();
+          },
         }),
       );
     }
@@ -182,6 +194,36 @@ export class WakeDirector {
     }
     this.standAt(this.resumePose(at));
     this.handControl();
+    if (at === 'console') this.teach();
+  }
+
+  /**
+   * ORION's line before `puzzle`, chosen by how `before` went (performance.ts, `rate`): clean, with
+   * mistakes, or with a hint.
+   */
+  private lineFor(puzzle: Exclude<PuzzleId, 'relink'>, before: PuzzleId): StringKey {
+    return `orion.${puzzle}.${rate(gameState.data.performance[before])}`;
+  }
+
+  /** The gated tutorial (ui/Tutorial.ts), once in a playthrough, before the first puzzle. */
+  private teach(): void {
+    if (coachSeen('tutorial_done')) return;
+    this.tutorial = new Tutorial({
+      player: this.scene.player,
+      camera: this.scene.camera,
+      target: () => this.target,
+      onDone: () => gameState.setFlag('tutorial_done'),
+    });
+  }
+
+  /** A cinematic has the screen: the idle timer does not run. */
+  get cinematic(): boolean {
+    return this.directing;
+  }
+
+  /** A tutorial prompt is waiting for the player to do what it says: the idle timer does not run. */
+  get teaching(): boolean {
+    return this.tutorial?.active ?? false;
   }
 
   /** The ship's lights, lamps and doors as they stand at `beat`. */
@@ -301,7 +343,7 @@ export class WakeDirector {
    * over to the doors, then lifted to look down along the body; up onto a knee looking at the floor,
    * stood, and turned to the console. The last pose is exactly the standing one control starts from.
    */
-  private wakeKeys(): { at: number; eye: THREE.Vector3; look: THREE.Vector3; up: THREE.Vector3; ease: (k: number) => number }[] {
+  private wakeKeys(): { at: number; eye: THREE.Vector3; look: THREE.Vector3; up: THREE.Vector3 }[] {
     const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     const W = WAKE;
     const stand = V(WAKE_SPOT.x, EYE, WAKE_SPOT.z);
@@ -317,16 +359,16 @@ export class WakeDirector {
     const up = head.clone().add(V(0.3, 3, 0));
     const lying = head.clone().add(V(0, 0.01, 0));
     return [
-      { at: 0, eye: head.clone(), look: head.clone().add(V(0.25, 3, 0.05)), up: headUp, ease: ease.standard },
-      { at: W.CEILING, eye: head.clone().add(V(0, 0.005, 0)), look: head.clone().add(V(0.35, 3, -0.12)), up: headUp, ease: ease.standard },
-      { at: W.CONSOLE, eye: lying.clone().add(V(0, 0, -0.04)), look: monitor, up: sideUp, ease: ease.accelerate },
+      { at: 0, eye: head.clone(), look: head.clone().add(V(0.25, 3, 0.05)), up: headUp },
+      { at: W.CEILING, eye: head.clone().add(V(0, 0.005, 0)), look: head.clone().add(V(0.35, 3, -0.12)), up: headUp },
+      { at: W.CONSOLE, eye: lying.clone().add(V(0, 0, -0.04)), look: monitor, up: sideUp },
       // Back through the ceiling on the way to the other side, never through the floor.
-      { at: (W.CONSOLE + W.DOORS) / 2, eye: lying, look: up, up: headUp, ease: ease.decelerate },
-      { at: W.DOORS, eye: lying.clone().add(V(0, 0, 0.04)), look: doors, up: sideUp, ease: ease.standard },
-      { at: W.BODY, eye: V(head.x + 0.05, W.LIFTED_EYE, head.z), look: V(head.x + 1.7, 0.02, head.z), up: worldUp, ease: ease.standard },
-      { at: W.KNEEL, eye: V(stand.x - 0.15, W.KNEEL_EYE, stand.z), look: V(stand.x + 0.9, 0, stand.z), up: worldUp, ease: ease.standard },
-      { at: W.STAND, eye: stand.clone(), look: V(stand.x + 4, EYE - 0.35, stand.z), up: worldUp, ease: ease.standard },
-      { at: W.CONTROL, eye: stand.clone(), look: stand.clone().addScaledVector(facing, 4), up: worldUp, ease: ease.standard },
+      { at: (W.CONSOLE + W.DOORS) / 2, eye: lying, look: up, up: headUp },
+      { at: W.DOORS, eye: lying.clone().add(V(0, 0, 0.04)), look: doors, up: sideUp },
+      { at: W.BODY, eye: V(head.x + 0.05, W.LIFTED_EYE, head.z), look: V(head.x + 1.7, 0.02, head.z), up: worldUp },
+      { at: W.KNEEL, eye: V(stand.x - 0.15, W.KNEEL_EYE, stand.z), look: V(stand.x + 0.9, 0, stand.z), up: worldUp },
+      { at: W.STAND, eye: stand.clone(), look: V(stand.x + 4, EYE - 0.35, stand.z), up: worldUp },
+      { at: W.CONTROL, eye: stand.clone(), look: stand.clone().addScaledVector(facing, 4), up: worldUp },
     ];
   }
 
@@ -345,7 +387,9 @@ export class WakeDirector {
    * your own body; a push up onto a knee with a lean and a tremor of effort and an effort breath;
    * up the rest of the way with an unsteady sway that settles; and a turn to face the console, where
    * control is given. The eye and the look follow one camera path through the key poses (motion's
-   * CameraPath), each beat easing in and out; the effort's lean and the standing sway are springs.
+   * CameraPath) as one continuous shot: the view slows toward each pose and is already leaving it,
+   * and comes to rest only at the last (the playtests read the old stop at every pose as a series of
+   * stills). The effort's lean and the standing sway are springs.
    * Hold Space to skip. Reduced motion: the same key poses at the same times, each reached by a short
    * cross-fade, with no roll, lean, tremor or sway.
    */
@@ -363,12 +407,23 @@ export class WakeDirector {
     const W = WAKE;
     const n = keys.length - 1;
 
-    /** The path's progress and the screen's up at `t` seconds, each beat eased on its own curve. */
+    // How fast the path is passing each key, in keys a second: the harmonic mean of the pace before
+    // and after it (a monotone cubic's slopes), and zero at the two ends. The move starts from rest,
+    // never stops between, and settles on the last pose.
+    const pace = keys.map((key, i) => {
+      if (i === 0 || i === n) return 0;
+      const before = key.at - keys[i - 1].at;
+      const after = keys[i + 1].at - key.at;
+      return 2 / (before + after);
+    });
+    /** The path's progress and the screen's up at `t` seconds. */
     const at = (t: number): number => {
       let i = 0;
       while (i < n - 1 && t >= keys[i + 1].at) i++;
-      const k = THREE.MathUtils.clamp((t - keys[i].at) / (keys[i + 1].at - keys[i].at), 0, 1);
-      const e = keys[i].ease(k);
+      const span = keys[i + 1].at - keys[i].at;
+      const k = THREE.MathUtils.clamp((t - keys[i].at) / span, 0, 1);
+      // A cubic Hermite from this key to the next, leaving and arriving at their paces.
+      const e = (k * k * k - 2 * k * k + k) * pace[i] * span + (3 * k * k - 2 * k * k * k) + (k * k * k - k * k) * pace[i + 1] * span;
       upNow.copy(keys[i].up).lerp(keys[i + 1].up, e).normalize();
       return (i + e) / n;
     };
@@ -474,6 +529,7 @@ export class WakeDirector {
     this.checkpoint('awake');
     this.setBeat('console');
     this.handControl();
+    this.teach();
   }
 
   // S5 · the lights come back --------------------------------------------------------------
@@ -601,7 +657,7 @@ export class WakeDirector {
     scene.setCabinShown(false);
     this.setBeat('clearance');
     this.clearance.setIdle(false);
-    this.clearance.start();
+    this.clearance.start(this.lineFor('clearance', 'bypassA'));
   }
 
   private async hullClear(): Promise<void> {
@@ -622,6 +678,7 @@ export class WakeDirector {
 
   private async takePilotSeat(): Promise<void> {
     const seat = SEATS.pilot;
+    this.atHelm = true;
     this.takeControl();
     this.arrow.setTarget(null);
     await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: Math.PI, pitch: -0.05 }, 1.8, { x: seat.x, z: seat.z - 0.6 }, true);
@@ -635,10 +692,11 @@ export class WakeDirector {
    * pushes forward out through the canopy, until the glass and the stars beyond it are all there is.
    * GameFlow cuts to the outside from there (WakeOutroScene).
    */
-  async helmWakes(): Promise<void> {
+  async helmWakes(ending: EndingId): Promise<void> {
     const { player, camera } = this.scene;
     const pilot = this.scene.rooms.pilot;
-    orionSays('orion.outro');
+    const rougher = totalMistakes(gameState.data.performance) >= ENDINGS.ROUGH_MISTAKES;
+    orionSays(ending === 'rough' && rougher ? 'orion.outro.rougher' : `orion.outro.${ending === 'stranded' ? 'rough' : ending}`);
     await this.play(WAKE.OUTRO_HOLD, (k) => pilot.setHelm(k));
     pilot.setHelm(1);
     // Reduced motion: no push; the cut to the outside is the whole move.
@@ -651,6 +709,65 @@ export class WakeDirector {
       player.pitch = from.pitch * (1 - e);
       camera.rotation.set(player.pitch, 0, 0);
     });
+  }
+
+  /** The ending shortcuts (debug/endings.ts): straight to the pilot's seat, as if the game had been played to it. */
+  toHelm(): void {
+    const seat = SEATS.pilot;
+    this.tutorial?.dispose();
+    if (this.beat === 'clearance') {
+      this.clearance.abort();
+      this.scene.setCabinShown(true);
+    }
+    this.applyShip('pilot');
+    this.setBeat('pilot');
+    this.atHelm = true;
+    this.takeControl();
+    this.arrow.setTarget(null);
+    this.standAt({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: Math.PI, pitch: -0.05 });
+    this.onHelm();
+  }
+
+  /**
+   * The secret ending, aboard: nobody has touched the controls for the idle time, and an asteroid
+   * finds the ship. One heavy knock that shakes the view (not under reduced motion), the lights
+   * drop to the emergency strips, and ORION says what has happened: the engine is out and the ship
+   * is adrift. Nothing breaks apart and nobody is hurt (the brief's content limits). GameFlow cuts
+   * to the outside from here.
+   */
+  async strike(): Promise<void> {
+    const { scene } = this;
+    const { camera } = scene;
+    this.tutorial?.dispose();
+    if (this.beat === 'clearance') {
+      this.clearance.abort();
+      scene.setCabinShown(true);
+    }
+    this.atHelm = true;
+    this.takeControl();
+    this.arrow.setTarget(null);
+    ShipSounds.shieldThud();
+    ShipSounds.doorClunk(false);
+    const rest = { x: camera.position.x, y: camera.position.y, roll: camera.rotation.z };
+    const shake = motion.reduced ? 0 : 1;
+    await this.play(ENDINGS.STRIKE_SHAKE, (k, elapsed) => {
+      const fade = (1 - k) * (1 - k) * shake;
+      camera.position.x = rest.x + Math.sin(elapsed * 38) * 0.035 * fade;
+      camera.position.y = rest.y + Math.sin(elapsed * 51 + 1) * 0.03 * fade;
+      camera.rotation.z = rest.roll + Math.sin(elapsed * 29) * 0.02 * fade;
+      // The lights sag as the engine goes: down to the emergency strips, without a flash.
+      scene.power.setMix('full', 'emergency', ease.standard(k));
+    });
+    if (this.disposed) return;
+    camera.position.x = rest.x;
+    camera.position.y = rest.y;
+    camera.rotation.z = rest.roll;
+    scene.power.apply('emergency');
+    this.fault.setActive(true);
+    this.stopVent?.();
+    this.stopVent = null;
+    orionSays('orion.strike');
+    await this.play(ENDINGS.STRIKE_HOLD, () => {});
   }
 
   // ------------------------------------------------------------------ camera moves
@@ -726,6 +843,11 @@ export class WakeDirector {
     if (space === 'pilot' && this.beat === 'pilot') this.sayOnce('orion.pilot.enter');
 
     if (this.beat === 'clearance') this.clearance.update(dt);
+    // The music follows where the player is: the finale from the pilot's seat, the asteroid game's
+    // own track, the puzzles' while a puzzle is open, and the ship's the rest of the time.
+    const puzzle = PanelManager.activeId === 'relink' || PanelManager.activeId === 'bypass';
+    Music.play(this.atHelm ? 'finale' : this.beat === 'clearance' ? 'asteroids' : puzzle ? 'puzzle' : 'ship');
+    if (!this.directing) this.tutorial?.update(dt);
 
     this.arrow.setShown(!this.directing && this.beat !== 'clearance' && !PanelManager.isOpen && this.target !== null && this.inSight(this.target));
     this.arrow.update(dt, camera);
@@ -813,6 +935,7 @@ export class WakeDirector {
     this.scene.onTick = null;
     this.skip?.dispose();
     this.eyes?.dispose();
+    this.tutorial?.dispose();
     this.stopVent?.();
     this.relink.dispose();
     this.bypass.A.dispose();

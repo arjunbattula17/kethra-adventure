@@ -18,6 +18,7 @@ import { ShipSounds } from '../../audio/shipSounds';
 import { motion, MotionScope } from '../../motion';
 import { registerMiniGame, registerSolver } from '../../debug/hooks';
 import { mulberry32 } from '../../core/rng';
+import { gameState } from '../../core/GameState';
 
 /**
  * Relink: the cabin power bus inside the navigation console. Five breakers round the sub-deck
@@ -144,6 +145,8 @@ export class RelinkPanel {
   private introAt = -1;
   private solvedAt = -1;
   private readonly refused = new Map<number, number>();
+  /** The cell last refused, until a move goes through: the performance record counts it once. */
+  private lastRefused = -1;
   private ghost: WireId | null = null;
   private pointed: { id: WireId; until: number } | null = null;
   private buttonOffered = false;
@@ -214,11 +217,15 @@ export class RelinkPanel {
       const engineering = THEME_STATS ? this.opts.engineering() : 1;
       this.ladder = new HintLadder(hintTimes(RELINK, engineering), {
         orion: () => {
+          gameState.noteHint('relink', 'orion');
           orionSays('orion.relink.hint');
           const id = this.game.nextHintWire();
           if (id) this.pointed = { id, until: this.now() + POINT_SECONDS };
         },
-        ghost: (showing) => (this.ghost = showing ? this.game.nextHintWire() : null),
+        ghost: (showing) => {
+          if (showing) gameState.noteHint('relink', 'ghost');
+          this.ghost = showing ? this.game.nextHintWire() : null;
+        },
         button: () => {
           this.buttonOffered = true;
           if (this.showOne) this.showOne.hidden = false;
@@ -462,6 +469,7 @@ export class RelinkPanel {
 
   /** What a move that changed the board sounds like, and what follows from it. */
   private moved(kind: 'extended' | 'retraced' | 'connected' | 'none'): void {
+    this.lastRefused = -1;
     if (kind === 'extended') ShipSounds.cell();
     // The chord rises with each wire joined: the first plays its lowest note.
     else if (kind === 'connected') ShipSounds.wire(this.game.connectedCount - 1);
@@ -472,8 +480,14 @@ export class RelinkPanel {
   private refuse(result: MoveResult): void {
     if (result.ok) return;
     if (result.reason !== 'occupied' && result.reason !== 'terminal' && result.reason !== 'blocked') return;
-    this.refused.set(result.cell[0] * BOARD.cols + result.cell[1], this.now() + RELINK.REFUSE_SECONDS);
+    const key = result.cell[0] * BOARD.cols + result.cell[1];
+    this.refused.set(key, this.now() + RELINK.REFUSE_SECONDS);
     ShipSounds.refuse();
+    // One mistake for each cell the wire is pushed at, however long the pointer leans on it.
+    if (key !== this.lastRefused) {
+      this.lastRefused = key;
+      gameState.noteMistake('relink');
+    }
   }
 
   private changed(): void {
@@ -508,6 +522,7 @@ export class RelinkPanel {
     if (!this.live()) return;
     const id = this.game.nextHintWire();
     if (!id) return;
+    gameState.noteHint('relink', 'button');
     this.letGo();
     this.game.drawSolution(id);
     this.ghost = null;
@@ -518,6 +533,7 @@ export class RelinkPanel {
   private succeed(): void {
     if (this.isSolved) return;
     this.isSolved = true;
+    gameState.notePuzzleSolved('relink');
     this.solvedAt = this.now();
     this.drag = null;
     this.carrying = null;

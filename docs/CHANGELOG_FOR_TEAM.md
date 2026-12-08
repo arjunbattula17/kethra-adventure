@@ -6,6 +6,36 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Second playtest pass: endings, a tutorial that waits, an easier asteroid game, music (2026-12-07)
+
+Details: DECISIONS D-49.
+- **What a player meets:** three large prompts in the middle of the screen teach looking, walking
+  and the yellow arrow, and each waits until it has been done. The arrow bounces. ORION's line before
+  each puzzle changes with how the last one went ("This lock should be a breeze"). The asteroid game
+  now comes only through the front window, says why you are doing it, announces each round in big
+  letters, shows a yellow +1 on every hit, and has an aim assist switch (T) that aims for you. The
+  game ends one of four ways with its own closing shot, a ship status readout and "Ending #X of 3
+  unlocked": Smooth Ride, Rough Trip, No Hints Left, and a secret one if the ship is left alone for
+  five minutes. Play again starts over. A speaker button (or N) turns sound off and on.
+- **Why:** the theme is branching by the player's choices; one tester never saw the corner hints or
+  the arrow; the asteroid game was the hardest part of both sessions.
+- **For the music:** put each track in `public/music/` as OGG Vorbis (44.1 kHz stereo, exported to
+  loop cleanly) and list it in `public/music/tracks.json`. The README in that folder has the names
+  and the section each one plays in. Until a track is listed, that section keeps the built-in sound.
+- **For the submission video:** `Ctrl+Shift+Alt+4` plays the secret ending in full from the strike to
+  the end screen with nothing extra on screen. `Ctrl+Shift+Alt+1`, `2`, `3` jump to the other
+  endings; `Ctrl+Shift+Alt+0` shortens the idle timer to 10 seconds (press again for five minutes).
+- **If the title's fly-in does not play on a machine:** it now plays slowly instead of not at all
+  when Reduced motion is on. Reduced motion follows the computer's "animation effects" setting
+  (Windows: Settings, Accessibility, Visual effects); the game's Settings screen says when that is
+  what turned it on.
+- **Say to a judge:** "Every puzzle keeps a record of mistakes and hints in one place. ORION's
+  dialogue reads it before the next puzzle, and the ending is chosen from it, so two players see
+  different lines and different endings. The tutorial will not move on until you have actually done
+  each thing."
+
+---
+
 ## Playtest pass: clearer puzzles, a real wake-up, arrow keys move (2026-12-06)
 
 Details: DECISIONS D-48. On the branch `feat/playtest-pass`, not merged.

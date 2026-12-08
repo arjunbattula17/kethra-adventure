@@ -54,7 +54,9 @@ and the map at the lower left shows where it is. Walk up to it and press \`E\`.
 
 1. **Wake.** After the opening you come to on your back on the deck: you look round at the red
    lamp blinking on the navigation console and at the two doors, push yourself up and stand
-   (about ten seconds; hold \`Space\` to skip). Walk to the console.
+   (about ten seconds; hold \`Space\` to skip). Three prompts then appear in the middle of the
+   screen, one at a time, and each waits until you have done it: click to look around and move the
+   mouse; walk with \`W\` \`A\` \`S\` \`D\`; turn to face the bouncing yellow arrow. Walk to the console.
 2. **Relink (the lights).** The console's power bus is down. Each breaker on the junction has a
    port, and the system it powers has an identical one: drag a wire from a port to the port that
    looks the same. Wires cannot cross or overlap, and cannot go through the junction, the scorched
@@ -69,13 +71,31 @@ and the map at the lower left shows where it is. Walk up to it and press \`E\`.
    the BUS STABILITY needle is in the green. A good pulse draws the bolt back one notch; a miss lets
    it slide back one. Three good pulses open the door.
 6. **The gunner's seat.** Go through the door and sit in the turret.
-7. **Clearance (the rocks).** Rocks are drifting onto the hull. Turn the debris laser with the mouse
-   or the arrow keys and fire with a click or \`Space\`; hold to keep firing. A rock that reaches the
-   shield costs one of three shield pips. If all three go, the shield recharges and that wave starts
-   again: there is no way to lose. Three waves.
-8. **The second door** is across the cabin, with its box on its left. Its label is torn, so read the
-   plate on the box itself, and its green band is narrower and moves.
-9. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view.
+7. **Clearance (the rocks).** Rocks are drifting around the ship, and it is not safe to leave until
+   they are cleared. They come at the front window only. Turn the debris laser with the mouse or the
+   arrow keys and fire with a click or \`Space\`; hold to keep firing. Every hit shows a yellow +1
+   where it landed, and each of the three rounds is announced in large letters ("ROUND 2"). A rock
+   that reaches the shield costs one of three shield pips. If all three go, the shield recharges and
+   that round starts again: there is no way to lose. **Aim assist:** press \`T\` or click the switch
+   at the top of the screen and the laser aims itself; you only press \`Space\` to fire. The game
+   offers it if rocks keep getting through.
+8. **The second door** is across the cabin, with its box on its left. Its labels are scorched, so
+   follow each wire by its colour from its part down to its end; its feed plate is torn (the circled
+   "?" marks the missing number, and the lock's own plate has the answer), and its green band is
+   narrower and moves.
+9. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view, its status
+   readout, and one of the endings below.
+
+**Endings.** How the puzzles went decides how the game ends, and ORION's line before each puzzle
+changes with how the one before it went. The end screen says which ending you reached ("Ending #2
+of 3 unlocked") and offers **Play again**, which starts a new game with a clean record.
+- **Smooth Ride:** no mistakes in any puzzle.
+- **Rough Trip:** any other run. The readout shows a warning beside each system whose puzzle had
+  mistakes.
+- **No Hints Left:** every hint in every puzzle was used.
+- A mistake is a wire move the lighting board refuses, a wrong wire or a mistimed pulse in a bypass
+  box, or a rock that reaches the shield. The hints are listed under "If you are stuck".
+- There is a fourth, secret ending for a ship left entirely alone.
 
 **Stats.** Each puzzle teaches the character something, and that changes the next one: solving the
 lighting board raises Engineering, which makes the tester name each wire and widens the green band;
@@ -93,12 +113,15 @@ them again.
 **If you are stuck.** Every puzzle helps more the longer it is open. The lighting board gives a
 hint from ORION, then shows one wire as a ghost, then offers to draw a wire for you. The bypass box
 draws the eye to the label and then to the right wire, and widens the green band after a run of
-misses. The turret's rocks slow down if a wave has had to restart twice.
+misses. The turret offers aim assist, and its rocks slow down if a round has had to restart twice.
 
 **Pausing.** \`Esc\` opens the pause menu: resume, settings, controls, restart from the last
 checkpoint, or save and quit to the title. Settings has volume (master, music, effects), graphics
 quality, reduced motion, text size, mouse sensitivity, and switches for the controls list and the
 map.
+
+**Sound.** The speaker button in the top right corner of every screen (or \`N\`) turns all sound
+off and on. The volume sliders are in Settings.
 
 **Saving.** The game saves by itself at each checkpoint: on waking, when the lights return, when
 each door opens and when the rocks are cleared. Continue on the title screen picks up at the last

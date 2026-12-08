@@ -11,7 +11,9 @@ let master: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 let musicBus: GainNode | null = null;
 let unlocked = false;
+let muted = false;
 const volumes = { master: 0.8, music: 0.6, sfx: 0.8 };
+const masterLevel = () => (muted ? 0 : volumes.master * 0.62);
 
 // A minor pentatonic, A2 up to A6.
 const A_MINOR_PENT = [110, 130.81, 146.83, 164.81, 196, 220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
@@ -22,7 +24,7 @@ function getCtx(): AudioContext | null {
     if (!Ctor) return null;
     ctx = new Ctor();
     master = ctx.createGain();
-    master.gain.value = volumes.master * 0.62;
+    master.gain.value = masterLevel();
     master.connect(ctx.destination);
     sfxBus = ctx.createGain();
     sfxBus.gain.value = volumes.sfx;
@@ -148,9 +150,26 @@ export const AudioSystem = {
 
   setVolume(bus: 'master' | 'music' | 'sfx', v: number): void {
     volumes[bus] = Math.max(0, Math.min(1, v));
-    if (bus === 'master' && master) master.gain.value = volumes.master * 0.62;
+    if (bus === 'master' && master) master.gain.value = masterLevel();
     if (bus === 'music' && musicBus) musicBus.gain.value = volumes.music;
     if (bus === 'sfx' && sfxBus) sfxBus.gain.value = volumes.sfx;
+  },
+
+  /** The sound button: everything off, or back at the sliders' levels. */
+  setMuted(on: boolean): void {
+    muted = on;
+    if (master) master.gain.value = masterLevel();
+  },
+
+  /** The master bus's gain as it stands: 0 while muted (the test tools read it). */
+  outputLevel(): number {
+    return master?.gain.value ?? 0;
+  },
+
+  /** The context and the music bus, for the composed tracks (audio/Music.ts); null without Web Audio. */
+  musicOutput(): { ctx: AudioContext; bus: GainNode } | null {
+    const c = getCtx();
+    return c && musicBus ? { ctx: c, bus: musicBus } : null;
   },
 
   setMasterVolume(v: number): void {

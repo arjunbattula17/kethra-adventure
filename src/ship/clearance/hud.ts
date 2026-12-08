@@ -1,12 +1,15 @@
 import './clearance.css';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
-import { ARROW } from '../../content/tuning';
+import { ARROW, CLEARANCE } from '../../content/tuning';
 import type { Rock } from './sim';
 
 /**
- * The turret's HUD (Clearance, DECISIONS D-44): the crosshair, which wave it is, the rocks left,
+ * The turret's HUD (Clearance, DECISIONS D-44): the crosshair, which round it is, the rocks left,
  * the shield's pips, and along the bottom a radar arc for the rocks the window is not showing.
+ * Since the playtests (D-49) also the things nobody may miss: why the rocks have to go and each
+ * round's name, large in the middle of the view; a yellow "+1" where a shot lands; and the aim
+ * assist switch, always on screen.
  *
  * Plain DOM over the 3D view, built once and only ever updated in place: text is rewritten when
  * its value changes, and the radar is one small canvas redrawn each frame.
@@ -28,6 +31,8 @@ const at = (yaw: number) => (yaw - 90) * RAD;
 
 /** Where the arc is ticked, as fractions of the turret's stop: each stop and straight ahead. */
 const TICKS = [-1, 0, 1];
+/** How many "+1"s can be on screen at once: the laser fires five times a second at most. */
+const POPS = 6;
 
 /** What the radar needs to know about the view and the sky, each frame. */
 export interface RadarView {
@@ -54,6 +59,12 @@ export class ClearanceHud {
   private readonly note = document.createElement('div');
   private readonly radar = document.createElement('canvas');
   private readonly ctx: CanvasRenderingContext2D | null;
+  private readonly brief = document.createElement('div');
+  private readonly banner = document.createElement('div');
+  private readonly pops: HTMLElement[] = [];
+  private nextPop = 0;
+  private readonly assist = document.createElement('button');
+  private readonly assistState = document.createElement('b');
   private shownWave = '';
   private shownRocks = -1;
   private shownShields = -1;
@@ -62,7 +73,7 @@ export class ClearanceHud {
   private crossX = NaN;
   private crossY = NaN;
 
-  constructor(shields: number) {
+  constructor(shields: number, onAssist: () => void) {
     this.root.className = 'clearance-hud';
     this.cross.className = 'clearance-cross';
 
@@ -99,7 +110,70 @@ export class ClearanceHud {
     this.ctx = this.radar.getContext('2d');
     this.ctx?.scale(scale, scale);
 
-    this.root.append(this.cross, top, this.note, this.radar);
+    this.brief.className = 'clearance-brief';
+    this.brief.textContent = t('clearance.brief');
+    this.banner.className = 'clearance-banner';
+    this.banner.setAttribute('role', 'status');
+    this.banner.style.setProperty('--round-seconds', `${CLEARANCE.ROUND_SECONDS}s`);
+
+    this.assist.type = 'button';
+    this.assist.className = 'hud-frame clearance-assist';
+    const key = document.createElement('kbd');
+    key.textContent = 'T';
+    this.assist.append(key, t('clearance.assist'), this.assistState);
+    // The laser fires on a click anywhere; a click on the switch is for the switch alone.
+    this.assist.addEventListener('mousedown', (e) => e.stopPropagation());
+    this.assist.addEventListener('click', () => {
+      this.assist.blur();
+      onAssist();
+    });
+    this.setAssist(false);
+
+    this.root.append(this.cross, top, this.assist, this.note, this.radar, this.brief, this.banner);
+    for (let i = 0; i < POPS; i++) {
+      const pop = document.createElement('div');
+      pop.className = 'clearance-pop';
+      pop.textContent = t('clearance.hit');
+      pop.style.setProperty('--hit-seconds', `${CLEARANCE.HIT_SECONDS}s`);
+      this.root.appendChild(pop);
+      this.pops.push(pop);
+    }
+  }
+
+  /** The line that says why the rocks have to go, in the middle of the view before the first round. */
+  setBrief(on: boolean): void {
+    this.brief.classList.toggle('visible', on);
+  }
+
+  /** "ROUND 2", large and white in the middle of the view, for ROUND_SECONDS. */
+  showRound(n: number): void {
+    this.banner.textContent = t('clearance.round', { n: String(n) });
+    this.banner.classList.remove('show');
+    void this.banner.offsetWidth;
+    this.banner.classList.add('show');
+  }
+
+  /** A yellow "+1" at a point of the view (CSS pixels), rising and gone in HIT_SECONDS. */
+  pop(x: number, y: number): void {
+    const pop = this.pops[this.nextPop];
+    this.nextPop = (this.nextPop + 1) % this.pops.length;
+    pop.style.left = `${x}px`;
+    pop.style.top = `${y}px`;
+    pop.classList.remove('show');
+    void pop.offsetWidth;
+    pop.classList.add('show');
+  }
+
+  setAssist(on: boolean): void {
+    this.assistState.textContent = t(on ? 'clearance.assist.on' : 'clearance.assist.off');
+    this.assist.classList.toggle('on', on);
+    this.assist.setAttribute('aria-pressed', String(on));
+    if (on) this.assist.classList.remove('offered');
+  }
+
+  /** The switch pulses: the player is struggling and has not tried it. */
+  offerAssist(): void {
+    this.assist.classList.add('offered');
   }
 
   mount(): void {

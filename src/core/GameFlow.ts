@@ -12,6 +12,13 @@ import { WakeDirector } from '../ship/wake/WakeDirector';
 import type { WakeOutroScene } from '../ship/WakeOutroScene';
 import { EndCard } from '../ui/EndCard';
 import { bus } from './EventBus';
+import { IdleWatch } from './IdleWatch';
+import { ENDINGS } from '../content/tuning';
+import { t } from '../content/strings';
+import { chooseEnding, performanceFor, shipStatus } from '../ship/wake/performance';
+import type { EndingId } from '../ship/wake/performance';
+import { coachShowing } from '../ui/CoachMark';
+import { PanelManager } from '../ui/PanelManager';
 
 /**
  * Longest the intro's opening shot holds for the Wren's build (IntroScene.holdOpening). The redesigned
@@ -77,8 +84,12 @@ export class GameFlow {
   /** The last shot, preparing itself while the player is in the pilot room. */
   private outroPrep: Promise<BackgroundPrep<WakeOutroScene>> | null = null;
 
+  /** The idle timer behind the secret ending. ?idle=10 in the address starts it at ten seconds. */
+  private readonly idle = new IdleWatch(new URLSearchParams(location.search).has('idle') ? ENDINGS.IDLE_SECONDS_SHORT : ENDINGS.IDLE_SECONDS, () => void this.strand());
+
   constructor(engine: Engine) {
     this.engine = engine;
+    this.idle.watch(() => this.idleCounts());
     // The pilot room is one seat away from the end: the last shot is made ready from here, so the
     // cut to it has nothing to wait for.
     bus.on('wake:beat', (beat: Beat) => {
@@ -89,6 +100,36 @@ export class GameFlow {
   private prepareOutro(): Promise<BackgroundPrep<WakeOutroScene>> {
     this.outroPrep ??= import('../ship/WakeOutroScene').then(({ WakeOutroScene }) => new BackgroundPrep(this.engine, new WakeOutroScene(), PACE.background));
     return this.outroPrep;
+  }
+
+  /**
+   * Whether a moment of no input counts toward the secret ending: aboard, with the game in the
+   * player's hands. Not in a cinematic, not while a tutorial prompt or a coach mark waits for the
+   * player, not with the pause menu or a menu opened from it up. A puzzle left open does count.
+   */
+  private idleCounts(): boolean {
+    const director = this.director;
+    if (this.state !== 'ship' || this.busy || !director || director.cinematic || director.teaching || coachShowing()) return false;
+    return !PanelManager.isOpen || PanelManager.activeId === 'relink' || PanelManager.activeId === 'bypass';
+  }
+
+  /** The ending shortcuts (debug/endings.ts): the idle timer at ten seconds, or back at five minutes. */
+  toggleShortIdle(): void {
+    const short = this.idle.seconds !== ENDINGS.IDLE_SECONDS_SHORT;
+    this.idle.seconds = short ? ENDINGS.IDLE_SECONDS_SHORT : ENDINGS.IDLE_SECONDS;
+    this.idle.touch();
+    UIManager.toast(short ? t('debug.idle.short', { n: String(ENDINGS.IDLE_SECONDS_SHORT) }) : t('debug.idle.normal', { n: String(ENDINGS.IDLE_SECONDS / 60) }));
+  }
+
+  /**
+   * The ending shortcuts: plays `ending` from where the game stands, with a performance record that
+   * earns it. Aboard and in the player's hands only (not during a cinematic or a scene change).
+   */
+  jumpToEnding(ending: EndingId): void {
+    if (this.state !== 'ship' || this.busy || !this.director || this.director.cinematic) return;
+    gameState.data.performance = performanceFor(ending);
+    if (ending === 'stranded') void this.strand();
+    else this.director.toHelm();
   }
 
   /**
@@ -254,25 +295,46 @@ export class GameFlow {
    * the outside, where the camera pulls away to show the whole ship. The end card follows the shot.
    */
   private async pullOut(): Promise<void> {
+    const ending = chooseEnding(gameState.data.performance, false, ENDINGS.SMOOTH_MAX_MISTAKES);
     const ready = this.prepareOutro();
-    await this.director?.helmWakes();
+    await this.director?.helmWakes(ending);
+    await this.cutToOutro(ready, ending);
+  }
+
+  /**
+   * The secret ending: no input at all for the idle time (IdleWatch), from anywhere aboard. The
+   * asteroid strike plays in the ship, then the same last shot as every ending, staged dark and adrift.
+   */
+  private strand(): Promise<boolean> {
+    return this.go('outro', async () => {
+      const ready = this.prepareOutro();
+      await this.director?.strike();
+      await UIManager.fadeToBlack();
+      await this.cutToOutro(ready, chooseEnding(gameState.data.performance, true, ENDINGS.SMOOTH_MAX_MISTAKES));
+      await UIManager.fadeFromBlack();
+    });
+  }
+
+  /** The cut to the outside, with the last shot staged for `ending`. The end screen follows the shot. */
+  private async cutToOutro(ready: Promise<BackgroundPrep<WakeOutroScene>>, ending: EndingId): Promise<void> {
     const prep = await ready;
     // The player is waiting on it now, if it is not done: finish at the pace a cinematic allows.
     prep.pacer.pace = PACE.playing;
     const outro = await prep.done;
-    outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro));
+    outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
+    outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro, ending));
     await this.engine.setScene(() => outro, { prepared: true, quiet: true });
     this.director?.dispose();
     this.director = null;
     this.shipScene = null;
   }
 
-  /** The end card, over the last shot. The save goes: Continue must not reopen a finished game. */
-  private async showEndCard(outro: WakeOutroScene): Promise<void> {
+  /** The end screen, over the last shot. The save goes: Continue must not reopen a finished game. */
+  private async showEndCard(outro: WakeOutroScene, ending: EndingId): Promise<void> {
     SaveSystem.clear();
     outro.quiet();
     UIManager.showLetterbox(false);
-    EndCard.show();
+    EndCard.show(ending, gameState.data.performance);
   }
 
   /** Straight aboard at a beat: Continue, a restart from the checkpoint, and the tools' ?beat=. */

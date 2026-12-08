@@ -21,6 +21,8 @@ interface Settings {
   master: number;
   music: number;
   sfx: number;
+  /** The sound button (ui/SoundButton.ts, N): everything off. */
+  muted: boolean;
   reducedMotion: boolean;
   textSize: TextSize;
   sensitivity: number;
@@ -61,6 +63,7 @@ function defaults(): Settings {
     master: 0.8,
     music: 0.6,
     sfx: 0.8,
+    muted: false,
     reducedMotion: osPrefersReducedMotion(),
     textSize: 'default',
     sensitivity: 1,
@@ -93,6 +96,7 @@ function loadSettings(): Settings | null {
       master: num(p.master, d.master, 0, 1),
       music: num(p.music, d.music, 0, 1),
       sfx: num(p.sfx, d.sfx, 0, 1),
+      muted: bool(p.muted, d.muted),
       reducedMotion: bool(p.reducedMotion, d.reducedMotion),
       textSize: p.textSize === 'large' || p.textSize === 'larger' ? p.textSize : 'default',
       sensitivity: num(p.sensitivity, 1, 0.4, 2.5),
@@ -159,6 +163,7 @@ class SettingsPanelImpl {
     AudioSystem.setVolume('master', s.master);
     AudioSystem.setVolume('music', s.music);
     AudioSystem.setVolume('sfx', s.sfx);
+    AudioSystem.setMuted(s.muted);
     motion.setReduced(s.reducedMotion);
     document.body.classList.toggle('text-large', s.textSize === 'large');
     document.body.classList.toggle('text-larger', s.textSize === 'larger');
@@ -191,6 +196,15 @@ class SettingsPanelImpl {
   /** Flips a HUD setting from its own key (H, M), and remembers it. */
   setHud(key: HudSetting, value: boolean): void {
     if (this.settings[key] !== value) this.change({ [key]: value });
+  }
+
+  get muted(): boolean {
+    return this.settings.muted;
+  }
+
+  /** The sound button and its key. */
+  setMuted(muted: boolean): void {
+    if (this.settings.muted !== muted) this.change({ muted }, PanelManager.isOpen && PanelManager.activeId === 'settings');
   }
 
   open(): void {
@@ -249,7 +263,7 @@ class SettingsPanelImpl {
     // Accessibility
     const a11y = el('section', 'settings-section');
     a11y.appendChild(el('div', 'eyebrow', 'Comfort and access'));
-    a11y.appendChild(this.switchRow('Reduced motion', s.reducedMotion, (v) => this.change({ reducedMotion: v }), 'No head bob, camera shake, zooms or sweeping camera moves; transitions become short fades.'));
+    a11y.appendChild(this.switchRow('Reduced motion', s.reducedMotion, (v) => this.change({ reducedMotion: v }), `No head bob, camera shake, zooms or sweeping camera moves; transitions become short fades.${s.reducedMotion && osPrefersReducedMotion() ? ` ${t('settings.reducedMotion.os')}` : ''}`));
     const text = el('div', 'settings-row');
     text.appendChild(el('div', 'label', 'Text size'));
     const sizes: TextSize[] = ['default', 'large', 'larger'];

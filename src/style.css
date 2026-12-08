@@ -1097,14 +1097,19 @@ body:has(.panel-overlay.visible) #objective-tracker { opacity: 0; }
 /* The controls panel (src/ui/ControlsPanel.ts): in the left column under the objective strip, so the
    two stack and never overlap. Key caps and one word each. The tab on its right edge (or H) slides it
    off to the screen's left edge, where only the tab still shows. */
-.controls-panel { position: relative; width: 220px; font-size: calc(13px * var(--text-scale)); pointer-events: none; transition: transform var(--cp-slide, 0.2s) var(--ease-standard, ease); }
+.controls-panel { position: relative; width: 290px; font-size: calc(17px * var(--text-scale)); pointer-events: none; transition: transform var(--cp-slide, 0.2s) var(--ease-standard, ease); }
 .hud-left > .controls-panel > .hud-frame { position: static; }
 .controls-plate { padding: 9px 12px 10px; }
 .controls-panel .eyebrow { margin-bottom: 6px; }
 .controls-panel-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 0; align-items: center; }
 .controls-panel-list dt { display: flex; flex-wrap: wrap; gap: 3px; }
-.controls-panel-list dd { margin: 0; color: var(--ink); line-height: 1.25; }
-.controls-panel .keycap { margin: 0; min-width: 1.7em; height: 1.55em; font-size: calc(12px * var(--text-scale)); }
+.controls-panel-list dd { margin: 0; color: #fff; line-height: 1.25; }
+.controls-panel .keycap { margin: 0; min-width: 1.7em; height: 1.55em; font-size: calc(15px * var(--text-scale)); color: #ffd68c; }
+/* Larger and brighter since the playtests (D-49): an opaque plate, white words, and over a puzzle's
+   dimming scrim instead of under it (a puzzle's keys are the ones most needed while it is open). */
+.controls-panel > .hud-frame { background: rgba(6, 8, 12, 0.94); }
+.controls-panel .eyebrow { font-size: calc(15px * var(--text-scale)); color: var(--accent); }
+body:has(.panel-overlay.visible .relink-panel) .hud-left, body:has(.panel-overlay.visible .bypass-panel) .hud-left { z-index: 18; }
 .controls-panel-tab {
   position: absolute; left: 100%; top: 8px; width: 22px; min-height: 40px; margin-left: -1px; padding: 6px 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -1132,11 +1137,54 @@ body.reduced-motion .controls-panel, body.reduced-motion .controls-panel-tab .cp
 
 /* The end card (src/ui/EndCard.ts): the last shot fades to Void, the wordmark, one line, two buttons. */
 body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hidden; }
-.end-card { position: absolute; inset: 0; display: grid; place-items: center; background: var(--void); }
-.end-card-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 24px; text-align: center; }
+/* The last shot stays faintly in view behind the screen: each ending's ship is still there. */
+.end-card { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(3, 5, 10, 0.86); overflow-y: auto; }
+.end-card-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; text-align: center; }
+.end-name { margin: 6px 0 0; font-family: var(--font-display); font-weight: 700; font-size: calc(40px * var(--text-scale)); letter-spacing: 0.06em; line-height: 1.1; color: #fff; }
+.end-unlocked { padding: 6px 18px; border: 2px solid var(--accent); border-radius: 999px; font-family: var(--font-display); font-weight: 700; font-size: calc(22px * var(--text-scale)); letter-spacing: 0.04em; color: var(--accent); }
+.end-why { margin: 0; max-width: 34em; font-size: calc(17px * var(--text-scale)); color: var(--ink); }
+.end-smooth .end-name { color: #9be29b; }
+.end-rough .end-name, .end-noHints .end-name { color: #ffc247; }
+.end-stranded .end-name { color: #ff8a7a; }
+
+/* The sound button (src/ui/SoundButton.ts): top right on every screen, over everything but a failure notice. */
+.sound-button {
+  position: fixed;
+  top: 14px;
+  right: calc(14px + var(--safe-x));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(6, 8, 12, 0.88);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+}
+.sound-button svg { display: block; width: 26px; height: 26px; }
+.sound-button kbd { font-family: var(--font-display); font-weight: 700; font-size: 13px; color: var(--ink-dim); }
+.sound-button.muted { color: #ff9d3c; border-color: #ff9d3c; }
+.sound-button:hover, .sound-button:focus-visible { border-color: var(--accent); outline: none; }
+
+/* The ship's status readout (src/ui/StatusReadout.ts): a system and its state on each line. The state
+   is a word and a mark as well as a colour. */
+.ship-status { display: grid; gap: 6px; min-width: 300px; padding: 12px 16px; background: rgba(8, 10, 14, 0.82); border: 1px solid var(--line); border-radius: var(--r-panel); text-align: left; }
+.ship-status-title { font-family: var(--font-display); font-weight: 700; font-size: calc(15px * var(--text-scale)); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
+.ship-status-row { display: flex; justify-content: space-between; align-items: baseline; gap: 28px; font-size: calc(19px * var(--text-scale)); color: var(--ink); animation: ship-status-in 0.4s var(--ease-decelerate) both; }
+.ship-status-row b { display: inline-flex; align-items: baseline; gap: 8px; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; }
+.ship-status-row i { font-style: normal; }
+.st-ok b { color: #9be29b; }
+.st-warning b, .st-manual b { color: #ffc247; }
+.st-damaged b, .st-offline b { color: #ff9d3c; }
+.st-failed b { color: #ff6b5c; }
+@keyframes ship-status-in { from { opacity: 0; } to { opacity: 1; } }
+/* Over the last shot: on the left, clear of the ship in the middle of the frame. */
+.outro-status { position: absolute; left: 4vw; top: 50%; transform: translateY(-50%); }
 .end-wordmark { font-family: var(--font-display); font-weight: 700; font-size: clamp(56px, 11vw, 132px); letter-spacing: 0.22em; margin-right: -0.22em; line-height: 1; color: var(--ink); min-height: 1em; }
-.end-line { margin: 0; font-size: calc(18px * var(--text-scale)); color: var(--ink-dim); }
-.end-actions { display: flex; gap: 10px; margin-top: 14px; }
+.end-line { margin: 0; font-size: calc(24px * var(--text-scale)); color: var(--ink); }
+.end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
 .end-idle { min-height: 1.4em; font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
 
 /* The minimap (src/ui/Minimap.ts): a square in the lower left. The toasts share that corner, so with the

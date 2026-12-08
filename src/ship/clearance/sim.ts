@@ -38,6 +38,8 @@ export interface ClearanceConfig {
   KEY_RAMP: number;
   COOLDOWN: number;
   ASSIST: number;
+  /** Aim assist: degrees a second the turret turns itself onto the next rock. */
+  ASSIST_TURN: number;
   SHIELD_LINE: number;
   SHIELDS: number;
   RECHARGE_SECONDS: number;
@@ -65,10 +67,11 @@ const SPREAD = 14;
 export const MISS_RANGE = 140;
 /**
  * The two halves of a large rock: how far apart they start, and how far to either side of the
- * window they are bound. Well inside the shield line, so a half left alone still reaches it.
+ * window they are bound. Well inside the shield line, so a half left alone still reaches it, and
+ * near enough to the parent's own path that both stay in the front pane.
  */
 const SPLIT_START = 0.9;
-const SPLIT_BOUND = 3;
+const SPLIT_BOUND = 1.3;
 
 export interface Rock {
   alive: boolean;
@@ -105,6 +108,11 @@ export interface TurretInput {
   freeX: number;
   freeY: number;
   fire: boolean;
+  /**
+   * Aim assist: the turret turns itself onto the rock nearest to getting through, and the player's
+   * part is to fire. The hands' own turning is left out while it is on.
+   */
+  assist: boolean;
 }
 
 export type EventType = 'fired' | 'broke' | 'split' | 'bump' | 'waveStart' | 'recharge' | 'cleared';
@@ -311,6 +319,20 @@ export class ClearanceSim {
 
   private turn(dt: number, input: TurretInput): void {
     const cfg = this.cfg;
+    if (input.assist) {
+      const i = this.nextToReach();
+      if (i >= 0) {
+        const r = this.rocks[i];
+        const step = cfg.ASSIST_TURN * dt;
+        const yawTo = clamp(Math.atan2(r.x, r.z) / RAD, -cfg.YAW_LIMIT, cfg.YAW_LIMIT);
+        const pitchTo = clamp(Math.asin(r.y / Math.hypot(r.x, r.y, r.z)) / RAD, -cfg.PITCH_LIMIT, cfg.PITCH_LIMIT);
+        this.yaw += clamp(yawTo - this.yaw, -step, step);
+        this.pitch += clamp(pitchTo - this.pitch, -step, step);
+      }
+      this.aimYaw = this.yaw;
+      this.aimPitch = this.pitch;
+      return;
+    }
     // A key eases up to its full rate, so a tap is a small correction and a hold is a sweep.
     this.rampYaw = input.turnYaw !== 0 ? Math.min(1, this.rampYaw + dt / cfg.KEY_RAMP) : 0;
     this.rampPitch = input.turnPitch !== 0 ? Math.min(1, this.rampPitch + dt / cfg.KEY_RAMP) : 0;

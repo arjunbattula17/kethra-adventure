@@ -21,7 +21,17 @@ Every key is defined once in `src/content/controls.ts`; the in-game Controls scr
 docs/CONTROLS_AND_HOW_TO_PLAY.md (regenerate with `node tools/gen-controls-doc.mjs`) print from it.
 Mouse to look (looking is mouse only), W/A/S/D or the arrow keys to move, Space to jump, E to
 interact, Tab for the character sheet, O for settings, Esc to pause, H (or the tab on its edge) to
-fold the on-screen list of keys, M to hide the minimap.
+fold the on-screen list of keys, M to hide the minimap, N (or the speaker button) to turn sound off
+and on, T in the turret for aim assist.
+
+## Music
+The team's tracks go in `public/music/` and are listed in `public/music/tracks.json`; the README
+there has the file format, the names and the section each plays in.
+
+## Endings and the recording shortcuts
+The game ends one of four ways (DECISIONS D-49). `Ctrl+Shift+Alt+1` to `4` jump to each ending from
+aboard the ship (4 is the secret one, played in full), and `Ctrl+Shift+Alt+0` shortens the idle
+timer behind the secret ending from five minutes to ten seconds.
 
 ## Checks
 ```
@@ -29,8 +39,8 @@ npm run build       # type-check + production build
 npx vite preview --port 4180 --strictPort   # serve the build (keep running; the suites expect 4180)
 npm run smoke -- http://localhost:4180/kethra-adventure/   # every scene boots with no console errors
 node tools/test-hidden.mjs      # none of the archived game is in the build
-node tools/test-relink.mjs      # the three puzzles' rules, in Node (also test-bypass, test-clearance)
-node tools/test-wake-flow.mjs   # the whole game with real key presses; --timing plays a median player
+node tools/test-relink.mjs      # the three puzzles' rules, in Node (also test-bypass, test-clearance, test-endings)
+node tools/test-wake-flow.mjs   # the whole game with real key presses; --timing plays a median player, --music checks the tracks
 node tools/collision-check.mjs  # where a player can and cannot walk, doors shut and open
 node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole
