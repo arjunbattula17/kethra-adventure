@@ -24,6 +24,32 @@ The site is fully static: `dist/` is the whole game. No server code, no external
   past Windows' command-line limit. Add `--remove "assets/*"`: between deploys only the hashed
   bundles in `assets/` change name, so removing just those gives the same site (if a file under
   `public/` was deleted, remove it from the gh-pages branch too).
+- **Vercel** (configured in `vercel.json`): see the next section.
+
+## Vercel
+Vercel sets `VERCEL=1` during its builds, which makes Vite serve from the domain root (see
+`vite.config.ts`), the same as Render and Cloudflare. `vercel.json` pins the framework (`vite`),
+the build command (`npm run build`) and the output folder (`dist`), and sets the cache headers:
+hashed files in `/assets/` are cached for a year (`public, max-age=31536000, immutable`) and
+`index.html` is never cached (`no-cache`), so a new deploy reaches players on their next load.
+
+First-time setup:
+1. On vercel.com, **Add New… → Project**, and import this GitHub repository.
+2. Leave the build settings as Vercel reads them from `vercel.json` (no overrides in the
+   dashboard; dashboard values would win over the file).
+3. Set the **Production Branch** to `master` (Settings → Git).
+4. Deploy. Every push to `master` then deploys to production; pushes to other branches get
+   preview deployments.
+
+To check a Vercel build locally before pushing: set `VERCEL=1`, run `npm run build`, and confirm
+the asset URLs in `dist/index.html` start with `/assets/`, not `/kethra-adventure/`
+(PowerShell: `$env:VERCEL='1'; npm run build; npx vite preview; Remove-Item Env:VERCEL`).
+Keep `VERCEL=1` set for `vite preview` too: without it the preview serves at `/kethra-adventure/`
+and the root-based build won't load there.
+
+**Give judges the production URL** (the project's `*.vercel.app` domain or a custom domain, shown
+under the project's Domains), **never a preview link**: a preview URL is tied to one commit, stops
+showing later fixes, and may sit behind Vercel's deployment protection (a login wall).
 
 ## After deploying
 1. Open the live link in a **private window** (a fresh profile): the game must reach the intro
@@ -35,4 +61,5 @@ The site is fully static: `dist/` is the whole game. No server code, no external
 
 ## Headers
 None needed: the game uses no threads or SharedArrayBuffer, so no cross-origin isolation headers
-are required on any host.
+are required on any host. The only headers set anywhere are Vercel's cache headers in
+`vercel.json` (see the Vercel section).
