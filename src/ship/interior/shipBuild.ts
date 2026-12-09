@@ -53,7 +53,7 @@ export const SHIP_KIT_PIECES = [
   ...new Set([...SHELL_KIT_PIECES, ...TURRET_KIT_PIECES, ...BRIDGE_KIT_PIECES, ...ELECTRICAL_KIT_PIECES, ...COMMONS_KIT_PIECES, ...CARGO_KIT_PIECES, ...ENGINE_KIT_PIECES, ...CORE_KIT_PIECES, ...HALL_KIT_PIECES]),
 ];
 
-export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight'>, floorLedMats: THREE.MeshStandardMaterial[], shadows: boolean, pacer?: Pacer): Promise<Ship> {
+export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight'>, floorLedMats: THREE.MeshStandardMaterial[], pacer?: Pacer): Promise<Ship> {
   const kit = await buildShipKit(sets, floorLedMats);
   const zones = {} as Record<BuiltZone, ZoneBuild>;
   for (const id of ZONE_IDS) if (id !== 'watch') zones[id] = startZone(ZONES[id], kit);
@@ -113,11 +113,14 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   }
   await pacer?.tick();
 
+  // Batched without regard to shadows: the ship's one shadow-casting light covers the Watch Room
+  // alone (lighting.ts), so out here a mesh's shadow flags only split what would merge, and on the
+  // tiers that draw shadows that doubled every zone's draw calls (docs/PERF_LOG.md, 2026-12-08).
   for (const id of ids) {
-    await finishZone(zones[id], shadows);
+    await finishZone(zones[id], false);
     await pacer?.tick();
   }
-  for (const id of LOCKED_IDS) await batchGroup(doorGroups[id], kit, shadows);
+  for (const id of LOCKED_IDS) await batchGroup(doorGroups[id], kit, false);
 
   const floors: THREE.Object3D[] = [];
   for (const id of ids) {

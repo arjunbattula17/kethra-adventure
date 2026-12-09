@@ -47,10 +47,21 @@ for (const [name, x, z, yaw, pitch, eye = 1.7] of shots) {
     p.rig.rotation.set(0, p.yaw, 0);
     scene.camera.position.set(0, eye, 0);
     scene.camera.rotation.set(p.pitch, 0, 0);
-    return new Promise((resolve) => setTimeout(() => {
-      const r = window.__DEBUG__.engine.renderer.info.render;
-      resolve({ calls: r.calls, tris: r.triangles, seen: [...scene.sight.visible].join(',') });
-    }, 700));
+    // Every pass of a frame counted (the composer's among them), and the busiest of a few frames kept.
+    const info = window.__DEBUG__.engine.renderer.info;
+    return new Promise((resolve) => setTimeout(async () => {
+      info.autoReset = false;
+      let calls = 0;
+      let tris = 0;
+      for (let i = 0; i < 6; i++) {
+        info.reset();
+        await new Promise((res) => requestAnimationFrame(res));
+        calls = Math.max(calls, info.render.calls);
+        tris = Math.max(tris, info.render.triangles);
+      }
+      info.autoReset = true;
+      resolve({ calls, tris, seen: [...scene.sight.visible].join(',') });
+    }, 500));
   }, { x, z, yaw, pitch, eye });
   await page.screenshot({ path: join(outDir, `${name}.png`) });
   console.log(`shot ${name}  calls ${info.calls}  tris ${info.tris}  sees ${info.seen}`);

@@ -265,8 +265,7 @@ export class ShipInteriorScene implements GameScene {
     this.scene.add(this.cabin);
 
     // The rest of the ship, built after the Watch Room's batching so each zone stays its own group.
-    const shadows = getActiveEngine()?.willDrawShadows() !== false;
-    this.ship = await timedAsync('ship:zones', () => buildShip({ noMerge: this.noMerge, animated: ctx.animatedMaterials, ownLight: this.ownLight }, this.floorLedMats, shadows, pacer));
+    this.ship = await timedAsync('ship:zones', () => buildShip({ noMerge: this.noMerge, animated: ctx.animatedMaterials, ownLight: this.ownLight }, this.floorLedMats, pacer));
     for (const z of Object.values(this.ship.zones)) this.scene.add(z.group);
     for (const id of LOCKED_IDS) this.scene.add(this.ship.doorGroups[id]);
     this.floorMeshes.push(...this.ship.floors);
