@@ -1,6 +1,7 @@
 /**
- * The beats of the game aboard the Wren, in order (DECISIONS D-44): what the player is doing, the
- * objective each one shows, and where a save resumes. The director (WakeDirector.ts) plays them;
+ * The beats of the game aboard the Wren, in order (DECISIONS D-44; D-50 spread them over the whole
+ * ship and grouped them into three levels): what the player is doing, the objective each one
+ * shows, and where a save resumes. The director (WakeDirector.ts) plays them;
  * this file only names them.
  *
  * Plain data with no imports, so the tools in tools/ can load it straight into Node.
@@ -8,23 +9,23 @@
 export type Beat =
   /** On the deck in the dark: the eyes open, the head turns to the console, the player stands. */
   | 'wake'
-  /** Walk to the navigation console and mend its lighting board (Relink). */
+  /** Walk through the dark ship to Electrical and route the power at its board (Relink). */
   | 'console'
-  /** The lights come back along the cabin and the view turns to the two doors. */
+  /** Every light in the ship comes back at once. */
   | 'lights'
-  /** Walk to door A and try it. */
+  /** Walk to the Turret Bay and try one of its two doors. */
   | 'doorA'
-  /** Door A is sealed: hotwire its lock at the box beside it (Bypass). */
+  /** The Turret Bay is locked: hotwire the box beside either door (Bypass). Both doors open. */
   | 'bypassA'
-  /** Door A is open: go in and take the gunner's seat. */
+  /** The Turret Bay is open: go in and take the gunner's seat. */
   | 'gunner'
   /** Clear the rocks off the hull from the turret (Clearance). */
   | 'clearance'
-  /** Walk to door B and try it. */
+  /** Walk to the Bridge door and try it. */
   | 'doorB'
-  /** Door B is sealed: hotwire its lock (Bypass, the harder box). */
+  /** The Bridge is locked: hotwire its burned box (Bypass, the harder board). */
   | 'bypassB'
-  /** Door B is open: go in and take the pilot's seat, which ends the game aboard. */
+  /** The Bridge is open: go in and take the pilot's seat, which ends the game aboard. */
   | 'pilot';
 
 export const BEAT_ORDER: Beat[] = ['wake', 'console', 'lights', 'doorA', 'bypassA', 'gunner', 'clearance', 'doorB', 'bypassB', 'pilot'];
@@ -47,6 +48,14 @@ export function beatFromSave(hasFlag: (flag: string) => boolean): Beat | null {
   let beat: Beat | null = null;
   for (const c of CHECKPOINTS) if (hasFlag(c.flag)) beat = c.beat;
   return beat;
+}
+
+/** The three levels (content/strings.ts, level.1 to level.3), and the beat each one starts at. */
+export const LEVEL_STARTS: Record<1 | 2 | 3, Beat> = { 1: 'wake', 2: 'doorA', 3: 'doorB' };
+
+/** Which level a beat belongs to: Blackout to the lights' return, Turret to the cleared hull, Bridge after. */
+export function levelOf(beat: Beat): 1 | 2 | 3 {
+  return reached(beat, 'doorB') ? 3 : reached(beat, 'doorA') ? 2 : 1;
 }
 
 /** Whether `beat` is at or past `other` in the game's order. */

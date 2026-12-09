@@ -1,0 +1,327 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { kitPiece } from './kit';
+import { groundKitPiece } from './walls';
+import { shipMaterials, metricBox, block } from './roomKit';
+import type { ShipMats } from './roomKit';
+import { buildChevronTexture, buildStencilTextTexture, buildGrungeRoughTexture } from './wallsTextures';
+import { buildPaintedDeckTexture, buildDeckNormalTexture, buildDeckRoughnessTexture, buildTreadPlateTexture, buildTreadNormalTexture, buildTreadRoughnessTexture } from './floorTextures';
+import { batchStaticGeometry } from './batchStaticGeometry';
+import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import type { Zone, ZoneId } from './shipLayout';
+
+/**
+ * What every zone of the ship beyond the Watch Room is built with (DECISIONS D-50): the kit's four
+ * materials and the handful made to sit beside them, shared by every zone so that no room compiles
+ * a shader another has not; the three sets the batching and the power stages read; and the small
+ * parts more than one room uses (a kit piece set on the deck, a stencilled sign, a screen, a chair,
+ * a run of glass).
+ *
+ * A zone is one group, batched on its own (finishZone), so it can be left undrawn when it is out
+ * of sight (zoneSight.ts). Nothing in a zone is a light: three.js compiles the number of lights
+ * into every shader, so the ship has a fixed pool of them that moves between the fixtures the zones
+ * name here (lightPool.ts).
+ */
+
+/** A lamp a pool light can stand in: where it is, its colour, and how strong and far it reaches. */
+export interface Fixture {
+  zone: ZoneId;
+  x: number;
+  y: number;
+  z: number;
+  color: number;
+  intensity: number;
+  distance: number;
+}
+
+export interface ShipKit {
+  m: ShipMats;
+  /** Dark coated steel: door leaves' insets, housings, chair shells. */
+  dark: THREE.MeshStandardMaterial;
+  /** A door leaf. */
+  leaf: THREE.MeshStandardMaterial;
+  /** Window glass. */
+  glass: THREE.MeshStandardMaterial;
+  /** Amber hazard chevrons, on a transparent ground. */
+  hazard: THREE.MeshStandardMaterial;
+  /** The painted deck, and the bare tread plate of its walkways. Texture coordinates in metres over 4. */
+  deck: THREE.MeshStandardMaterial;
+  tread: THREE.MeshStandardMaterial;
+  /** The deck's light strips: cool at full power, amber in the emergency stage (power.ts). */
+  led: THREE.MeshStandardMaterial;
+  /** Amber deck paint: lane edges, keep-clear marks. */
+  paint: THREE.MeshStandardMaterial;
+  /** A ceiling lamp's lens. */
+  lens: THREE.MeshStandardMaterial;
+  noMerge: Set<THREE.Object3D>;
+  animated: Set<THREE.Material>;
+  ownLight: Set<object>;
+  fixtures: Fixture[];
+}
+
+/** One zone while it is being built, and what the scene keeps of it afterwards. */
+export interface ZoneBuild {
+  zone: Zone;
+  kit: ShipKit;
+  group: THREE.Group;
+  /** What a player cannot walk through. */
+  colliders: THREE.Box3[];
+  /** The deck, for the player's ground ray. */
+  floors: THREE.Object3D[];
+  /** Per-frame work, run only while the zone is drawn. */
+  ticks: ((dt: number, elapsed: number) => void)[];
+}
+
+export const box3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Box3 =>
+  new THREE.Box3(new THREE.Vector3(Math.min(x0, x1), y0, Math.min(z0, z1)), new THREE.Vector3(Math.max(x0, x1), y1, Math.max(z0, z1)));
+
+export async function buildShipKit(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight'>, floorLedMats: THREE.MeshStandardMaterial[]): Promise<ShipKit> {
+  const m = await shipMaterials();
+  const rough = buildGrungeRoughTexture();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.7, metalness: 0.35, roughnessMap: rough });
+  const leaf = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: 0.55, metalness: 0.6, roughnessMap: rough });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d8, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.1, depthWrite: false });
+  const hazard = new THREE.MeshStandardMaterial({ map: buildChevronTexture(), roughness: 0.7, metalness: 0.1, transparent: true });
+  // The Watch Room's deck, at one repeat per 2.4 m as there: the boxes carry metres over 4 (metricBox).
+  const deck = new THREE.MeshStandardMaterial({
+    color: 0x8d9096,
+    map: buildPaintedDeckTexture(4 / 2.4, 4 / 2.4),
+    roughnessMap: buildDeckRoughnessTexture(4 / 2.4, 4 / 2.4),
+    normalMap: buildDeckNormalTexture(4 / 1.2, 4 / 1.2),
+    normalScale: new THREE.Vector2(0.95, 0.95),
+    roughness: 1,
+    metalness: 0,
+  });
+  const tread = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: buildTreadPlateTexture(8, 8),
+    normalMap: buildTreadNormalTexture(8, 8),
+    normalScale: new THREE.Vector2(1.25, 1.25),
+    roughnessMap: buildTreadRoughnessTexture(8, 8),
+    roughness: 1,
+    metalness: 0.3,
+  });
+  const led = new THREE.MeshStandardMaterial({ color: 0x0e2028, emissive: 0x2f8bad, emissiveIntensity: 0.9, roughness: 0.5, metalness: 0.1 });
+  // ShipPower patches the strips' shader once the ship is built: it must stay this object.
+  floorLedMats.push(led);
+  sets.animated.add(led);
+  const paint = new THREE.MeshStandardMaterial({ color: 0xb98a2c, roughness: 0.8, metalness: 0.05 });
+  const lens = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: 0xffe2b8, emissiveIntensity: 1.5, roughness: 0.4, metalness: 0 });
+  return { m, dark, leaf, glass, hazard, deck, tread, led, paint, lens, fixtures: [], ...sets };
+}
+
+export function startZone(zone: Zone, kit: ShipKit): ZoneBuild {
+  const group = new THREE.Group();
+  group.name = `zone-${zone.id}`;
+  return { zone, kit, group, colliders: [], floors: [], ticks: [] };
+}
+
+/**
+ * Batches a zone on its own: its meshes merge with each other and with no other zone's, so the
+ * whole zone can be left undrawn. Everything left is static unless it is in kit.noMerge.
+ */
+export function finishZone(z: ZoneBuild, shadows: boolean): Promise<void> {
+  return batchGroup(z.group, z.kit, shadows);
+}
+
+/** Batches one group on its own (a zone, a door), and freezes the matrices of what is left. */
+export async function batchGroup(group: THREE.Group, kit: ShipKit, shadows: boolean): Promise<void> {
+  await batchStaticGeometry({ scene: group, noMerge: kit.noMerge, animatedMaterials: kit.animated }, undefined, { shadows, surfaces: true });
+  group.traverse((o) => {
+    if (!(o as THREE.Mesh).isMesh || kit.noMerge.has(o)) return;
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+  });
+}
+
+// ------------------------------------------------------------------------------------ parts
+
+const groundedGlass = new WeakSet<THREE.Material>();
+
+/** A kit piece, with its feet on y and its materials grounded as the Watch Room's are. */
+export async function place(parent: THREE.Object3D, name: string, x: number, y: number, z: number, yaw = 0, scale = 1): Promise<THREE.Object3D> {
+  const piece = groundKitPiece(await kitPiece(name));
+  piece.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      // The kit ships its glass as opaque grey.
+      if (mat.name !== 'M_Glass' || groundedGlass.has(mat)) continue;
+      groundedGlass.add(mat);
+      const std = mat as THREE.MeshStandardMaterial;
+      std.color.set(0x9fc4d8);
+      std.roughness = 0.06;
+      std.metalness = 0;
+      std.transparent = true;
+      std.opacity = 0.12;
+      std.depthWrite = false;
+    }
+  });
+  piece.position.set(x, y, z);
+  piece.rotation.y = yaw;
+  if (scale !== 1) piece.scale.setScalar(scale);
+  parent.add(piece);
+  return piece;
+}
+
+/**
+ * Stencilled lettering on a wall, `w` metres wide, facing along `yaw` (0 faces +Z, PI/2 faces +X).
+ * `text` is the words themselves, already looked up in content/strings.ts.
+ */
+export function stencil(parent: THREE.Object3D, text: string, w: number, x: number, y: number, z: number, yaw: number, opacity = 0.85): THREE.Mesh {
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, w * (192 / 1024)),
+    new THREE.MeshBasicMaterial({ map: buildStencilTextTexture(text), transparent: true, opacity, depthWrite: false }),
+  );
+  sign.position.set(x, y, z);
+  sign.rotation.y = yaw;
+  sign.renderOrder = 1;
+  parent.add(sign);
+  return sign;
+}
+
+/** A hazard-chevron band lying on the deck, `len` long and `w` wide, turned by `yaw`. */
+export function deckStripe(z: ZoneBuild, x: number, zz: number, len: number, w: number, yaw = 0, y = 0.014): void {
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(len, w), z.kit.hazard);
+  stripe.rotation.set(-Math.PI / 2, 0, yaw);
+  stripe.position.set(x, y, zz);
+  stripe.renderOrder = 1;
+  z.group.add(stripe);
+}
+
+export interface Screen {
+  mesh: THREE.Mesh;
+  material: THREE.MeshStandardMaterial;
+  repaint(): void;
+}
+
+/**
+ * A screen: a canvas that glows by its own picture, redrawn by `paint`. It keeps its own material
+ * and stays out of the batches, so it can be repainted and dimmed; `live` screens keep their own
+ * light whatever the ship's power stage, and the rest follow the stage as the Watch Room's do.
+ */
+export function screen(z: ZoneBuild, parent: THREE.Object3D, w: number, h: number, paint: (g: CanvasRenderingContext2D, cw: number, ch: number) => void, opts: { live?: boolean; px?: number } = {}): Screen {
+  const canvas = document.createElement('canvas');
+  canvas.width = opts.px ?? 512;
+  canvas.height = Math.round((canvas.width * h) / w);
+  const g = canvas.getContext('2d', PAINT_CONTEXT)!;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshStandardMaterial({ map: texture, emissiveMap: texture, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.4, metalness: 0 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+  parent.add(mesh);
+  z.kit.noMerge.add(mesh);
+  z.kit.animated.add(material);
+  if (opts.live) z.kit.ownLight.add(material);
+  const repaint = () => {
+    paint(g, canvas.width, canvas.height);
+    texture.needsUpdate = true;
+  };
+  repaint();
+  return { mesh, material, repaint };
+}
+
+/**
+ * Fuses a moving assembly's parts into one mesh per material, in the assembly's own space, so a
+ * turret or a door leaf is a handful of draw calls instead of one per plate, rail and grip. `keep`
+ * is a child assembly that moves on its own pivot and is left as it is.
+ */
+export function fuse(group: THREE.Object3D, keep?: THREE.Object3D): void {
+  group.updateMatrixWorld(true);
+  const toLocal = group.matrixWorld.clone().invert();
+  const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const parts: THREE.Mesh[] = [];
+  const under = (o: THREE.Object3D): boolean => !!keep && (o === keep || (o.parent !== null && under(o.parent)));
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material) || under(mesh) || mesh.userData.keepApart) return;
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    g.applyMatrix4(toLocal.clone().multiply(mesh.matrixWorld));
+    const list = byMaterial.get(mesh.material) ?? [];
+    list.push(g);
+    byMaterial.set(mesh.material, list);
+    parts.push(mesh);
+  });
+  for (const mesh of parts) mesh.removeFromParent();
+  for (const [material, list] of byMaterial) {
+    let common = Object.keys(list[0].attributes);
+    for (const g of list) common = common.filter((name) => name in g.attributes);
+    for (const g of list) for (const name of Object.keys(g.attributes)) if (!common.includes(name)) g.deleteAttribute(name);
+    const merged = mergeGeometries(list, false);
+    for (const g of list) g.dispose();
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+}
+
+/** A chair facing its own +Z: seat, back, headrest and arms, on a pedestal. */
+export function chair(kit: ShipKit): THREE.Group {
+  const g = new THREE.Group();
+  block(g, new THREE.CylinderGeometry(0.09, 0.14, 0.42, 12), kit.m.rail, 0, 0.21, 0);
+  block(g, metricBox(0.56, 0.1, 0.54, [1, 1]), kit.dark, 0, 0.47, 0.02);
+  block(g, metricBox(0.52, 0.78, 0.1, [1, 1]), kit.dark, 0, 0.9, -0.26).rotation.x = -0.12;
+  block(g, metricBox(0.3, 0.2, 0.09, [1, 1]), kit.dark, 0, 1.38, -0.31);
+  for (const side of [-1, 1]) {
+    block(g, metricBox(0.07, 0.05, 0.42, [1, 1]), kit.m.rail, side * 0.32, 0.68, 0.02);
+    block(g, metricBox(0.05, 0.2, 0.05, [1, 1]), kit.m.rail, side * 0.32, 0.58, -0.14);
+  }
+  return g;
+}
+
+/** An invisible box for the crosshair to find, out of the batches. */
+export function aimTarget(z: ZoneBuild, name: string, w: number, h: number, d: number, x: number, y: number, zz: number): THREE.Mesh {
+  const target = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+  target.name = name;
+  target.position.set(x, y, zz);
+  z.group.add(target);
+  z.kit.noMerge.add(target);
+  return target;
+}
+
+/**
+ * A straight run of glass wall between two points in plan: a sill below, a pane, a header above up
+ * to `ceiling`.
+ */
+export function glazed(z: ZoneBuild, ax: number, az: number, bx: number, bz: number, sill: number, top: number, ceiling: number, tilt = 0): void {
+  const { m, glass } = z.kit;
+  const len = Math.hypot(bx - ax, bz - az);
+  const run = new THREE.Group();
+  run.position.set((ax + bx) / 2, 0, (az + bz) / 2);
+  run.rotation.y = -Math.atan2(bz - az, bx - ax);
+  z.group.add(run);
+  block(run, metricBox(len, sill, 0.22, [2, 2]), m.panel, 0, sill / 2, 0);
+  block(run, metricBox(len, 0.06, 0.3, [1, 1]), m.rail, 0, sill + 0.03, 0);
+  block(run, metricBox(len, ceiling - top, 0.22, [2, 2]), m.recess, 0, (ceiling + top) / 2, 0);
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.08, top - sill - 0.06), glass);
+  pane.position.set(0, (top + sill) / 2 + 0.03, 0);
+  pane.rotation.x = tilt;
+  pane.renderOrder = 3;
+  run.add(pane);
+  for (const x of [-len / 2 + 0.04, len / 2 - 0.04]) block(run, metricBox(0.08, top - sill, 0.12, [1, 1]), m.rail, x, (top + sill) / 2, 0);
+}
+
+/** A wall-hung fire extinguisher: `nx`, `nz` is the way out of the wall. */
+export function extinguisher(z: ZoneBuild, x: number, zz: number, nx: number, nz: number): void {
+  const red = extinguisherRed;
+  block(z.group, new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12), red, x + nx * 0.11, 0.62, zz + nz * 0.11);
+  block(z.group, new THREE.CylinderGeometry(0.03, 0.05, 0.1, 10), z.kit.dark, x + nx * 0.11, 0.88, zz + nz * 0.11);
+  block(z.group, metricBox(nx ? 0.05 : 0.2, 0.3, nx ? 0.2 : 0.05, [1, 1]), z.kit.m.rail, x + nx * 0.025, 0.66, zz + nz * 0.025);
+}
+const extinguisherRed = new THREE.MeshStandardMaterial({ color: 0xb3261e, roughness: 0.45, metalness: 0.3 });
+
+/** A pipe between two points. */
+export function pipe(parent: THREE.Object3D, mat: THREE.Material, a: THREE.Vector3, b: THREE.Vector3, radius = 0.03, sides = 8): THREE.Mesh {
+  const d = b.clone().sub(a);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, d.length(), sides), mat);
+  mesh.position.copy(a).addScaledVector(d, 0.5);
+  mesh.quaternion.setFromUnitVectors(UP, d.normalize());
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+const UP = new THREE.Vector3(0, 1, 0);
+
+export { block, metricBox };

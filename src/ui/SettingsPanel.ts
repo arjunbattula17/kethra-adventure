@@ -31,10 +31,12 @@ interface Settings {
   controlsCollapsed: boolean;
   /** The minimap, bottom left (M). */
   minimap: boolean;
+  /** The minimap keeps the bow at the top, and does not turn with the view. */
+  minimapNorth: boolean;
 }
 
 /** The settings other parts of the HUD read and flip (ControlsPanel, Minimap). */
-export type HudSetting = 'controlsPanel' | 'controlsCollapsed' | 'minimap';
+export type HudSetting = 'controlsPanel' | 'controlsCollapsed' | 'minimap' | 'minimapNorth';
 
 // Mirrors Engine.ts's TIERS (shadows) and PostProcessing.ts's setQuality() (ao/bloom) — the
 // preset each tier applies before a toggle is allowed to override it individually.
@@ -70,6 +72,7 @@ function defaults(): Settings {
     controlsPanel: true,
     controlsCollapsed: false,
     minimap: true,
+    minimapNorth: false,
   };
 }
 
@@ -103,6 +106,7 @@ function loadSettings(): Settings | null {
       controlsPanel: bool(p.controlsPanel, d.controlsPanel),
       controlsCollapsed: bool(p.controlsCollapsed, d.controlsCollapsed),
       minimap: bool(p.minimap, d.minimap),
+      minimapNorth: bool(p.minimapNorth, d.minimapNorth),
     };
   } catch {
     return null;
@@ -277,6 +281,7 @@ class SettingsPanelImpl {
     hud.appendChild(el('div', 'eyebrow', 'On screen'));
     hud.appendChild(this.switchRow(t('settings.controlsPanel'), s.controlsPanel, (v) => this.change({ controlsPanel: v }), 'The list of keys on the left. H folds it away while you play.'));
     hud.appendChild(this.switchRow(t('settings.minimap'), s.minimap, (v) => this.change({ minimap: v }), 'The map of the ship in the lower left. M hides it while you play.'));
+    hud.appendChild(this.switchRow(t('settings.minimapNorth'), s.minimapNorth, (v) => this.change({ minimapNorth: v }), 'Off, the map turns so that the way you face is up. On, the bow of the ship stays at the top.'));
     panel.appendChild(hud);
 
     const foot = el('div', 'panel-foot');

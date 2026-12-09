@@ -17,7 +17,7 @@ const LEVELS: Record<PowerStage, Record<Role, number>> = {
 const EMERGENCY_AMBER = new THREE.Color(0xd98a2e);
 
 export function powerStageFor(hasFlag: (flag: string) => boolean): PowerStage {
-  // Emergency power until the lighting board at the navigation console is mended (Relink).
+  // Emergency power until the ship's power board in Electrical is mended (Relink).
   return hasFlag('lights_restored') ? 'full' : 'emergency';
 }
 
@@ -60,6 +60,8 @@ export class ShipPower {
   private entries: Entry[] = [];
   private strips: { mat: THREE.MeshStandardMaterial; base: number; color: THREE.Color; wave: StripWave }[] = [];
   stage: PowerStage = 'full';
+  /** How bright the lamps are now, 0 to 1 of full: what the moving lights of the ship beyond the Watch Room follow (lightPool.ts). */
+  lamps = 1;
 
   /** Reads everything's current value as full power. Call once the room is built and settled. */
   collect(scene: THREE.Scene, ownLight: Set<object>, strips: THREE.MeshStandardMaterial[]): void {
@@ -151,6 +153,7 @@ export class ShipPower {
   apply(stage: PowerStage): void {
     this.stage = stage;
     const levels = LEVELS[stage];
+    this.lamps = levels.practical;
     for (const e of this.entries) e.apply(levels[e.role], stage);
   }
 
@@ -161,6 +164,7 @@ export class ShipPower {
   setMix(from: PowerStage, to: PowerStage, k: number): void {
     const a = LEVELS[from];
     const b = LEVELS[to];
+    this.lamps = THREE.MathUtils.lerp(a.practical, b.practical, k);
     for (const e of this.entries) e.apply(THREE.MathUtils.lerp(a[e.role], b[e.role], k), from);
   }
 

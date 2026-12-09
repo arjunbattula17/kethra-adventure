@@ -83,11 +83,19 @@ export const WAKE = {
   LAMP_HZ: 1,
   /** "Reach the navigation console" becomes "Restore the lights" inside this distance. */
   CONSOLE_NEAR: 2.5,
-  /** The lights coming back: stutters, how long they take together, the wave, the turn to the doors. */
+  /**
+   * Every light coming back at once: the silence after the board closes, the stutters and how long
+   * they take together, the snap to full, the turn to the doorway, and the status column lighting
+   * bow to stern.
+   */
+  LIGHTS_SILENCE: 0.6,
   FLICKERS: 3,
-  FLICKER_SECONDS: 1.2,
-  WAVE_SECONDS: 2,
+  FLICKER_SECONDS: 0.9,
+  LIGHTS_SNAP: 0.5,
   TURN_SECONDS: 1.2,
+  COLUMN_SECONDS: 2.2,
+  /** ORION's line that both Turret Bay doors have opened, this long after the lock gives. */
+  BOTH_OPEN_AFTER: 2.4,
   /** A sealed door, tried: how far it shudders and for how long. */
   DOOR_SHUDDER: 0.02,
   DOOR_SHUDDER_SECONDS: 0.15,
@@ -151,6 +159,9 @@ export const ARROW = {
    * and falling back as a ball does, `BOUNCE_HZ` times a second. Reduced motion keeps this share of it.
    */
   ABOVE: 0.5,
+  /** The chevron at the screen's edge, shown while the objective is out of sight: its size in pixels, and how far in from the edge it sits. */
+  EDGE_SIZE: 30,
+  EDGE_INSET: 56,
   BOUNCE: 0.3,
   BOUNCE_HZ: 1.15,
   BOUNCE_REDUCED: 0.4,

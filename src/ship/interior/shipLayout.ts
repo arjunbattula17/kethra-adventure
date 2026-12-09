@@ -138,7 +138,7 @@ export interface Portal {
 }
 
 /** A framed doorway's clear opening; a door's; the frame round either. */
-export const DOORWAY = { width: 3.2, height: 3.0 } as const;
+export const DOORWAY = { width: 3.2, height: 2.8 } as const;
 export const DOOR = { width: 2.0, height: 2.6, jamb: 0.1, header: 0.12, leaf: 0.1, lining: 0.6 } as const;
 /** A hotwire box, wall-mounted: width, height, depth, and how far its centre is from its door's. */
 export const BOX = { w: 0.5, h: 0.7, d: 0.15, y: 1.3, offset: 1.62 } as const;
@@ -251,7 +251,7 @@ export const SEATS: { turret: Seat; helm: Seat } = {
 
 /** The turret bay's dome, in plan, as the old gunner room's bay was: where it leaves the port wall
  * and how far out its flat centre pane stands. */
-export const DOME = { halfMouth: 2.8, halfCentre: 1.5, depth: 0.98, sill: 0.45, top: 3.3 } as const;
+export const DOME = { halfMouth: 2.8, halfCentre: 1.5, depth: 0.98, sill: 0.45, top: 4.4 } as const;
 
 /** The bridge's bow: how far each forward corner is cut back, which makes the room a wedge. */
 export const BOW = { cut: 4, sill: 1.0, top: 3.3 } as const;

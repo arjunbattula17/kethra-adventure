@@ -1,20 +1,20 @@
 import * as THREE from 'three';
 import type { ShipInteriorScene } from '../ShipInteriorScene';
 import type { Beat } from './beats';
-import { reached } from './beats';
+import { levelOf, reached } from './beats';
 import { buildFault } from './fault';
 import type { Fault } from './fault';
 import { WakeEyes, warmWakeBlur } from './WakeEyes';
 import { RelinkPanel } from '../relink/RelinkPanel';
 import { BypassPanel } from '../bypass/BypassPanel';
 import { ClearanceGame } from '../clearance/ClearanceGame';
-import { AFT_WALL, CONSOLE, DOOR, DOORS, SEATS, WAKE_SPOT, spaceAt } from '../interior/layout';
-import type { DoorId, RoomId } from '../interior/layout';
+import { AFT_WALL, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEALED_IDS, SEATS, WAKE_SPOT, ZONE_IDS, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
+import type { LockedId, SealedId, ZoneId } from '../interior/shipLayout';
 import { LAMP_GREEN, LAMP_RED } from '../interior/roomKit';
 import { MONITOR_ANCHOR } from '../interior/console';
-import { WAVE_AFT, WAVE_FORE } from '../interior/power';
 import { ObjectiveArrow } from '../../ui/ObjectiveArrow';
 import { Minimap } from '../../ui/Minimap';
+import { EdgeChevron } from '../../ui/EdgeChevron';
 import type { MapView } from '../../ui/Minimap';
 import { UIManager } from '../../ui/UIManager';
 import { HoldToSkip } from '../../ui/HoldToSkip';
@@ -57,11 +57,23 @@ interface Pose {
   pitch: number;
 }
 
+/** Which of the two Bypass boards a locked door's box opens: the turret bay's two share the first, the bridge's is the burned one. */
+type BoardId = 'A' | 'B';
+const boardOf = (id: LockedId): BoardId => (id === 'bridge' ? 'B' : 'A');
+/** The zones a save at each checkpoint has certainly walked through, for a map that has no record of its own. */
+const SEEN_BY: [Beat, ZoneId[]][] = [
+  ['wake', ['watch']],
+  ['doorA', ['watchPass', 'commons', 'electrical']],
+  ['gunner', ['portPassage', 'turret']],
+  ['pilot', ['foreSpine', 'foreCorridor', 'bridge']],
+];
+
 /**
- * Plays the beats aboard the Wren (beats.ts, DECISIONS D-44): waking on the deck, the lighting
- * board, the lights coming back, the two sealed doors and their hotwire boxes, the turret, and the
- * pilot's seat. One thing to do at a time, and only that thing can be interacted with: every
- * interaction in the ship is registered here and enabled by the beat.
+ * Plays the beats aboard the Wren (beats.ts, DECISIONS D-44 and D-50): waking on the deck of the
+ * Watch Room, the walk through the dark ship to the power board in Electrical, every light coming
+ * back at once, the Turret Bay's two locked doors and the debris laser, and the Bridge door and the
+ * pilot's seat. One thing to do at a time: every interaction in the ship is registered here and
+ * enabled by the beat.
  *
  * The room (ShipInteriorScene) owns what is built; this owns what happens. Its cinematics run on
  * the room's own tick, so they stop with the engine while a panel or the pause menu is up.
@@ -71,13 +83,16 @@ export class WakeDirector {
   private readonly scene: ShipInteriorScene;
   private readonly onHelm: () => void;
   private readonly arrow: ObjectiveArrow;
+  private readonly chevron = new EdgeChevron();
   private readonly minimap = new Minimap();
   /** What the minimap draws, refilled each frame rather than made anew. */
-  private readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, doors: { A: 'dark', B: 'dark' }, boxes: { A: false, B: false }, free: false };
+  private readonly seen = new Set<ZoneId>();
+  private readonly opened = new Set<LockedId>();
+  private readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false };
   private readonly mapObjective = { x: 0, z: 0 };
   private readonly fault: Fault;
   private readonly relink: RelinkPanel;
-  private readonly bypass: Record<DoorId, BypassPanel>;
+  private readonly bypass: Record<BoardId, BypassPanel>;
   private readonly clearance: ClearanceGame;
   private readonly unhook: (() => void)[] = [];
   private skip: HoldToSkip | null = null;
@@ -85,7 +100,9 @@ export class WakeDirector {
   /** True while a scripted move has the camera: nothing can be interacted with, the arrow is away. */
   private directing = false;
   private target: THREE.Vector3 | null = null;
-  private doorTried: Record<DoorId, boolean> = { A: false, B: false };
+  private doorTried: Record<LockedId, boolean> = { turretFore: false, turretPort: false, bridge: false };
+  /** The turret door the player went for: the nearer one to Electrical until they try the other. */
+  private turretDoor: LockedId = 'turretPort';
   private said = new Set<string>();
   private nearConsole = false;
   private stopVent: (() => void) | null = null;
@@ -107,7 +124,7 @@ export class WakeDirector {
       B: new BypassPanel({ door: 'B', engineering, onSolved: () => this.doorOpens('B') }),
     };
     this.clearance = new ClearanceGame({
-      mount: scene.rooms.gunner.mount,
+      mount: scene.ship.turret.mount,
       perception: () => gameState.data.attributes.perception,
       onComplete: () => void this.hullClear(),
     });
@@ -122,53 +139,70 @@ export class WakeDirector {
 
   // ------------------------------------------------------------------ interactions
 
-  /** The seven things in the ship that E can ever act on, each enabled by its beat alone. */
+  /**
+   * Everything in the ship that E can ever act on. In the blackout that is the power board alone:
+   * no door answers until the ship has power. After it, each locked door and its box by its beat,
+   * and the six sealed doors, which only ever shudder.
+   */
   private register(): void {
     const { scene } = this;
+    const { ship } = scene;
     const idle = () => !this.directing && !this.tutorial?.active;
+    const lit = () => reached(this.beat, 'doorA');
     this.unhook.push(
       scene.interaction.register({
-        object: scene.consoleTarget!,
+        object: ship.terminal.target,
         label: t('prompt.console'),
-        range: 3.0,
+        range: 3.2,
         enabled: () => idle() && this.beat === 'console',
         onInteract: () => this.relink.open(),
       }),
     );
-    for (const id of ['A', 'B'] as const) {
-      const sealed: Beat = id === 'A' ? 'doorA' : 'doorB';
-      const bypass: Beat = id === 'A' ? 'bypassA' : 'bypassB';
+    for (const id of LOCKED_IDS) {
+      const board = boardOf(id);
+      const bypass: Beat = board === 'A' ? 'bypassA' : 'bypassB';
       this.unhook.push(
         scene.interaction.register({
-          object: scene.aft.doors[id].target,
+          object: ship.doors[id].target,
           label: () => t(this.doorTried[id] ? 'prompt.door.sealed' : 'prompt.door'),
           range: 2.6,
-          enabled: () => idle() && (this.beat === sealed || this.beat === bypass),
+          enabled: () => idle() && lit() && !this.opened.has(id),
           onInteract: () => this.tryDoor(id),
         }),
         scene.interaction.register({
-          object: scene.aft.boxes[id].target,
+          object: ship.boxes[id].target,
           label: t('prompt.box'),
           range: 2.4,
           enabled: () => idle() && this.beat === bypass,
           onInteract: () => {
             // The branching line, the first time the box is opened: how the puzzle before this one went.
-            this.sayOnce(id === 'A' ? this.lineFor('bypassA', 'relink') : this.lineFor('bypassB', 'clearance'));
-            this.bypass[id].open();
+            this.sayOnce(board === 'A' ? this.lineFor('bypassA', 'relink') : this.lineFor('bypassB', 'clearance'));
+            this.bypass[board].open();
           },
+        }),
+      );
+    }
+    for (const id of SEALED_IDS) {
+      this.unhook.push(
+        scene.interaction.register({
+          object: ship.sealed[id].target,
+          label: t('prompt.door'),
+          range: 2.6,
+          enabled: () => idle() && lit(),
+          onInteract: () => this.trySealed(id),
         }),
       );
     }
     this.unhook.push(
       scene.interaction.register({
-        object: scene.rooms.gunner.seat.target,
+        object: ship.turret.seat.target,
         label: t('prompt.seat.gunner'),
         range: 2.4,
         enabled: () => idle() && this.beat === 'gunner',
         onInteract: () => void this.takeGunnerSeat(),
       }),
       scene.interaction.register({
-        object: scene.rooms.pilot.seat.target,
+        object: ship.bridge.seat.target,
         label: t('prompt.seat.pilot'),
         range: 2.4,
         enabled: () => idle() && this.beat === 'pilot',
@@ -186,6 +220,9 @@ export class WakeDirector {
   begin(beat: Beat): void {
     // The two cinematic beats and the two that only exist mid-play resume at the checkpoint they belong to.
     const at: Beat = beat === 'lights' ? 'doorA' : beat === 'clearance' ? 'gunner' : beat;
+    // The map: what the save has seen, and failing that what a player at this beat must have.
+    for (const id of ZONE_IDS) if (gameState.hasFlag(`seen_${id}`)) this.seen.add(id);
+    for (const [from, zones] of SEEN_BY) if (reached(at, from)) for (const id of zones) this.seen.add(id);
     this.applyShip(at);
     this.setBeat(at);
     if (at === 'wake') {
@@ -229,18 +266,26 @@ export class WakeDirector {
   /** The ship's lights, lamps and doors as they stand at `beat`. */
   private applyShip(beat: Beat): void {
     const { scene } = this;
+    const { ship } = scene;
     const lit = reached(beat, 'doorA');
     scene.power.apply(lit ? 'full' : 'emergency');
     this.fault.setActive(!lit);
+    ship.terminal.setFault(!lit);
+    ship.column.set(lit ? 'lit' : 'fault', 1);
+    ship.core.setPower(lit ? 1 : 0);
     if (lit) this.stopVent ??= ShipSounds.startVent();
-    for (const id of ['A', 'B'] as const) {
-      const open = reached(beat, id === 'A' ? 'gunner' : 'pilot');
-      scene.aft.doors[id].lamp.set(!lit ? null : open ? LAMP_GREEN : LAMP_RED);
-      scene.aft.boxes[id].lamp.set(!lit ? null : open ? LAMP_GREEN : LAMP_RED, 1.4);
-      if (open) scene.aft.doors[id].door.open(true);
+    for (const id of LOCKED_IDS) {
+      const open = reached(beat, id === 'bridge' ? 'pilot' : 'gunner');
+      ship.doors[id].setLamp(!lit ? null : open ? LAMP_GREEN : LAMP_RED);
+      ship.boxes[id].lamp.set(!lit ? null : open ? LAMP_GREEN : LAMP_RED, 1.4);
+      if (open) {
+        ship.doors[id].door.open(true);
+        this.opened.add(id);
+      }
     }
-    scene.rooms.gunner.setWarning(reached(beat, 'gunner') && !reached(beat, 'doorB'));
-    scene.rooms.pilot.setHelm(0);
+    for (const id of SEALED_IDS) ship.sealed[id].setLamp(lit ? LAMP_RED : null);
+    ship.turret.setWarning(reached(beat, 'gunner') && !reached(beat, 'doorB'));
+    ship.bridge.setHelm(0);
     this.clearance.setIdle(!reached(beat, 'doorB'));
   }
 
@@ -249,15 +294,20 @@ export class WakeDirector {
     switch (beat) {
       case 'console':
         return { x: WAKE_SPOT.x, z: WAKE_SPOT.z, yaw: 0, ...standing };
-      case 'gunner':
-        return { x: DOORS.A.x, z: AFT_WALL.face - 1.4, yaw: Math.PI, ...standing };
+      case 'gunner': {
+        // Just inside the Turret Bay's port door, facing the seat.
+        const at = portalApproach(portal('turretPort'), -1, 1.6);
+        return { ...at, yaw: Math.atan2(at.x - SEATS.turret.x, at.z - SEATS.turret.z), ...standing };
+      }
       case 'doorB':
       case 'bypassB':
-        return { x: SEATS.gunner.x, z: SEATS.gunner.standZ, yaw: 0, ...standing };
+        return { ...SEATS.turret.stand, yaw: -Math.PI / 2, ...standing };
       case 'pilot':
-        return { x: DOORS.B.x, z: AFT_WALL.face - 1.4, yaw: Math.PI, ...standing };
+        // In the fore corridor at the Bridge door, facing it.
+        return { ...portalApproach(portal('bridge'), 1, 1.6), yaw: 0, ...standing };
       default:
-        return { x: CONSOLE.x, z: CONSOLE.approachZ, yaw: Math.PI, ...standing };
+        // At the power board in Electrical, turned to the doorway.
+        return { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z, yaw: -Math.PI / 2, ...standing };
     }
   }
 
@@ -310,18 +360,29 @@ export class WakeDirector {
     };
     const key = objective[beat];
     if (key) gameState.setObjective(t(key));
+    const { ship } = scene;
     const targets: Partial<Record<Beat, THREE.Vector3>> = {
-      console: new THREE.Vector3(MONITOR_ANCHOR.x, MONITOR_ANCHOR.y + 0.45, MONITOR_ANCHOR.z + 0.2),
-      doorA: scene.aft.doors.A.anchor,
-      bypassA: scene.aft.boxes.A.anchor,
-      gunner: scene.rooms.gunner.seat.anchor,
-      doorB: scene.aft.doors.B.anchor,
-      bypassB: scene.aft.boxes.B.anchor,
-      pilot: scene.rooms.pilot.seat.anchor,
+      console: ship.terminal.anchor,
+      doorA: this.outside(this.turretDoor),
+      bypassA: ship.boxes[this.turretDoor].anchor,
+      gunner: ship.turret.seat.anchor,
+      doorB: this.outside('bridge'),
+      bypassB: ship.boxes.bridge.anchor,
+      pilot: ship.bridge.seat.anchor,
     };
     this.target = targets[beat] ?? null;
     this.arrow.setTarget(this.target);
     bus.emit('wake:beat', beat);
+  }
+
+  /** A locked door's anchor on the side its hotwire box is: the side the player comes to it from. */
+  private outside(id: LockedId): THREE.Vector3 {
+    return this.scene.ship.doors[id].anchors[portal(id).box!.side];
+  }
+
+  /** A level's title card, or the card that closes it (ui/LevelCard.ts listens). */
+  private card(kind: 'start' | 'complete', level: 1 | 2 | 3): void {
+    bus.emit('level:card', { kind, level });
   }
 
   /** A checkpoint reached: its flag, what the puzzle before it taught, and a save. */
@@ -353,7 +414,7 @@ export class WakeDirector {
     // Turned to one side lying down, the view rolls partway toward the top of the head.
     const sideUp = worldUp.clone().lerp(headUp, W.HEAD_ROLL).normalize();
     const monitor = V(MONITOR_ANCHOR.x, MONITOR_ANCHOR.y, MONITOR_ANCHOR.z);
-    const doors = V(0, 1.5, AFT_WALL.face);
+    const doors = V(portal('watchDoor').centre, 1.5, AFT_WALL.face);
     const { yaw, pitch } = this.consoleView();
     const facing = V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     const up = head.clone().add(V(0.3, 3, 0));
@@ -444,6 +505,7 @@ export class WakeDirector {
     const cues: [number, () => void][] = [
       [0.2, () => ShipSounds.heavyBreath()],
       [W.CEILING, () => orionSays('orion.wake')],
+      [W.DOORS + 0.3, () => orionSays('orion.wake.bus')],
       [W.BODY + 0.15, () => ShipSounds.effortBreath()],
     ];
     let cue = 0;
@@ -529,18 +591,29 @@ export class WakeDirector {
     this.checkpoint('awake');
     this.setBeat('console');
     this.handControl();
+    this.card('start', 1);
     this.teach();
   }
 
-  // S5 · the lights come back --------------------------------------------------------------
+  // Level 1 ends · every light comes back at once --------------------------------------------
 
+  /**
+   * "All lights on" (DECISIONS D-50). The board closes on a beat of silence; a deep power-up sound;
+   * three fast stutters of every light in the ship, each asked of the flash guard first; then all of
+   * them snap on inside half a second, the view turns from the board to the doorway, and the status
+   * column in the Commons lights section by section. Level 1 is complete.
+   */
   private async lightsReturn(): Promise<void> {
     const { scene } = this;
+    const { ship } = scene;
     const { player, camera } = scene;
     this.checkpoint('lights_restored', { stat: 'engineering', toast: 'stat.engineering.relink' });
     this.setBeat('lights');
     this.takeControl();
     this.fault.setActive(false);
+    await this.play(motion.reduced ? 0.01 : WAKE.LIGHTS_SILENCE, () => {});
+    if (this.disposed) return;
+    ShipSounds.powerUp(WAKE.FLICKER_SECONDS + WAKE.LIGHTS_SNAP + 0.6);
 
     // Three stutters, each brighter than the last, in the lights' own intensity: nothing is drawn
     // over the screen. Each asks the flash guard first, and a refused one is simply skipped.
@@ -558,103 +631,140 @@ export class WakeDirector {
     }
     if (this.disposed) return;
 
-    // The wave: light travels from the console's end of the cabin to the doors.
-    const seconds = motion.reduced ? 0.01 : WAKE.WAVE_SECONDS;
-    ShipSounds.powerUp(WAKE.WAVE_SECONDS);
+    // On: everything, everywhere, together.
+    await this.play(motion.reduced ? 0.01 : WAKE.LIGHTS_SNAP, (k) => scene.power.setMix('emergency', 'full', ease.decelerate(k)));
+    if (this.disposed) return;
+    scene.power.apply('full');
+    ship.terminal.setFault(false);
+    ship.core.setPower(1);
     this.stopVent ??= ShipSounds.startVent();
+    for (const id of LOCKED_IDS) {
+      ship.doors[id].setLamp(LAMP_RED);
+      ship.boxes[id].lamp.set(LAMP_RED, 1.4);
+    }
+    for (const id of SEALED_IDS) ship.sealed[id].setLamp(LAMP_RED);
+    this.card('complete', 1);
+
+    // The view turns from the board to the doorway, and through it the column lights bow to stern.
     const from: Pose = { x: player.rig.position.x, z: player.rig.position.z, eye: camera.position.y, yaw: player.yaw, pitch: player.pitch };
-    const yawBy = turn(from.yaw, Math.PI);
-    const turnStarts = Math.max(0, seconds - WAKE.TURN_SECONDS * 0.35);
-    let lampsLit = false;
-    const total = turnStarts + (motion.reduced ? 0 : WAKE.TURN_SECONDS);
+    const yawBy = turn(from.yaw, -Math.PI / 2);
     const turnView = (k: number) => {
       player.yaw = from.yaw + yawBy * k;
       player.pitch = from.pitch * (1 - k);
       player.rig.rotation.set(0, player.yaw, 0);
       camera.rotation.set(player.pitch, 0, 0);
     };
-    await this.play(total, (_k, elapsed) => {
-      const w = Math.min(1, elapsed / seconds);
-      scene.power.setWave(THREE.MathUtils.lerp(WAVE_FORE, WAVE_AFT + 1.5, w), 'emergency', 'full', 'aft');
-      if (w >= 0.92 && !lampsLit) {
-        lampsLit = true;
-        for (const id of ['A', 'B'] as const) {
-          scene.aft.doors[id].lamp.set(LAMP_RED);
-          scene.aft.boxes[id].lamp.set(LAMP_RED, 1.4);
-        }
-      }
-      // The turn to the doors starts as the wave reaches the far wall.
-      if (!motion.reduced && elapsed >= turnStarts) turnView(ease.standard(Math.min(1, (elapsed - turnStarts) / WAKE.TURN_SECONDS)));
-    });
-    if (this.disposed) return;
-    scene.power.apply('full');
-    for (const id of ['A', 'B'] as const) {
-      scene.aft.doors[id].lamp.set(LAMP_RED);
-      scene.aft.boxes[id].lamp.set(LAMP_RED, 1.4);
+    if (motion.reduced) {
+      ship.column.set('lit', 1);
+      await new WakeEyes().dissolve(0.2, () => turnView(1), true);
+    } else {
+      await this.play(WAKE.COLUMN_SECONDS, (k, elapsed) => {
+        ship.column.set('lit', k);
+        turnView(ease.standard(Math.min(1, elapsed / WAKE.TURN_SECONDS)));
+      });
     }
-    // Reduced motion: no sweep of the view, a quick dissolve to the turned one.
-    if (motion.reduced) await new WakeEyes().dissolve(0.2, () => turnView(1), true);
-    else turnView(1);
+    if (this.disposed) return;
+    ship.column.set('lit', 1);
     this.setBeat('doorA');
     this.handControl();
+    this.card('start', 2);
   }
 
-  // S6, S11 · a sealed door ----------------------------------------------------------------
+  // A locked door, tried ----------------------------------------------------------------------
 
-  private tryDoor(id: DoorId): void {
-    const { door, lamp } = this.scene.aft.doors[id];
-    const again = this.doorTried[id];
-    door.shudder();
-    ShipSounds.doorClunk(again);
-    // The lamp blinks red twice: off and on again, on the game clock.
+  /** The door's lamp blinks red, off and on again, on the game clock. */
+  private blink(setLamp: (color: number | null) => void, times: number): void {
     let elapsed = 0;
-    const blink = this.scene.addFrameHook((_e, dt) => {
+    const off = this.scene.addFrameHook((_e, dt) => {
       elapsed += dt;
       const phase = Math.floor(elapsed / 0.12);
-      lamp.set(phase % 2 === 0 ? null : LAMP_RED);
-      if (phase >= (again ? 2 : 4)) {
-        lamp.set(LAMP_RED);
-        blink();
+      setLamp(phase % 2 === 0 ? null : LAMP_RED);
+      if (phase >= times) {
+        setLamp(LAMP_RED);
+        off();
       }
     });
-    if (again) return;
-    this.doorTried[id] = true;
-    orionSays('orion.door.locked');
-    this.setBeat(id === 'A' ? 'bypassA' : 'bypassB');
   }
 
-  // S8, S13 · a door opens -----------------------------------------------------------------
+  private tryDoor(id: LockedId): void {
+    const { door, setLamp } = this.scene.ship.doors[id];
+    const board = boardOf(id);
+    // The Bridge, before the hull is clear: it only says so.
+    const early = board === 'B' && !reached(this.beat, 'doorB');
+    const again = this.doorTried[id] || early;
+    door.shudder();
+    ShipSounds.doorClunk(again && !early);
+    this.blink(setLamp, again ? 2 : 4);
+    if (early) {
+      this.sayOnce('orion.bridge.early');
+      return;
+    }
+    if (this.doorTried[id]) return;
+    this.doorTried[id] = true;
+    orionSays('orion.door.locked');
+    if (board === 'A') this.turretDoor = id;
+    const next: Beat = board === 'A' ? 'bypassA' : 'bypassB';
+    if (this.beat === next) {
+      // The Turret Bay's other door, tried second: the arrow moves to the box beside this one.
+      this.target = this.scene.ship.boxes[id].anchor;
+      this.arrow.setTarget(this.target);
+    } else this.setBeat(next);
+  }
 
-  private doorOpens(id: DoorId): void {
+  /** A sealed door: a clunk, a shudder, and ORION's one line about that room. It never opens. */
+  private trySealed(id: SealedId): void {
+    const { door, setLamp } = this.scene.ship.sealed[id];
+    door.shudder();
+    ShipSounds.doorClunk(this.said.has(`orion.sealed.${id}`));
+    this.blink(setLamp, 2);
+    orionSays(`orion.sealed.${id}`);
+    this.said.add(`orion.sealed.${id}`);
+  }
+
+  // A lock bypassed: its door opens ------------------------------------------------------------
+
+  private doorOpens(board: BoardId): void {
     const { scene } = this;
-    const room: RoomId = DOORS[id].room;
-    scene.aft.doors[id].lamp.set(LAMP_GREEN);
-    scene.aft.boxes[id].lamp.set(LAMP_GREEN, 1.4);
+    const { ship } = scene;
     ShipSounds.doorHiss(WAKE.DOOR_OPEN_SECONDS);
-    scene.aft.doors[id].door.open();
-    if (id === 'A') {
+    for (const id of LOCKED_IDS) {
+      if (boardOf(id) !== board) continue;
+      ship.doors[id].setLamp(LAMP_GREEN);
+      ship.boxes[id].lamp.set(LAMP_GREEN, 1.4);
+      ship.doors[id].door.open();
+      this.opened.add(id);
+    }
+    if (board === 'A') {
       this.checkpoint('door_a_open', { stat: 'perception', toast: 'stat.perception.bypass' });
-      scene.rooms.gunner.setWarning(true);
+      ship.turret.setWarning(true);
       this.setBeat('gunner');
+      // Said once the panel's own line has had its time.
+      let wait = WAKE.BOTH_OPEN_AFTER;
+      const off = scene.addFrameHook((_e, dt) => {
+        if ((wait -= dt) > 0) return;
+        off();
+        if (this.beat === 'gunner') orionSays('orion.turret.both');
+      });
     } else {
       this.checkpoint('door_b_open');
       this.setBeat('pilot');
     }
-    bus.emit('wake:door', { id, room });
+    bus.emit('wake:door', { id: board, room: board === 'A' ? 'turret' : 'bridge' });
   }
 
   // S9, S10 · the gunner's seat and the debris laser ---------------------------------------
 
   private async takeGunnerSeat(): Promise<void> {
     const { scene } = this;
-    const seat = SEATS.gunner;
+    const seat = SEATS.turret;
     this.takeControl();
-    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: Math.PI, pitch: 0 }, 1.8, { x: seat.x, z: seat.z - 0.6 }, true);
+    // In from behind the chair, which stands inboard of the seat.
+    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: seat.yaw, pitch: 0 }, 1.8, { x: seat.x + 0.6, z: seat.z }, true);
     if (this.disposed) return;
     ShipSounds.seat();
     UIManager.showLetterbox(false);
-    // From the seat only the turret bay and the sky are in view: the cabin is not drawn.
-    scene.setCabinShown(false);
+    // From the seat only the Turret Bay and the sky are in view: the rest of the ship is not drawn.
+    scene.setSeatView(true);
     this.setBeat('clearance');
     this.clearance.setIdle(false);
     this.clearance.start(this.lineFor('clearance', 'bypassA'));
@@ -662,28 +772,31 @@ export class WakeDirector {
 
   private async hullClear(): Promise<void> {
     const { scene } = this;
-    const seat = SEATS.gunner;
-    scene.setCabinShown(true);
-    scene.rooms.gunner.setWarning(false);
+    const seat = SEATS.turret;
+    scene.setSeatView(false);
+    scene.ship.turret.setWarning(false);
     this.checkpoint('hull_clear', { stat: 'engineering', toast: 'stat.engineering.clearance' });
     UIManager.showLetterbox(true);
-    // Up out of the seat, and round to face the way back to the cabin.
-    await this.glide({ x: seat.x, z: seat.standZ, eye: EYE, yaw: 0, pitch: 0 }, 1.6, null, false);
+    this.card('complete', 2);
+    // Up out of the seat, and round to face the way back into the ship.
+    await this.glide({ ...seat.stand, eye: EYE, yaw: -Math.PI / 2, pitch: 0 }, 1.6, null, false);
     if (this.disposed) return;
     this.setBeat('doorB');
     this.handControl();
+    this.card('start', 3);
   }
 
-  // S14 · the pilot's seat -----------------------------------------------------------------
+  // The pilot's seat --------------------------------------------------------------------------
 
   private async takePilotSeat(): Promise<void> {
-    const seat = SEATS.pilot;
+    const seat = SEATS.helm;
     this.atHelm = true;
     this.takeControl();
     this.arrow.setTarget(null);
-    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: Math.PI, pitch: -0.05 }, 1.8, { x: seat.x, z: seat.z - 0.6 }, true);
+    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: seat.yaw, pitch: -0.05 }, 1.8, { x: seat.x, z: seat.z + 0.6 }, true);
     if (this.disposed) return;
     ShipSounds.seat();
+    this.card('complete', 3);
     this.onHelm();
   }
 
@@ -694,7 +807,7 @@ export class WakeDirector {
    */
   async helmWakes(ending: EndingId): Promise<void> {
     const { player, camera } = this.scene;
-    const pilot = this.scene.rooms.pilot;
+    const pilot = this.scene.ship.bridge;
     const rougher = totalMistakes(gameState.data.performance) >= ENDINGS.ROUGH_MISTAKES;
     orionSays(ending === 'rough' && rougher ? 'orion.outro.rougher' : `orion.outro.${ending === 'stranded' ? 'rough' : ending}`);
     await this.play(WAKE.OUTRO_HOLD, (k) => pilot.setHelm(k));
@@ -704,7 +817,7 @@ export class WakeDirector {
     const from = { z: player.rig.position.z, eye: camera.position.y, pitch: player.pitch };
     await this.play(WAKE.OUTRO_PUSH, (k) => {
       const e = ease.accelerate(k);
-      player.rig.position.z = THREE.MathUtils.lerp(from.z, pilot.canopy.z - 0.2, e);
+      player.rig.position.z = THREE.MathUtils.lerp(from.z, pilot.canopy.z + 0.2, e);
       camera.position.y = THREE.MathUtils.lerp(from.eye, pilot.canopy.y, e);
       player.pitch = from.pitch * (1 - e);
       camera.rotation.set(player.pitch, 0, 0);
@@ -713,18 +826,18 @@ export class WakeDirector {
 
   /** The ending shortcuts (debug/endings.ts): straight to the pilot's seat, as if the game had been played to it. */
   toHelm(): void {
-    const seat = SEATS.pilot;
+    const seat = SEATS.helm;
     this.tutorial?.dispose();
     if (this.beat === 'clearance') {
       this.clearance.abort();
-      this.scene.setCabinShown(true);
+      this.scene.setSeatView(false);
     }
     this.applyShip('pilot');
     this.setBeat('pilot');
     this.atHelm = true;
     this.takeControl();
     this.arrow.setTarget(null);
-    this.standAt({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: Math.PI, pitch: -0.05 });
+    this.standAt({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: seat.yaw, pitch: -0.05 });
     this.onHelm();
   }
 
@@ -741,7 +854,7 @@ export class WakeDirector {
     this.tutorial?.dispose();
     if (this.beat === 'clearance') {
       this.clearance.abort();
-      scene.setCabinShown(true);
+      scene.setSeatView(false);
     }
     this.atHelm = true;
     this.takeControl();
@@ -764,6 +877,8 @@ export class WakeDirector {
     camera.rotation.z = rest.roll;
     scene.power.apply('emergency');
     this.fault.setActive(true);
+    scene.ship.core.setPower(0);
+    scene.ship.column.set('fault');
     this.stopVent?.();
     this.stopVent = null;
     orionSays('orion.strike');
@@ -829,18 +944,21 @@ export class WakeDirector {
     if (lampOn && !this.lampWasOn && this.beat === 'console') ShipSounds.lampTick();
     this.lampWasOn = lampOn;
 
-    if (this.beat === 'console' && !this.directing) {
-      const near = Math.hypot(p.x - CONSOLE.x, p.z - CONSOLE.z) < WAKE.CONSOLE_NEAR;
-      if (near && !this.nearConsole) {
-        this.nearConsole = true;
-        gameState.setObjective(t('objective.console.restore'));
-      }
+    const here = scene.sight.here;
+    if (this.beat === 'console' && !this.directing && here === 'electrical' && !this.nearConsole) {
+      this.nearConsole = true;
+      gameState.setObjective(t('objective.console.restore'));
+    }
+    // The map's fog of war: a zone is on it from the moment it is first seen into.
+    for (const id of scene.sight.visible) {
+      if (this.seen.has(id)) continue;
+      this.seen.add(id);
+      gameState.setFlag(`seen_${id}`);
     }
 
-    // ORION, once, on first stepping into each side room.
-    const space = spaceAt(p.x, p.z);
-    if (space === 'gunner' && this.beat === 'gunner') this.sayOnce('orion.gunner.enter');
-    if (space === 'pilot' && this.beat === 'pilot') this.sayOnce('orion.pilot.enter');
+    // ORION, once, on first stepping into the Turret Bay and onto the Bridge.
+    if (here === 'turret' && this.beat === 'gunner') this.sayOnce('orion.gunner.enter');
+    if (here === 'bridge' && this.beat === 'pilot') this.sayOnce('orion.pilot.enter');
 
     if (this.beat === 'clearance') this.clearance.update(dt);
     // The music follows where the player is: the finale from the pilot's seat, the asteroid game's
@@ -849,8 +967,12 @@ export class WakeDirector {
     Music.play(this.atHelm ? 'finale' : this.beat === 'clearance' ? 'asteroids' : puzzle ? 'puzzle' : 'ship');
     if (!this.directing) this.tutorial?.update(dt);
 
-    this.arrow.setShown(!this.directing && this.beat !== 'clearance' && !PanelManager.isOpen && this.target !== null && this.inSight(this.target));
+    const pointing = !this.directing && this.beat !== 'clearance' && !PanelManager.isOpen && this.target !== null;
+    const inSight = pointing && this.inSight(this.target!);
+    this.arrow.setShown(inSight);
     this.arrow.update(dt, camera);
+    // Out of sight, a chevron at the screen's edge points the way to walk: at the next doorway.
+    this.chevron.update(camera, pointing && !inSight ? this.wayTo(this.target!) : null);
 
     const map = this.map;
     const objective = this.objective();
@@ -863,10 +985,7 @@ export class WakeDirector {
       this.mapObjective.z = objective.z;
     }
     map.objective = objective ? this.mapObjective : null;
-    for (const id of ['A', 'B'] as const) {
-      map.doors[id] = this.doorState(id);
-      map.boxes[id] = this.doorTried[id] || this.beat === (id === 'A' ? 'bypassA' : 'bypassB');
-    }
+    map.powered = reached(this.beat, 'doorA');
     this.minimap.update(map);
   }
 
@@ -877,26 +996,40 @@ export class WakeDirector {
   }
 
   /**
-   * Whether the arrow may be drawn at `point`: in the same space as the player, or on the far side
-   * of the aft wall with the line from the eye to it passing through an open doorway. The arrow is
-   * drawn over everything, so without this it would show through the wall into a closed room.
+   * Whether the arrow may be drawn at `point`: in a zone that is in view from where the player
+   * stands (their own, or one seen through an open doorway). The arrow is drawn over everything, so
+   * without this it would show through the walls of half the ship.
    */
   private inSight(point: THREE.Vector3): boolean {
-    const { scene } = this;
-    const eye = scene.camera.getWorldPosition(_eye);
-    const here = eye.z > AFT_WALL.back ? 'aft' : eye.z < AFT_WALL.face ? 'cabin' : 'door';
-    const there = point.z > AFT_WALL.back ? 'aft' : 'cabin';
-    if (here === 'door') return true;
-    if (here === there) return here === 'cabin' || spaceAt(eye.x, eye.z) === spaceAt(point.x, point.z);
-    // Where the line crosses the middle of the wall's thickness.
-    const zMid = (AFT_WALL.face + AFT_WALL.back) / 2;
-    const k = (zMid - eye.z) / (point.z - eye.z);
-    const x = eye.x + (point.x - eye.x) * k;
-    const y = eye.y + (point.y - eye.y) * k;
-    for (const id of ['A', 'B'] as const) {
-      if (scene.aft.doors[id].door.openness > 0.5 && Math.abs(x - DOORS[id].x) < DOOR.half && y < DOOR.height) return true;
+    const zone = zoneAt(point.x, point.z);
+    return zone === null || this.scene.sight.visible.has(zone);
+  }
+
+  /**
+   * The next doorway on the way to `point`: the first opening of the shortest walk there through
+   * the doorways that are open, or the point itself when it is in the player's own zone or there is
+   * no way to it yet.
+   */
+  private wayTo(point: THREE.Vector3): { x: number; z: number } {
+    const from = this.scene.sight.here;
+    const to = zoneAt(point.x, point.z);
+    if (to === null || to === from) return point;
+    const first = new Map<ZoneId, { x: number; z: number }>();
+    const queue: ZoneId[] = [from];
+    const visited = new Set<ZoneId>(queue);
+    while (queue.length) {
+      const zone = queue.shift()!;
+      for (const p of PORTALS) {
+        if (p.kind === 'sealed' || (p.kind === 'locked' && !this.opened.has(p.id as LockedId))) continue;
+        const next = p.low === zone ? p.high : p.high === zone ? p.low : null;
+        if (!next || visited.has(next)) continue;
+        visited.add(next);
+        first.set(next, first.get(zone) ?? portalPoint(p));
+        if (next === to) return first.get(next)!;
+        queue.push(next);
+      }
     }
-    return false;
+    return point;
   }
 
   // ------------------------------------------------------------------ what the minimap reads
@@ -911,10 +1044,9 @@ export class WakeDirector {
     return !this.directing && this.beat !== 'clearance';
   }
 
-  /** A door as the map draws it: not yet powered, sealed, or open. */
-  doorState(id: DoorId): 'dark' | 'sealed' | 'open' {
-    if (!reached(this.beat, 'doorA')) return 'dark';
-    return reached(this.beat, id === 'A' ? 'gunner' : 'pilot') ? 'open' : 'sealed';
+  /** Which of the three levels the player is in. */
+  get level(): 1 | 2 | 3 {
+    return levelOf(this.beat);
   }
 
   /**
@@ -942,9 +1074,8 @@ export class WakeDirector {
     this.bypass.B.dispose();
     this.clearance.dispose();
     this.arrow.dispose();
+    this.chevron.dispose();
     this.minimap.dispose();
     this.fault.dispose();
   }
 }
-
-const _eye = new THREE.Vector3();

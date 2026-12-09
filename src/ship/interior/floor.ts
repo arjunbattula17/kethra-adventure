@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildHazardStripeTexture, buildFloorStencilTexture } from '../ShipTextures';
 import type { InteriorCtx } from './ctx';
 import { ROOM_W, ROOM_D } from './ctx';
-import { DOOR, DOORS } from './layout';
+import { DOOR, portal } from './shipLayout';
 import {
   buildPaintedDeckTexture,
   buildDeckRoughnessTexture,
@@ -326,10 +326,11 @@ export function buildFloor(ctx: InteriorCtx): void {
     [-2 + COLUMN_HALF_Z, 2 - COLUMN_HALF_Z],
     [2 + COLUMN_HALF_Z, KICK_Z],
   ];
+  const WATCH_DOOR = portal('watchDoor');
   const endKickRuns: [number, [number, number][]][] = [
     [-1, [[-WALL_X, WALL_X]]],
-    // The aft wall: a gap at each doorway (aftWall.ts, layout.ts), where a 17 cm bar would be a trip hazard.
-    [1, [[-WALL_X, DOORS.A.x - DOOR.half - DOOR.jamb], [DOORS.A.x + DOOR.half + DOOR.jamb, DOORS.B.x - DOOR.half - DOOR.jamb], [DOORS.B.x + DOOR.half + DOOR.jamb, WALL_X]]],
+    // The aft wall: a gap at its doorway (aftWall.ts, shipLayout.ts), where a 17 cm bar would be a trip hazard.
+    [1, [[-WALL_X, WATCH_DOOR.centre - WATCH_DOOR.width / 2 - DOOR.jamb], [WATCH_DOOR.centre + WATCH_DOOR.width / 2 + DOOR.jamb, WALL_X]]],
   ];
   for (const [z0, z1] of sideKickRuns) {
     const len = z1 - z0;

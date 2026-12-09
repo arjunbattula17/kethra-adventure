@@ -20,10 +20,12 @@ import { buildCeiling } from './interior/ceiling';
 import { buildStarfieldWindow } from './interior/starfieldWindow';
 import { buildAftWall } from './interior/aftWall';
 import type { AftWall } from './interior/aftWall';
-import { buildGunnerRoom, buildPilotRoom, ROOM_KIT_PIECES } from './interior/sideRooms';
-import type { GunnerRoom, PilotRoom } from './interior/sideRooms';
-import { AFT_WALL, DOOR, DOORS, spaceAt } from './interior/layout';
-import type { RoomId } from './interior/layout';
+import { buildShip, SHIP_KIT_PIECES } from './interior/shipBuild';
+import type { BuiltZone, Ship } from './interior/shipBuild';
+import { LOCKED_IDS, SEALED_IDS } from './interior/shipLayout';
+import type { ZoneId } from './interior/shipLayout';
+import { ZoneSight } from './interior/zoneSight';
+import { LightPool } from './interior/lightPool';
 import { buildSpaceSky } from '../galaxy/spaceSky';
 import type { SpaceSky } from '../galaxy/spaceSky';
 import { buildConsole } from './interior/console';
@@ -49,8 +51,17 @@ function hash01(n: number): number {
   return x - Math.floor(x);
 }
 
-/** Point lights kept in the room at the default tiers; see applyLightBudget. */
+/** Point lights kept in the Watch Room at the default tiers; see applyLightBudget. */
 const POINT_LIGHT_BUDGET = 16;
+/** The lights that move between the lamps of the rest of the ship (lightPool.ts), and on the Performance tier. */
+const POOL_LIGHTS = 6;
+const POOL_LIGHTS_LOW = 4;
+/** The haze: the Watch Room's own, and the thinner one of the bigger rooms beyond it. */
+const FOG_WATCH = 0.045;
+const FOG_SHIP = 0.02;
+/** The zones with glass to the outside: the sky is drawn while one of them is. */
+const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons'];
+const _look = new THREE.Vector3();
 
 export class ShipInteriorScene implements GameScene {
   scene = new THREE.Scene();
@@ -109,13 +120,16 @@ export class ShipInteriorScene implements GameScene {
   navScreen: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
   /** What the crosshair aims at to use the navigation console. */
   consoleTarget: THREE.Object3D | null = null;
-  /** The aft wall's two doors and their hotwire boxes. */
+  /** The Watch Room's aft wall and its doorway. */
   aft!: AftWall;
-  /** The two rooms behind the aft wall. Each is drawn only once its door has started to open. */
-  rooms!: { gunner: GunnerRoom; pilot: PilotRoom };
-  /** Everything of the cabin that is drawn, as one group: left undrawn from the gunner's seat. */
+  /** The ship beyond the Watch Room: its zones, doors and fittings (interior/shipBuild.ts). */
+  ship!: Ship;
+  /** Which zones are in view from where the player stands; only those are drawn. */
+  readonly sight = new ZoneSight();
+  private pool!: LightPool;
+  /** Everything of the Watch Room that is drawn, as one group: left undrawn when it is out of sight. */
   private readonly cabin = new THREE.Group();
-  /** The stars beyond the side rooms' glass; drawn only while a side room is. */
+  /** The stars beyond the ship's glass; drawn only while a room with a window is. */
   private sky: SpaceSky | null = null;
   /**
    * Runs once the room is built, before the engine compiles and warms it: the director (ship/wake)
@@ -142,7 +156,7 @@ export class ShipInteriorScene implements GameScene {
    */
   static preload(): Promise<unknown> {
     loadPbr('metal_plate_02');
-    return Promise.all([preloadKit([...WALL_KIT_PIECES, ...ROOM_KIT_PIECES]), pbrTexturesReady()]);
+    return Promise.all([preloadKit([...WALL_KIT_PIECES, ...SHIP_KIT_PIECES]), pbrTexturesReady()]);
   }
 
   private buildContext(): InteriorCtx {
@@ -178,7 +192,7 @@ export class ShipInteriorScene implements GameScene {
     // Light haze so geometry beyond a few meters softens into the dark rather than cutting off
     // with a hard edge — the room is only 12 units deep, so density is kept low enough that the
     // console/airlock are still crisp from spawn.
-    this.scene.fog = new THREE.FogExp2(0x05070c, 0.045);
+    this.scene.fog = new THREE.FogExp2(0x05070c, FOG_WATCH);
 
     const ctx = this.buildContext();
     // Each builder is 80-220 ms of painting and geometry on an Intel UHD laptop; a frame gets through
@@ -243,22 +257,22 @@ export class ShipInteriorScene implements GameScene {
       o.updateMatrix();
       o.matrixAutoUpdate = false;
     });
-    // The cabin's drawn things into one group, so the view from the gunner's seat can leave all of it
-    // undrawn at once. Lights stay where they are: a light that stopped being drawn would change the
+    // The Watch Room's drawn things into one group, so it can be left undrawn at once when it is
+    // out of sight. Lights stay where they are: a light that stopped being drawn would change the
     // light count, and every shader in the ship is compiled for that count.
     this.cabin.name = 'cabin';
     for (const child of [...this.scene.children]) if (!(child as THREE.Light).isLight) this.cabin.add(child);
     this.scene.add(this.cabin);
 
-    // The two rooms behind the aft wall, built after the cabin's batching so each stays its own group.
+    // The rest of the ship, built after the Watch Room's batching so each zone stays its own group.
     const shadows = getActiveEngine()?.willDrawShadows() !== false;
-    const [gunner, pilot] = await timedAsync('ship:sideRooms', () =>
-      Promise.all([buildGunnerRoom(this.noMerge, ctx.animatedMaterials, this.ownLight, shadows), buildPilotRoom(this.noMerge, ctx.animatedMaterials, this.ownLight, shadows)]),
-    );
-    this.rooms = { gunner, pilot };
-    // The turret's aim turns its seat and barrels (sideRooms.ts) and, here, the view: the player sits
-    // in it with their own control off, so the camera goes where the turret points.
-    const turret = this.rooms.gunner.mount;
+    this.ship = await timedAsync('ship:zones', () => buildShip({ noMerge: this.noMerge, animated: ctx.animatedMaterials, ownLight: this.ownLight }, this.floorLedMats, shadows, pacer));
+    for (const z of Object.values(this.ship.zones)) this.scene.add(z.group);
+    for (const id of LOCKED_IDS) this.scene.add(this.ship.doorGroups[id]);
+    this.floorMeshes.push(...this.ship.floors);
+    // The turret's aim turns its seat and barrels (zones/turret.ts) and, here, the view: the player
+    // sits in it with their own control off, so the camera goes where the turret points.
+    const turret = this.ship.turret.mount;
     const turnTurret = turret.aim;
     turret.camera = this.camera;
     turret.aim = (yaw, pitch) => {
@@ -268,15 +282,11 @@ export class ShipInteriorScene implements GameScene {
       this.player.rig.rotation.set(0, this.player.yaw, 0);
       this.camera.rotation.set(pitch, 0, 0);
     };
-    for (const room of [gunner, pilot]) {
-      room.group.visible = false;
-      this.scene.add(room.group, room.light);
-      this.floorMeshes.push(room.floor);
-    }
     this.sky = buildSpaceSky({ seed: 0x2b3 });
     this.sky.group.visible = false;
     this.scene.add(this.sky.group);
-    for (const id of ['A', 'B'] as const) this.aft.doors[id].door.onStartOpening = () => this.setRoomShown(DOORS[id].room, true);
+    // Every lamp beyond the Watch Room is lit by this handful of lights, which follow the player.
+    this.pool = new LightPool(this.scene, this.ship.kit.fixtures, getActiveEngine()?.getQualityTier() === 'low' ? POOL_LIGHTS_LOW : POOL_LIGHTS, this.ownLight);
     await pacer?.tick();
 
     this.scene.add(this.player.rig);
@@ -284,7 +294,7 @@ export class ShipInteriorScene implements GameScene {
     // roomColliders() stays as the hand-authored backstop for the hull and the two pieces of
     // hardware with gameplay colliders; propColliders is everything the room's own geometry says
     // should be solid.
-    this.player.setColliders([...this.roomColliders(), ...propColliders, ...gunner.colliders, ...pilot.colliders]);
+    this.player.setColliders([...this.roomColliders(), ...propColliders, ...this.ship.colliders]);
     this.player.teleport(new THREE.Vector3(0, 1.7, 4), 0);
     // The deck is one sealed plane at y=0 with no pits, so this is a backstop against a physics
     // glitch rather than something reachable by walking.
@@ -310,66 +320,52 @@ export class ShipInteriorScene implements GameScene {
     if (this.starfield) this.ownLight.add(this.starfield).add(this.starfield.material as THREE.Material);
     this.power.collect(this.scene, this.ownLight, this.floorLedMats);
     this.power.apply(powerStageFor((f) => gameState.hasFlag(f)));
+    this.cullBySight();
     await this.onBuilt?.();
     bus.emit('scene:ship_interior:ready');
   }
 
-  /** Lets a side room be drawn, or not. Its door calls this as it starts to open. */
-  setRoomShown(id: RoomId, shown: boolean): void {
-    this.roomOpen[id] = shown;
+  /**
+   * From the turret's seat the dome fills the view and the way back into the ship is behind the
+   * head: only the Turret Bay and the sky are drawn while this is on.
+   */
+  setSeatView(on: boolean): void {
+    this.seatView = on;
     this.cullBySight();
   }
 
-  /** Lets the cabin be drawn, or not: from the gunner's seat only the turret bay and the sky are in view. */
-  setCabinShown(shown: boolean): void {
-    this.cabinWanted = shown;
-    this.cullBySight();
-  }
-
-  private roomOpen: Record<RoomId, boolean> = { gunner: false, pilot: false };
-  private cabinWanted = true;
+  /** Draws every zone, whatever is in view: for the tools that photograph the ship from outside it. */
+  showAll = false;
+  private seatView = false;
 
   /**
-   * Draws only what can be seen. The cabin and the two rooms meet at two doorways and nowhere else,
-   * so from inside one space another is in view only through a doorway, and only when that doorway
-   * is in front of the camera. Each space is a few merged meshes spanning its whole room, which the
-   * renderer cannot cull piece by piece: without this, standing in a side room draws the whole
-   * cabin behind the player's back (docs/PERF_LOG.md, 2026-12-05).
+   * Draws only what can be seen (interior/zoneSight.ts). The ship's zones meet at their doorways and
+   * nowhere else, so from inside one another is in view only through a doorway in front of the
+   * camera. Each zone is a few merged meshes spanning its whole room, which the renderer cannot
+   * cull piece by piece: without this, standing anywhere draws the whole ship.
    */
-  private cullBySight(): void {
+  private cullBySight(): Set<ZoneId> {
     const p = this.player.rig.position;
-    const here = spaceAt(p.x, p.z);
-    const yaw = this.player.yaw;
-    // Half the camera's horizontal field of view, and a margin for the doorway's own width in view.
-    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect) + 0.2;
-    const zMid = (AFT_WALL.face + AFT_WALL.back) / 2;
-    const sees = (doorX: number): boolean => {
-      // In view if the middle or either jamb of the doorway is within the field of view, or it is close.
-      for (const dx of [-DOOR.half, 0, DOOR.half]) {
-        const x = doorX + dx - p.x;
-        const z = zMid - p.z;
-        if (Math.hypot(x, z) < 1.6) return true;
-        const off = Math.atan2(-x, -z) - yaw;
-        if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < half) return true;
-      }
-      return false;
-    };
-    const inCabin = here === 'cabin' || here === null;
-    let anyRoom = false;
-    let cabin = inCabin || here === 'A' || here === 'B';
-    for (const id of ['A', 'B'] as const) {
-      const room = DOORS[id].room;
-      const inThis = here === room || here === id;
-      const seen = sees(DOORS[id].x);
-      // A room is drawn from inside it, and from the cabin when its open doorway is in view; never
-      // from the other room, which shares no doorway with it.
-      const shown = this.roomOpen[room] && (inThis || (inCabin && seen));
-      this.rooms[room].group.visible = shown;
-      anyRoom ||= shown;
-      if (here === room && seen) cabin = true;
+    // The way the eye faces, from the camera itself: a cinematic turns it without the player's yaw.
+    // Looking nearly straight up or down (the wake, lying on the deck) it faces every way at once.
+    this.camera.getWorldDirection(_look);
+    const flat = Math.hypot(_look.x, _look.z);
+    const half = flat < 0.5 ? Math.PI : Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect) / Math.max(0.6, flat);
+    const { doors } = this.ship;
+    const seen = this.sight.update(p.x, p.z, Math.atan2(-_look.x, -_look.z), half, (id) => doors[id as keyof typeof doors].door.openness > 0);
+    if (this.seatView) {
+      seen.clear();
+      seen.add('turret');
     }
-    this.cabin.visible = this.cabinWanted && cabin;
-    if (this.sky) this.sky.group.visible = anyRoom;
+    const all = this.showAll;
+    this.cabin.visible = all || seen.has('watch');
+    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) this.ship.zones[id].group.visible = all || seen.has(id);
+    for (const id of LOCKED_IDS) {
+      const { low, high } = doors[id].portal;
+      this.ship.doorGroups[id].visible = all || seen.has(low!) || seen.has(high!);
+    }
+    if (this.sky) this.sky.group.visible = all || WINDOWED.some((id) => seen.has(id));
+    return seen;
   }
 
   /**
@@ -379,6 +375,7 @@ export class ShipInteriorScene implements GameScene {
   adaptToTier(tier: 'low' | 'medium' | 'high'): void {
     if (tier !== 'low') return;
     this.applyLightBudget(8);
+    this.pool.shrink(POOL_LIGHTS_LOW);
     downscaleCanvasTextures(this.scene, 1024);
   }
 
@@ -394,8 +391,8 @@ export class ShipInteriorScene implements GameScene {
   private applyLightBudget(max: number): void {
     const lights: THREE.PointLight[] = [];
     this.scene.traverse((o) => {
-      // The side rooms' lights are dark until their doors open, and are not the budget's to drop.
-      if ((o as THREE.PointLight).isPointLight && o !== this.rooms.gunner.light && o !== this.rooms.pilot.light) lights.push(o as THREE.PointLight);
+      // The pool's lights serve the rest of the ship, and are not this room's budget to drop.
+      if ((o as THREE.PointLight).isPointLight && !this.pool.lights.includes(o as THREE.PointLight)) lights.push(o as THREE.PointLight);
     });
     const reach = (l: THREE.PointLight) => l.intensity * l.distance * l.distance;
     lights.sort((a, b) => reach(b) - reach(a));
@@ -443,7 +440,7 @@ export class ShipInteriorScene implements GameScene {
   private roomColliders(): THREE.Box3[] {
     const inset = 0.4;
     return [
-      // The aft wall (+Z), round its two doorways, with the doors themselves while they are shut.
+      // The aft wall (+Z), round its doorway.
       ...this.aft.colliders,
       // Console wall (-Z)
       new THREE.Box3(new THREE.Vector3(-ROOM_W / 2, 0, -ROOM_D / 2), new THREE.Vector3(ROOM_W / 2, 3, -ROOM_D / 2 + 0.5)),
@@ -488,15 +485,16 @@ export class ShipInteriorScene implements GameScene {
     }
     if (flipped) this.ledColours!.needsUpdate = true;
     for (const tick of this.animated) tick(elapsed, dt);
-    for (const id of ['A', 'B'] as const) {
-      const { door } = this.aft.doors[id];
-      door.update(dt);
-      // A room's light comes up with its door, so it spills into the cabin as the leaf slides.
-      const room = this.rooms[DOORS[id].room];
-      room.light.intensity = room.lightBase * door.openness;
-      if (room.group.visible) room.update(dt, elapsed);
-    }
-    this.cullBySight();
+    for (const id of LOCKED_IDS) this.ship.doors[id].door.update(dt);
+    for (const id of SEALED_IDS) this.ship.sealed[id].door.update(dt);
+    const seen = this.cullBySight();
+    for (const z of Object.values(this.ship.zones)) if (z.group.visible) for (const tick of z.ticks) tick(dt, elapsed);
+    const eye = this.player.rig.position;
+    this.pool.gain = this.power.lamps;
+    this.pool.update(dt, eye.x, 1.7, eye.z, seen);
+    // The haze thins on the way out of the Watch Room: the rooms beyond are several times its length.
+    const fog = this.scene.fog as THREE.FogExp2;
+    fog.density = THREE.MathUtils.damp(fog.density, this.sight.here === 'watch' ? FOG_WATCH : FOG_SHIP, 2.5, dt);
     if (this.sky?.group.visible) this.sky.update(this.camera);
     this.onTick?.(dt, elapsed);
   }

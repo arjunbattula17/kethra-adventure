@@ -1,0 +1,128 @@
+import * as THREE from 'three';
+import { LOCKED_IDS, PORTALS, SEALED_IDS, ZONES, ZONE_IDS, portal } from './shipLayout';
+import type { LockedId, SealedId, ZoneId } from './shipLayout';
+import { buildShipKit, batchGroup, finishZone, startZone } from './zoneKit';
+import type { ShipKit, ZoneBuild } from './zoneKit';
+import { SHELL_KIT_PIECES } from './zoneShell';
+import { buildFrame, buildLockedDoor, buildSealedDoor } from './doorway';
+import type { HotwireBox, ShipDoor } from './doorway';
+import { buildTurretBay, TURRET_KIT_PIECES } from '../zones/turret';
+import type { TurretBay } from '../zones/turret';
+import { buildBridge, BRIDGE_KIT_PIECES } from '../zones/bridge';
+import type { Bridge } from '../zones/bridge';
+import { buildElectrical, ELECTRICAL_KIT_PIECES } from '../zones/electrical';
+import type { RelinkTerminal } from '../zones/electrical';
+import { buildCommons, COMMONS_KIT_PIECES } from '../zones/commons';
+import type { StatusColumn } from '../zones/commons';
+import { buildCargo, CARGO_KIT_PIECES } from '../zones/cargo';
+import { buildEngine, ENGINE_KIT_PIECES } from '../zones/engines';
+import { buildDriveCore, CORE_KIT_PIECES } from '../zones/driveCore';
+import type { DriveCore } from '../zones/driveCore';
+import { buildHall, HALL_KIT_PIECES } from '../zones/halls';
+import { t } from '../../content/strings';
+import type { Pacer } from '../../core/prepare';
+
+/**
+ * The ship beyond the Watch Room, built from the layout table (shipLayout.ts): every zone's shell
+ * and dressing (ship/zones), a frame in every doorway, the three locked doors with their hotwire
+ * boxes and the six sealed ones. Each zone is its own group, batched on its own, so the scene can
+ * leave out whatever is out of sight (zoneSight.ts).
+ */
+export type BuiltZone = Exclude<ZoneId, 'watch'>;
+
+export interface Ship {
+  kit: ShipKit;
+  zones: Record<BuiltZone, ZoneBuild>;
+  doors: Record<LockedId, ShipDoor>;
+  /** Each locked door's own group: drawn when the zone on either side of it is. */
+  doorGroups: Record<LockedId, THREE.Group>;
+  boxes: Record<LockedId, HotwireBox>;
+  sealed: Record<SealedId, ShipDoor>;
+  turret: TurretBay;
+  bridge: Bridge;
+  terminal: RelinkTerminal;
+  column: StatusColumn;
+  core: DriveCore;
+  /** Everything a player cannot walk through, the locked doors' own colliders among them. */
+  colliders: THREE.Box3[];
+  floors: THREE.Object3D[];
+}
+
+/** Every kit piece the ship is built from (fetched early, from the title screen). */
+export const SHIP_KIT_PIECES = [
+  ...new Set([...SHELL_KIT_PIECES, ...TURRET_KIT_PIECES, ...BRIDGE_KIT_PIECES, ...ELECTRICAL_KIT_PIECES, ...COMMONS_KIT_PIECES, ...CARGO_KIT_PIECES, ...ENGINE_KIT_PIECES, ...CORE_KIT_PIECES, ...HALL_KIT_PIECES]),
+];
+
+export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight'>, floorLedMats: THREE.MeshStandardMaterial[], shadows: boolean, pacer?: Pacer): Promise<Ship> {
+  const kit = await buildShipKit(sets, floorLedMats);
+  const zones = {} as Record<BuiltZone, ZoneBuild>;
+  for (const id of ZONE_IDS) if (id !== 'watch') zones[id] = startZone(ZONES[id], kit);
+
+  // The rooms and halls themselves. Each waits only on its own kit pieces, so they build together.
+  let turret!: TurretBay;
+  let bridge!: Bridge;
+  let terminal!: RelinkTerminal;
+  let column!: StatusColumn;
+  let core!: DriveCore;
+  const builders: Record<BuiltZone, (z: ZoneBuild) => Promise<unknown>> = {
+    watchPass: buildHall,
+    foreSpine: buildHall,
+    foreCorridor: buildHall,
+    portPassage: buildHall,
+    aftSpine: buildHall,
+    portLink: buildHall,
+    stbdLink: buildHall,
+    commons: async (z) => (column = await buildCommons(z)),
+    bridge: async (z) => (bridge = await buildBridge(z)),
+    turret: async (z) => (turret = await buildTurretBay(z)),
+    electrical: async (z) => (terminal = await buildElectrical(z)),
+    cargo: buildCargo,
+    portEngine: (z) => buildEngine(z, -1),
+    stbdEngine: (z) => buildEngine(z, 1),
+    driveCore: async (z) => (core = await buildDriveCore(z)),
+  };
+  const ids = Object.keys(zones) as BuiltZone[];
+  for (const id of ids) {
+    await builders[id](zones[id]);
+    await pacer?.tick();
+  }
+
+  // What stands in each opening. A plain frame goes into the zone on its high side (the Watch
+  // Room's own doorway is its aft wall's: aftWall.ts); a sealed door into the one zone it faces.
+  const colliders: THREE.Box3[] = [];
+  const doors = {} as Record<LockedId, ShipDoor>;
+  const doorGroups = {} as Record<LockedId, THREE.Group>;
+  const boxes = {} as Record<LockedId, HotwireBox>;
+  const sealed = {} as Record<SealedId, ShipDoor>;
+  for (const p of PORTALS) {
+    if (p.kind !== 'open' || p.low === 'watch' || p.high === 'watch') continue;
+    buildFrame(zones[(p.high ?? p.low) as BuiltZone], p);
+  }
+  for (const id of LOCKED_IDS) {
+    const p = portal(id);
+    const boxZone = zones[(p.box!.side === 'high' ? p.high : p.low) as BuiltZone];
+    const bridgeDoor = id === 'bridge';
+    const built = buildLockedDoor(kit, p, boxZone, colliders, bridgeDoor ? 'room.bridge' : 'room.turret', bridgeDoor, bridgeDoor ? t('sign.tape') : null);
+    doors[id] = built.door;
+    doorGroups[id] = built.group;
+    boxes[id] = built.box;
+  }
+  for (const id of SEALED_IDS) {
+    const p = portal(id);
+    sealed[id] = buildSealedDoor(zones[(p.low ?? p.high) as BuiltZone], p, `room.${id}`);
+  }
+  await pacer?.tick();
+
+  for (const id of ids) {
+    await finishZone(zones[id], shadows);
+    await pacer?.tick();
+  }
+  for (const id of LOCKED_IDS) await batchGroup(doorGroups[id], kit, shadows);
+
+  const floors: THREE.Object3D[] = [];
+  for (const id of ids) {
+    colliders.push(...zones[id].colliders);
+    floors.push(...zones[id].floors);
+  }
+  return { kit, zones, doors, doorGroups, boxes, sealed, turret, bridge, terminal, column, core, colliders, floors };
+}
