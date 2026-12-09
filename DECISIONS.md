@@ -1057,3 +1057,38 @@ skipped past.
   sound button checked, and `--music` for the composed tracks); `test-title.mjs`, `smoke.mjs`,
   `test-resilience.mjs`, `intro-check.mjs`, `test-hidden.mjs`.
 - **To undo:** revert the pass's commit.
+
+### D-50 · CHANGE · The whole ship: a hub, hallways, a bridge, a turret bay, Electrical, a hold, two engine rooms and a drive core — *In progress on branch feat/whole-ship, 2026-12-08, reversible*
+
+The brief ("KETHRA — The whole ship") turns the one cabin and its two side rooms into a ship to walk
+through, in three levels: BLACKOUT (wake in the Watch Room, walk to Electrical, Relink, every light
+comes on), TURRET (hotwire either turret bay door, Clearance) and BRIDGE (hotwire the bridge door,
+take the helm, the ending). The puzzles' rules and looks, the wake, the title, the black hole, the
+cold open, the story text and the end card stay as they are. This entry starts as the plan and is
+filled in as the work lands.
+
+- **The plan is the brief's own floor plan (its section 3), not any other game's.** The reference
+  picture that came with the brief is another game's map; nothing is taken from it but the list of
+  room types the brief itself names. Rooms, hallways, openings and door types are one table,
+  `src/ship/interior/shipLayout.ts`; `node tools/ship-plan.mjs` draws it
+  (`docs/screens/ship-tour/plan.svg`) and checks it.
+- **The Watch Room stays on the origin**, built by the builders it always had. The rest of the ship
+  hangs off one doorway in its aft wall, where door A was (now 2.2 m wide, no leaf). Door B's place
+  is wall.
+- **Sizes moved to fit the walk limit (45 m, 15 s) and the kit's 4 m bays.** Commons 24 x 24 x 9 as
+  asked. Electrical 12 x 8 (asked: 12 x 10) and the Turret Bay 12 x 8 (asked: 12 x 10), so both sit
+  between the hallways either side of them. The fore corridor is 24 m (asked: about 28), stopping
+  short of the Watch Room's hull. The Watch Room's passage enters the Commons at its forward
+  starboard corner. Walks by the table: Watch Room to Electrical 42 m; Electrical to the nearer
+  turret door 17 m; turret to the bridge door 23 m.
+- **Reused:** every Watch Room builder; `roomKit.ts` (the kit's four materials, metric boxes, lamps);
+  the kit's flat wall bays, caps, short panels, columns, lights, vents, rails, crates, barrels and
+  chests; the sliding door, the hotwire box and the status lamp from the old aft wall; the turret,
+  its seat and glass bay, and the helm desk, chair and screens from the old side rooms; the stencil
+  and chevron textures; `batchStaticGeometry` per zone; the power stages; the space sky.
+- **New:** a shell builder that raises walls, deck and ceiling for any zone in the table and cuts its
+  openings; doors that can face any of the four ways; the six sealed doors; the Commons' status
+  column and mess; Electrical's breaker banks and Relink terminal; the hold's cargo; the engine
+  housings; the drive core; direction signs; drawing only what can be seen through the openings; a
+  fixed pool of moving lights; the whole-ship minimap; Relink's whole-ship board; level cards and a
+  level select; a sound bed per area.
