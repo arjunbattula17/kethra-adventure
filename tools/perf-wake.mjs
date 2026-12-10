@@ -1,17 +1,20 @@
-// What each view of the game aboard costs (DECISIONS D-44), against docs/DESIGN.md §7: draw calls
-// and triangles per frame drawn (every post pass counted), and the time between frames while the
-// view turns a full circle, on Performance with the processor slowed six times (the stand-in for a
-// school laptop) and on Quality as this machine runs it.
+// What each view of the game aboard costs (DECISIONS D-44, D-50), against docs/DESIGN.md §7 and the
+// whole-ship brief's §7: draw calls and triangles per frame drawn (every post pass counted), and the
+// time between frames while the view turns a full circle, on Performance with the processor slowed
+// six times (the stand-in for a school laptop) and on Quality as this machine runs it. The peak over
+// the turn is what a budget is held to: the worst way to face from that spot.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/perf-wake.mjs [--tiers=low,high] [--cpu-low=6] [--seconds=6] [--views=cabin-dark,...]
 //
-// Views: the cabin in the dark, the cabin lit with both doors shut, the cabin with both rooms open,
-// the gunner room, the turret with Clearance running, the pilot room, and the last shot outside.
+// Views: every zone of the ship from a spot that sees the most of its neighbours, with all three
+// locked doors open (the most there is to draw), the Watch Room and the Commons in the blackout as
+// well, the turret with Clearance running, and the last shot outside.
 // Frame time is the interval between frames drawn with vsync on, so it cannot read under 16.7 ms on
 // a 60 Hz display: the targets are p95 at or under 33 ms on Performance and 17 ms on Quality.
 // Programs is how many shader programs the renderer holds once the view has been seen.
 import { chromium } from 'playwright';
+import { SEATS, WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
@@ -22,13 +25,29 @@ const SECONDS = Number(opt('seconds', 6));
 
 /** name: [beat, x, z, starting yaw in degrees, what to do first]. */
 const VIEWS = {
-  'cabin-dark': ['console', 0.4, 0.6, 0],
-  'cabin-lit': ['doorA', 0, 1.5, 180],
-  'cabin-rooms-open': ['pilot', 0, 3.5, 180],
-  'gunner-room': ['gunner', -3, 10.8, 180],
-  turret: ['gunner', -3, 12.5, 180, 'sit'],
-  'pilot-room': ['pilot', 3, 10.8, 180],
-  outro: ['pilot', 3, 11.3, 180, 'helm'],
+  'watch-dark': ['console', WAKE_SPOT.x, WAKE_SPOT.z, 0],
+  watch: ['pilot', 0, 1.5, 180],
+  'watch-pass': ['pilot', -3.2, 10.4, 180],
+  'commons-dark': ['console', -13.2, 30, 0],
+  'commons-entry': ['pilot', -3.2, 13.5, 135],
+  'commons-middle': ['pilot', -13.2, 30, 0],
+  'commons-aft': ['pilot', -15.2, 14, 180],
+  'fore-spine': ['pilot', -15.2, 8, 0],
+  'fore-corridor': ['pilot', -15.2, 2, 90],
+  'fore-corridor-port': ['pilot', -29.2, 2, 270],
+  bridge: ['pilot', -15.2, -4, 180],
+  'turret-bay': ['pilot', -27, 8, 90],
+  turret: ['gunner', SEATS.turret.stand.x, SEATS.turret.stand.z, 90, 'sit'],
+  'port-passage': ['pilot', -29.2, 14, 270],
+  electrical: ['pilot', -29.2, 22, 270],
+  'aft-spine': ['pilot', -15.2, 44, 0],
+  cargo: ['pilot', -15.2, 60, 0],
+  'port-engine': ['pilot', -25.2, 58, 270],
+  'stbd-engine': ['pilot', -5.2, 58, 90],
+  'port-link': ['pilot', -25.2, 70, 0],
+  'stbd-link': ['pilot', -5.2, 70, 0],
+  'drive-core': ['pilot', -15.2, 70, 0],
+  outro: ['pilot', SEATS.helm.stand.x, SEATS.helm.stand.z, 0, 'helm'],
 };
 // --legacy measures the archived game's cabin the same way (git switch archive/full-game, build,
 // serve it, and point BASE_URL at it): the like-for-like "before" for the cabin views.
@@ -58,7 +77,19 @@ for (const tier of TIERS) {
       p.yaw = (yaw * Math.PI) / 180;
     }, { x, z, yaw });
     await page.waitForTimeout(500);
-    if (first) await page.keyboard.press('KeyE');
+    if (first) {
+      // Looking at the seat, a little down, so E takes it.
+      const seat = first === 'sit' ? SEATS.turret : SEATS.helm;
+      await page.evaluate(({ x, z }) => {
+        const p = window.__DEBUG__.engine.getCurrentScene().player;
+        const dx = x - p.rig.position.x;
+        const dz = z - p.rig.position.z;
+        p.yaw = Math.atan2(-dx, -dz);
+        p.pitch = Math.atan2(1.0 - 1.7, Math.hypot(dx, dz));
+      }, seat);
+      await page.waitForTimeout(300);
+      await page.keyboard.press('KeyE');
+    }
     if (first === 'sit') {
       await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 20000 });
       // Into the second wave, with rocks in the sky.

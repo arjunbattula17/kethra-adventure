@@ -4,18 +4,26 @@
 // starts; and "Restart from checkpoint" in the pause menu goes back to the last one.
 //
 //   node stress_tests/s01-checkpoints.mjs
-import { launch, newPage, boot, aboard, view, stand, wait, pressEsc, check, done, SAVE_KEY } from './wake-lib.mjs';
+import { launch, newPage, boot, aboard, view, atDoor, wait, pressEsc, check, done, SAVE_KEY } from './wake-lib.mjs';
+import { RELINK_TERMINAL } from '../src/ship/interior/shipLayout.ts';
+import { levelOf } from '../src/ship/wake/beats.ts';
+
+/** The level select's own record of the furthest level reached (core/LevelsReached.ts). */
+const LEVELS_KEY = 'kethra_levels_v1';
 
 const browser = await launch();
 const pages = [];
 
-/** Each checkpoint: the beat it resumes at, and the ship a player finds there. */
+/**
+ * Each checkpoint: the beat it resumes at, and the ship a player finds there. `turret` is both
+ * Turret Bay doors, which share a circuit and open together; `bridge` is the Bridge door.
+ */
 const CHECKPOINTS = [
-  { beat: 'console', objective: 'Reach the navigation console.', power: 'emergency', doorA: 0, doorB: 0, flag: 'awake' },
-  { beat: 'doorA', objective: 'Open the door.', power: 'full', doorA: 0, doorB: 0, flag: 'lights_restored' },
-  { beat: 'gunner', objective: 'Take the gunner’s seat.', power: 'full', doorA: 1, doorB: 0, flag: 'door_a_open' },
-  { beat: 'doorB', objective: 'Open the other door.', power: 'full', doorA: 1, doorB: 0, flag: 'hull_clear' },
-  { beat: 'pilot', objective: 'Take the pilot’s seat.', power: 'full', doorA: 1, doorB: 1, flag: 'door_b_open' },
+  { beat: 'console', objective: 'Route power at Electrical.', power: 'emergency', turret: 0, bridge: 0, flag: 'awake' },
+  { beat: 'doorA', objective: 'Reach the turret bay.', power: 'full', turret: 0, bridge: 0, flag: 'lights_restored' },
+  { beat: 'gunner', objective: 'Take the gunner’s seat.', power: 'full', turret: 1, bridge: 0, flag: 'door_a_open' },
+  { beat: 'doorB', objective: 'Reach the bridge.', power: 'full', turret: 1, bridge: 0, flag: 'hull_clear' },
+  { beat: 'pilot', objective: 'Take the pilot’s seat.', power: 'full', turret: 1, bridge: 1, flag: 'door_b_open' },
 ];
 
 for (const c of CHECKPOINTS) {
@@ -29,6 +37,8 @@ for (const c of CHECKPOINTS) {
   await page.keyboard.press('Escape');
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').flags ?? [], SAVE_KEY);
   check(`${c.beat}: the save holds this checkpoint's flag (${c.flag})`, saved.includes(c.flag));
+  const reached = await page.evaluate((key) => localStorage.getItem(key), LEVELS_KEY);
+  check(`${c.beat}: the level select records Level ${levelOf(c.beat)} as reached`, reached === String(levelOf(c.beat)), String(reached));
 
   // The title, then Continue.
   await boot(page, '?tier=low');
@@ -40,7 +50,8 @@ for (const c of CHECKPOINTS) {
   const v = await view(page);
   check(`${c.beat}: Continue resumes at the checkpoint`, v.beat === c.beat && v.objective === c.objective, `beat ${v.beat}, "${v.objective}"`);
   check(`${c.beat}: the lights are ${c.power === 'full' ? 'on' : 'still out'}`, v.power === c.power, String(v.power));
-  check(`${c.beat}: the doors stand as the checkpoint left them`, v.doorA === c.doorA && v.doorB === c.doorB, `A ${v.doorA}, B ${v.doorB}`);
+  check(`${c.beat}: the doors stand as the checkpoint left them`, v.turretFore === c.turret && v.turretPort === c.turret && v.bridge === c.bridge, `turret ${v.turretFore} and ${v.turretPort}, bridge ${v.bridge}`);
+  check(`${c.beat}: Continue leaves the level select's record as it was`, (await page.evaluate((key) => localStorage.getItem(key), LEVELS_KEY)) === reached);
   check(`${c.beat}: clean state (no panel open, the player has control)`, !v.panel && v.free);
   await page.context().close();
 }
@@ -83,7 +94,7 @@ for (const c of CHECKPOINTS) {
   await page.getByRole('button', { name: 'Save now' }).click();
   await page.keyboard.press('Escape');
   // Try the door, so the game has moved on from the checkpoint.
-  await stand(page, -3, 5.9, Math.PI);
+  await atDoor(page, 'turretPort');
   await wait(page, 0.3);
   await page.keyboard.press('KeyE');
   await aboard(page, 'bypassA');
@@ -91,8 +102,9 @@ for (const c of CHECKPOINTS) {
   await page.getByRole('button', { name: 'Restart from checkpoint' }).click();
   await aboard(page, 'doorA');
   const v = await view(page);
-  check('restart: back at the checkpoint, with its objective', v.beat === 'doorA' && v.objective === 'Open the door.', `beat ${v.beat}, "${v.objective}"`);
-  check('restart: the player is back where the checkpoint stands them, with control', Math.abs(v.x) < 0.2 && Math.abs(v.z + 3) < 0.2 && v.free, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`);
+  check('restart: back at the checkpoint, with its objective', v.beat === 'doorA' && v.objective === 'Reach the turret bay.', `beat ${v.beat}, "${v.objective}"`);
+  // The lights' checkpoint resumes at the power board in Electrical (WakeDirector.resumePose).
+  check('restart: the player is back where the checkpoint stands them, with control', Math.abs(v.x - RELINK_TERMINAL.approachX) < 0.2 && Math.abs(v.z - RELINK_TERMINAL.z) < 0.2 && v.free, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`);
   check('restart: the stat the checkpoint awarded is not awarded twice', v.stats.engineering === 2, `engineering ${v.stats.engineering}`);
 }
 

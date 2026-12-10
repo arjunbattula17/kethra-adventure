@@ -34,7 +34,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(`${BASE}?beat=${beat}&tier=${tier}&coach=off`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 180000, polling: 250 });
 await page.waitForTimeout(1500);
-if (!args.includes('--hud')) await page.addStyleTag({ content: '#ui-root { visibility: hidden !important; }' });
+if (!args.includes('--hud')) await page.addStyleTag({ content: '#ui-root, .sound-button { visibility: hidden !important; }' });
 if (all) await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().showAll = true));
 for (const [name, x, z, yaw, pitch, eye = 1.7] of shots) {
   const info = await page.evaluate(({ x, z, yaw, pitch, eye }) => {

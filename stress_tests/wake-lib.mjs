@@ -1,6 +1,7 @@
 // Shared by the stress scenarios for the game aboard the Wren (s01 to s03): one browser, pages that
 // collect every console error, warning and failed request, and the few moves each scenario needs.
 import { chromium } from 'playwright';
+import { BOX, RELINK_TERMINAL, SEATS, boxPoint, portal, portalApproach } from '../src/ship/interior/shipLayout.ts';
 
 export const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 export const SAVE_KEY = 'kethra_save_v3_ship';
@@ -72,20 +73,46 @@ export const view = (page) =>
       z: p?.rig.position.z,
       yaw: p?.yaw,
       power: scene.power?.stage ?? null,
-      doorA: scene.aft?.doors.A.door.openness ?? null,
-      doorB: scene.aft?.doors.B.door.openness ?? null,
+      turretFore: scene.ship?.doors.turretFore.door.openness ?? null,
+      turretPort: scene.ship?.doors.turretPort.door.openness ?? null,
+      bridge: scene.ship?.doors.bridge.door.openness ?? null,
       panel: document.querySelector('.panel-overlay.visible') !== null,
     };
   });
 
-/** Stands the player somewhere, facing yaw (radians). The stress scenarios place; the flow test walks. */
-export const stand = (page, x, z, yaw) =>
-  page.evaluate(({ x, z, yaw }) => {
+/** The player's eye above the deck (WakeDirector's EYE). */
+const EYE = 1.7;
+
+/**
+ * Stands the player at x, z looking at the point tx, ty, tz. The stress scenarios place; the flow
+ * test walks. Yaw is PlayerController's: 0 looks down -Z, a positive turn is to the left.
+ */
+export const standFacing = (page, x, z, tx, ty, tz) =>
+  page.evaluate(({ x, z, yaw, pitch }) => {
     const p = window.__DEBUG__.engine.getCurrentScene().player;
     p.rig.position.set(x, 0, z);
     p.yaw = yaw;
-    p.pitch = 0;
-  }, { x, z, yaw });
+    p.pitch = pitch;
+  }, { x, z, yaw: Math.atan2(x - tx, z - tz), pitch: Math.atan2(ty - EYE, Math.hypot(tx - x, tz - z)) });
+
+/** At Relink's terminal in Electrical, looking at it. */
+export const atTerminal = (page) => standFacing(page, RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, RELINK_TERMINAL.x, RELINK_TERMINAL.y, RELINK_TERMINAL.z);
+
+/** Outside a locked door ('turretFore', 'turretPort', 'bridge'), on the side its hotwire box is, looking at the door. */
+export const atDoor = (page, id) => {
+  const p = portal(id);
+  const at = portalApproach(p, p.box.side === 'high' ? 1 : -1, 1.6);
+  return p.axis === 'z' ? standFacing(page, at.x, at.z, p.centre, 1.4, p.at) : standFacing(page, at.x, at.z, p.at, 1.4, p.centre);
+};
+
+/** In front of a locked door's hotwire box, looking at it. */
+export const atBox = (page, id) => {
+  const b = boxPoint(portal(id));
+  return standFacing(page, b.x + b.nx * 1.7, b.z + b.nz * 1.7, b.x, BOX.y, b.z);
+};
+
+/** Behind a seat ('turret', 'helm'), where a player stands to take it, looking at it. */
+export const atSeat = (page, which) => standFacing(page, SEATS[which].stand.x, SEATS[which].stand.z, SEATS[which].x, 1.0, SEATS[which].z);
 
 export const wait = (page, seconds) => page.waitForTimeout(seconds * 1000);
 

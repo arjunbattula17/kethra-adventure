@@ -1,7 +1,9 @@
-// The whole game, end to end, as a player meets it (DECISIONS D-44): the title, New game's black
-// hole, the cinematic, waking on the deck, and every beat aboard to the end card and back to the
-// title. Real key presses walk the route and press E, the mouse turns the view (it is the only way to
-// look), and the arrow keys are checked to move and not to look. The controls panel's tab is clicked
+// The whole game, end to end, as a player meets it (DECISIONS D-44, D-50): the title, New game's
+// black hole, the cinematic, waking on the deck, and the three levels aboard (Blackout, Turret,
+// Bridge) to the end card and back to the title. Real key presses walk the route and press E, the
+// mouse turns the view (it is the only way to look), and the arrow keys are checked to move and not
+// to look. The way from one objective to the next is found over the player's own colliders, as the
+// rooms stand in the build, so furniture can move without this file changing. The controls panel's tab is clicked
 // and H pressed. Each puzzle's coach marks are read through as a player would (and the puzzle's
 // clocks checked to wait while they are up); the feed in the first Bypass box is dragged onto the
 // lock's wire with the mouse. Past that the three puzzles' insides are finished through their debug
@@ -23,7 +25,8 @@
 //
 // --timing plays as a median first-time player would (no cinematic skipped, a few seconds' reading
 // at each new objective, each puzzle held open for as long as §5 of the brief expects it to take)
-// and prints the time per beat; the run after the title must land between 3:00 and 4:30. Reading a
+// and prints the time per beat; the run after the title must land between 3:30 and 4:30, and each
+// walk between objectives must take 15 s or less. Reading a
 // puzzle's coach marks (PLAYER.coach each) is counted inside that puzzle's time, not on top of it:
 // the brief's puzzle times are a first-time player's whole visit, and the tips are there to shorten
 // the working-out. The total with the tips on top is printed too.
@@ -41,6 +44,7 @@
 import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { installProbe, installUiLog } from './lib/perf-probe.mjs';
+import { BOX, LOCKED_IDS, RELINK_TERMINAL, SEATS, WAKE_SPOT, boxPoint, portal, portalApproach, zoneAt } from '../src/ship/interior/shipLayout.ts';
 
 const args = process.argv.slice(2);
 const BASE = args.find((a) => !a.startsWith('--') && a.startsWith('http')) || 'http://localhost:4180/kethra-adventure/';
@@ -58,7 +62,7 @@ const TRACE_FROM = opt('tracefrom', null);
 const MUSIC = args.includes('--music');
 
 /** What a first-time player spends inside each puzzle, from §5 (seconds), reading a new objective, and reading one coach mark. */
-const PLAYER = { read: 3.5, relink: 42, bypassA: 25, clearance: 40, bypassB: 30, coach: 2.5 };
+const PLAYER = { read: 3.5, relink: 38, bypassA: 25, clearance: 40, bypassB: 30, coach: 2.5 };
 
 let failed = 0;
 function check(name, ok, detail = '') {
@@ -150,6 +154,8 @@ const state = () =>
       x: p?.rig.position.x ?? 0,
       z: p?.rig.position.z ?? 0,
       yaw: p?.yaw ?? 0,
+      pitch: p?.pitch ?? 0,
+      eye: scene?.camera?.getWorldPosition(scene.camera.position.clone()).y ?? 0,
       enabled: p?.enabled ?? false,
       target: (() => {
         const t = d?.flow.director?.objective();
@@ -198,6 +204,106 @@ async function face(x, z, tolerance = 0.07) {
     await page.waitForTimeout(60);
   }
   throw new Error(`could not turn to face ${x}, ${z}`);
+}
+
+/** Turns to (x, z) and tips the view up or down until the crosshair is on height `y` there. */
+async function aim(x, y, z) {
+  await face(x, z, 0.04);
+  for (let i = 0; i < 40; i++) {
+    const s = await state();
+    const off = Math.atan2(y - s.eye, Math.hypot(x - s.x, z - s.z)) - s.pitch;
+    if (Math.abs(off) < 0.03) return;
+    const px = Math.max(-300, Math.min(300, Math.round((-off / 0.0022) * 0.85)));
+    await page.evaluate((dy) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 0, movementY: dy, bubbles: true })), px || Math.sign(-off));
+    await page.waitForTimeout(60);
+  }
+  throw new Error(`could not look at ${x}, ${y}, ${z}`);
+}
+
+/**
+ * The way a player would walk from where they stand to (x, z): corners to turn at, found over the
+ * deck with the player's own colliders (a door that is open has none) and a little more room than
+ * the player needs, then straightened wherever the straight line is clear.
+ */
+function wayTo(x, z) {
+  return page.evaluate(({ x, z }) => {
+    const player = window.__DEBUG__.engine.getCurrentScene().player;
+    const STEP = 0.25;
+    const CELL = 4;
+    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    const boxes = player.colliders.map((c) => c.box).filter((b) => b.min.x <= b.max.x && b.max.y > 0.25 && b.min.y < 1.8);
+    const grid = new Map();
+    for (const b of boxes)
+      for (let gx = Math.floor((b.min.x - 1) / CELL); gx <= Math.floor((b.max.x + 1) / CELL); gx++)
+        for (let gz = Math.floor((b.min.z - 1) / CELL); gz <= Math.floor((b.max.z + 1) / CELL); gz++) {
+          const key = `${gx},${gz}`;
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(b);
+        }
+    const plan = (R) => {
+      const blocked = (px, pz) => {
+        for (const b of grid.get(`${Math.floor(px / CELL)},${Math.floor(pz / CELL)}`) ?? []) {
+          const dx = px - clamp(px, b.min.x, b.max.x);
+          const dz = pz - clamp(pz, b.min.z, b.max.z);
+          if (dx * dx + dz * dz < R * R) return true;
+        }
+        return false;
+      };
+      const clear = (a, b) => {
+        const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1);
+        for (let i = 0; i <= n; i++) if (blocked(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return false;
+        return true;
+      };
+      const start = [Math.round(player.rig.position.x / STEP), Math.round(player.rig.position.z / STEP)];
+      const goal = [Math.round(x / STEP), Math.round(z / STEP)];
+      const key = (c) => `${c[0]},${c[1]}`;
+      const from = new Map([[key(start), null]]);
+      const dist = new Map([[key(start), 0]]);
+      const open = [[0, start]];
+      while (open.length) {
+        let best = 0;
+        for (let i = 1; i < open.length; i++) if (open[i][0] < open[best][0]) best = i;
+        const [, at] = open.splice(best, 1)[0];
+        if (at[0] === goal[0] && at[1] === goal[1]) {
+          const cells = [];
+          for (let c = at; c; c = from.get(key(c))) cells.unshift([c[0] * STEP, c[1] * STEP]);
+          cells[0] = [player.rig.position.x, player.rig.position.z];
+          cells[cells.length - 1] = [x, z];
+          const corners = [];
+          for (let i = 0; i < cells.length - 1; ) {
+            let j = cells.length - 1;
+            while (j > i + 1 && !clear(cells[i], cells[j])) j--;
+            corners.push(cells[j]);
+            i = j;
+          }
+          return corners;
+        }
+        const d = dist.get(key(at));
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const next = [at[0] + dx, at[1] + dz];
+          const isGoal = next[0] === goal[0] && next[1] === goal[1];
+          if (Math.abs(next[0] * STEP) > 60 || Math.abs(next[1] * STEP) > 100) continue;
+          if (!isGoal && blocked(next[0] * STEP, next[1] * STEP)) continue;
+          if (dx && dz && (blocked((at[0] + dx) * STEP, at[1] * STEP) || blocked(at[0] * STEP, (at[1] + dz) * STEP))) continue;
+          const nd = d + (dx && dz ? Math.SQRT2 : 1) * STEP;
+          if (nd >= (dist.get(key(next)) ?? Infinity)) continue;
+          dist.set(key(next), nd);
+          from.set(key(next), at);
+          open.push([nd + Math.hypot(goal[0] - next[0], goal[1] - next[1]) * STEP, next]);
+        }
+      }
+      return null;
+    };
+    // With elbow room first; through a 2 m doorway there is less to spare.
+    return plan(0.6) ?? plan(0.45) ?? plan(0.37);
+  }, { x, z });
+}
+
+/** Walks to (x, z) by the way found for it, corner by corner. */
+async function goTo(x, z, near = 0.4) {
+  const corners = await wayTo(x, z);
+  if (!corners) throw new Error(`no way to ${x}, ${z} from where the player stands`);
+  for (let i = 0; i < corners.length; i++) await walkTo(corners[i][0], corners[i][1], i === corners.length - 1 ? near : 0.35, 40);
 }
 
 /** The built-in bed a section falls back to while it has no composed track (null: the scene's own ambience). */
@@ -290,17 +396,19 @@ const press = async (code) => {
 const hold = (seconds) => page.waitForTimeout(seconds * 1000);
 const read = () => (TIMING ? hold(PLAYER.read) : Promise.resolve());
 
-/** The brief's objective strip, §6.4, by the beat that shows each line. */
+/** The objective strip, by the beat that shows each line (the whole-ship brief, §1 and §5). */
 const OBJECTIVES = {
-  console: ['Reach the navigation console.', 'Restore the lights.'],
-  doorA: ['Open the door.'],
+  console: ['Route power at Electrical.', 'Restore the power.'],
+  doorA: ['Reach the turret bay.'],
   bypassA: ['Bypass the door lock.'],
   gunner: ['Take the gunner’s seat.'],
   clearance: ['Clear the asteroids.'],
-  doorB: ['Open the other door.'],
+  doorB: ['Reach the bridge.'],
   bypassB: ['Bypass the door lock.'],
   pilot: ['Take the pilot’s seat.'],
 };
+/** Seconds on foot between objectives (--timing). */
+const walks = [];
 const times = [];
 let clock = 0;
 const lap = (name) => {
@@ -358,7 +466,7 @@ async function tutorial() {
   await page.waitForTimeout(200);
   g = await gate();
   check('tutorial 1: after the click it asks for the mouse to be moved', g?.title === 'Now move the mouse to look around', JSON.stringify(g));
-  // Away from the console and its arrow, so the third prompt has something to ask for.
+  // Away from the doorway aft, so the third prompt has something to ask for.
   await turn(360);
   await page.waitForTimeout(150);
   g = await gate();
@@ -368,13 +476,19 @@ async function tutorial() {
   await page.waitForFunction(() => document.querySelector('.gate .gate-title')?.textContent !== 'Use W A S D to move', undefined, { timeout: 1500 }).catch(() => moved('KeyS', 900));
   await page.waitForTimeout(150);
   g = await gate();
-  check('tutorial 3: "The yellow arrow marks your objective" comes once the player has walked', g?.title === 'The yellow arrow marks your objective' && Math.abs(g.cx - 0.5) < 0.02, JSON.stringify(g));
+  check('tutorial 3: "The yellow arrow points to your objective" comes once the player has walked', g?.title === 'The yellow arrow points to your objective' && Math.abs(g.cx - 0.5) < 0.02, JSON.stringify(g));
   await hold(1.5);
   check('tutorial 3: it stays while the player is turned away from the arrow', (await gate())?.teaching === true);
-  const s = await state();
-  await face(s.target[0], s.target[2]);
+  // What the game points at: the objective is rooms away, so it is the doorway the edge chevron points to.
+  const way = await page.evaluate(() => {
+    const p = window.__DEBUG__.flow.director.pointedAt();
+    return [p.x, p.z];
+  });
+  check('tutorial 3: with the objective out of sight it asks for the way out of the room', zoneAt(way[0], way[1]) === 'watch', JSON.stringify(way));
+  await face(way[0], way[1]);
   await page.waitForFunction(() => !window.__DEBUG__.flow.director.teaching, undefined, { timeout: 6000 * SLOW }).catch(() => {});
   check('tutorial 3: facing the arrow ends the tutorial', (await page.evaluate(() => window.__DEBUG__.flow.director.teaching)) === false);
+  check('tutorial: the card goes as it ends, with no closing "Follow the arrow" line', (await gate()) === null);
 }
 
 /** The controls panel's tab (with the mouse free, then captured) and H. */
@@ -424,6 +538,27 @@ async function arrowKeys() {
   check('keys: and never turn the view (looking is the mouse’s)', Math.abs(after.yaw - before.yaw) < 1e-6);
 }
 
+/**
+ * The title's level select (the brief's §1): the three levels listed, and only those reached in an
+ * earlier run on. Picking one is tools/test-levels.mjs's; this looks and closes it.
+ */
+async function levelSelect(played) {
+  await page.locator('.title-btn[data-action="levels"]').click();
+  await page.waitForSelector('.title-levels .level-pick', { timeout: 5000 });
+  const picks = await page.$$eval('.title-levels .level-pick', (bs) => bs.map((b) => ({ text: b.textContent, off: b.disabled })));
+  const named = ['Blackout', 'Turret', 'Bridge'].every((n, i) => picks[i]?.text.includes(n));
+  if (played) check('S0: after a whole run the level select offers all three levels', named && picks.every((p) => !p.off), JSON.stringify(picks));
+  else check('S0: before any run the level select lists the three levels, none reached yet', named && picks.every((p) => p.off && /Not reached yet/.test(p.text)), JSON.stringify(picks));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.panel-overlay.visible'), undefined, { timeout: 5000 });
+}
+
+/** A level's card has been on screen (ui/LevelCard.ts), now or since the ship was boarded. */
+async function cardShown(text, seconds = 8) {
+  const seen = await page.waitForFunction((t) => window.__shown?.includes(t), text, { timeout: seconds * 1000 * SLOW, polling: 100 }).then(() => true, () => false);
+  check(`the card "${text}" is shown`, seen, await page.evaluate(() => (window.__shown ?? []).join(' | ')));
+}
+
 const loopMemory = [];
 // "Back to title" reloads the page, and the probe with it: each page's recording is collected first.
 const dumps = [];
@@ -463,8 +598,8 @@ async function playthrough(loop) {
     }));
     await page.evaluate(() => window.__perf.newGame(true));
   }
-  check('S0: the title has no Chapters button (the hidden levels are unreachable)', (await page.getByRole('button', { name: 'Chapters' }).count()) === 0);
   check('S0: Continue is off with no save from this game', await page.getByRole('button', { name: /Continue/ }).isDisabled());
+  if (loop === 0) await levelSelect(false);
   await page.getByRole('button', { name: 'New game' }).click();
 
   // S1: the cinematic after the black hole.
@@ -480,27 +615,44 @@ async function playthrough(loop) {
   } else await until('the ship', (s) => s.kind === 'ShipInteriorScene', 180);
   lap('S1 the ship in unknown space');
   check('S1 → S2: the cinematic hands over to the Wren, at the wake', (await state()).beat === 'wake' || (await state()).beat === 'console');
+  // Every level card the director asks for, in order, for the end of the run.
+  await page.evaluate(() => {
+    window.__cards = [];
+    window.__DEBUG__.bus.on('level:card', (e) => window.__cards.push(`${e.kind} ${e.level}`));
+    // And every card as it comes on screen: one is up for two seconds, and a check may come later.
+    window.__shown = [];
+    const watch = () => {
+      const now = window.__DEBUG__.flow.levelCard?.showing ?? null;
+      if (now && window.__shown[window.__shown.length - 1] !== now) window.__shown.push(now);
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
   // The wake starts once the ship's loading cover lifts: its eyelids are the first thing it puts up.
   await page.waitForSelector('.wake-eyes', { state: 'attached', timeout: 60000 * SLOW }).catch(() => {});
   const gameClock = () => page.evaluate(() => window.__DEBUG__.motion.gameTime);
   const wakeStarted = { wall: Date.now(), game: await gameClock() };
 
-  // S2: waking on the floor, and S3: the walk to the console.
+  // ------------------------------------------------------------------ LEVEL 1 · BLACKOUT
+  // S2: waking on the floor of the Watch Room.
   let s = await atBeat('console', 30);
-  lap('S2 waking on the floor');
+  lap('L1 waking on the floor');
   // On the game's clock, which the wake runs on (slow frames in a software-drawn test stretch the wall clock).
   const woke = (await gameClock()) - wakeStarted.game;
-  check('S2: the wake plays out, about 10 s of game time, before control is given', woke >= 9.5 && woke < 11, `${woke.toFixed(1)} s game time, ${((Date.now() - wakeStarted.wall) / 1000).toFixed(1)} s on the wall`);
-  check('S2 ends standing, facing the console', Math.abs(wrap(s.yaw)) < 0.3 && Math.abs(s.z - 0.6) < 0.2, `yaw ${s.yaw.toFixed(2)}, z ${s.z.toFixed(2)}`);
-  check('S3: the arrow is over the navigation console', s.target !== null && s.target[2] < -4.5);
-  const only = await page.evaluate(() => {
+  check('L1: the wake plays out, about 10 s of game time, before control is given', woke >= 9.5 && woke < 11, `${woke.toFixed(1)} s game time, ${((Date.now() - wakeStarted.wall) / 1000).toFixed(1)} s on the wall`);
+  check('L1: it ends standing, facing the console', Math.abs(wrap(s.yaw)) < 0.3 && Math.abs(s.z - WAKE_SPOT.z) < 0.2, `yaw ${s.yaw.toFixed(2)}, z ${s.z.toFixed(2)}`);
+  check('L1: the objective is the power board in Electrical', s.target !== null && zoneAt(s.target[0] + 0.5, s.target[2]) === 'electrical', JSON.stringify(s.target));
+  const dark = await page.evaluate((ids) => {
     const scene = window.__DEBUG__.engine.getCurrentScene();
-    return { doors: scene.aft.doors.A.door.openness + scene.aft.doors.B.door.openness, rooms: scene.rooms.gunner.group.visible || scene.rooms.pilot.group.visible };
-  });
-  check('S3: both doors shut and neither room drawn', only.doors === 0 && !only.rooms);
+    return { stage: scene.power.stage, doors: ids.reduce((n, id) => n + scene.ship.doors[id].door.openness, 0) };
+  }, LOCKED_IDS);
+  check('L1: the ship is on emergency power, and all three locked doors are shut', dark.stage === 'emergency' && dark.doors === 0, JSON.stringify(dark));
 
   await tutorial();
+  // Level 1's card waits for the tutorial's prompts, which stand where it does.
+  await cardShown('LEVEL 1 · BLACKOUT');
   if (!TIMING) await arrowKeys();
+  check('L1: with the objective out of sight, a chevron at the screen’s edge points the way', (await page.locator('.edge-chevron.on').count()) === 1);
   await musicIs('the ship', 'ship');
   // The sound button (the playtest brief, P4): on screen, and it or N turns everything off and on.
   const sound = () => page.evaluate(() => ({ muted: document.querySelector('.sound-button').classList.contains('muted'), level: window.__DEBUG__.audio.outputLevel() }));
@@ -512,20 +664,35 @@ async function playthrough(loop) {
   heard = await sound();
   check('sound: N turns it back on', !heard.muted && heard.level > 0, JSON.stringify(heard));
   await read();
-  await walkTo(0, -2.9);
+
+  // S3: the dark walk, out through the Watch Room's doorway and across the Commons to Electrical.
+  await tag('dark walk');
+  const walkStart = Date.now();
+  if (!TIMING) {
+    // The brief's §5: before the power is back nothing but the power board answers. A sealed door on the way.
+    const survey = portal('survey');
+    await goTo(survey.at - 1.7, survey.centre);
+    await aim(survey.at, 1.4, survey.centre);
+    await page.waitForTimeout(250);
+    const prompt = await page.locator('#interact-prompt.visible').count();
+    await press('KeyE');
+    check('L1: in the blackout a sealed door has no prompt and does not answer', prompt === 0 && (await state()).beat === 'console');
+  }
+  await goTo(RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, 0.5);
   s = await state();
-  check('S3: near the console the objective becomes "Restore the lights."', s.objective === 'Restore the lights.', `"${s.objective}"`);
-  await face(0, -5.3);
-  lap('S3 the walk to the console');
+  check('L1: in Electrical the objective becomes "Restore the power."', s.objective === 'Restore the power.', `"${s.objective}"`);
+  if (TIMING) walks.push(['L1 the Watch Room to the power board', (Date.now() - walkStart) / 1000]);
+  await aim(RELINK_TERMINAL.x, RELINK_TERMINAL.y, RELINK_TERMINAL.z);
+  lap('L1 the walk to Electrical');
 
   // S4: Relink.
   await press('KeyE');
-  await until('the lighting board', (v) => v.panel, 5);
-  check('S4: E at the console opens the lighting board', await page.locator('.panel-overlay.visible').isVisible());
+  await until('the power board', (v) => v.panel, 5);
+  check('L1: E at the terminal opens the power board', await page.locator('.panel-overlay.visible').isVisible());
   await musicIs('a puzzle', 'puzzle');
   // Its one coach mark, once the tangle has cleared.
   let c = await coachUp('1 / 1');
-  check('S4: one coach mark points at a breaker port', c.body === 'Drag from a port on the junction to the port that looks the same.' && c.button === 'Got it', JSON.stringify(c));
+  check('L1: one coach mark points at a breaker port', c.body === 'Drag from a port on the junction to the port that looks the same.' && c.button === 'Got it', JSON.stringify(c));
   const ladder = () => page.evaluate(() => window.__DEBUG__.flow.director.relink.ladder?.elapsed ?? -1);
   const l0 = await ladder();
   // Reading the mark, a second of it here (the rest of a reader's time is in coachNext).
@@ -535,41 +702,71 @@ async function playthrough(loop) {
     readingAll += 1;
   }
   const l1 = await ladder();
-  check('S4: the hint ladder waits while the coach mark is up', Math.abs(l1 - l0) < 0.02, `${l0.toFixed(2)} → ${l1.toFixed(2)}`);
+  check('L1: the hint ladder waits while the coach mark is up', Math.abs(l1 - l0) < 0.02, `${l0.toFixed(2)} → ${l1.toFixed(2)}`);
   await page.keyboard.press('KeyR');
-  check('S4: and the board takes no key under it', (await coach()) !== null);
+  check('L1: and the board takes no key under it', (await coach()) !== null);
   await coachNext('Enter');
-  check('S4: Got it (Enter) puts it away', (await coach()) === null);
+  check('L1: Got it (Enter) puts it away', (await coach()) === null);
   await hold(0.6);
-  check('S4: the hint ladder runs again after it', (await ladder()) > l1 + 0.3);
+  check('L1: the hint ladder runs again after it', (await ladder()) > l1 + 0.3);
   if (TIMING) reading += 0.6;
   await puzzleTime(PLAYER.relink, 0);
-  check('S4: the board can be solved', await page.evaluate(() => window.__kethra.solve('wiring')));
+  check('L1: the board can be solved', await page.evaluate(() => window.__kethra.solve('wiring')));
   await until('the lights returning', (v) => v.beat === 'lights' || v.beat === 'doorA', 10);
-  lap('S4 Relink');
+  lap('L1 Relink');
 
-  // S5: the lights come back and the view turns to the doors.
+  // S5: every light comes back at once, and the view turns to the doorway.
+  await cardShown('LEVEL 1 · COMPLETE', 12);
   s = await atBeat('doorA', 20);
-  lap('S5 the lights return');
+  lap('L1 the lights return');
   await musicIs('the ship after a puzzle', 'ship');
-  check('S5 ends facing the two doors', Math.abs(Math.abs(wrap(s.yaw)) - Math.PI) < 0.2, `yaw ${s.yaw.toFixed(2)}`);
-  check('S5: the arrow is over door A, on the right', s.target !== null && s.target[0] < -2 && s.target[2] > 7);
-  check('S5: Engineering went up (the theme layer, §8)', (await page.evaluate(() => window.__DEBUG__.gameState.data.attributes.engineering)) === 2);
-  await read();
+  const lit = await page.evaluate(() => {
+    const scene = window.__DEBUG__.engine.getCurrentScene();
+    return { stage: scene.power.stage, lamps: scene.power.lamps };
+  });
+  check('L1: the whole ship is on full power', lit.stage === 'full' && lit.lamps === 1, JSON.stringify(lit));
+  check('L1 ends facing Electrical’s doorway', Math.abs(wrap(s.yaw + Math.PI / 2)) < 0.2, `yaw ${s.yaw.toFixed(2)}`);
+  check('L1: Engineering went up (the theme layer, §8)', (await page.evaluate(() => window.__DEBUG__.gameState.data.attributes.engineering)) === 2);
 
-  // S6: door A is sealed.
-  await walkTo(-3, 5.9);
-  await face(-3, 8);
+  // ------------------------------------------------------------------ LEVEL 2 · TURRET
+  const port = portal('turretPort');
+  const fore = portal('turretFore');
+  const side = (p) => (p.box.side === 'high' ? 1 : -1);
+  check('L2: the arrow is at a Turret Bay door', s.target !== null && Math.hypot(s.target[0] - port.centre, s.target[2] - port.at) < 1.5, JSON.stringify(s.target));
+  await cardShown('LEVEL 2 · TURRET');
+  await read();
+  await tag('walk to the turret bay');
+  let walked = Date.now();
+  if (!TIMING) {
+    // The brief's §2: with the power back a sealed door clunks and ORION gives its one line.
+    const life = portal('lifeSupport');
+    await goTo(life.at + 1.7, life.centre);
+    await aim(life.at, 1.4, life.centre);
+    await page.waitForTimeout(250);
+    const prompt = await page.locator('#interact-prompt.visible').count();
+    await press('KeyE');
+    await page.waitForTimeout(400);
+    const line = await page.evaluate(() => document.querySelector('#cinematic-caption')?.textContent ?? '');
+    check('L2: a sealed door answers with ORION’s line for it, and stays shut', prompt === 1 && line.endsWith('Life support runs itself. Sealed for safety.') && (await state()).beat === 'doorA', `prompt ${prompt}, "${line}"`);
+  }
+  const atPort = portalApproach(port, side(port), 1.6);
+  await goTo(atPort.x, atPort.z);
+  if (TIMING) walks.push(['L2 the power board to the Turret Bay door', (Date.now() - walked) / 1000]);
+  await aim(port.centre, 1.4, port.at);
   await press('KeyE');
   s = await atBeat('bypassA', 5);
-  check('S6: the arrow moves to the box on door A’s outer side', s.target !== null && s.target[0] < -4.2);
-  check('S6: door A stays shut', (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().aft.doors.A.door.openness)) === 0);
-  lap('S6 door A is sealed');
+  const boxA = boxPoint(port);
+  check('L2: the arrow moves to the box beside the door', s.target !== null && Math.abs(s.target[0] - boxA.x) < 0.4, JSON.stringify(s.target));
+  check('L2: both Turret Bay doors stay shut', (await page.evaluate(() => {
+    const d = window.__DEBUG__.engine.getCurrentScene().ship.doors;
+    return d.turretPort.door.openness + d.turretFore.door.openness;
+  })) === 0);
+  lap('L2 the Turret Bay is locked');
   await read();
 
-  // S7: Bypass on door A.
-  await walkTo(-4.3, 6.4);
-  await face(-4.62, 7.6);
+  // S7: Bypass, door A's version.
+  await goTo(boxA.x + boxA.nx * 1.7, boxA.z + boxA.nz * 1.7, 0.3);
+  await aim(boxA.x, BOX.y, boxA.z);
   await press('KeyE');
   await until('the bypass panel', (v) => v.panel, 5);
   // The playtest brief, A: ORION's line before a puzzle follows how the one before it went.
@@ -578,28 +775,28 @@ async function playthrough(loop) {
     return { caption: document.querySelector('#cinematic-caption')?.textContent ?? '', went: r.hintsUsed.length > 0 ? 'hints' : r.mistakes > 0 ? 'mistakes' : 'clean' };
   });
   const LINE = { clean: 'This lock should be a breeze.', mistakes: 'Take this lock slowly.', hints: 'Read the labels on this one.' };
-  check('S7: ORION’s line at the box follows how the lights went', said.caption.endsWith(LINE[said.went]), JSON.stringify(said));
+  check('L2: ORION’s line at the box follows how the power board went', said.caption.endsWith(LINE[said.went]), JSON.stringify(said));
   // Its coach marks: three as it opens.
-  const boxA = () => page.evaluate(() => {
+  const boxState = () => page.evaluate(() => {
     const p = window.__DEBUG__.flow.director.bypass.A;
     return { phase: p.game?.phase ?? -1, selected: p.game?.selected ?? null, live: p.game?.onLiveWire ?? false, how: document.querySelector('.bypass-how')?.textContent ?? '' };
   });
   c = await coachUp('1 / 5');
-  check('S7: coach mark 1 / 5 points at the feed: YOUR POWER', c.title === 'Your power' && /Drag this copper end/.test(c.body), JSON.stringify(c));
-  const n0 = (await boxA()).phase;
+  check('L2: coach mark 1 / 5 points at the feed: YOUR POWER', c.title === 'Your power' && /Drag this copper end/.test(c.body), JSON.stringify(c));
+  const n0 = (await boxState()).phase;
   await inPuzzle(0.8);
-  check('S7: the needle waits while a coach mark is up', (await boxA()).phase === n0);
+  check('L2: the needle waits while a coach mark is up', (await boxState()).phase === n0);
   await coachNext('Enter');
   c = await coach();
-  check('S7: 2 / 5 points at the door’s parts', c?.count === '2 / 5' && c.title === 'The door’s parts', JSON.stringify(c));
+  check('L2: 2 / 5 points at the door’s parts', c?.count === '2 / 5' && c.title === 'The door’s parts', JSON.stringify(c));
   await coachNext('Space');
   c = await coach();
-  check('S7: 3 / 5 points at the red tag (Space is Next too)', c?.count === '3 / 5' && c.title === 'Why it’s locked' && c.button === 'Got it', JSON.stringify(c));
+  check('L2: 3 / 5 points at the red tag (Space is Next too)', c?.count === '3 / 5' && c.title === 'Why it’s locked' && c.button === 'Got it', JSON.stringify(c));
   await coachNext('Enter');
-  check('S7: step 2’s marks wait for step 2', (await coach()) === null);
-  check('S7: the instruction line shows step 1', (await boxA()).how === 'Step 1: connect the feed to the lock’s wire');
+  check('L2: step 2’s marks wait for step 2', (await coach()) === null);
+  check('L2: the instruction line shows step 1', (await boxState()).how === 'Step 1: connect the feed to the lock’s wire');
   await inPuzzle(0.4);
-  check('S7: the needle runs again', (await boxA()).phase !== n0);
+  check('L2: the needle runs again', (await boxState()).phase !== n0);
   // Drag the feed's copper end onto the lock solenoid's wire, the first end.
   const where = await page.evaluate(() => {
     const mid = (el) => {
@@ -612,97 +809,102 @@ async function playthrough(loop) {
   await page.mouse.down();
   for (let k = 1; k <= 12; k++) await page.mouse.move(where.feed[0] + ((where.end[0] - where.feed[0]) * k) / 12, where.feed[1] + ((where.end[1] - where.feed[1]) * k) / 12);
   const dragging = await page.evaluate(() => ({ lit: document.querySelector('.bypass-panel.dragging-feed') !== null, hot: [...document.querySelectorAll('.bx-end')].map((g) => g.classList.contains('drop-hot')) }));
-  check('S7: dragging the feed lights every wire end, the one under it brightest', dragging.lit && dragging.hot.filter(Boolean).length === 1 && dragging.hot[0], JSON.stringify(dragging));
+  check('L2: dragging the feed lights every wire end, the one under it brightest', dragging.lit && dragging.hot.filter(Boolean).length === 1 && dragging.hot[0], JSON.stringify(dragging));
   await page.mouse.up();
   await inPuzzle(0.2);
-  let box = await boxA();
-  check('S7: dropped on the lock’s wire, the feed connects to it', box.selected === 0 && box.live, JSON.stringify(box));
-  check('S7: the instruction line shows step 2', box.how === 'Step 2: pulse when the needle is green');
+  let box = await boxState();
+  check('L2: dropped on the lock’s wire, the feed connects to it', box.selected === 0 && box.live, JSON.stringify(box));
+  check('L2: the instruction line shows step 2', box.how === 'Step 2: pulse when the needle is green');
   c = await coachUp('4 / 5');
-  check('S7: step 2 begins with 4 / 5 at the gauge: TIMING', c.title === 'Timing' && /Space when the needle is in the green/.test(c.body), JSON.stringify(c));
+  check('L2: step 2 begins with 4 / 5 at the gauge: TIMING', c.title === 'Timing' && /Space when the needle is in the green/.test(c.body), JSON.stringify(c));
   await coachNext('Enter');
   c = await coach();
-  check('S7: 5 / 5 at the bolt’s lights, then Got it', c?.count === '5 / 5' && c.title === 'The bolt' && c.button === 'Got it', JSON.stringify(c));
+  check('L2: 5 / 5 at the bolt’s lights, then Got it', c?.count === '5 / 5' && c.title === 'The bolt' && c.button === 'Got it', JSON.stringify(c));
   await coachNext('Enter');
-  check('S7: the marks are done', (await coach()) === null);
-  check('S7: they are remembered in the save', await page.evaluate(() => ['coach_relink', 'coach_bypass_a1', 'coach_bypass_a2'].every((f) => window.__DEBUG__.gameState.hasFlag(f))));
+  check('L2: the marks are done', (await coach()) === null);
+  check('L2: they are remembered in the save', await page.evaluate(() => ['coach_relink', 'coach_bypass_a1', 'coach_bypass_a2'].every((f) => window.__DEBUG__.gameState.hasFlag(f))));
   await puzzleTime(PLAYER.bypassA, 0.5);
-  check('S7: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
-  await tag('door A opening');
+  check('L2: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
+  await tag('turret doors opening');
   s = await atBeat('gunner', 10);
-  lap('S7 Bypass, door A');
-  check('S7: Perception went up (§8)', (await page.evaluate(() => window.__DEBUG__.gameState.data.attributes.perception)) === 2);
+  lap('L2 Bypass, the Turret Bay');
+  check('L2: Perception went up (§8)', (await page.evaluate(() => window.__DEBUG__.gameState.data.attributes.perception)) === 2);
 
-  // S8: the door opens on the gunner room.
-  await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().aft.doors.A.door.isOpen, undefined, { timeout: 8000 });
-  check('S8: the gunner room is drawn, the pilot room is not', await page.evaluate(() => {
-    const r = window.__DEBUG__.engine.getCurrentScene().rooms;
-    return r.gunner.group.visible && !r.pilot.group.visible;
-  }));
-  check('S8: door B cannot be tried yet (no prompt there)', await (async () => {
-    await walkTo(-2.6, 5.4);
-    await walkTo(2.6, 5.4);
-    await walkTo(3, 5.9);
-    await face(3, 8);
+  // S8: one lock opens both doors (the brief's §2), and ORION says so.
+  await page.waitForFunction(() => {
+    const d = window.__DEBUG__.engine.getCurrentScene().ship.doors;
+    return d.turretPort.door.isOpen && d.turretFore.door.isOpen;
+  }, undefined, { timeout: 8000 * SLOW });
+  check('L2: hotwiring one Turret Bay door opens both', true);
+  const both = await page.waitForFunction(() => (document.querySelector('#cinematic-caption')?.textContent ?? '').endsWith('Turret bay locks share a circuit. Both open.'), undefined, { timeout: 8000 * SLOW }).then(() => true, () => false);
+  check('L2: ORION: "Turret bay locks share a circuit. Both open."', both);
+  if (!TIMING) {
+    // The Bridge before the hull is clear: its door answers, and the level does not skip ahead.
+    const bridge = portal('bridge');
+    const atBridge = portalApproach(bridge, side(bridge), 1.6);
+    await goTo(atBridge.x, atBridge.z);
+    await aim(bridge.centre, 1.4, bridge.at);
     await page.waitForTimeout(250);
-    const prompt = await page.locator('#interact-prompt.visible').count();
     await press('KeyE');
-    return prompt === 0 && (await state()).beat === 'gunner';
-  })());
-  lap('S8 door A opens');
+    await page.waitForTimeout(400);
+    const line = await page.evaluate(() => document.querySelector('#cinematic-caption')?.textContent ?? '');
+    check('L2: the Bridge door cannot be bypassed yet, and ORION says why', (await state()).beat === 'gunner' && line.endsWith('Helm stays locked until the hull is clear.'), `"${line}"`);
+  }
+  lap('L2 the doors open');
   await read();
 
-  // S9: into the room and the seat.
-  await tag('turret room walk');
-  await walkTo(2.6, 5.4);
-  await walkTo(-2.6, 5.4);
-  await walkTo(-3, 6.6);
-  await walkTo(-3, 10.2);
-  await walkTo(-3, 12.6, 0.5);
-  await face(-3, 14);
+  // S9: into the bay and the seat.
+  await tag('turret bay walk');
+  await goTo(SEATS.turret.stand.x, SEATS.turret.stand.z, 0.5);
+  await aim(SEATS.turret.x, 1.0, SEATS.turret.z);
   await tag('sit glide');
   await press('KeyE');
   await atBeat('clearance', 10);
   await tag('Clearance');
-  lap('S9 the gunner’s seat');
+  lap('L2 the gunner’s seat');
   await musicIs('the asteroid game', 'asteroids');
 
   // S10: Clearance.
-  check('S10: the reason for it is on screen before the first rock: clear them so it is safe to leave', await page.evaluate(() => /safe to leave/.test(document.querySelector('.clearance-brief')?.textContent ?? '')));
-  check('S10: the aim assist switch is on screen', await page.locator('.clearance-assist').isVisible());
-  check('S10: the cabin is not drawn from the turret', !(await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('cabin').visible)));
+  check('L2: the reason for it is on screen before the first rock: clear them so it is safe to leave', await page.evaluate(() => /safe to leave/.test(document.querySelector('.clearance-brief')?.textContent ?? '')));
+  check('L2: the aim assist switch is on screen', await page.locator('.clearance-assist').isVisible());
+  check('L2: from the turret only the Turret Bay is drawn', await page.evaluate(() => {
+    const scene = window.__DEBUG__.engine.getCurrentScene().scene;
+    return !scene.getObjectByName('cabin').visible && !scene.getObjectByName('zone-commons').visible && scene.getObjectByName('zone-turret').visible;
+  }));
   if (TIMING) await hold(PLAYER.clearance);
   else await hold(3);
-  check('S10: the hull can be cleared', await page.evaluate(() => window.__kethra.solve('clearance')));
+  check('L2: the hull can be cleared', await page.evaluate(() => window.__kethra.solve('clearance')));
   await tag('stand up');
+  await cardShown('LEVEL 2 · COMPLETE', 12);
   s = await atBeat('doorB', 20);
   await tag(null);
-  lap('S10 Clearance');
-  check('S10: the cabin is drawn again', await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('cabin').visible));
-  check('S11: the arrow is over door B', s.target !== null && s.target[0] > 2 && s.target[2] > 7);
-  await read();
+  lap('L2 Clearance');
 
-  // S11: out, across, and door B is sealed.
-  await walkTo(-3, 10);
-  await walkTo(-3, 6.6);
-  // Round the cargo stacked against the bay between the doors, as a player would.
-  await walkTo(-2.6, 5.4);
-  await walkTo(2.6, 5.4);
-  await walkTo(3, 5.9);
-  await face(3, 8);
+  // ------------------------------------------------------------------ LEVEL 3 · BRIDGE
+  const bridge = portal('bridge');
+  check('L3: the arrow is at the Bridge door', s.target !== null && Math.hypot(s.target[0] - bridge.centre, s.target[2] - bridge.at) < 1.5, JSON.stringify(s.target));
+  await cardShown('LEVEL 3 · BRIDGE');
+  await read();
+  walked = Date.now();
+  const atBridge = portalApproach(bridge, side(bridge), 1.6);
+  await goTo(atBridge.x, atBridge.z);
+  if (TIMING) walks.push(['L3 the turret to the Bridge door', (Date.now() - walked) / 1000]);
+  check('L3: out of the turret the ship is drawn again', await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('zone-foreCorridor').visible));
+  await aim(bridge.centre, 1.4, bridge.at);
   await press('KeyE');
   s = await atBeat('bypassB', 5);
-  check('S11: the arrow moves to the box on door B’s left', s.target !== null && s.target[0] > 4.2);
-  lap('S11 door B is sealed');
+  const boxB = boxPoint(bridge);
+  check('L3: the arrow moves to the burned box beside the door', s.target !== null && Math.abs(s.target[0] - boxB.x) < 0.4, JSON.stringify(s.target));
+  lap('L3 the Bridge is locked');
   await read();
 
-  // S12: Bypass on door B.
-  await walkTo(4.3, 6.4);
-  await face(4.62, 7.6);
+  // S12: Bypass, the burned version.
+  await goTo(boxB.x + boxB.nx * 1.7, boxB.z + boxB.nz * 1.7, 0.3);
+  await aim(boxB.x, BOX.y, boxB.z);
   await press('KeyE');
   await until('the bypass panel', (v) => v.panel, 5);
   c = await coachUp('1 / 1');
-  check('S12: door B shows one new coach mark: SCORCHED LABELS', c.title === 'Scorched labels', JSON.stringify(c));
+  check('L3: the burned box shows one new coach mark: SCORCHED LABELS', c.title === 'Scorched labels', JSON.stringify(c));
   if (TIMING) {
     await hold(PLAYER.coach);
     reading += PLAYER.coach;
@@ -710,44 +912,48 @@ async function playthrough(loop) {
   }
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
-  check('S12: Esc skips it, and leaves the box open', (await coach()) === null && (await state()).panel);
+  check('L3: Esc skips it, and leaves the box open', (await coach()) === null && (await state()).panel);
   if (!TIMING) {
     await page.locator('.bypass-panel .coach-replay').click();
     c = await coachUp('1 / 6');
-    check('S12: ? replays door A’s marks too, then door B’s (6 in all)', c.title === 'Your power', JSON.stringify(c));
+    check('L3: ? replays the first box’s marks too, then this one’s (6 in all)', c.title === 'Your power', JSON.stringify(c));
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
-    check('S12: and Esc skips the replay', (await coach()) === null && (await state()).panel);
+    check('L3: and Esc skips the replay', (await coach()) === null && (await state()).panel);
   }
   await puzzleTime(PLAYER.bypassB, 0.5);
-  check('S12: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
-  await tag('door B opening');
+  check('L3: the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
+  await tag('bridge door opening');
   await atBeat('pilot', 10);
-  lap('S12 Bypass, door B');
+  lap('L3 Bypass, the Bridge');
 
-  // S13, S14: the pilot room and the seat.
-  await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().aft.doors.B.door.isOpen, undefined, { timeout: 8000 });
-  lap('S13 door B opens');
-  await tag('pilot room');
+  // S13, S14: the Bridge and the helm.
+  await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().ship.doors.bridge.door.isOpen, undefined, { timeout: 8000 * SLOW });
+  lap('L3 the Bridge door opens');
+  await tag('bridge');
   await read();
-  await walkTo(3, 6.6);
-  await walkTo(3, 10.2);
-  await walkTo(3, 11.4, 0.5);
-  await face(3, 14);
+  walked = Date.now();
+  await goTo(SEATS.helm.stand.x, SEATS.helm.stand.z, 0.5);
+  if (TIMING) walks.push(['L3 the Bridge door to the helm', (Date.now() - walked) / 1000]);
+  await aim(SEATS.helm.x, 1.0, SEATS.helm.z);
   await tag('log and helm');
   await press('KeyE');
-  lap('S14 the pilot’s seat');
+  lap('L3 the pilot’s seat');
   const seated = await musicIs('the pilot’s seat', 'finale');
   if (MUSIC) check('music: the finale comes in under full volume', seated.level < 0.75, `${seated.level.toFixed(2)}`);
+  // Level 3 closes once the player is in the seat, a glide after the key.
+  await page.waitForFunction(() => window.__cards.length >= 6, undefined, { timeout: 6000 * SLOW, polling: 100 }).catch(() => {});
+  const cards = await page.evaluate(() => window.__cards.join(', '));
+  check('the three levels’ cards came in order, each level opened and closed', cards === 'start 1, complete 1, start 2, complete 2, start 3, complete 3', cards);
 
   // S15: the pull-out, and S16: the end card.
   await until('the last shot', (v) => v.kind === 'WakeOutroScene', 30);
-  check('S15: the view leaves the ship for the outside', true);
+  check('L3: the view leaves the ship for the outside', true);
   await page.waitForSelector('.end-card', { timeout: 30000 });
-  lap('S15 the pull-out');
+  lap('L3 the pull-out');
   // The card arrives in turn: the dark, the name, the line, the buttons.
   await page.waitForFunction(() => document.querySelector('.end-wordmark')?.getAttribute('aria-label') === 'KETHRA', undefined, { timeout: 10000 }).catch(() => {});
-  check('S16: the end card names the game', (await page.locator('.end-wordmark').getAttribute('aria-label')) === 'KETHRA');
+  check('end: the end card names the game', (await page.locator('.end-wordmark').getAttribute('aria-label')) === 'KETHRA');
   if (MUSIC) {
     await page.waitForFunction(() => window.__DEBUG__.music.state().level > 0.98, undefined, { timeout: 8000 }).catch(() => {});
     const m = await musicIs('the end screen', 'finale');
@@ -765,17 +971,18 @@ async function playthrough(loop) {
     };
   });
   const want = ended.everyHint ? ['No Hints Left', 3] : ended.mistakes === 0 ? ['Smooth Ride', 2] : ['Rough Trip', 1];
-  check('S16: the end screen names the ending the run earned and its number of 3', ended.name === want[0] && ended.unlocked === `Ending #${want[1]} of 3 unlocked`, JSON.stringify(ended));
-  check('S16: it offers Play again', await page.getByRole('button', { name: 'Play again' }).isVisible());
-  check('S16: the save is gone (Continue will not reopen a finished game)', await page.evaluate(() => localStorage.getItem('kethra_save_v3_ship') === null));
+  check('end: the end screen names the ending the run earned and its number of 3', ended.name === want[0] && ended.unlocked === `Ending #${want[1]} of 3 unlocked`, JSON.stringify(ended));
+  check('end: it offers Play again', await page.getByRole('button', { name: 'Play again' }).isVisible());
+  check('end: the save is gone (Continue will not reopen a finished game)', await page.evaluate(() => localStorage.getItem('kethra_save_v3_ship') === null));
   await page.getByRole('button', { name: 'Credits' }).click();
-  check('S16: Credits shows the CC BY attribution', await page.getByText('CC BY 4.0').isVisible());
+  check('end: Credits shows the CC BY attribution', await page.getByText('CC BY 4.0').isVisible());
   await page.keyboard.press('Escape');
   await collect();
   await page.getByRole('button', { name: 'Back to title' }).click();
   await page.waitForSelector('.title-btn', { timeout: 60000 });
-  lap('S16 the end card');
-  check('S16 → S0: back on the title', true);
+  lap('the end card');
+  check('end → S0: back on the title', true);
+  if (loop === 0) await levelSelect(true);
 
   const total = (Date.now() - started) / 1000;
   console.log('\n  beat                               seconds');
@@ -784,7 +991,12 @@ async function playthrough(loop) {
   if (TIMING) {
     const onTop = total + readingAll;
     console.log(`  ${'(with the tips read on top)'.padEnd(34)} ${onTop.toFixed(1).padStart(6)}  (${Math.floor(onTop / 60)}:${String(Math.round(onTop % 60)).padStart(2, '0')})`);
-    check('the run lands between 3:00 and 4:30 (§3)', total >= 180 && total <= 270, `${total.toFixed(0)} s`);
+    check('the run lands between 3:30 and 4:30 (the brief’s §1)', total >= 210 && total <= 270, `${total.toFixed(0)} s`);
+    console.log('\n  walk between objectives              seconds');
+    for (const [name, seconds] of walks) {
+      console.log(`  ${name.padEnd(40)} ${seconds.toFixed(1).padStart(6)}`);
+      check(`${name}: at most 15 s on foot (the brief’s §1)`, seconds <= 15, `${seconds.toFixed(1)} s`);
+    }
   }
   if (PERF) await page.evaluate(() => window.__perf.loopDone());
 }
@@ -792,6 +1004,7 @@ async function playthrough(loop) {
 try {
   for (let loop = 0; loop < LOOPS; loop++) {
     times.length = 0;
+    walks.length = 0;
     await playthrough(loop);
   }
   if (PERF) {

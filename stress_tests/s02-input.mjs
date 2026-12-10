@@ -4,7 +4,7 @@
 // two HUD frames on top of each other (the brief's §5, §6.2, §6.3 and §11).
 //
 //   node stress_tests/s02-input.mjs
-import { launch, newPage, boot, aboard, view, stand, wait, pressEsc, check, done } from './wake-lib.mjs';
+import { launch, newPage, boot, aboard, view, atTerminal, atBox, atSeat, wait, pressEsc, check, done } from './wake-lib.mjs';
 
 const browser = await launch();
 const pages = [];
@@ -16,10 +16,16 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   pages.push(page);
   await boot(page, '?beat=wake&tier=low');
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 120000 });
+  const pauseUp = () => page.evaluate(() => document.querySelector('.panel-overlay.visible #pause-panel') !== null);
+  // The ship is current a few seconds before the wake begins (its panels warm behind the loading
+  // cover). An Esc in that time must not leave the game paused under the cinematic.
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__DEBUG__.flow.director?.cinematic === true, undefined, { timeout: 60000, polling: 50 });
+  check('boarding: an Esc behind the loading cover leaves no pause menu up when the wake begins', !(await pauseUp()));
   let opened = false;
   for (let i = 0; i < 12; i++) {
     for (const code of ['KeyE', 'Escape', 'Tab', 'KeyW', 'KeyH', 'KeyM', 'KeyR', 'Digit1']) await page.keyboard.press(code);
-    opened ||= (await overlayOpen(page)) && (await page.evaluate(() => document.querySelector('#pause-panel') !== null));
+    opened ||= (await pauseUp()) && (await page.evaluate(() => window.__DEBUG__.flow.director?.cinematic === true));
     await wait(page, 0.2);
   }
   check('wake: no pause menu opens inside the cinematic', !opened);
@@ -35,14 +41,14 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   // Coach marks off: this plays the board's own keys from the first moment (the flow test covers the marks).
   await boot(page, '?beat=console&tier=low&coach=off');
   await aboard(page, 'console');
-  await stand(page, 0, -2.6, 0);
+  await atTerminal(page);
   await wait(page, 0.3);
   await page.keyboard.press('KeyE');
   await page.keyboard.press('KeyE');
   await wait(page, 1.6);
   check('relink: E twice opens one board', (await page.locator('.panel-overlay.visible canvas').count()) === 1);
-  // Green, with the keyboard: the cursor starts on its breaker (CB-1, row 3, column 4); pick it up,
-  // draw up two cells, put it down.
+  // Yellow, with the keyboard: the cursor starts on its breaker (CB-4, door locks, row 4, column 1);
+  // pick it up, draw up two cells, put it down.
   const picture = () => page.evaluate(() => document.querySelector('.panel-overlay.visible canvas')?.toDataURL().length ?? 0);
   const empty = await picture();
   for (const code of ['Space', 'ArrowUp', 'ArrowUp', 'Space']) await page.keyboard.press(code);
@@ -65,18 +71,23 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   pages.push(page);
   await boot(page, '?beat=bypassA&tier=low&coach=off');
   await aboard(page, 'bypassA');
-  await stand(page, -4.3, 6.3, Math.PI);
+  await atBox(page, 'turretPort');
   await wait(page, 0.3);
   await page.keyboard.press('KeyE');
   await wait(page, 0.8);
   for (let i = 0; i < 6; i++) for (const code of ['Digit1', 'Space', 'Digit5', 'KeyE', 'Digit2', 'Space', 'Digit4', 'Space']) await page.keyboard.press(code);
-  check('bypass: mashing every key leaves the panel open and the door shut', (await overlayOpen(page)) && (await view(page)).doorA === 0);
+  const shut = await view(page);
+  check('bypass: mashing every key leaves the panel open and both Turret Bay doors shut', (await overlayOpen(page)) && shut.turretFore === 0 && shut.turretPort === 0);
   await pressEsc(page);
   await wait(page, 0.5);
   check('bypass: Esc closes the panel', !(await overlayOpen(page)));
   await page.keyboard.press('KeyE');
+  // Up to five seconds for the panel, not a fixed 0.6: on a busy machine it once came up later.
+  await page.waitForSelector('.panel-overlay.visible', { timeout: 5000 }).catch(() => {});
   await wait(page, 0.6);
-  check('bypass: it opens again and solves', (await overlayOpen(page)) && (await page.evaluate(() => window.__kethra.solve('bypass'))));
+  const again = await overlayOpen(page);
+  const solved = await page.evaluate(() => window.__kethra.solve('bypass'));
+  check('bypass: it opens again and solves', again && solved, `open ${again}, solved ${solved}, prompt "${await page.evaluate(() => document.querySelector('#interaction-prompt')?.textContent ?? '')}"`);
   await aboard(page, 'gunner', 20);
 }
 
@@ -86,7 +97,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   pages.push(page);
   await boot(page, '?beat=gunner&tier=low');
   await aboard(page, 'gunner');
-  await stand(page, -3, 12.5, Math.PI);
+  await atSeat(page, 'turret');
   await wait(page, 0.3);
   await page.keyboard.press('KeyE');
   await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 15000 });

@@ -1,56 +1,105 @@
-// Where a player can and cannot walk aboard the Wren (DECISIONS D-44), found by flood-filling the
-// deck from where the player stands with the player's own colliders and capsule, in two states of
-// the ship: both doors shut, and both open. It fails if
-//   - with the doors shut, any reachable spot is outside the cabin and the recess in front of each
-//     shut leaf (a way through a wall or a door);
-//   - with them open, any reachable spot is outside the cabin, the two doorways and the two rooms;
-//   - anything the game asks the player to walk to cannot be reached: the console, each door, each
-//     hotwire box, each seat, and every spot a save resumes at;
+// Where a player can and cannot walk aboard the Wren (DECISIONS D-44, D-50), found by flood-filling
+// the deck from where the player stands with the player's own colliders and capsule, in two states
+// of the ship: the three locked doors shut, and all three open. It fails if
+//   - any reachable spot is outside every zone of the floor plan (a way through a wall, a sealed
+//     door or the hull);
+//   - with the doors shut, any reachable spot is in the Turret Bay or on the Bridge;
+//   - with them open, any zone has no deck to walk on;
+//   - anything the game asks the player to walk to cannot be reached: the power board, each locked
+//     door, each hotwire box, each sealed door, each seat;
+//   - a spot a save or a seat stands the player on is inside a collider;
 //   - a player standing in a doorway when its door is shut on them cannot walk out of it;
-//   - a spot a save or a seat stands the player on is inside a collider.
+//   - any doorway is less than 2 m clear from side to side (the brief's §8);
+//   - a walk between two objectives is over 45 m or over 15 s at walking speed (the brief's §1).
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/collision-check.mjs [--map]
 //
-// The rooms' sizes come from src/ship/interior/layout.ts, the same numbers the walls are built from.
+// Every size comes from src/ship/interior/shipLayout.ts, the table the walls are built from.
 import { chromium } from 'playwright';
-import { AFT_WALL, CABIN, CONSOLE, DOOR, DOORS, ROOMS, SEATS, WAKE_SPOT } from '../src/ship/interior/layout.ts';
+import { AFT_WALL, DOME, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEALED_IDS, SEATS, WAKE_SPOT, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../src/ship/interior/shipLayout.ts';
+import { PLAYER } from '../src/content/tuning.ts';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 const STEP = 0.2;
+const RADIUS = 0.35;
+const MIN_DOORWAY = 2.0;
+const MAX_WALK_M = 45;
+const MAX_WALK_S = 15;
+const BOUNDS = { x0: -42, x1: 12, z0: -14, z1: 82 };
 let failed = 0;
 function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  -- ${detail}` : ''}`);
   if (!ok) failed++;
 }
 
+/** Every spot the game stands the player on (WakeDirector.resumePose and the seats): [what, x, z]. */
+const at = (what, p) => [what, p.x, p.z];
+const STANDS = [
+  at('waking', WAKE_SPOT),
+  at('at the power board', { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }),
+  at('inside the Turret Bay’s port door', portalApproach(portal('turretPort'), -1, 1.6)),
+  at('out of the turret seat', SEATS.turret.stand),
+  at('at the Bridge door', portalApproach(portal('bridge'), 1, 1.6)),
+  at('out of the helm seat', SEATS.helm.stand),
+];
+
+/** Doorways to measure: [id, axis, at, centre, width, planes through the wall]. */
+const DOORWAYS = PORTALS.filter((p) => p.kind !== 'sealed').map((p) => ({
+  id: p.id,
+  axis: p.axis,
+  centre: p.centre,
+  width: p.width,
+  // The Watch Room's doorway is a 1.2 m tunnel; the rest are a wall's thickness.
+  planes: p.id === 'watchDoor' ? [AFT_WALL.face, p.at, AFT_WALL.back] : [p.at - 0.15, p.at, p.at + 0.15],
+}));
+
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 
-/** Boots at `beat` and flood-fills from the player's feet. Returns the reachable cells as "ix,iz". */
+/** Boots at `beat`, flood-fills from the player's feet, and measures what the checks below need. */
 async function survey(beat) {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
-  await page.goto(`${BASE}?beat=${beat}&tier=low`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE}?beat=${beat}&tier=low&coach=off`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true, undefined, { timeout: 180000, polling: 200 });
   await page.waitForTimeout(1500);
-  const result = await page.evaluate((STEP) => {
+  const result = await page.evaluate(({ STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED }) => {
     const scene = window.__DEBUG__.engine.getCurrentScene();
     const player = scene.player;
     const boxes = player.colliders.map((c) => c.box);
-    const R = 0.35;
     const H = 1.8;
     const STEP_OVER = 0.25;
     const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+    // The colliders by 4 m square, so a spot is tested against its neighbours and not the whole ship.
+    // A door's box changes as it opens, so the doors' are kept apart and always tested.
+    const moving = new Set(LOCKED.map((id) => scene.ship.doors[id].door.collider));
+    const CELL = 4;
+    const grid = new Map();
+    for (const b of boxes) {
+      if (moving.has(b) || b.min.x > b.max.x) continue;
+      for (let gx = Math.floor((b.min.x - RADIUS) / CELL); gx <= Math.floor((b.max.x + RADIUS) / CELL); gx++)
+        for (let gz = Math.floor((b.min.z - RADIUS) / CELL); gz <= Math.floor((b.max.z + RADIUS) / CELL); gz++) {
+          const key = `${gx},${gz}`;
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(b);
+        }
+    }
+    const hits = (b, x, z) => {
+      if (b.max.y <= STEP_OVER || b.min.y >= H || b.min.x > b.max.x) return false;
+      const dx = x - clamp(x, b.min.x, b.max.x);
+      const dz = z - clamp(z, b.min.z, b.max.z);
+      return dx * dx + dz * dz < RADIUS * RADIUS;
+    };
     const blocked = (x, z) => {
-      for (const b of boxes) {
-        if (b.max.y <= STEP_OVER || b.min.y >= H || b.min.x > b.max.x) continue;
-        const dx = x - clamp(x, b.min.x, b.max.x);
-        const dz = z - clamp(z, b.min.z, b.max.z);
-        if (dx * dx + dz * dz < R * R) return true;
-      }
+      for (const b of moving) if (hits(b, x, z)) return true;
+      for (const b of grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []) if (hits(b, x, z)) return true;
       return false;
     };
-    const floor = (x, z) => player.sampleFloorHeight(x, z);
-    const start = [Math.round(player.rig.position.x / STEP), Math.round(player.rig.position.z / STEP)];
+    const walkable = (x, z) => {
+      const y = player.sampleFloorHeight(x, z);
+      return y !== null && Math.abs(y) <= 0.45 && !blocked(x, z);
+    };
+    const cell = (x, z) => [Math.round(x / STEP), Math.round(z / STEP)];
+    const start = cell(player.rig.position.x, player.rig.position.z);
     const seen = new Set([start.join(',')]);
     const queue = [start];
     while (queue.length) {
@@ -59,103 +108,160 @@ async function survey(beat) {
         const nx = ix + dx;
         const nz = iz + dz;
         const key = `${nx},${nz}`;
-        if (seen.has(key) || Math.abs(nx * STEP) > 12 || Math.abs(nz * STEP) > 20) continue;
-        const y = floor(nx * STEP, nz * STEP);
-        if (y === null || Math.abs(y) > 0.45 || blocked(nx * STEP, nz * STEP)) continue;
+        const x = nx * STEP;
+        const z = nz * STEP;
+        if (seen.has(key) || x < BOUNDS.x0 || x > BOUNDS.x1 || z < BOUNDS.z0 || z > BOUNDS.z1) continue;
+        if (!walkable(x, z)) continue;
         seen.add(key);
         queue.push([nx, nz]);
       }
     }
+
+    // The walk from one spot to another over the reachable cells, in metres (straight and diagonal
+    // steps, so within a few percent of the real line).
+    const walk = (from, to) => {
+      const a = cell(from[0], from[1]).join(',');
+      const goal = cell(to[0], to[1]).join(',');
+      if (!seen.has(a) || !seen.has(goal)) return null;
+      const dist = new Map([[a, 0]]);
+      const open = [[0, a]];
+      while (open.length) {
+        let best = 0;
+        for (let i = 1; i < open.length; i++) if (open[i][0] < open[best][0]) best = i;
+        const [d, key] = open.splice(best, 1)[0];
+        if (key === goal) return d;
+        if (d > dist.get(key)) continue;
+        const [ix, iz] = key.split(',').map(Number);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const next = `${ix + dx},${iz + dz}`;
+          if (!seen.has(next)) continue;
+          if (dx && dz && (!seen.has(`${ix + dx},${iz}`) || !seen.has(`${ix},${iz + dz}`))) continue;
+          const nd = d + (dx && dz ? Math.SQRT2 : 1) * STEP;
+          if (nd < (dist.get(next) ?? Infinity)) {
+            dist.set(next, nd);
+            open.push([nd, next]);
+          }
+        }
+      }
+      return null;
+    };
+
+    // A doorway's clear width: the longest run of spots across it a player's middle can stand on,
+    // plus the player's own width, at the narrowest of a few planes through the wall.
+    const widths = {};
+    for (const d of DOORWAYS) {
+      let narrowest = Infinity;
+      for (const plane of d.planes) {
+        let run = 0;
+        let longest = 0;
+        for (let u = -d.width / 2 - 0.6; u <= d.width / 2 + 0.6; u += 0.02) {
+          const free = d.axis === 'z' ? !blocked(d.centre + u, plane) : !blocked(plane, d.centre + u);
+          run = free ? run + 0.02 : 0;
+          longest = Math.max(longest, run);
+        }
+        narrowest = Math.min(narrowest, longest ? longest + RADIUS * 2 : 0);
+      }
+      widths[d.id] = narrowest;
+    }
+
     // A door shut on a player standing in its doorway: can they still walk out, both ways?
     const escapes = {};
-    for (const id of ['A', 'B']) {
-      const { door } = scene.aft.doors[id];
+    for (const id of LOCKED) {
+      const { door, portal } = scene.ship.doors[id];
       const wasEmpty = door.collider.min.x > door.collider.max.x;
       door.collider.copy(door.closedBox);
-      const x = door.closedBox.min.x + (door.closedBox.max.x - door.closedBox.min.x) / 2;
+      const x = (door.closedBox.min.x + door.closedBox.max.x) / 2;
       const z = (door.closedBox.min.z + door.closedBox.max.z) / 2;
       escapes[id] = [-1, 1].map((dir) => {
         player.rig.position.set(x, 0, z);
-        const moved = player.resolveCollisionXZ(player.rig.position.clone().add({ x: 0, y: 0, z: dir * 0.12 }));
-        return Math.abs(moved.z - z) > 0.05;
+        const step = portal.axis === 'z' ? { x: 0, y: 0, z: dir * 0.12 } : { x: dir * 0.12, y: 0, z: 0 };
+        const moved = player.resolveCollisionXZ(player.rig.position.clone().add(step));
+        return Math.hypot(moved.x - x, moved.z - z) > 0.05;
       });
       if (wasEmpty) door.collider.makeEmpty();
     }
-    return { cells: [...seen], blockedAt: (pts) => pts.map(([x, z]) => blocked(x, z)), escapes, colliders: boxes.length };
-  }, STEP);
-  const blockedAt = (pts) =>
-    page.evaluate(({ pts }) => {
-      const player = window.__DEBUG__.engine.getCurrentScene().player;
-      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-      return pts.map(([x, z]) => player.colliders.some(({ box: b }) => {
-        if (b.max.y <= 0.25 || b.min.y >= 1.8 || b.min.x > b.max.x) return false;
-        const dx = x - clamp(x, b.min.x, b.max.x);
-        const dz = z - clamp(z, b.min.z, b.max.z);
-        return dx * dx + dz * dz < 0.35 * 0.35;
-      }));
-    }, { pts });
-  const stands = await blockedAt(STANDS.map((s) => [s[1], s[2]]));
+    return {
+      cells: [...seen],
+      colliders: boxes.length,
+      stands: STANDS.map(([, x, z]) => blocked(x, z)),
+      walks: STANDS.slice(0, -1).map((s, i) => walk([s[1], s[2]], [STANDS[i + 1][1], STANDS[i + 1][2]])),
+      widths,
+      escapes,
+    };
+  }, { STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED: LOCKED_IDS });
   await page.close();
-  return { reach: new Set(result.cells), escapes: result.escapes, colliders: result.colliders, stands };
+  return { ...result, reach: new Set(result.cells) };
 }
 
-const inRect = (x, z, r, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && z >= r.z0 - pad && z <= r.z1 + pad;
+const cellsOf = (reach) => [...reach].map((key) => key.split(',').map((n) => Number(n) * STEP));
+/** The zone a reachable spot is in. The turret's dome bulges past its bay's port wall. */
 const where = (x, z) => {
-  if (inRect(x, z, CABIN)) return 'cabin';
-  for (const id of ['A', 'B']) if (Math.abs(x - DOORS[id].x) <= DOOR.half && z > CABIN.z1 && z < AFT_WALL.back) return `door ${id}`;
-  // The gunner's bay runs past the room's far wall; nobody walks into it (the turret's ring fills its mouth).
-  for (const id of ['gunner', 'pilot']) if (inRect(x, z, ROOMS[id])) return id;
+  const id = zoneAt(x, z);
+  if (id) return id;
+  const t = ZONES.turret;
+  if (x < t.x0 && x >= t.x0 - DOME.depth && Math.abs(z - SEATS.turret.z) <= DOME.halfMouth) return 'turret';
   return null;
 };
 /** Whether any reachable cell is within `range` of a point: the player can get near enough to use it. */
-const near = (reach, x, z, range) => [...reach].some((key) => {
-  const [ix, iz] = key.split(',').map(Number);
-  return Math.hypot(ix * STEP - x, iz * STEP - z) <= range;
-});
-
-/** Every spot the game stands the player on: [what, x, z]. */
-const STANDS = [
-  ['waking', WAKE_SPOT.x, WAKE_SPOT.z],
-  ['the console approach', CONSOLE.x, CONSOLE.approachZ],
-  ['in front of door A', DOORS.A.x, AFT_WALL.face - 1.4],
-  ['in front of door B', DOORS.B.x, AFT_WALL.face - 1.4],
-  ['out of the gunner’s seat', SEATS.gunner.x, SEATS.gunner.standZ],
-  ['out of the pilot’s seat', SEATS.pilot.x, SEATS.pilot.standZ],
-];
+const near = (reach, p, range) => cellsOf(reach).some(([x, z]) => Math.hypot(x - p.x, z - p.z) <= range);
+const list = (pts) => pts.slice(0, 4).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' | ');
 
 const shut = await survey('doorA');
 const open = await survey('pilot');
 
-const cellsOf = (reach) => [...reach].map((key) => key.split(',').map((n) => Number(n) * STEP));
-const strays = (reach, allowed) => cellsOf(reach).filter(([x, z]) => !allowed.includes(where(x, z)));
-
-// Shut, a doorway still has a recess in front of its leaf (the wall is 1.2 m thick and the leaf is
-// in the middle of it); how far in a player gets is the next check's.
-const shutStrays = strays(shut.reach, ['cabin', 'door A', 'door B']);
-check(`doors shut: all ${shut.reach.size} reachable spots are in the cabin or a doorway's recess (${shut.colliders} colliders)`, shutStrays.length === 0, shutStrays.slice(0, 4).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' | '));
-const openStrays = strays(open.reach, ['cabin', 'door A', 'door B', 'gunner', 'pilot']);
-check(`doors open: all ${open.reach.size} reachable spots are in the cabin, a doorway or a room`, openStrays.length === 0, openStrays.slice(0, 4).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' | '));
-
-check('the navigation console can be reached (within its 3.0 m)', near(shut.reach, CONSOLE.x, CONSOLE.z, 3.0));
-for (const id of ['A', 'B']) {
-  check(`door ${id} can be reached while shut (within 2.6 m)`, near(shut.reach, DOORS[id].x, AFT_WALL.face, 2.6));
-  check(`hotwire box ${id} can be reached (within 2.4 m)`, near(shut.reach, DOORS[id].box.x, AFT_WALL.face, 2.4));
-  check(`doorway ${id}: nobody gets past the shut leaf (no spot beyond the middle of the wall)`, !cellsOf(shut.reach).some(([x, z]) => where(x, z) === `door ${id}` && z > (AFT_WALL.face + AFT_WALL.back) / 2 - 0.3));
-  check(`doorway ${id} is walkable once its door is open`, cellsOf(open.reach).some(([x, z]) => where(x, z) === `door ${id}`));
-  check(`a player in doorway ${id} when its door is shut can walk out, either way`, shut.escapes[id].every(Boolean), `toward the cabin ${shut.escapes[id][0]}, toward the room ${shut.escapes[id][1]}`);
+const shutCells = cellsOf(shut.reach);
+const openCells = cellsOf(open.reach);
+const shutStrays = shutCells.filter(([x, z]) => where(x, z) === null);
+check(`doors shut: all ${shut.reach.size} reachable spots are inside the floor plan (${shut.colliders} colliders)`, shutStrays.length === 0, list(shutStrays));
+const openStrays = openCells.filter(([x, z]) => where(x, z) === null);
+check(`doors open: all ${open.reach.size} reachable spots are inside the floor plan`, openStrays.length === 0, list(openStrays));
+for (const id of ['turret', 'bridge']) {
+  const inside = shutCells.filter(([x, z]) => where(x, z) === id);
+  check(`doors shut: nobody gets into ${id}`, inside.length === 0, list(inside));
 }
-for (const id of ['gunner', 'pilot']) {
-  check(`the ${id}’s seat can be reached (within 2.4 m)`, near(open.reach, SEATS[id].x, SEATS[id].z, 2.4));
-  const inRoom = cellsOf(open.reach).filter(([x, z]) => where(x, z) === id).length;
-  check(`the ${id} room has room to walk in (${(inRoom * STEP * STEP).toFixed(1)} m² reachable)`, inRoom * STEP * STEP > 8);
+for (const id of ZONE_IDS) {
+  const area = openCells.filter(([x, z]) => where(x, z) === id).length * STEP * STEP;
+  check(`${id} has deck to walk on (${area.toFixed(1)} m² reachable)`, area > 6);
 }
-STANDS.forEach(([what, x, z], i) => check(`standing spot "${what}" (${x}, ${z}) is clear of every collider`, !open.stands[i]));
+
+check('the power board can be reached (within its 3.2 m)', near(shut.reach, RELINK_TERMINAL, 3.2));
+for (const id of LOCKED_IDS) {
+  const p = portal(id);
+  check(`${id}: the door can be reached while shut (within 2.6 m)`, near(shut.reach, portalPoint(p), 2.6));
+  // From the box's own side of the wall: the other turret door's box is not this one's.
+  const box = boxPoint(p);
+  const side = { x: box.x + box.nx * 0.6, z: box.z + box.nz * 0.6 };
+  check(`${id}: the hotwire box can be reached from its side (within 2.4 m)`, near(shut.reach, side, 2.4 - 0.6));
+  check(`${id}: the doorway is walkable once its door is open`, near(open.reach, portalPoint(p), STEP));
+  check(`${id}: a player in the doorway when the door shuts can walk out, either way`, shut.escapes[id].every(Boolean), `low side ${shut.escapes[id][0]}, high side ${shut.escapes[id][1]}`);
+}
+for (const id of SEALED_IDS) check(`${id}: the sealed door can be reached (within 2.6 m)`, near(open.reach, portalPoint(portal(id)), 2.6));
+for (const id of ['turret', 'helm']) check(`the ${id} seat can be reached (within 2.4 m)`, near(open.reach, SEATS[id], 2.4));
+STANDS.forEach(([what, x, z], i) => check(`standing spot "${what}" (${x.toFixed(2)}, ${z.toFixed(2)}) is clear of every collider`, !open.stands[i]));
+
+for (const d of DOORWAYS) {
+  const w = open.widths[d.id];
+  check(`doorway ${d.id} is ${w.toFixed(2)} m clear (at least ${MIN_DOORWAY} m)`, w >= MIN_DOORWAY - 0.02);
+}
+
+// The walks the three levels ask for, each from where the last one left the player.
+const WALKS = [
+  ['Level 1: waking to the power board', 0],
+  ['Level 2: the power board to the Turret Bay', 1],
+  ['Level 3: the turret seat to the Bridge door', 3],
+  ['Level 3: the Bridge door to the helm', 4],
+];
+for (const [name, i] of WALKS) {
+  const m = open.walks[i];
+  const s = m === null ? null : m / PLAYER.WALK_SPEED;
+  check(`${name}: ${m === null ? 'no way' : `${m.toFixed(1)} m, ${s.toFixed(1)} s at ${PLAYER.WALK_SPEED} m/s`} (at most ${MAX_WALK_M} m and ${MAX_WALK_S} s)`, m !== null && m <= MAX_WALK_M && s <= MAX_WALK_S);
+}
 
 if (process.argv.includes('--map')) {
-  // The deck from above, console end at the top: # reachable, . not.
-  for (let z = CABIN.z0 - 0.4; z <= ROOMS.gunner.z1 + 1.4; z += STEP * 2) {
+  // The ship from above, bow at the top, port on the left: # reachable, . not.
+  for (let z = BOUNDS.z0; z <= BOUNDS.z1; z += STEP * 4) {
     let row = '';
-    for (let x = CABIN.x0 - 0.6; x <= CABIN.x1 + 0.6; x += STEP) row += open.reach.has(`${Math.round(x / STEP)},${Math.round(z / STEP)}`) ? '#' : '.';
+    for (let x = BOUNDS.x0; x <= BOUNDS.x1; x += STEP * 2) row += open.reach.has(`${Math.round(x / STEP)},${Math.round(z / STEP)}`) ? '#' : '.';
     console.log(row);
   }
 }

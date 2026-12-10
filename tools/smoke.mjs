@@ -4,8 +4,8 @@
 //   npm run build && npx vite preview   (in another terminal)
 //   npm run smoke            (or: node tools/smoke.mjs [baseUrl])
 //
-// Scenes: the title screen, the opening cinematic, the Wren in the dark, with its lights back, and
-// with both side rooms open.
+// Scenes: the title screen, the opening cinematic, the Wren in the blackout, with its power back,
+// and with the Turret Bay and the Bridge open.
 // Plus one boot with browser storage blocked (some private modes and managed school Chromebooks),
 // which used to leave a black screen: the game must boot and play without saving.
 import { chromium } from 'playwright';
@@ -18,7 +18,7 @@ const CASES = [
   { name: 'intro', query: '?newGame=1&tier=low', kind: 'IntroScene' },
   { name: 'ship-dark', query: '?beat=console&tier=low', kind: 'ShipInteriorScene' },
   { name: 'ship-lit', query: '?beat=doorA&tier=low', kind: 'ShipInteriorScene' },
-  // Both doors open and both side rooms drawn.
+  // All three locked doors open.
   { name: 'ship-rooms', query: '?beat=pilot&tier=low', kind: 'ShipInteriorScene' },
   { name: 'storage-blocked', query: '?newGame=1&tier=low', kind: 'IntroScene', blockStorage: true },
 ];
