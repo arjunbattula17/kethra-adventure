@@ -13,6 +13,70 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-08 to 09 (Claude Code, model Claude Fable 5.2): the whole ship
+
+**What the team asked for:** two written briefs pasted into the session. The first ("The whole
+ship") set the rooms, the three levels (Blackout, Turret, Bridge), the floor plan's shape, what
+each room holds, the power board's five circuits, the minimap, the performance budgets and the
+checklist, and came with a picture of another game's map marked as not to be copied. The second
+asked for the interrupted work to be audited, finished and verified, with nothing claimed that was
+not run.
+
+**What the AI produced:** all of the code and documents on the branch `feat/whole-ship`
+(DECISIONS D-50). The main session wrote the floor-plan table, the shell and doorway builders, the
+sight culling, the light pool, the Turret Bay and Bridge, the director's three levels, the
+minimap, the edge chevron, the tools (plan, probe, count, collision check, tour, the flow test's
+new route) and these documents. Six parallel AI workers each owned a set of files and wrote: the
+Commons; the hallways and Electrical; the Cargo Hold, engine rooms and Drive Core; the power
+board's whole-ship map; the level cards, level select and area sounds; the last shot's ship. A
+seventh brought the stress tests up to the new layout. The main session read each worker's files,
+ran the tests on the joined result and looked at the pictures before keeping any of it.
+
+**Assets:** nothing was downloaded and nothing came from an image or audio model. Every new room
+is built in code from the Quaternius Modular Sci-Fi MegaKit pieces the Watch Room already used
+(docs/ASSET_LICENSE_LOG.md) and from boxes and cylinders; every new sign, screen, label and stain
+is painted on a canvas in code; every new sound is synthesized (`src/audio/zoneBeds.ts`). The
+picture of another game's map that came with the brief was used for nothing: the layout is the
+brief's own written floor plan, and the Commons has no round tables and no button table.
+
+**What came from the team's briefs, not the AI:** the list of rooms and which are sealed, the three
+levels and their names, the order of the objectives, what each room should hold, the power board's
+five circuits and their colours, the taped door's words, the budgets and the limits on each walk.
+
+**What the AI decided, which the team should check:** the list under "Defaults chosen" in D-50
+(room sizes moved to fit the 4 m grid and the walk limit, where each sealed room's door is, the
+power board's layout, the sliver rule in the sight culling, the card timings, the sound of each
+area, the title ship in the last shot). The AI did not merge, push or deploy the branch.
+
+**Mistakes the AI made and caught**
+- Its change to the ambient shadowing crashed the game at start-up: three.js r185's pass reads a
+  buffer it has not made when it is handed a depth texture in its constructor. The parallel
+  workers' own start-up checks reported it within minutes; the fix hands the texture over after
+  the pass is built.
+- A first version of the sight culling added a safety margin at every doorway, and four doorways
+  deep the margins added up to whole rooms being drawn that had no pixel on screen. Printing the
+  angle passed through each doorway showed it.
+- The flow test failed one check of its own making (it looked for the last level card before the
+  seat had been reached). The test was fixed to wait, not loosened.
+
+**What the team must be able to explain**
+- How one table of rooms and doorways drives the walls, the colliders, the minimap, the power
+  board's plan and the tests.
+- What "only draw what can be seen through the doorways" means, and why a ship this size needs it.
+- Why the Quality setting got faster: the shadowing pass used to draw everything twice.
+- Why there are never more than six lights on, however many lamps a room has.
+- What the timing run says: every walk is inside its limit, and the whole run is 16 seconds over.
+
+**Critical evaluation (draft for the reflection form)**
+The parallel workers were quick at dressing rooms from a written list, and each one's report was
+only as good as what it had run: two reported honestly that they could not see their work because
+another worker's half-saved file had broken the build, and one reported the main session's own
+start-up bug. Counting draw calls per room, not guessing, is what found that the largest cost was
+a post-processing pass and not the new rooms. Nothing here has been played by a person or run on a
+school laptop: that is the team's to do before any of it is shown to a judge.
+
+---
+
 ## Session 2026-12-05 (Claude Code, model Claude Fable 5.2): the ship redesign, "Wake the Ship"
 
 **What the team asked for:** a written brief (pasted into the session) to replace everything after

@@ -4,6 +4,139 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-09 · The whole ship (DECISIONS D-50)
+
+Dev PC (RTX 4060), installed Chrome, headless, 1366×768 at device pixel ratio 1, vsync on, with
+`tools/perf-wake.mjs --seconds=4`: 23 views, one or more in every zone, each sampled for 4 s while
+it turns a full circle (the turret and the last shot play as they are). Budgets are the brief's:
+350 draw calls and 300k triangles on Quality, 150 and 150k on Performance, from every point.
+
+**Where it started.** With the ship built and dressed, the worst view (the middle of the Commons,
+Quality) drew 721 calls and 438k triangles, and the Watch Room alone 341 calls
+[sourced: `tools/ship-probe.mjs`, 2026-12-09, before any change below].
+
+**What was changed, one thing at a time** (same probe, same views, Quality):
+
+| Change | Watch Room calls / triangles | Commons middle calls / triangles |
+|---|---|---|
+| Before | 341 / n.r. | 721 / 438k |
+| Ambient shadowing reads the scene pass's depth, not a second drawing of the scene | 189 / 204k | 391 / 242k |
+| Sight culling passes on the exact view through each opening (no margin per opening) and works from the camera, not the feet | 172 / 168k | 359 / 207k |
+| A door's leaf, its two-sided name, its tape and its lamps drawn as one mesh each | n.r. | 347 peak (sweep below) |
+
+"n.r.": not recorded for that step. Nothing was removed from any room to get there; the Commons'
+26 meshes and 39k triangles, the hold's ten pallets and the rest are as the tour shows them.
+- **The ambient shadowing was the big one.** three.js's GTAOPass draws every mesh a second time
+  into its own normal and depth buffer. It now takes the depth texture the scene pass has just
+  written and works normals out from it (`SceneDepthGTAOPass`, `core/PostProcessing.ts`): every
+  Quality view lost about half its draw calls and triangles, and the picture is unchanged to the
+  eye (looked at before and after in the Watch Room and the Commons).
+- **Sight culling** had padded each opening by 0.12 rad to cover the screen's corners; four
+  openings deep that drew the Bridge and the Watch Room from the Commons with no pixel of either
+  on screen.
+
+**Quality, every view, after all of it** (final build's rendering; the tour and the other tests
+were running on the same machine during this sweep, so its frame times are a ceiling, not a
+measurement: see the note under the table):
+
+| View | Draw calls avg / peak (budget) | Triangles avg / peak (budget) | p50 / p95 ms (target) | Programs |
+|---|---|---|---|---|
+| watch-dark | 149 / 172 (350) | 147k / 176k (300k) | 16.6 / 19.0 (17) | 83 |
+| watch | 148 / 175 (350) | 146k / 169k (300k) | 16.7 / 19.1 (17) | 95 |
+| watch-pass | 132 / 210 (350) | 102k / 179k (300k) | 16.7 / 18.8 (17) | 98 |
+| commons-dark | 143 / 320 (350) | 106k / 199k (300k) | 16.7 / 18.5 (17) | 91 |
+| commons-entry | 125 / 225 (350) | 94k / 185k (300k) | 16.6 / 19.7 (17) | 103 |
+| commons-middle | 149 / 347 (350) | 108k / 208k (300k) | 16.7 / 18.3 (17) | 106 |
+| commons-aft | 109 / 174 (350) | 80k / 136k (300k) | 16.7 / 37.5 (17) | 108 |
+| fore-spine | 81 / 119 (350) | 37k / 100k (300k) | 16.7 / 22.1 (17) | 110 |
+| fore-corridor | 89 / 165 (350) | 42k / 120k (300k) | 16.6 / 26.7 (17) | 113 |
+| fore-corridor-port | 76 / 126 (350) | 24k / 45k (300k) | 16.7 / 19.9 (17) | 115 |
+| bridge | 70 / 133 (350) | 23k / 55k (300k) | 16.7 / 19.4 (17) | 117 |
+| turret-bay | 64 / 93 (350) | 34k / 42k (300k) | 16.8 / 20.1 (17) | 119 |
+| turret | 39 / 40 (350) | 8k / 9k (300k) | 16.7 / 20.3 (17) | 117 |
+| port-passage | 76 / 143 (350) | 36k / 84k (300k) | 16.7 / 18.1 (17) | 126 |
+| electrical | 49 / 75 (350) | 24k / 48k (300k) | 16.6 / 19.2 (17) | 126 |
+| aft-spine | 81 / 147 (350) | 42k / 86k (300k) | 16.7 / 20.3 (17) | 126 |
+| cargo | 86 / 163 (350) | 66k / 97k (300k) | 16.6 / 18.4 (17) | 126 |
+| port-engine | 68 / 102 (350) | 40k / 78k (300k) | 16.9 / 37.4 (17) | 126 |
+| stbd-engine | 67 / 103 (350) | 39k / 79k (300k) | 16.7 / 18.0 (17) | 126 |
+| port-link | 50 / 72 (350) | 24k / 49k (300k) | 16.8 / 18.6 (17) | 126 |
+| stbd-link | 52 / 70 (350) | 25k / 50k (300k) | 16.6 / 19.5 (17) | 126 |
+| drive-core | 86 / 153 (350) | 61k / 121k (300k) | 16.7 / 18.6 (17) | 126 |
+| outro | 31 / 31 (160) | 59k / 59k (300k) | 16.6 / 25.5 (17) | 101 |
+
+- Every view is inside both budgets. The closest is the middle of the Commons at a peak of 347
+  calls of 350: from there four doorways and the gallery are in view at once.
+- **Frame time:** p50 is the display's 16.6 to 16.9 ms everywhere. p95 is over the 17 ms target
+  in every view, as it has been in every sweep by this tool at vsync (2026-12-05 table below);
+  an earlier sweep of the same views with nothing else running gave p95 17.2 to 22.7 ms and one
+  250 ms hitch in the Watch Room [sourced: the sweep before the door merges, 2026-12-09].
+- **Programs** end at 126 with the whole ship visited; the one-cabin game ended at 128 on Quality
+  (Pilot room, table below). No shader was written for the ship.
+
+**Performance, every view**, Chrome's processor throttle at 6× from before the page loads, nothing
+else running on the machine, the final build (budgets 150 calls and 150k triangles; over is bold):
+
+| View | Draw calls avg / peak (budget) | Triangles avg / peak (budget) | p50 / p95 ms (target) | Programs |
+|---|---|---|---|---|
+| watch-dark | 120 / 145 (150) | 148k / **179k** (150k) | **40.5** / 72.3 (33) | 70 |
+| watch | 119 / 144 (150) | 148k / **172k** (150k) | **34.8** / 65.5 (33) | 88 |
+| watch-pass | 105 / **170** (150) | 95k / **179k** (150k) | 20.1 / 42.4 (33) | 110 |
+| commons-dark | 74 / 145 (150) | 55k / 78k (150k) | **35.2** / 58.4 (33) | 101 |
+| commons-entry | 89 / **184** (150) | 80k / **185k** (150k) | **41.1** / 74.9 (33) | 110 |
+| commons-middle | 77 / **171** (150) | 57k / 78k (150k) | **33.7** / 53.6 (33) | 110 |
+| commons-aft | 87 / 128 (150) | 65k / 108k (150k) | **37.7** / 65.3 (33) | 110 |
+| fore-spine | 58 / 84 (150) | 30k / 80k (150k) | 22.7 / 48.7 (33) | 110 |
+| fore-corridor | 69 / 134 (150) | 30k / 75k (150k) | 32.2 / 46.2 (33) | 110 |
+| fore-corridor-port | 61 / 111 (150) | 19k / 35k (150k) | **34.0** / 54.7 (33) | 110 |
+| bridge | 50 / 97 (150) | 22k / 52k (150k) | 24.0 / 35.6 (33) | 110 |
+| turret-bay | 48 / 78 (150) | 24k / 32k (150k) | 19.5 / 36.6 (33) | 110 |
+| turret | 26 / 28 (150) | 8k / 10k (150k) | 16.6 / 23.9 (33) | 101 |
+| port-passage | 51 / 117 (150) | 26k / 72k (150k) | 25.9 / 41.5 (33) | 110 |
+| electrical | 32 / 50 (150) | 24k / 47k (150k) | 21.2 / 39.7 (33) | 110 |
+| aft-spine | 58 / 105 (150) | 37k / 58k (150k) | 31.1 / 48.1 (33) | 110 |
+| cargo | 61 / 106 (150) | 63k / 91k (150k) | 21.9 / 45.3 (33) | 110 |
+| port-engine | 45 / 79 (150) | 33k / 59k (150k) | 16.9 / 25.3 (33) | 110 |
+| stbd-engine | 48 / 79 (150) | 34k / 59k (150k) | 20.1 / 40.6 (33) | 110 |
+| port-link | 36 / 54 (150) | 23k / 49k (150k) | 17.6 / 35.5 (33) | 110 |
+| stbd-link | 37 / 56 (150) | 23k / 50k (150k) | 23.3 / 35.9 (33) | 110 |
+| drive-core | 68 / 125 (150) | 60k / 119k (150k) | 30.2 / 41.1 (33) | 110 |
+| outro | 20 / 21 (80) | 57k / 59k (150k) | 16.6 / 20.7 (33) | 107 |
+
+- **Before** (same tool's probe, before any change): the Watch Room 152 calls and 160k triangles,
+  the middle of the Commons 334 calls and 210k [sourced: `tools/ship-probe.mjs`, 2026-12-09].
+  The Performance tier has no ambient shadowing, so the first change above gave it nothing; its
+  gain is the sight culling, and on this tier sight now goes three openings deep and an opening
+  must fill 2 degrees of the view to pass it on (`REACH.low`, `zoneSight.ts`).
+- **Five views are still over a budget, and every one of them has the Watch Room in it.** The
+  Watch Room is the old cabin: about 120 calls and 148k triangles by itself on this tier, which
+  was the whole budget when it was the whole game (2026-12-05 table below: 108 to 127 calls, 135k
+  to 147k). Turning in it peaks at 172k to 179k triangles; looking into it from its passage or
+  from the Commons adds the passage or the Commons on top (170 to 184 calls, 179k to 185k). The
+  rest of the ship, eighteen views, is inside both budgets on this tier, most at half.
+- Getting the last five under means a lighter Watch Room on this tier (a simplified copy of its
+  props, or an atlas for its 130-odd one-off materials). That is not done: it is the room the
+  brief said to keep as it is, and removing things from it to pass was ruled out.
+- **Frame time** at 6×: p50 is over the 33 ms target in the Watch Room (35 to 41 ms; it was 34 ms
+  in the one-cabin game by this measure), on entering the Commons (41 ms) and at its aft end
+  (38 ms), and within about 2 ms of it at the Commons' middle and one end of the fore corridor;
+  everywhere else it is under. This throttle stands in for a slow laptop and is not one
+  (2026-09-27 entry below).
+
+**Per zone** (`node tools/ship-count.mjs high`, meshes and triangles of each zone's own group
+after batching): Watch Room 167 meshes / 142k; watchPass 11 / 0.7k; Commons 26 / 39k; foreSpine 14 / 1.8k;
+foreCorridor 28 / 5.2k; Bridge 27 / 8.9k; Turret Bay 34 / 12.8k; portPassage 22 / 2.3k;
+Electrical 21 / 7.0k; aftSpine 25 / 2.9k; Cargo Hold 17 / 36k; port engine 18 / 10.6k; starboard
+engine 19 / 10.7k; portLink 13 / 2.4k; stbdLink 14 / 3.6k; Drive Core 21 / 20k. The Watch Room is the old cabin and still the heaviest thing
+aboard: 132 of its meshes have a material nothing else shares.
+
+**Not done.**
+- The Watch Room's 167 meshes were not merged further: most differ by texture, and an atlas for
+  them is a job of its own.
+- Each kit file brings its own copy of the steel materials, so a zone can hold two meshes of
+  "the same" steel: one draw call each that a material dedupe by name would save.
+- Nothing here was run on the Intel UHD laptop or a Chromebook.
+
 ## 2026-12-05 · The ship redesign (DECISIONS D-44)
 
 Dev PC (RTX 4060), installed Chrome, headless, 1366×768 at device pixel ratio 1, vsync on, with

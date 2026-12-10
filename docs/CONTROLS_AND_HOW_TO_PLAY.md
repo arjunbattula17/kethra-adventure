@@ -10,9 +10,11 @@ with the character's skills and stats changing how the puzzles play, and no comb
 
 ## Description
 Your survey ship, the Wren, went dark past the edge of the charts. You wake on its deck with the
-lights out, alone, and bring the ship back to life one system at a time: the lights, a sealed door,
-the debris laser, a second door, the helm. It takes about three and a half minutes. Rated E: the
-only things in your way are darkness, locked doors and drifting rock.
+lights out, alone, and bring the ship back one level at a time: BLACKOUT (find Electrical and
+restore the power), TURRET (get into the turret bay and clear the rocks round the ship) and BRIDGE
+(get onto the bridge and take the helm). The whole ship can be walked: a Commons in the middle,
+hallways with signs at every junction, a hold, two engine rooms and the drive core. It takes a
+little under five minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
 
 ## Target audience
 Players aged 10 and up who like exploration and puzzle games. Every puzzle can be retried at once,
@@ -70,29 +72,42 @@ pause menu. While you play, the keys you need right now are also listed on the l
 Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 
 ## How to play
-A yellow arrow floats over whatever there is to do next, the line at the top left says what it is,
-and the map at the lower left shows where it is. Walk up to it and press `E`.
+A yellow arrow floats over whatever there is to do next. When that is in another room, a yellow
+chevron at the edge of the screen points to the doorway that leads to it. The line at the top left
+says what the objective is, and the map at the lower left shows the whole ship, where you are and
+where the objective is. Walk up to it and press `E`.
 
-1. **Wake.** After the opening you come to on your back on the deck: you look round at the red
-   lamp blinking on the navigation console and at the two doors, push yourself up and stand
-   (about ten seconds; hold `Space` to skip). Three prompts then appear in the middle of the
-   screen, one at a time, and each waits until you have done it: click to look around and move the
-   mouse; walk with `W` `A` `S` `D`; turn to face the bouncing yellow arrow. Walk to the console.
-2. **Relink (the lights).** The console's power bus is down. Each breaker on the junction has a
-   port, and the system it powers has an identical one: drag a wire from a port to the port that
-   looks the same. Wires cannot cross or overlap, and cannot go through the junction, the scorched
-   cells or another colour's port; a wire can be as long as it needs to be. While you drag, the port
-   you are heading for pulses. Drag back along a wire to shorten it; right-click a wire to clear it;
-   `R` resets the board. Every colour also has its own shape.
-3. **The lights come back,** and you turn to face two doors. The arrow is on the right-hand one.
-4. **A sealed door.** The door will not open: its lock has no power. The arrow moves to the bypass
-   box beside it.
-5. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the cabin bus) onto the wire
-   of the part that needs 12 V; read the rating plates under the parts. Step 2: press `Space` when
-   the BUS STABILITY needle is in the green. A good pulse draws the bolt back one notch; a miss lets
-   it slide back one. Three good pulses open the door.
-6. **The gunner's seat.** Go through the door and sit in the turret.
-7. **Clearance (the rocks).** Rocks are drifting around the ship, and it is not safe to leave until
+**The levels.** A card names each level as it starts and again when it is complete. The game saves
+at each. **Levels** on the title screen starts again from any level you have already reached.
+
+### Level 1 · Blackout
+1. **Wake.** After the opening you come to on your back on the deck of the Watch Room: you look
+   round at the red lamp blinking on the dead console, push yourself up and stand (about ten
+   seconds; hold `Space` to skip). Three prompts then appear in the middle of the screen, one at
+   a time, and each waits until you have done it: click to look around and move the mouse; walk
+   with `W` `A` `S` `D`; turn to face the yellow arrow.
+2. **Find Electrical.** The ship is dark. Go out through the Watch Room's doorway, across the
+   Commons (the tall room with the status column in the middle) and through the doorway marked
+   ELECTRICAL. The power board is on the far wall, under a blinking red lamp.
+3. **Relink (the power).** The board is a map of the ship. Each breaker by the ENGINEERING BUS has
+   a port, and the system it powers has an identical one somewhere on the ship: drag a wire from a
+   port to the port that looks the same. Wires cannot cross or overlap, and cannot go through the
+   bus, the scorched cells or another colour's port; a wire can be as long as it needs to be. While
+   you drag, the port you are heading for pulses. Drag back along a wire to shorten it; right-click
+   a wire to clear it; `R` resets the board. Every colour also has its own shape. Each circuit
+   you join shows on the map as you join it.
+4. **Every light comes on at once,** and the status column in the Commons lights from bow to stern.
+
+### Level 2 · Turret
+5. **A locked door.** The Turret Bay has two doors, one off the fore corridor and one off the port
+   passage, and they share a circuit: opening either opens both. The door will not open: its lock
+   has no power. The arrow moves to the hotwire box beside it.
+6. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the ship's bus) onto the
+   wire of the part that needs 12 V; read the rating plates under the parts. Step 2: press
+   `Space` when the BUS STABILITY needle is in the green. A good pulse draws the bolt back one
+   notch; a miss lets it slide back one. Three good pulses open the doors.
+7. **The gunner's seat.** Go in and sit in the turret.
+8. **Clearance (the rocks).** Rocks are drifting around the ship, and it is not safe to leave until
    they are cleared. They come at the front window only. Turn the debris laser with the mouse or the
    arrow keys and fire with a click or `Space`; hold to keep firing. Every hit shows a yellow +1
    where it landed, and each of the three rounds is announced in large letters ("ROUND 2"). A rock
@@ -100,12 +115,22 @@ and the map at the lower left shows where it is. Walk up to it and press `E`.
    that round starts again: there is no way to lose. **Aim assist:** press `T` or click the switch
    at the top of the screen and the laser aims itself; you only press `Space` to fire. The game
    offers it if rocks keep getting through.
-8. **The second door** is across the cabin, with its box on its left. Its labels are scorched, so
-   follow each wire by its colour from its part down to its end; its feed plate is torn (the circled
-   "?" marks the missing number, and the lock's own plate has the answer), and its green band is
-   narrower and moves.
-9. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view, its status
-   readout, and one of the endings below.
+
+### Level 3 · Bridge
+9. **The Bridge door** is at the bow end of the fore corridor, taped across: "HELM OFF. ASK ME
+   WHY." Its hotwire box is burned. The labels are scorched, so follow each wire by its colour from
+   its part down to its end; its feed plate is torn (the circled "?" marks the missing number, and
+   the lock's own plate has the answer), and its green band is narrower and moves.
+10. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view, its
+    status readout, and one of the endings below.
+
+**Other doors.** Six rooms are sealed for this voyage (Infirmary, Security, Survey Office, Life
+Support, Comms and Deflectors). Their doors show a red lamp, and ORION says why each stays shut.
+The Bridge door cannot be opened before the rocks are cleared; ORION says so if you try.
+
+**The map.** It turns so that the way you face is up; Settings has a switch to keep the bow up
+instead. Rooms you have not been to are dim. A padlock marks a locked door and the yellow dot is
+the objective. `M` hides it and shows it.
 
 **Endings.** How the puzzles went decides how the game ends, and ORION's line before each puzzle
 changes with how the one before it went. The end screen says which ending you reached ("Ending #2
@@ -114,13 +139,13 @@ of 3 unlocked") and offers **Play again**, which starts a new game with a clean 
 - **Rough Trip:** any other run. The readout shows a warning beside each system whose puzzle had
   mistakes.
 - **No Hints Left:** every hint in every puzzle was used.
-- A mistake is a wire move the lighting board refuses, a wrong wire or a mistimed pulse in a bypass
+- A mistake is a wire move the power board refuses, a wrong wire or a mistimed pulse in a bypass
   box, or a rock that reaches the shield. The hints are listed under "If you are stuck".
 - There is a fourth, secret ending for a ship left entirely alone.
 
 **Stats.** Each puzzle teaches the character something, and that changes the next one: solving the
-lighting board raises Engineering, which makes the tester name each wire and widens the green band;
-opening the first door raises Perception, which makes the turret's radar mark the next rock to
+power board raises Engineering, which makes the tester name each wire and widens the green band;
+opening the Turret Bay raises Perception, which makes the turret's radar mark the next rock to
 arrive; clearing the rocks raises Engineering again, which fills in the torn label. The character
 sheet (`Tab`) shows the six stats and what each does.
 
@@ -131,7 +156,7 @@ them again.
 **The controls list.** The list of keys on the left has a tab on its edge: click it (or press
 `H`) to slide the list away to the screen's edge and back. It remembers which you chose.
 
-**If you are stuck.** Every puzzle helps more the longer it is open. The lighting board gives a
+**If you are stuck.** Every puzzle helps more the longer it is open. The power board gives a
 hint from ORION, then shows one wire as a ghost, then offers to draw a wire for you. The bypass box
 draws the eye to the label and then to the right wire, and widens the green band after a run of
 misses. The turret offers aim assist, and its rocks slow down if a round has had to restart twice.
@@ -145,10 +170,10 @@ map.
 off and on. The volume sliders are in Settings.
 
 **Saving.** The game saves by itself at each checkpoint: on waking, when the lights return, when
-each door opens and when the rocks are cleared. Continue on the title screen picks up at the last
+the Turret Bay and the Bridge open and when the rocks are cleared. Continue on the title screen picks up at the last
 one. Finishing the game clears the save.
 
 **The arrow keys** move, exactly as `W` `A` `S` `D` do; both work at once. Looking around is
-with the mouse only. Inside the puzzles the arrow keys keep their own jobs: the lighting board has a
+with the mouse only. Inside the puzzles the arrow keys keep their own jobs: the power board has a
 keyboard cursor (arrows, `Space`, `Backspace`), the bypass box takes `1` to `5` and `Space`,
 and the turret aims with the mouse, `W` `A` `S` `D` or the arrow keys and fires with `Space`.

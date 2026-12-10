@@ -1058,14 +1058,15 @@ skipped past.
   `test-resilience.mjs`, `intro-check.mjs`, `test-hidden.mjs`.
 - **To undo:** revert the pass's commit.
 
-### D-50 · CHANGE · The whole ship: a hub, hallways, a bridge, a turret bay, Electrical, a hold, two engine rooms and a drive core — *In progress on branch feat/whole-ship, 2026-12-08, reversible*
+### D-50 · CHANGE · The whole ship: a hub, hallways, a bridge, a turret bay, Electrical, a hold, two engine rooms and a drive core — *Done 2026-12-09 on branch feat/whole-ship (not merged, not deployed), reversible*
 
 The brief ("KETHRA — The whole ship") turns the one cabin and its two side rooms into a ship to walk
 through, in three levels: BLACKOUT (wake in the Watch Room, walk to Electrical, Relink, every light
 comes on), TURRET (hotwire either turret bay door, Clearance) and BRIDGE (hotwire the bridge door,
 take the helm, the ending). The puzzles' rules and looks, the wake, the title, the black hole, the
-cold open, the story text and the end card stay as they are. This entry starts as the plan and is
-filled in as the work lands.
+cold open, the story text and the end card stay as they are. A second brief ("Resume, audit,
+complete and verify") asked for the interrupted work to be audited, finished and proved; what it
+found is under "Audit" below.
 
 - **The plan is the brief's own floor plan (its section 3), not any other game's.** The reference
   picture that came with the brief is another game's map; nothing is taken from it but the list of
@@ -1092,3 +1093,175 @@ filled in as the work lands.
   housings; the drive core; direction signs; drawing only what can be seen through the openings; a
   fixed pool of moving lights; the whole-ship minimap; Relink's whole-ship board; level cards and a
   level select; a sound bed per area.
+- **One table drives everything.** `shipLayout.ts` holds the sixteen zones and twenty-four
+  openings. The shell builder, the colliders, the minimap, the status column's plan, the power
+  board's plan, the sight culling, the collision check, the flow test's route and the tour's camera
+  spots all read it. Walls are 0.1 m thick and stand just inside each zone's edge
+  (`zoneShell.ts`, `SKIN`); `docs/interior-room-contract.md` has the rules for adding to a room.
+- **The beats are the ones the game had**, in the same order (`wake, console, lights, doorA,
+  bypassA, gunner, clearance, doorB, bypassB, pilot`), so the saves, the endings and the puzzles'
+  hand-offs did not change. A level is a run of beats: Level 1 starts at `wake`, Level 2 at
+  `doorA`, Level 3 at `doorB` (`beats.ts`, `LEVEL_STARTS`). The director raises a card at each
+  level's start and end; `ui/LevelCard.ts` shows them one at a time and never over an open puzzle.
+- **Level select.** The furthest level reached is kept apart from the save
+  (`core/LevelsReached.ts`, `kethra_levels_v1`), so finishing the game, which clears the save,
+  leaves all three levels open. Picking one starts a new journey at that level's first beat with
+  the ship as that checkpoint leaves it, and says that it replaces the saved journey.
+- **The Turret Bay's two doors share a circuit:** hotwiring either opens both. The Bridge door
+  cannot be hotwired before the rocks are cleared; ORION says why. The six sealed doors
+  (Infirmary, Security, Survey Office, Life Support, Comms, Deflectors) shudder, show a red lamp
+  and each have a line of their own.
+- **Finding the way.** The arrow floats over the objective when it is in sight. When it is not, a
+  chevron at the screen's edge points to the next doorway on the way there (the route is worked
+  out over the openings, not as the crow flies). The minimap shows the whole ship, only zones the
+  player has seen into, a padlock on each locked door, the objective's dot; it turns with the
+  player unless Settings keeps the bow up; M hides it.
+- **Level 1's card comes after the tutorial**, not with it. Both stand in the upper middle of the
+  screen, and a quick player had the second prompt drawn over the card. With the tutorial already
+  seen, the card comes as control is given, as before.
+- **The tutorial's third prompt** ("The yellow arrow points to your objective. Turn until you are
+  facing it") now asks for the doorway the chevron points to, because the first objective is three
+  rooms away and no arrow is on screen. Its closing "Follow the arrow" card is gone for the same
+  reason: the prompt ends when the player faces the way out.
+- **Relink's board is the ship's power map** (`src/ship/relink/board.ts`): six columns by eight
+  rows over the ship's own plan, the ENGINEERING BUS junction aft of the Commons, five circuits
+  (consoles green, radio violet, Commons lights blue, door locks yellow, air plant red). The rules
+  are untouched. It has 256 solutions against the old board's 112
+  [sourced: `node tools/test-relink.mjs`, 2026-12-09]. Each circuit joined answers in the ship
+  while the board is still open (`relink/shipLive.ts`): door lamps go red, the ventilation starts,
+  the radio crackles, a relay closes. The plan is drawn a little wide for its length so rooms land
+  on whole cells; it is not to the minimap's proportions.
+- **Sound.** Seven beds (Commons, hall, Electrical, engine, core, hold, Bridge;
+  `audio/zoneBeds.ts`), all synthesized, cross-faded over 1.4 s after 0.2 s in a new zone, at half
+  level and closed down to 420 Hz until the power returns. The Watch Room keeps the bed it had.
+- **The last shot shows the title's ship** (`galaxy/title/titleShip.ts`, reused at 0.72 scale),
+  not the Wren's small hull: the ship the player walked is the one they saw before New game. The
+  wide shot, its timing and each ending's departure are as before. The hull is lit by its own
+  shader; each ending's lamp level and engine colour are set through its uniforms, and its white
+  marker lamps now follow the lamp level so the stranded ship's go dark.
+
+**Performance (the numbers are in docs/PERF_LOG.md, 2026-12-09).**
+- **Only what can be seen is drawn** (`zoneSight.ts`). From the camera's own position, each opening
+  in view narrows the view to itself and passes it on, up to four openings deep; a shut door passes
+  nothing. The view passed on is exact, and past the first opening one narrower than 0.01 rad
+  (about eight pixels of a 1280-wide screen) passes nothing. An earlier version padded every
+  opening by 0.12 rad, which four openings deep drew rooms with no pixel on screen.
+  On the Performance tier sight goes three openings deep and an opening must take up 2 degrees
+  (`REACH.low`), so a far room seen through a crack of a doorway is left as the dark beyond it.
+- **Quality's ambient shadowing no longer draws the scene twice.** three.js's GTAOPass renders
+  every mesh a second time for normals and depth. It now reads the depth texture of the buffer
+  the scene pass has just filled and works normals out from that depth
+  (`core/PostProcessing.ts`, `SceneDepthGTAOPass`). That alone took the Commons' worst view from
+  721 draw calls to 391, and the Watch Room from 341 to 189
+  [sourced: `tools/ship-probe.mjs`, 2026-12-09, same views before and after]. The pass is given
+  its depth texture after it is built: in r185, given one in its constructor it reads a buffer it
+  has not made and throws.
+- **Each zone is batched on its own** (`finishZone`), without regard to shadow flags (the one
+  shadow-casting light covers the Watch Room alone). A door's leaf, its two-sided name, its tape
+  and its pair of lamps are one mesh each.
+- **Lights are never added or removed.** Six point lights (four on Performance) hop between the
+  fixtures nearest the player (`lightPool.ts`).
+- **No new shader program was written.** The merged door leaves use the batcher's existing
+  merged-surface patch; the ambient shadowing uses GTAOPass's own depth-normal variant.
+- **Not done:** no baked ambient occlusion (Quality's is screen-space; Performance has none); the
+  "short bloom" when the lights return is the bloom Quality always had; no shadows beyond the
+  Watch Room; the top-down overview in the tour is the drawn plan, not a render.
+
+**Found by looking at the tour's pictures, and fixed.**
+- **Glare that looked like lamps.** The Watch Room's three directional lights (its key, its bounce,
+  the starlight through its window) light every zone, because a three.js light cannot be kept to a
+  room. On the kit's polished fastener steel each made a patch bright enough to bloom: a white bar
+  along the Commons' port wall, a white blaze over the hold's forward door, and a blue-white ball
+  over the door to the Drive Core that was as bright in the blackout, since the starlight does not
+  dim. Found by switching lights off one kind at a time and hiding the hold's meshes one by one.
+  The zones now use their own copy of that steel at roughness 0.5 with a flat roughness map (the
+  same shader, so no new program), the deck's burnished patches stop at 0.5, and the zones' window
+  glass is 0.3, not 0.06. The lights and the Watch Room are untouched.
+- **Names cut in two.** The upper wall bays have a strap down their middle, 0.08 m proud, and a
+  doorway under the middle of a bay had its name stencilled behind it (SURVEY OFFICE, COMMONS, the
+  power board's ENGINEERING BUS, the way signs in the Commons). Names over doorways now sit on a
+  dark plate 0.1 m off the wall (`zoneKit.ts`, `nameplate`).
+- **Bare walls facing the Drive Core's two side doors.** Whoever stepped out into a link hallway
+  faced a blank bay; each now carries a sign to its engine room and the hold. Three direction
+  strings nothing used are gone from `strings.ts`.
+- **The tour itself** stood its camera inside the engines (the middle of an engine room is the
+  engine) and photographed the first tutorial prompt three times. Both fixed in the tool.
+
+**Audit of the interrupted work (the second brief).** The first session ran out of usage with six
+workers part-way through. Found on resuming, and what was done:
+- `ui/LevelCard.ts`, `core/LevelsReached.ts`, `audio/zoneBeds.ts`, and the changes to
+  `GameFlow.ts`, `boot.ts`, `TitleScreen.ts`, `AudioSystem.ts`: written and type-checked but never
+  run. Read, then run with `tools/test-levels.mjs` once the board compiled again: all pass.
+- `relink/board.ts` had been rewritten against an old `relink/art.ts`: four type errors and a
+  crash at boarding (`paintHardware`). The board's worker was resumed and finished it.
+- The flow test called two helpers that did not exist (`levelSelect`, `cardShown`). Written.
+- `tools/test-title.mjs` still expected four title buttons. Updated to five.
+- The stress tests still stood the player at the one-cabin game's coordinates. Rewritten for the
+  ship's layout. They found that an Esc pressed while the ship was still loading behind its cover
+  opened the pause menu where nobody could see it; pausing now waits for the scene change to end
+  (`boot.ts`, `canPause`).
+- `tools/capture-wake.mjs` and `capture-wake-beats.mjs` photographed the two rooms that no longer
+  exist. Deleted; `tools/capture-ship-tour.mjs` replaces them.
+- `src/style.css` tripped the session's design gate on eleven pure black and white values and two
+  title-button gradients, all older than this branch. Moved onto named tokens (`--ink-bright`,
+  `--abyss`, `--ts-sheen`, `--ts-frost`, `--ts-frost-lit`): the alpha masks are pixel-identical,
+  the whites are a warm off-white. The gate itself was not touched.
+
+**Defaults chosen (the briefs left these open).**
+- The Watch Room's doorway has no leaf, so the dark ship is in view from the first step.
+- Where each sealed room's door is: Comms and Deflectors at the ends of the fore corridor, Life
+  Support off the port passage, Survey Office on the Commons' starboard wall, Infirmary and
+  Security either side of the aft spine.
+- The hotwire boxes: the Turret Bay's on the outside of each door, the Bridge's on the corridor
+  side to starboard of the door.
+- Card timings: a level's name stays 2.2 s, "complete" 1.6 s, 0.3 s to fade.
+- Mess tables are long with fixed stools in straight rows; the Commons has no round tables and no
+  button table.
+- The engine rooms are one description mirrored; each engine's heart pulses at about 0.3 Hz and is
+  an ember in the blackout. The Drive Core's column pulses between 0.18 and 0.48 Hz with the power.
+- Cargo is at most 1.3 m high, marked ARK LTD, under nets or straps; the loading door is sealed and
+  decorative.
+- The SEALED placard on a sealed door is 1.1 m wide (it was 0.7 and hard to read from a hall).
+
+**Verified** (2026-12-09, on the production build served by `vite preview`):
+- `npx tsc --noEmit -p .` and `npm run build`: clean.
+- `node tools/test-relink.mjs`: all passed (87 checks, 256 solutions).
+- `node tools/test-levels.mjs`: all passed.
+- `node tools/collision-check.mjs`: all passed. Walks: waking to the power board 44.5 m, 13.9 s;
+  the power board to the Turret Bay 20.2 m, 6.3 s; the turret seat to the Bridge door 19.7 m,
+  6.2 s; the Bridge door to the helm 10.2 m, 3.2 s (limits: 45 m, 15 s). Every doorway at least
+  2.0 m clear.
+- `node tools/test-wake-flow.mjs`: all passed (2:23 after the title with its skips). `--timing`:
+  one failure, the run length (Open, below). `tools/test-title.mjs`, `smoke.mjs` (6 of 6),
+  `test-bypass.mjs`, `test-clearance.mjs`, `test-endings.mjs`, `test-hidden.mjs`: all passed.
+  `stress_tests/run.mjs`: all 3 scenarios passed.
+- The tour (`docs/screens/ship-tour/index.html`) was looked at picture by picture, twice: 123
+  pictures; what the first look found is listed above and was gone in the second. The last
+  re-shoot of the 18 "Playing it" pictures (after Level 1's card moved behind the tutorial) was
+  taken but not looked at.
+
+**Open.**
+- **Run length.** `tools/test-wake-flow.mjs --timing` (a scripted median player) takes 4:46 from
+  the title to the end card against the brief's 3:30 to 4:30, twice running [sourced: those runs,
+  2026-12-09]; the one-cabin game took 4:19 (D-48, on the Intel UHD laptop). The 27 s between
+  them is about what is now spent on foot (30.5 s in all; the four walks are 14.5, 6.1, 6.2 and
+  3.7 s, each inside its 15 s). Closing the gap means shortening something the brief says to
+  keep (the opening is 31 s, the three puzzles 154 s) or the layout's longest walk: a decision
+  for the team. The check is left failing, not loosened.
+- **Performance tier.** Eighteen of the sweep's 23 views are inside 150 draw calls and 150k
+  triangles; the five that are not all have the Watch Room in view (peaks of 170 to 184 calls
+  and 172k to 185k triangles), and the Watch Room alone is the whole budget, as it was when it
+  was the whole game. Getting under means a lighter Watch Room on that tier, which was not
+  done. Frame time at the 6× throttle is over 33 ms at the median in the Watch Room and on
+  entering the Commons (35 to 41 ms). Tables in `docs/PERF_LOG.md`, 2026-12-09.
+- **Quality's frame times** were measured with other tests running; the calls and triangles
+  are exact, the milliseconds are a ceiling. The Medium tier was not swept.
+- **One stress check can fail by luck:** `s02` mashes keys at the Turret Bay lock, and about one
+  run in ten that mash solves it [sourced: the stress worker's ten probe runs, 2026-12-09]. The
+  lock's code is unchanged since `a0c883e`.
+- **No lint step exists** in this project (no ESLint config, no script), so none was run.
+- **The last shot's ship is built while the player is on the Bridge**, and in one dev-server
+  measurement that stalled a frame for about a second. Not re-measured on the production build.
+- Nothing here has been played by a person or run on a school laptop.
+- **To undo:** the branch is three commits on top of `a0c883e` plus this session's; `master` and
+  the live site are untouched.

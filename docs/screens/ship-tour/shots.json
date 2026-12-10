@@ -1,0 +1,740 @@
+[
+ {
+  "area": "Watch Room",
+  "file": "watch-from-watch-pass-lit.jpg",
+  "caption": "Watch Room: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "watch-pass-from-watch-lit.jpg",
+  "caption": "Hallways: in from the Watch Room",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "watch-pass-from-commons-lit.jpg",
+  "caption": "Hallways: in from the Commons",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-watch-pass-lit.jpg",
+  "caption": "Commons: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "fore-spine-from-commons-lit.jpg",
+  "caption": "Hallways: in from the Commons",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-fore-spine-lit.jpg",
+  "caption": "Commons: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "fore-corridor-from-fore-spine-lit.jpg",
+  "caption": "Hallways: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "fore-spine-from-fore-corridor-lit.jpg",
+  "caption": "Hallways: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Bridge",
+  "file": "bridge-from-fore-corridor-lit.jpg",
+  "caption": "Bridge: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "fore-corridor-from-bridge-lit.jpg",
+  "caption": "Hallways: in from the Bridge",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "fore-corridor-from-turret-lit.jpg",
+  "caption": "Hallways: in from the Turret Bay",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Turret Bay",
+  "file": "turret-from-fore-corridor-lit.jpg",
+  "caption": "Turret Bay: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Turret Bay",
+  "file": "turret-from-port-passage-lit.jpg",
+  "caption": "Turret Bay: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "port-passage-from-turret-lit.jpg",
+  "caption": "Hallways: in from the Turret Bay",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "port-passage-from-commons-lit.jpg",
+  "caption": "Hallways: in from the Commons",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-port-passage-lit.jpg",
+  "caption": "Commons: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-from-commons-lit.jpg",
+  "caption": "Electrical: in from the Commons",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-electrical-lit.jpg",
+  "caption": "Commons: in from the Electrical",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-aft-spine-lit.jpg",
+  "caption": "Commons: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "aft-spine-from-commons-lit.jpg",
+  "caption": "Hallways: in from the Commons",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "aft-spine-from-cargo-lit.jpg",
+  "caption": "Hallways: in from the Cargo Hold",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-from-aft-spine-lit.jpg",
+  "caption": "Cargo Hold: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "port-engine-from-cargo-lit.jpg",
+  "caption": "Engine rooms: in from the Cargo Hold",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-from-port-engine-lit.jpg",
+  "caption": "Cargo Hold: in from the Engine rooms",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-from-stbd-engine-lit.jpg",
+  "caption": "Cargo Hold: in from the Engine rooms",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "stbd-engine-from-cargo-lit.jpg",
+  "caption": "Engine rooms: in from the Cargo Hold",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-from-drive-core-lit.jpg",
+  "caption": "Cargo Hold: in from the Drive Core",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-from-cargo-lit.jpg",
+  "caption": "Drive Core: in from the Cargo Hold",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "port-engine-from-port-link-lit.jpg",
+  "caption": "Engine rooms: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "port-link-from-port-engine-lit.jpg",
+  "caption": "Hallways: in from the Engine rooms",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "port-link-from-drive-core-lit.jpg",
+  "caption": "Hallways: in from the Drive Core",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-from-port-link-lit.jpg",
+  "caption": "Drive Core: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "stbd-engine-from-stbd-link-lit.jpg",
+  "caption": "Engine rooms: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "stbd-link-from-stbd-engine-lit.jpg",
+  "caption": "Hallways: in from the Engine rooms",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-from-stbd-link-lit.jpg",
+  "caption": "Drive Core: in from the hall",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "stbd-link-from-drive-core-lit.jpg",
+  "caption": "Hallways: in from the Drive Core",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-inside-1-lit.jpg",
+  "caption": "Commons: inside, looking aft",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-inside-2-lit.jpg",
+  "caption": "Commons: inside, looking forward",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Bridge",
+  "file": "bridge-inside-1-lit.jpg",
+  "caption": "Bridge: inside, looking starboard",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Bridge",
+  "file": "bridge-inside-2-lit.jpg",
+  "caption": "Bridge: inside, looking port",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Turret Bay",
+  "file": "turret-inside-1-lit.jpg",
+  "caption": "Turret Bay: inside, looking starboard",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Turret Bay",
+  "file": "turret-inside-2-lit.jpg",
+  "caption": "Turret Bay: inside, looking port",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-inside-1-lit.jpg",
+  "caption": "Electrical: inside, looking aft",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-inside-2-lit.jpg",
+  "caption": "Electrical: inside, looking forward",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-inside-1-lit.jpg",
+  "caption": "Cargo Hold: inside, looking aft",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-inside-2-lit.jpg",
+  "caption": "Cargo Hold: inside, looking forward",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "port-engine-inside-1-lit.jpg",
+  "caption": "Engine rooms: the port engine from the forward end of its walkway",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "port-engine-inside-2-lit.jpg",
+  "caption": "Engine rooms: the port engine from the aft end of its walkway",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "stbd-engine-inside-1-lit.jpg",
+  "caption": "Engine rooms: the starboard engine from the forward end of its walkway",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "stbd-engine-inside-2-lit.jpg",
+  "caption": "Engine rooms: the starboard engine from the aft end of its walkway",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-inside-1-lit.jpg",
+  "caption": "Drive Core: inside, looking starboard",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-inside-2-lit.jpg",
+  "caption": "Drive Core: inside, looking port",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Watch Room",
+  "file": "watch-from-console-lit.jpg",
+  "caption": "Watch Room: from the console, looking aft to its doorway",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Watch Room",
+  "file": "watch-waking-lit.jpg",
+  "caption": "Watch Room: where the player wakes",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-up-lit.jpg",
+  "caption": "Commons: the window ring and the ceiling",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-up-lit.jpg",
+  "caption": "Drive Core: up the core",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Bridge",
+  "file": "bridge-helm-lit.jpg",
+  "caption": "Bridge: the helm and the canopy",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Turret Bay",
+  "file": "turret-seat-lit.jpg",
+  "caption": "Turret Bay: the seat and the dome",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-terminal-lit.jpg",
+  "caption": "Electrical: the power board’s terminal",
+  "state": "power on · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "watch-pass-from-watch-dark.jpg",
+  "caption": "Hallways: in from the Watch Room",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-watch-pass-dark.jpg",
+  "caption": "Commons: in from the hall",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "fore-spine-from-commons-dark.jpg",
+  "caption": "Hallways: in from the Commons",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "fore-corridor-from-fore-spine-dark.jpg",
+  "caption": "Hallways: in from the hall",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "port-passage-from-commons-dark.jpg",
+  "caption": "Hallways: in from the Commons",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-from-commons-dark.jpg",
+  "caption": "Electrical: in from the Commons",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Hallways",
+  "file": "aft-spine-from-commons-dark.jpg",
+  "caption": "Hallways: in from the Commons",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-from-aft-spine-dark.jpg",
+  "caption": "Cargo Hold: in from the hall",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "port-engine-from-cargo-dark.jpg",
+  "caption": "Engine rooms: in from the Cargo Hold",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-from-cargo-dark.jpg",
+  "caption": "Drive Core: in from the Cargo Hold",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-inside-1-dark.jpg",
+  "caption": "Commons: inside, looking aft",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-inside-2-dark.jpg",
+  "caption": "Commons: inside, looking forward",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Watch Room",
+  "file": "watch-from-console-dark.jpg",
+  "caption": "Watch Room: from the console, looking aft to its doorway",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Watch Room",
+  "file": "watch-waking-dark.jpg",
+  "caption": "Watch Room: where the player wakes",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-up-dark.jpg",
+  "caption": "Commons: the window ring and the ceiling",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-up-dark.jpg",
+  "caption": "Drive Core: up the core",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-terminal-dark.jpg",
+  "caption": "Electrical: the power board’s terminal",
+  "state": "blackout · Quality"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-watch-pass-lit-low.jpg",
+  "caption": "Commons: in from the hall",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-from-commons-lit-low.jpg",
+  "caption": "Electrical: in from the Commons",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Cargo Hold",
+  "file": "cargo-from-aft-spine-lit-low.jpg",
+  "caption": "Cargo Hold: in from the hall",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Engine rooms",
+  "file": "stbd-engine-from-cargo-lit-low.jpg",
+  "caption": "Engine rooms: in from the Cargo Hold",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Drive Core",
+  "file": "drive-core-from-cargo-lit-low.jpg",
+  "caption": "Drive Core: in from the Cargo Hold",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-inside-1-lit-low.jpg",
+  "caption": "Commons: inside, looking aft",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Watch Room",
+  "file": "watch-from-console-lit-low.jpg",
+  "caption": "Watch Room: from the console, looking aft to its doorway",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Bridge",
+  "file": "bridge-helm-lit-low.jpg",
+  "caption": "Bridge: the helm and the canopy",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Turret Bay",
+  "file": "turret-seat-lit-low.jpg",
+  "caption": "Turret Bay: the seat and the dome",
+  "state": "power on · Performance"
+ },
+ {
+  "area": "Commons",
+  "file": "commons-from-watch-pass-dark-low.jpg",
+  "caption": "Commons: in from the hall",
+  "state": "blackout · Performance"
+ },
+ {
+  "area": "Electrical",
+  "file": "electrical-terminal-dark-low.jpg",
+  "caption": "Electrical: the power board’s terminal",
+  "state": "blackout · Performance"
+ },
+ {
+  "area": "Doors",
+  "file": "door-turret-fore-locked.jpg",
+  "caption": "The Turret Bay’s fore door and its hotwire box",
+  "state": "power on · locked"
+ },
+ {
+  "area": "Doors",
+  "file": "door-turret-port-locked.jpg",
+  "caption": "The Turret Bay’s port door and its hotwire box",
+  "state": "power on · locked"
+ },
+ {
+  "area": "Doors",
+  "file": "door-bridge-locked.jpg",
+  "caption": "The Bridge door: taped, its box burned",
+  "state": "power on · locked"
+ },
+ {
+  "area": "Doors",
+  "file": "door-comms-sealed.jpg",
+  "caption": "Sealed: Comms",
+  "state": "power on · sealed"
+ },
+ {
+  "area": "Doors",
+  "file": "door-deflectors-sealed.jpg",
+  "caption": "Sealed: Deflectors",
+  "state": "power on · sealed"
+ },
+ {
+  "area": "Doors",
+  "file": "door-life-support-sealed.jpg",
+  "caption": "Sealed: Life Support",
+  "state": "power on · sealed"
+ },
+ {
+  "area": "Doors",
+  "file": "door-survey-sealed.jpg",
+  "caption": "Sealed: Survey Office",
+  "state": "power on · sealed"
+ },
+ {
+  "area": "Doors",
+  "file": "door-infirmary-sealed.jpg",
+  "caption": "Sealed: Infirmary",
+  "state": "power on · sealed"
+ },
+ {
+  "area": "Doors",
+  "file": "door-security-sealed.jpg",
+  "caption": "Sealed: Security",
+  "state": "power on · sealed"
+ },
+ {
+  "area": "Title and level select",
+  "file": "title.jpg",
+  "caption": "The title: Continue, New game, Levels, Controls, Settings",
+  "state": "first visit"
+ },
+ {
+  "area": "Title and level select",
+  "file": "title-levels-none.jpg",
+  "caption": "Level select before any run: the three levels listed, none reached yet",
+  "state": "first visit"
+ },
+ {
+  "area": "Title and level select",
+  "file": "title-levels-all.jpg",
+  "caption": "Level select after a whole run: Blackout, Turret and Bridge can each be started",
+  "state": "all three reached"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-0.4s.jpg",
+  "caption": "The pull-out, 0.4 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-2.8s.jpg",
+  "caption": "The pull-out, 2.8 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-5.6s.jpg",
+  "caption": "The pull-out, 5.6 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-8.5s.jpg",
+  "caption": "The pull-out, 8.5 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-card.jpg",
+  "caption": "The end card",
+  "state": "after the pull-out"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-stranded-5.6s.jpg",
+  "caption": "The pull-out, 5.6 s in (stranded ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "Floor plan",
+  "file": "overview-plan.png",
+  "caption": "The whole ship from above, bow at the top: every zone, doorway, locked door and sealed door",
+  "state": "the layout table, drawn"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-tutorial-1-look.jpg",
+  "caption": "Tutorial 1 of 3: click to look around",
+  "state": "blackout"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-tutorial-2-move.jpg",
+  "caption": "Tutorial 2 of 3: W A S D to move",
+  "state": "blackout"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-tutorial-3-arrow.jpg",
+  "caption": "Tutorial 3 of 3: the yellow arrow, here the chevron at the screen’s edge pointing to the way out",
+  "state": "blackout"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-blackout-objective.jpg",
+  "caption": "Level 1: awake in the dark, the chevron pointing the way out",
+  "state": "blackout"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-electrical-terminal.jpg",
+  "caption": "Level 1: at the power board in Electrical",
+  "state": "blackout"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-relink-board.jpg",
+  "caption": "Relink: the ship’s power map",
+  "state": "blackout"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-lights-return-1.jpg",
+  "caption": "Every light comes on at once",
+  "state": "the lights return"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-lights-return-2.jpg",
+  "caption": "LEVEL 1 · COMPLETE",
+  "state": "the lights return"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-lights-return-3.jpg",
+  "caption": "The view turns to the way out",
+  "state": "the lights return"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-level-2-start.jpg",
+  "caption": "Level 2 begins",
+  "state": "power on"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-turret-box.jpg",
+  "caption": "Level 2: the hotwire box beside the Turret Bay door",
+  "state": "power on"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-bypass-turret.jpg",
+  "caption": "Bypass: the Turret Bay lock",
+  "state": "power on"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-clearance.jpg",
+  "caption": "Clearance: the debris laser, from the turret",
+  "state": "power on"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-bypass-bridge.jpg",
+  "caption": "Bypass: the Bridge lock, its labels burned",
+  "state": "power on"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-bridge-helm.jpg",
+  "caption": "Level 3: on the Bridge, the helm ahead",
+  "state": "power on"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-commons-hud.jpg",
+  "caption": "In the Commons with the HUD on: objective, controls, minimap",
+  "state": "power on"
+ },
+ {
+  "area": "Playing it",
+  "file": "play-minimap.png",
+  "caption": "The minimap by itself: the whole ship, the player, the objective dot",
+  "state": "power on"
+ }
+]

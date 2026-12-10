@@ -1,13 +1,16 @@
 # TSA Video Game Design entry — team #____
 
 A deep-space puzzle RPG that runs in the browser. A survey ship goes dark past the edge of the
-charts; you wake on its deck and bring it back to life: the lights, two sealed doors, the debris
-laser, the helm. About three and a half minutes. No combat: progress comes from puzzles, and what
-your character learns from one changes the next.
+charts; you wake on its deck and bring it back to life in three levels: BLACKOUT (cross the dark
+ship to Electrical and restore the power), TURRET (hotwire the turret bay and clear the rocks) and
+BRIDGE (hotwire the bridge and take the helm). The whole ship can be walked. A little under five
+minutes. No combat: progress comes from puzzles, and what your character learns from one changes
+the next.
 
-This is the ship redesign (DECISIONS D-44), on the branch `redesign/wake-the-ship`. The
-three-level game it replaces is kept whole at the tag `archive/full-game-2026-12` and the branch
-`archive/full-game`, and its source is in `src/archive/`, out of the build.
+This is the whole ship (DECISIONS D-50), on the branch `feat/whole-ship`: the one-cabin game of
+the ship redesign (D-44) grown into a ship of sixteen zones. The three-level planet game before
+that is kept whole at the tag `archive/full-game-2026-12` and the branch `archive/full-game`, and
+its source is in `src/archive/`, out of the build.
 
 ## Play locally
 ```
@@ -22,7 +25,8 @@ docs/CONTROLS_AND_HOW_TO_PLAY.md (regenerate with `node tools/gen-controls-doc.m
 Mouse to look (looking is mouse only), W/A/S/D or the arrow keys to move, Space to jump, E to
 interact, Tab for the character sheet, O for settings, Esc to pause, H (or the tab on its edge) to
 fold the on-screen list of keys, M to hide the minimap, N (or the speaker button) to turn sound off
-and on, T in the turret for aim assist.
+and on, T in the turret for aim assist. **Levels** on the title starts again from any level already
+reached; `?level=1`, `2` or `3` in the address does the same for testing.
 
 ## Music
 The team's tracks go in `public/music/` and are listed in `public/music/tracks.json`; the README
@@ -40,15 +44,19 @@ npx vite preview --port 4180 --strictPort   # serve the build (keep running; the
 npm run smoke -- http://localhost:4180/kethra-adventure/   # every scene boots with no console errors
 node tools/test-hidden.mjs      # none of the archived game is in the build
 node tools/test-relink.mjs      # the three puzzles' rules, in Node (also test-bypass, test-clearance, test-endings)
-node tools/test-wake-flow.mjs   # the whole game with real key presses; --timing plays a median player, --music checks the tracks
-node tools/collision-check.mjs  # where a player can and cannot walk, doors shut and open
+node tools/test-wake-flow.mjs   # all three levels with real key presses; --timing plays a median player, --music checks the tracks
+node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
+node tools/collision-check.mjs  # the whole ship: where a player can walk, every doorway's width, each walk's length
 node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole
 ```
-Measurement and looking: `perf-wake.mjs` (draw calls, triangles and frame time for every view, on
-Performance at 6× slower and on Quality), `capture-wake.mjs` (every wall of the cabin's aft end and
-both rooms), `capture-wake-beats.mjs` (each beat as the player sees it), `unused-assets.mjs` (files
-in `public/` nothing asks for), `reachable.mjs` (which source files the game can reach).
+Measurement and looking: `perf-wake.mjs` (draw calls, triangles and frame time for every view of
+the ship, on Performance at 6× slower and on Quality), `ship-count.mjs` (each zone's meshes),
+`ship-plan.mjs` (draws and checks the floor plan), `ship-probe.mjs` (one view, with its cost),
+`capture-ship-tour.mjs` (the whole ship in pictures, lit and dark, with the title, each puzzle and
+the ending: `docs/screens/ship-tour/index.html`), `capture-outro.mjs` (the last shot, frame by
+frame), `unused-assets.mjs` (files in `public/` nothing asks for), `reachable.mjs` (which source
+files the game can reach).
 `tools/archive/` holds the old game's scripts; they are not expected to run against this build.
 
 ## Project map
@@ -58,12 +66,13 @@ in `public/` nothing asks for), `reachable.mjs` (which source files the game can
 | `src/content/` | **string table** (`strings.ts`), **tuning file** (`tuning.ts`), **key bindings** (`controls.ts`) |
 | `src/galaxy/` | the title's backdrop and black hole, the intro cinematic, the hull and sky |
 | `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) |
-| `src/ship/interior/` | the cabin, the aft wall and its doors, the gunner room and the pilot room; `layout.ts` holds every size |
+| `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
+| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core |
 | `src/ship/wake/` | the beats aboard and the director that plays them |
 | `src/ship/relink/`, `bypass/`, `clearance/` | the three puzzles: rules in one file, picture in another |
-| `src/ui/` | title, pause, settings, HUD, objective arrow, minimap, controls panel, end card |
+| `src/ui/` | title and level select, level cards, pause, settings, HUD, objective arrow and edge chevron, minimap, controls panel, end card |
 | `src/rpg/` | the character sheet and stats |
-| `src/audio/` | every sound, synthesized |
+| `src/audio/` | every sound, synthesized; a sound bed per area (`zoneBeds.ts`) |
 | `src/archive/` | the three-level game, kept and not built (see its README) |
 | `public/` | models, textures, fonts (see docs/ASSET_LICENSE_LOG.md) |
 | `archive/public/` | the archived game's assets, not served |

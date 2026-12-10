@@ -6,6 +6,65 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The whole ship: three levels, a ship you can walk end to end (2026-12-09)
+
+Details: DECISIONS D-50. Branch `feat/whole-ship`, not merged and not deployed: the live site is
+still the one-cabin game.
+- **What a player meets:** the Wren is now a whole ship. You wake in the Watch Room (the old cabin)
+  and the game is three levels, each named on a card as it starts and ends. **Level 1 · Blackout:**
+  cross the dark Commons to Electrical and restore the power at the board there; every light in the
+  ship comes on at once. **Level 2 · Turret:** the Turret Bay has two doors on one circuit; hotwire
+  either and both open, then clear the rocks. **Level 3 · Bridge:** the Bridge door is taped across
+  ("HELM OFF. ASK ME WHY."), its hotwire box burned; open it and take the helm. The three puzzles
+  play by the rules they had. The title, the black hole, the opening, the waking, the story text,
+  the endings and the end card are as they were.
+- **The ship:** a Commons in the middle (nine metres high, a status column that shows the ship's
+  plan and lights bow to stern when the power returns, mess tables, a galley, lockers, a notice
+  board with the crew's watch rota), seven hallways with a direction sign at every junction, the
+  Bridge, the Turret Bay, Electrical (twelve breaker cabinets, one burnt out), the Cargo Hold, two
+  engine rooms that mirror each other, and the Drive Core. Six more rooms are doors only, sealed,
+  and ORION says why each stays shut. Nothing in the layout is taken from another game: it is the
+  brief's own floor plan, drawn by `node tools/ship-plan.mjs`.
+- **Finding your way:** the minimap shows the whole ship, only the parts you have seen, with a
+  padlock on each locked door and a dot on the objective. When the objective is in another room a
+  yellow chevron at the edge of the screen points to the doorway that leads to it. The tutorial's
+  third prompt now points at that doorway, since the first objective is three rooms away.
+- **The power board is a map of the ship.** Relink's rules are unchanged; its five circuits are now
+  the Commons lights, the door locks, the air plant, the consoles and the radio, wired from the
+  ENGINEERING BUS across the ship's own plan. It has 256 solutions
+  [sourced: `node tools/test-relink.mjs`]; the old board had 112. As each circuit is joined the
+  ship answers: door lamps go red, the air starts, the radio crackles.
+- **Levels on the title:** a new Levels button lists the three levels; one already reached can be
+  started again from its beginning. It replaces the saved journey, and says so.
+- **Sound:** each part of the ship has its own background sound (Commons, halls, Electrical, engine
+  rooms, Drive Core, hold, Bridge), cross-faded as you walk, and quieter and duller until the
+  power is back.
+- **The last shot** now shows the same ship as the title screen, not the small hull it used to.
+- **Why:** the brief asked for a ship worth walking, in levels with names, with the puzzles tied to
+  places.
+- **Rubric lines:** game play and progression (three named levels with checkpoints), graphics and
+  environment (sixteen zones in one style), directions (signs, map, chevron, level cards).
+- **What it cost:** on the Quality setting the ambient shadowing no longer draws the whole scene a
+  second time; it reads the depth the first drawing already made. That halved the draw calls
+  everywhere, and is what pays for the bigger ship. Numbers per room: docs/PERF_LOG.md, 2026-12-09.
+- **Fixed after looking at every picture in the tour:** bright patches that looked like lamps (a
+  white bar on the Commons wall, a blue-white ball over a door in the hold that stayed lit in the
+  blackout) were the Watch Room's own lights reaching the rest of the ship and glinting off the
+  polished steel; the ship's steel, deck and glass are now less mirror-like. Names over doorways
+  were being cut in two by a strap on the wall; they now sit on a plate in front of it.
+- **Known and open** (also in DECISIONS D-50): a scripted median player takes 4:46 from the title
+  to the end card, 16 seconds over the brief's 4:30 [sourced: `tools/test-wake-flow.mjs --timing`,
+  2026-12-09]; every single walk between objectives is inside its 15 seconds (the longest is 14.5).
+  On the Performance setting, five views that include the Watch Room are over the draw budget;
+  the rest of the ship is inside it (tables in `docs/PERF_LOG.md`).
+- **To say to a judge:** "The ship is one table of rooms and doorways, and everything else is built
+  from it: the walls, the map, the signs, the power board's plan, the tests that walk it. We only
+  draw the rooms you can actually see through the doorways in front of you, which is how a ship
+  sixteen rooms big runs like one room."
+- **To see it all without playing:** open `docs/screens/ship-tour/index.html`.
+
+---
+
 ## Second playtest pass: endings, a tutorial that waits, an easier asteroid game, music (2026-12-07)
 
 Details: DECISIONS D-49.
