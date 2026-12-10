@@ -6,6 +6,46 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Readiness pass: the run fits in 4:30, the lock can't be mashed open (2026-12-10)
+
+Details: DECISIONS D-52. Branch `feat/whole-ship`, not merged, not pushed, not deployed.
+- **The run is 4:23, was 4:46** (the scripted median player, title to end card; the brief asks
+  for 3:30 to 4:30) [sourced: `tools/test-wake-flow.mjs --timing`, 2026-12-10, all checks
+  passed]. Nothing to do or read was removed. What got shorter: the opening no longer holds its
+  first shot for about nine seconds while the ship loads behind it, and its later beats are a
+  little quicker (24 s of picture → 20.5 s); the wake is 8.5 s, was 10; you walk at 3.8 m/s, was
+  3.2; doors, seat glides, the lights coming back and the last shot each lost a fraction of a
+  second to four seconds. The lap-by-lap table is in D-52.
+- **Please watch two things with your own eyes:** the opening's four lines (the longest is on
+  screen 4.8 s, was 6) and the wake. If either feels rushed there are 7 seconds of room to give
+  back; the numbers are in `IntroScene.ts` and `tuning.ts`.
+- **The hotwire lock can no longer be opened by mashing.** Before, the stress
+  test's key mash opened the Turret Bay lock about one run in ten, which had been written off
+  as the test "failing by luck": the test was right. Now a spark made less than 0.3 s after the last one does nothing and the
+  box says "Too fast. One spark at a time." Played normally (one spark each time the needle
+  passes) nothing changes. Proof: 5,040 mashed runs and 300 random-key runs per door, none
+  opened [sourced: `node tools/test-bypass.mjs`].
+- **A bug caught on the way:** holding Space to skip the opening in its first moments could
+  leave it stuck. Found by the other session's test, fixed here.
+- **Performance setting, not changed on this branch.** A regrouping that brings all 23 views
+  inside 150 draw calls and 150k triangles is built and measured, and it is on its own local
+  branch, `perf/low-regroup`, because in a same-hour comparison it made the slowest frames
+  slower in the Watch Room and on the Bridge under the slow-laptop stand-in. On this branch the
+  setting is as before: 18 of 23 views inside the budget. **The team's call:** try both branches
+  on a real school laptop with the Performance setting; `git merge perf/low-regroup` if it is
+  better or if the budget numbers are what will be judged. Tables: `docs/PERF_LOG.md`, 2026-12-10.
+- **Not run, be aware:** the stress suite in a browser, the three performance sweeps on the
+  final build, and a look at the shortened last shot. The machine ran out of memory and the
+  runs were stopped; commands are in D-52 under "Not run".
+- **Rubric lines:** game play (length inside the rule; a puzzle that can't be skipped by luck),
+  technical soundness (the honest performance table).
+- **To say to a judge:** "Our test plays the whole game as a median player and times every part,
+  so when the run was sixteen seconds over we could see where the dead time was and take it out
+  without cutting anything you do. And when a stress test failed one run in ten, we found the
+  lock really could be opened by mashing, and fixed the lock, not the test."
+
+---
+
 ## The whole ship: three levels, a ship you can walk end to end (2026-12-09)
 
 Details: DECISIONS D-50. Branch `feat/whole-ship`, not merged and not deployed: the live site is
@@ -52,7 +92,7 @@ still the one-cabin game.
   blackout) were the Watch Room's own lights reaching the rest of the ship and glinting off the
   polished steel; the ship's steel, deck and glass are now less mirror-like. Names over doorways
   were being cut in two by a strap on the wall; they now sit on a plate in front of it.
-- **Known and open** (also in DECISIONS D-50): a scripted median player takes 4:46 from the title
+- **Known and open** (also in DECISIONS D-50; the run length is closed by the entry above): a scripted median player took 4:46 from the title
   to the end card, 16 seconds over the brief's 4:30 [sourced: `tools/test-wake-flow.mjs --timing`,
   2026-12-09]; every single walk between objectives is inside its 15 seconds (the longest is 14.5).
   On the Performance setting, five views that include the Watch Room are over the draw budget;

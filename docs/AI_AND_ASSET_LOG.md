@@ -13,6 +13,46 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-10 (Claude Code, model Claude Fable 5.2): the readiness pass
+
+**What the team asked for:** one pasted brief ("Final competition readiness pass"): bring the
+scripted run from 4:46 inside 3:30 to 4:30 without cutting gameplay or story and without touching
+the timing test's player; bring the five Performance views inside budget with Quality untouched;
+find out why the key-mash stress check fails sometimes, without weakening the puzzle; run every
+check; update the documents; commit, and do not push, merge or deploy.
+
+**What the AI did (DECISIONS D-52):** measured the run lap by lap and shortened waits and
+animations (table in D-52); found that the lock really could be mashed open and added a 0.3 s
+recharge between sparks, with a proof in the rules test; built and measured a regrouping of the
+Performance tier's drawing that meets both budgets, and, because its own measurements showed
+slower worst frames, left it on a side branch (`perf/low-regroup`) for the team to judge on a
+real laptop. No new asset, model, texture, sound or font was added.
+
+**What the AI decided, which the team should check:** the opening's and the wake's new lengths
+(both shorten earlier choices); the walking speed (3.8 m/s); the 0.3 s recharge; keeping the
+regrouping off the main branch although the brief asked for the budget to be met.
+
+**Mistakes the AI made and caught, or had caught for it**
+- Starting the opening's clock on the first frame let a held skip arrive while the scene was
+  still being uncovered, and the opening then never ended. The other AI session working on
+  `feat/whole-ship-ux` found it with the flow test; fixed here.
+- A first cut of the regrouping sliced every wide mesh into 2 m squares: 5,209 pieces, hundreds
+  drawn a frame. Counting pieces per frame showed it.
+- One timed run was taken while a type-check and the other session's tests were running and came
+  out 8 s slower; it was thrown away, not reported.
+
+**What was not finished:** the stress suite in a browser and the three performance sweeps on the
+final build did not run (the machine ran short of memory; the runs were stopped and not started
+again unasked).
+
+**What the team must be able to explain**
+- Where the 23 seconds came from, lap by lap, and why none of it was something the player does.
+- Why "one draw call" is not "one draw" when meshes are batched, and why the regrouped drawing
+  was not shipped even though it meets the number.
+- Why a lock that could be mashed open was a bug in the lock and not in the test.
+
+---
+
 ## Session 2026-12-08 to 09 (Claude Code, model Claude Fable 5.2): the whole ship
 
 **What the team asked for:** two written briefs pasted into the session. The first ("The whole
@@ -65,7 +105,8 @@ area, the title ship in the last shot). The AI did not merge, push or deploy the
 - What "only draw what can be seen through the doorways" means, and why a ship this size needs it.
 - Why the Quality setting got faster: the shadowing pass used to draw everything twice.
 - Why there are never more than six lights on, however many lamps a room has.
-- What the timing run says: every walk is inside its limit, and the whole run is 16 seconds over.
+- What the timing run says: every walk is inside its limit, and the whole run was 16 seconds over
+  (4:23 since 2026-12-10, D-52: inside the limit).
 
 **Critical evaluation (draft for the reflection form)**
 The parallel workers were quick at dressing rooms from a written list, and each one's report was

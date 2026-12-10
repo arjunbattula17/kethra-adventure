@@ -3,8 +3,8 @@
 A deep-space puzzle RPG that runs in the browser. A survey ship goes dark past the edge of the
 charts; you wake on its deck and bring it back to life in three levels: BLACKOUT (cross the dark
 ship to Electrical and restore the power), TURRET (hotwire the turret bay and clear the rocks) and
-BRIDGE (hotwire the bridge and take the helm). The whole ship can be walked. A little under five
-minutes. No combat: progress comes from puzzles, and what your character learns from one changes
+BRIDGE (hotwire the bridge and take the helm). The whole ship can be walked. About four and
+a half minutes. No combat: progress comes from puzzles, and what your character learns from one changes
 the next.
 
 This is the whole ship (DECISIONS D-50), on the branch `feat/whole-ship`: the one-cabin game of

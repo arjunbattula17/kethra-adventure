@@ -1247,7 +1247,8 @@ workers part-way through. Found on resuming, and what was done:
   "Playing it" pictures were shot again after Level 1's card moved behind the tutorial and looked
   at: no prompt overlaps a card, and Level 2's card is in its picture.
 
-**Open.**
+**Open.** (2026-12-10: the run length and the mashed lock are closed by D-52; the Performance
+tier is answered there on a side branch.)
 - **Run length.** `tools/test-wake-flow.mjs --timing` (a scripted median player) takes 4:46 from
   the title to the end card against the brief's 3:30 to 4:30, twice running [sourced: those runs,
   2026-12-09]; the one-cabin game took 4:19 (D-48, on the Intel UHD laptop). The 27 s between
@@ -1274,3 +1275,146 @@ workers part-way through. Found on resuming, and what was done:
 - Nothing here has been played by a person or run on a school laptop.
 - **To undo:** the branch is three commits on top of `a0c883e` plus this session's; `master` and
   the live site are untouched.
+
+### D-52 · CHANGE · Final readiness pass: the run inside 4:30, mashed sparks open nothing, the Performance tier's regrouping measured and kept off this branch — *Done 2026-12-10 on branch feat/whole-ship (not merged, not pushed, not deployed), reversible*
+
+The brief ("Final competition readiness pass") named three things left open by D-50: the scripted
+run was 4:46 against 3:30 to 4:30, five Performance-tier views were over the draw budget, and one
+stress check failed by luck. (D-51 is the other session's entry, on `feat/whole-ship-ux`; that
+branch is not merged here.)
+
+**1. Run length: 4:46 → 4:23.** `node tools/test-wake-flow.mjs --timing`, run alone on the final
+build: 262.8 s after the title, every check passed [sourced: that run, 2026-12-10]. The test's
+player (3.5 s to read a line, 38 s for Relink, 25 and 30 s for the two locks, 40 s for Clearance)
+and its limits are unchanged; only the game got shorter. Nothing a player does or reads was
+taken out.
+
+| Lap | D-50 (s) | Now (s) | What changed |
+|---|---|---|---|
+| The opening | 31.3 | 24.0 | Its clock starts on the first frame (it used to hold the first shot until the ship behind it had finished building: about 9 s of a still picture on the dev PC). The beats after the white sky are about a fifth quicker, and a line is up for 2 s + 0.28 s a word (was 2.5 + 0.35). 24.1 s of picture → 20.5 s. |
+| Waking | 11.9 | 10.4 | The wake is 8.5 s (was 10): the same beats, each a little shorter. |
+| The walk to Electrical | 22.9 | 20.8 | Walking speed 3.2 → 3.8 m/s. |
+| Relink | 40.6 | 40.4 | The solved panel closes after 0.9 s (was 1.2). |
+| The lights return | 4.3 | 3.4 | The flicker, the status column and the silence before them are shorter. |
+| To the Turret Bay door | 10.1 | 9.3 | Walking speed. |
+| Bypass, Turret Bay | 33.1 | 32.7 | Solved panel 0.9 s. |
+| The doors open | 2.4 | 1.0 | Both leaves open together after 1.1 s (was 2.4); a door takes 1.0 s (was 1.2). |
+| The gunner's seat | 8.0 | 7.2 | The glide into the seat is 1.3 s (was 1.8). |
+| Clearance | 43.5 | 42.6 | The "clear" hold is 1.3 s (was 1.8); standing up 1.2 s (was 1.6). |
+| To the Bridge door | 10.6 | 10.1 | Walking speed. |
+| Bypass, Bridge | 36.6 | 36.1 | Solved panel 0.9 s. |
+| The Bridge door opens | 2.0 | 1.0 | Door 1.0 s. |
+| The pilot's seat | 7.5 | 6.8 | Walking speed; seat glide 1.3 s. |
+| The pull-out | 15.9 | 11.5 | Hold 1.0 s (1.5), push 1.7 s (2), arc 4.6 s (5.5), departure 2.6 s (5). |
+| The end card | 3.5 | 3.3 | |
+| **Total** | **285.7** | **262.8** | |
+
+[sourced: the two `--timing` runs, 2026-12-09 and 2026-12-10.] The four walks are now 12.4, 5.1,
+5.4 and 3.0 s (limit 15 s each).
+- **Two earlier decisions are changed by this, and the team should look at both.** The opening
+  was set at 24.1 s for reading time (`src/galaxy/INTRO_DESIGN.md`); the longest line, ten words,
+  is now up for 4.8 s, not 6. The wake was 10 s (D-44). If either reads as rushed to a person,
+  the numbers are in `LINES`/`TIMELINE` (IntroScene.ts) and `WAKE` (tuning.ts), and there are
+  7 s of room under 4:30 to give back.
+- **The opening no longer waits for the ship.** The ship is still built behind it in paced
+  pieces; the first five seconds are a slow drift and one line, and the clock only waits (at
+  5.0 s) if the build is still going then. What is left at the end finishes behind the
+  handover's loading bar.
+- **A bug this made, found by the other session and fixed here:** with the clock running from
+  the first frame, the skip could be held while the scene was still being uncovered; the
+  hand-over was refused ("a transition is already running") and the opening never ended.
+  `GameFlow` now remembers that the opening ended early and goes aboard as soon as the uncover
+  is done (`introEndedEarly`).
+- **The flow test's wake check** follows the new length (between 8 and 9.5 s of game time; it was
+  "at least 9.5" of a 10 s wake). That is the same check at the new number, not a looser one.
+- **The timed run must be alone on the machine.** One run of these same settings came out at
+  273.7 s while a type-check and another session's browser tests were running; it is not counted.
+
+**2. The Turret Bay lock and mashed keys.**
+- **What was wrong.** The stress test mashes keys at the lock and expects it to stay shut. Door
+  A's live wire is key 1, and three sparks a tenth of a second apart fit inside one pass of the
+  green band: a model of the rules opened door A in 45 to 72 % of 2,000 mashed starts, depending
+  on the pace [sourced: the rules model run this session, 2026-12-10]. So the test was right and
+  the lock was wrong: it could be opened without playing it.
+- **The rule added.** A spark made less than 0.3 s after the last one does nothing (the box says
+  "Too fast. One spark at a time.") and starts the wait again (`BYPASS.RECHARGE`, `rules.ts`).
+  Of any burst of sparks, one at most counts. Every other rule of the lock is as it was; nothing
+  about what counts as a good spark was loosened.
+- **Proof, in `node tools/test-bypass.mjs`** (all passed, 2026-12-10): for each door, keys mashed
+  for 30 s from every start of the needle and at every pace from one a frame to just inside the
+  recharge, with both stats: 5,040 runs, none opened, the bolt never past its first notch; and
+  300 seeded runs of random keys, 30 s each: none opened.
+- **What a median player loses:** nothing measured. The timed run's player sparks once a pass;
+  the two locks took 32.7 and 36.1 s (33.1 and 36.6 before).
+- **Still true, and meant:** sparks more than 0.3 s apart are the game being played. Someone
+  pressing at random at that pace can still land three good ones by luck; that is a slow guess,
+  not a mash, and the stability gauge punishes the misses.
+- **The stress test** (`stress_tests/s02-input.mjs`) now also checks that a mash moves the bolt
+  one notch at most. **It has not been run in a browser since the rule went in:** see "Not run".
+
+**3. The Performance tier: budgets met on a side branch, at a cost in slow frames; this branch is unchanged (18 of 23).**
+- **What was built** (Performance tier only; Quality and Balanced never run it): materials that
+  draw the same are shared across the whole ship; meshes that do not move and share a material
+  are drawn from one three.js `BatchedMesh` each (34 batches, 925 pieces); the Watch Room's heavy
+  meshes are cut into 4 m squares so that only the squares seen through a doorway are drawn; the
+  doorway culling passes on which bearings each room is seen through; and parts of the Watch
+  Room smaller than 4 cm become boxes. Nothing is removed from any room.
+- **What it does to the counts:** all 23 views inside 150 draw calls and 150k triangles
+  [sourced: `tools/perf-wake.mjs --tiers=low`, 2026-12-10, table in `docs/PERF_LOG.md`]. The
+  five that were over: Watch Room 179k → 108k and 172k → 110k triangles, its passage 170 → 148
+  calls, entering the Commons 184 → 150 calls (exactly the budget), the middle of the Commons
+  171 → 84. Pictures with it on and off differ by no more than two pictures of the same build do
+  (six views compared).
+- **What a draw call means here.** A batch is one call to three.js and to WebGL, but the
+  graphics driver still draws each visible piece (Chrome on Windows turns the one call back into
+  a loop). In a turn in the Watch Room the driver draws 126 to 131 pieces a frame inside the
+  batches at the median and 189 at most, on top of the calls left outside them: more for the
+  driver than the 119 calls without the regrouping, not fewer. The count goes down; the work
+  does not.
+- **What it does to frame time** (6× throttle, same machine, same hour, the two builds
+  alternated, five views twice each): the slowest 5 % of frames are slower in the Watch Room
+  (29 ms → 50 to 86 ms), on the Bridge (28 to 29 → 41 to 50) and in the fore corridor (37 →
+  40 to 58), and no different on entering the Commons or in the Watch Room's passage (both
+  noisy, 36 to 100 ms either way). The median frame moves between 17 and 48 ms from run to run
+  in both builds and shows no clear difference. A processor profile of a turn in the Watch
+  Room: 333 frames in 8 s with the regrouping, 469 without. Four attempts to remove that cost
+  (no per-piece view test inside three.js, one pass for all batches, separate materials for
+  batches, doorway culling only) did not.
+- **What the other comparison says.** Set against D-50's full sweep of the day before, the
+  regrouped build's full sweep has lower medians in the Commons and the Watch Room (entering
+  the Commons 41 → 21 ms) and higher p95 in the corridors. Those two sweeps are a day apart,
+  and frame times on this machine move that much between sessions, so the same-hour comparison
+  is the one relied on. A same-day full sweep of this branch was started to settle it and was
+  stopped by the memory shortage (see "Not run").
+- **Decision:** the budget stands in for frame time on a weak laptop, and the one stand-in
+  available says the weakest tier's worst frames get worse. That is not something to put in
+  front of testers the day before. The work is on the local branch `perf/low-regroup` (one commit
+  on top of this branch), type-checked, built and swept, **not** played through on the
+  Performance tier. If the team's school laptop shows it helps, `git merge perf/low-regroup`
+  brings it in; if the budget is what is judged, the same.
+- **So on this branch the Performance tier is as D-50 left it:** 18 of 23 views inside the
+  budget, the five with the Watch Room in view over it.
+
+**Verified** (2026-12-10, production build served by `vite preview`, this branch's final code):
+`npx tsc --noEmit` clean; `npm run build` OK; `test-wake-flow.mjs --timing` all passed, 262.8 s;
+`test-wake-flow.mjs`, `test-bypass.mjs`, `test-relink.mjs`, `test-clearance.mjs`, `smoke.mjs`
+(6 of 6), `test-title.mjs`, `test-hidden.mjs`, `test-levels.mjs`, `test-endings.mjs`: all passed;
+`collision-check.mjs`: all passed (walks 11.7, 5.3, 5.2 and 2.7 s at 3.8 m/s).
+
+**Not run** (the machine ran short of memory and the session's background runs were stopped two
+minutes in; they were not started again without the team asking):
+- `node stress_tests/run.mjs`: not run on this build. The mash rule is proved in the rules
+  test above; the browser check written for it has never been run.
+- `tools/perf-wake.mjs` on this branch's final build, any tier. Nothing that draws the ship
+  changed on this branch since D-50's tables (the changes are timings, the lock's rule and the
+  skip), and five Performance views measured today with the regrouping switched off gave D-50's
+  counts again; but the three full sweeps were not repeated.
+- `tools/capture-outro.mjs`: the pull-out is 4.4 s shorter and has not been looked at.
+
+**Open.**
+- The three runs above.
+- The opening and the wake at their new lengths have not been seen by a person.
+- The other session's `feat/whole-ship-ux` (D-51) is not merged with this and the two have not
+  been tested together; both change `GameFlow.ts`.
+- Nothing here has been played by a person or run on a school laptop. No lint step exists.
+- **To undo:** each part is its own commit on `feat/whole-ship`.

@@ -30,8 +30,8 @@ Your survey ship, the Wren, went dark past the edge of the charts. You wake on i
 lights out, alone, and bring the ship back one level at a time: BLACKOUT (find Electrical and
 restore the power), TURRET (get into the turret bay and clear the rocks round the ship) and BRIDGE
 (get onto the bridge and take the helm). The whole ship can be walked: a Commons in the middle,
-hallways with signs at every junction, a hold, two engine rooms and the drive core. It takes a
-little under five minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
+hallways with signs at every junction, a hold, two engine rooms and the drive core. It takes
+about four and a half minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
 
 ## Target audience
 Players aged 10 and up who like exploration and puzzle games. Every puzzle can be retried at once,

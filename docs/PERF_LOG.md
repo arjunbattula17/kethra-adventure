@@ -4,6 +4,110 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-10 · The Performance tier regrouped: inside both budgets, slower worst frames, kept on a side branch (DECISIONS D-52)
+
+Dev PC (RTX 4060), installed Chrome, headless, 1366×768, vsync on, Chrome's processor throttle at
+6×, `tools/perf-wake.mjs --tiers=low --seconds=4`. **This is the branch `perf/low-regroup`, not
+`feat/whole-ship`:** on `feat/whole-ship` the Performance tier draws exactly as in the 2026-12-09
+table below (18 of 23 views inside the budget). Quality and Balanced never run any of this code.
+
+**What the regrouping is** (all of it only on the Performance tier, after the ship is built):
+
+| Step | What it does | Measured |
+|---|---|---|
+| Small parts as boxes (`lowDetail.ts`) | A connected part of a Watch Room mesh no bigger than 4 cm and over 12 triangles becomes a 12-triangle box | Watch Room 141.8k → 130.5k triangles |
+| Materials shared across the ship (`lowBatches.ts`) | Two materials that draw the same become one, so their meshes can be grouped | entering the Commons: 6 fewer calls |
+| Static meshes in batches | Meshes that never move and share a material are drawn from one three.js `BatchedMesh`: 34 batches, 925 pieces | the middle of the Commons 171 → 84 calls at the peak |
+| Floors drawn from their batch | The floor meshes stay in the scene, hidden, for the feet's ray | 4 to 5 fewer calls |
+| Heavy meshes cut into 4 m squares | A Watch Room mesh over 1,500 triangles is cut by plan square, each square a piece | Watch Room seen from its doorway: 179k → 123k triangles |
+| Pieces shown by doorway | `ZoneSight` passes on the bearings each room is seen through; a piece outside them, or outside the camera's view, is not drawn | (with the row above) |
+
+[sourced: one-off Playwright counts at single spots and the sweeps below, 2026-12-10.] Cutting
+every wide mesh into 2 m squares was tried first: 5,209 pieces, 240 to 760 of them drawn a frame;
+dropped for the 925-piece version here.
+
+**Every view, regrouped** (nothing else running; budgets 150 calls and 150k triangles):
+
+| View | Draw calls avg / peak (budget) | Triangles avg / peak | p50 / p95 ms (target 33) | Programs |
+|---|---|---|---|---|
+| watch-dark | 106 / 132 (150) | 88k / 108k | 35.1 / 92.2 | 81 |
+| watch | 106 / 133 (150) | 86k / 110k | 17.4 / 45.7 | 130 |
+| watch-pass | 76 / 148 (150) | 59k / 123k | 18.2 / 43.1 | 130 |
+| commons-dark | 43 / 71 (150) | 29k / 43k | 31.8 / 48.1 | 121 |
+| commons-entry | 69 / 150 (150) | 52k / 114k | 20.7 / 55.9 | 130 |
+| commons-middle | 48 / 84 (150) | 31k / 49k | 18.4 / 36.5 | 130 |
+| commons-aft | 48 / 68 (150) | 34k / 62k | 17.6 / 34.0 | 130 |
+| fore-spine | 40 / 54 (150) | 22k / 39k | 22.2 / 57.2 | 130 |
+| fore-corridor | 46 / 71 (150) | 22k / 44k | 21.7 / 51.0 | 130 |
+| fore-corridor-port | 40 / 56 (150) | 19k / 34k | 22.5 / 57.7 | 130 |
+| bridge | 37 / 55 (150) | 15k / 27k | 19.8 / 42.6 | 130 |
+| turret-bay | 38 / 51 (150) | 24k / 31k | 29.5 / 50.9 | 130 |
+| turret | 25 / 27 (150) | 5k / 6k | 17.2 / 30.7 | 121 |
+| port-passage | 38 / 64 (150) | 22k / 46k | 20.0 / 41.6 | 130 |
+| electrical | 26 / 36 (150) | 16k / 33k | 17.8 / 37.8 | 130 |
+| aft-spine | 34 / 61 (150) | 18k / 31k | 18.8 / 42.2 | 130 |
+| cargo | 34 / 55 (150) | 33k / 47k | 18.0 / 40.7 | 130 |
+| port-engine | 25 / 38 (150) | 24k / 48k | 21.2 / 47.2 | 130 |
+| stbd-engine | 26 / 38 (150) | 24k / 50k | 18.1 / 35.1 | 130 |
+| port-link | 21 / 26 (150) | 9k / 16k | 29.6 / 44.6 | 130 |
+| stbd-link | 21 / 27 (150) | 9k / 20k | 20.7 / 48.3 | 130 |
+| drive-core | 34 / 55 (150) | 38k / 75k | 27.5 / 47.1 | 130 |
+| outro | 20 / 21 (80) | 58k / 59k | 16.6 / 20.8 | 127 |
+
+- **All 23 views are inside both budgets.** Two have no room to spare: entering the Commons
+  peaks at exactly 150 calls and the Watch Room's passage at 148.
+- **p95 is over the 33 ms target in 21 of the 23 views** (the tool's own summary line). It was
+  over in 20 on 2026-12-09, so that count alone says little; the comparison below does.
+- **Programs** rise from 110 to 130: a batch needs its own variant of each shader it uses.
+- **A batch is one draw call but not one draw.** three.js sends a batch as one multi-draw call
+  and counts it once; Chrome on Windows (ANGLE on Direct3D 11) has no native multi-draw and
+  loops over the pieces. Pieces drawn inside the batches during a turn in the Watch Room:
+  126 to 131 a frame at the median, 189 at most [sourced: a one-off Playwright script that
+  reads each batch's draw count per frame, four runs, 2026-12-10].
+
+**Same hour, the two builds alternated** (one build with a temporary switch, since removed;
+five views, two rounds; calls and triangles are peaks; ms are round 1 – round 2):
+
+| View | Calls off → on | Triangles off → on | p50 off | p50 on | p95 off | p95 on |
+|---|---|---|---|---|---|---|
+| watch | 144 → 133 | 172k → 110k | 17.0 – 17.1 | 48.0 – 18.3 | 28.6 – 29.6 | 85.7 – 50.3 |
+| watch-pass | 170 → 148 | 179k → 123k | 34.5 – 27.0 | 19.5 – 27.0 | 82.6 – 70.7 | 54.1 – 100.3 |
+| commons-entry | 186–189 → 149 | 185k → 114k | 17.1 – 20.4 | 17.2 – 18.2 | 38.5 – 45.5 | 35.6 – 52.2 |
+| fore-corridor | 134 → 70–71 | 75k → 44k | 18.5 – 20.5 | 29.5 – 17.4 | 36.5 – 37.0 | 57.9 – 39.7 |
+| bridge | 96 → 55–56 | 52k → 27k | 16.9 – 17.4 | 17.6 – 20.8 | 27.8 – 29.1 | 40.8 – 50.4 |
+
+[sourced: that comparison's log, 2026-12-10.]
+- **Counts:** better everywhere, as designed.
+- **Worst frames:** slower with the regrouping in the Watch Room, the fore corridor and on the
+  Bridge in both rounds; no different, and noisy, in the other two.
+- **A turn in the Watch Room, thirteen more runs** (4 s each, alternated): p95 42.3 to 57.4 ms
+  with the regrouping (six runs), 30.9 to 46.1 ms without (seven runs, five of them 30.9 to 34.6).
+- **Processor profile of that turn** (8 s, 6×): 333 frames with the regrouping, 469 without.
+  The extra time is spread across three.js's draw loop (uniform uploads, texture binds, matrix
+  updates), not in one function that could be fixed.
+- **Tried, to get the cost back, none of which did:** separate materials for batches and plain
+  meshes (worse: p95 60 to 67 ms); three.js's per-piece view test switched off and done in the
+  one culling pass (`perObjectFrustumCulled = false`; kept, p95 unchanged); doorway culling
+  only, no view test (p95 46 to 51 ms); the boxes alone, no batches (no different from off).
+- **The picture:** six views shot with it on and off, and off twice. On against off: 0.02 to
+  0.47 % of pixels differ by more than 24 of 255; off against off: 0.01 to 0.41 % (the moving
+  dust and screens). The regrouping does not show.
+- **Against the 2026-12-09 sweep below** the regrouped medians look better in several views
+  (entering the Commons 41.1 → 20.7 ms, the Watch Room 34.8 → 17.4). Those sweeps are a day
+  apart; "off" measured today gave a 17 ms median in the Watch Room as well, so that difference
+  is the day's, not the regrouping's. A full sweep of `feat/whole-ship` on the same day was
+  started and stopped two minutes in when the machine ran short of memory; it was not run again.
+
+**Decision (D-52):** the budget is met at the cost of slower worst frames on the tier meant for
+the slowest machines, by the only stand-in for such a machine available here. The regrouping is
+not on `feat/whole-ship`. It should be judged on a real school laptop: play the Watch Room on
+both branches with the Performance setting and compare.
+
+**Not measured on 2026-12-10:** Quality, Balanced and Performance on `feat/whole-ship`'s final
+build. Nothing that draws the ship changed on that branch since the tables below (its changes
+are timings, the lock's recharge rule and the opening's skip), and the "off" columns above are
+that branch's Performance drawing, matching the 2026-12-09 peaks in all five views.
+
 ## 2026-12-09 · The whole ship (DECISIONS D-50)
 
 Dev PC (RTX 4060), installed Chrome, headless, 1366×768 at device pixel ratio 1, vsync on, with
