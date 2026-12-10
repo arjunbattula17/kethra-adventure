@@ -1262,7 +1262,8 @@ workers part-way through. Found on resuming, and what was done:
   done. Frame time at the 6× throttle is over 33 ms at the median in the Watch Room and on
   entering the Commons (35 to 41 ms). Tables in `docs/PERF_LOG.md`, 2026-12-09.
 - **Quality's frame times** were measured with other tests running; the calls and triangles
-  are exact, the milliseconds are a ceiling. The Medium tier was not swept.
+  are exact, the milliseconds are a ceiling. The middle tier, swept alone afterwards, is inside
+  Quality's budgets in every view with p95 of 18.6 to 23.4 ms.
 - **One stress check can fail by luck:** `s02` mashes keys at the Turret Bay lock, and about one
   run in ten that mash solves it [sourced: the stress worker's ten probe runs, 2026-12-09]. The
   lock's code is unchanged since `a0c883e`.

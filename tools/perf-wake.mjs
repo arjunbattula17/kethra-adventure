@@ -5,7 +5,7 @@
 // the turn is what a budget is held to: the worst way to face from that spot.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/perf-wake.mjs [--tiers=low,high] [--cpu-low=6] [--seconds=6] [--views=cabin-dark,...]
+//   node tools/perf-wake.mjs [--tiers=low,medium,high] [--cpu-low=6] [--seconds=6] [--views=cabin-dark,...]
 //
 // Views: every zone of the ship from a spot that sees the most of its neighbours, with all three
 // locked doors open (the most there is to draw), the Watch Room and the Commons in the blackout as
@@ -55,6 +55,8 @@ const LEGACY = args.includes('--legacy');
 const WANT = LEGACY ? ['cabin-lit'] : opt('views', Object.keys(VIEWS).join(',')).split(',');
 /** docs/DESIGN.md §7: the Wren inside, and the space scenes for the last shot. */
 const BUDGET = { low: { ship: [150, 150_000], space: [80, 150_000] }, high: { ship: [350, 300_000], space: [160, 300_000] } };
+// The brief gives the middle tier no budget of its own: it is held to Quality's.
+BUDGET.medium = BUDGET.high;
 
 const browser = await chromium.launch({
   channel: process.env.PW_CHANNEL || 'chrome',

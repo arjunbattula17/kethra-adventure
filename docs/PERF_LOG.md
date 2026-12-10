@@ -123,6 +123,37 @@ else running on the machine, the final build (budgets 150 calls and 150k triangl
   everywhere else it is under. This throttle stands in for a slow laptop and is not one
   (2026-09-27 entry below).
 
+**Balanced (the middle tier), every view**, nothing else running, no throttle. The brief gives
+this tier no budget; the tool holds it to Quality's 350 calls and 300k triangles, and every view
+is inside both (the closest again the middle of the Commons, a peak of 334 calls). p50 is 16.6 to
+16.9 ms everywhere, p95 18.6 to 23.4 ms.
+
+| View | Draw calls avg / peak | Triangles avg / peak | p50 / p95 ms |
+|---|---|---|---|
+| watch-dark | 136 / 159 | 147k / 176k | 16.7 / 18.6 |
+| watch | 135 / 162 | 146k / 172k | 16.7 / 19.5 |
+| watch-pass | 119 / 197 | 101k / 179k | 16.7 / 19.4 |
+| commons-dark | 129 / 307 | 106k / 199k | 16.7 / 20.4 |
+| commons-entry | 112 / 212 | 95k / 185k | 16.8 / 19.5 |
+| commons-middle | 136 / 334 | 108k / 208k | 16.6 / 19.2 |
+| commons-aft | 101 / 161 | 77k / 136k | 16.7 / 19.9 |
+| fore-spine | 69 / 106 | 42k / 100k | 16.8 / 19.9 |
+| fore-corridor | 79 / 152 | 45k / 120k | 16.9 / 22.7 |
+| fore-corridor-port | 63 / 112 | 24k / 45k | 16.8 / 22.2 |
+| bridge | 57 / 120 | 23k / 55k | 16.8 / 22.6 |
+| turret-bay | 52 / 89 | 35k / 68k | 16.8 / 21.6 |
+| turret | 27 / 29 | 9k / 10k | 16.7 / 21.4 |
+| port-passage | 64 / 130 | 36k / 104k | 16.8 / 22.8 |
+| electrical | 36 / 62 | 24k / 48k | 16.6 / 22.5 |
+| aft-spine | 68 / 152 | 41k / 89k | 16.6 / 22.9 |
+| cargo | 75 / 172 | 67k / 124k | 16.8 / 21.5 |
+| port-engine | 53 / 89 | 39k / 78k | 16.8 / 21.4 |
+| stbd-engine | 54 / 92 | 40k / 86k | 16.6 / 22.4 |
+| port-link | 37 / 65 | 23k / 52k | 16.9 / 23.4 |
+| stbd-link | 39 / 76 | 25k / 75k | 16.9 / 21.9 |
+| drive-core | 73 / 164 | 61k / 151k | 16.9 / 21.9 |
+| outro | 20 / 22 | 56k / 59k | 16.8 / 20.5 |
+
 **Per zone** (`node tools/ship-count.mjs high`, meshes and triangles of each zone's own group
 after batching): Watch Room 167 meshes / 142k; watchPass 11 / 0.7k; Commons 26 / 39k; foreSpine 14 / 1.8k;
 foreCorridor 28 / 5.2k; Bridge 27 / 8.9k; Turret Bay 34 / 12.8k; portPassage 22 / 2.3k;
