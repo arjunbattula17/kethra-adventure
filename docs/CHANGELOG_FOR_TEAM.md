@@ -36,7 +36,8 @@ merged and not deployed.
   [sourced: those runs, 2026-12-10]. **Not finished:** the whole-run flow test and its timing run
   (stopped by the machine's low memory after 19 passing checks); run them before merging.
 - **Also:** a skip that ends the opening while the game is still changing scene into it is no
-  longer dropped (`GameFlow`); unproven on that path, its own commit. D-51 has the story.
+  longer dropped (`GameFlow`). That fix now lives on `feat/whole-ship` (D-52) and is reverted
+  here, so the two branches do not both change those lines. D-51 has the story.
 
 ## The whole ship: three levels, a ship you can walk end to end (2026-12-09)
 

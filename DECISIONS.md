@@ -1333,7 +1333,9 @@ two sets of changes could not land in each other's files half-made.
   once the first change is done. **Not proven on the early path:** on this branch the skip is
   offered after that change has finished, and the flow run that would have exercised the rest was
   stopped by the machine running out of memory after 19 passing checks (the ordinary hand-over
-  among them). It is a commit of its own, to keep or drop.
+  among them). It was a commit of its own here (`0584e91`) and is reverted on this branch: the other
+  session took the same change into `feat/whole-ship` (D-52), where the plain flow test passes
+  with it, the held skip included [sourced: that session's message, 2026-12-10].
 
 **Verified** (this branch's build, 2026-12-10; counts are checks passed of checks run).
 `npx tsc --noEmit` clean and `npm run build` clean. `node tools/test-aft-check.mjs` 39 of 39 (new;
