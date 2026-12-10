@@ -79,6 +79,8 @@ export class GameFlow {
   private shipScene: ShipInteriorScene | null = null;
   /** The Wren, preparing itself behind the intro cinematic; consumed at the handover. */
   private shipPrep: BackgroundPrep<ShipInteriorScene> | null = null;
+  /** The opening ended (a held skip) while it was still being uncovered; start() goes aboard once that is done. */
+  private introEndedEarly = false;
   /** Plays the beats aboard (ship/wake). Public so the tools in tools/ can read it through __DEBUG__. */
   director: WakeDirector | null = null;
   /** The levels' title cards and the ship's background sound: made and removed with the director. Public for the tools, like it. */
@@ -210,8 +212,10 @@ export class GameFlow {
     await this.go('intro', async () => {
       introLoaded = await this.bootIntro();
     });
-    // If the intro chunk failed to load, go straight to the ship so the screen isn't left black.
-    if (!introLoaded) await this.go('ship', () => this.wakeAboard());
+    // If the intro chunk failed to load, go straight to the ship so the screen isn't left black. The
+    // same if the opening was skipped while it was still being uncovered: the skip is offered from
+    // its first frame, and a transition asked for during another is refused.
+    if (!introLoaded || this.introEndedEarly) await this.go('ship', () => this.wakeAboard());
   }
 
   /**
@@ -226,19 +230,22 @@ export class GameFlow {
       return false;
     }
     const intro = new IntroScene();
-    intro.onDone = () => void this.go('ship', () => this.wakeAboard());
+    intro.onDone = () => {
+      if (this.busy) this.introEndedEarly = true;
+      else void this.go('ship', () => this.wakeAboard());
+    };
     // The intro goes up first: one hull, two starfields and a handful of programs, about a second
     // behind the loading bar. The Wren then prepares itself while the intro plays. Its build (geometry
-    // and painted textures, in pieces of up to ~200 ms) runs while the opening shot holds still
-    // (IntroScene.holdOpening); its GPU work (programs, uploads, first draws) is paced to stay inside
-    // the intro's frames (prepare.ts). The last time this overlapped the intro, all of the Wren's
+    // and painted textures, in pieces of up to ~200 ms) runs under the opening's first, slow seconds
+    // (IntroScene.holdOpening keeps the clock from its later beats until it is done); its GPU work
+    // (programs, uploads, first draws) is paced to stay inside the intro's frames (prepare.ts). The last time this overlapped the intro, all of the Wren's
     // programs were compiled at once and froze it for ~11 s; that is what the pacing prevents
     // (docs/PERF_LOG.md, 2026-09-28). Whatever is left when the intro ends finishes behind the
     // handover's loading bar.
     void UIManager.fadeToBlack();
     await this.engine.setScene(() => intro, { onProgress: stagedProgress('Starting the engines') });
     // The hold is in place before the first frame: the build starts only once the reveal below has
-    // finished (its wipe is animated on the page's own thread), and the clock must not start first.
+    // finished (its wipe is animated on the page's own thread).
     let buildDone!: () => void;
     intro.holdOpening(new Promise<void>((resolve) => (buildDone = resolve)), SHIP_BUILD_HOLD_MS);
     this.engine.start();

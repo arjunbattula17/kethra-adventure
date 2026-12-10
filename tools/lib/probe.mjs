@@ -40,7 +40,7 @@ export function pageProbe([nonce]) {
   const kind = (s) => {
     if (!s) return 'none';
     if (typeof s.kind === 'string') return s.kind.replace(/Scene$/, '').toLowerCase();
-    if ('settleStartedAt' in s) return 'intro';
+    if ('openingHeld' in s) return 'intro';
     if (typeof s.adaptToTier === 'function') return 'shipinterior';
     return 'other';
   };
@@ -96,7 +96,7 @@ export function pageProbe([nonce]) {
       lastScene = cur;
       ev(`scene:${kind(cur)}`);
     }
-    if (!introClock && cur && 'settleStartedAt' in cur && cur.started) {
+    if (!introClock && cur && 'openingHeld' in cur && cur.started) {
       introClock = true;
       ev('intro:clock');
     }

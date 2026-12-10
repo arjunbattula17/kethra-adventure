@@ -9,12 +9,16 @@ into the crew section, and the engines cough three times and die. That failure i
 goal. Four short lines of exposition ride those beats, one at a time, so a first-time player
 finishes knowing where they are, what went wrong, and what to do.
 
-## Length: 24.1 s of picture, then the existing 1.2 s fade
-*History: 31.5 s originally, 13.2 s after the first rework, 24.1 s now.*
+## Length: 20.5 s of picture, then the existing 1.2 s fade
+*History: 31.5 s originally, 13.2 s after the first rework, 24.1 s after the second, 20.5 s now
+(DECISIONS D-52, 2026-12-10: the whole run had to come inside 4:30).*
 - **Why longer than 13.2 s:** the exposition needs reading time. Each line is on screen for
-  2.5 s + 0.35 s per word (about three words a second while the eye also follows the motion).
-  Four lines of 9, 9, 10 and 8 words come to 22.6 s, plus 0.3 s gaps and a 0.6 s lead-in.
-  That is under the 25 s ceiling.
+  2 s + 0.28 s per word: a nine-word line is up for 4.5 s, two words a second, while the eye also
+  follows the motion (it was 2.5 s + 0.35 s per word until D-52). Four lines of 9, 9, 10 and
+  8 words come to 18.1 s, plus 0.2 s gaps, the white sky's own beat and a 0.6 s lead-in.
+- **What D-52 took out:** nothing of the picture or the text. The first two lines and the white
+  sky are where they were; everything after the white sky is the same beats about a fifth
+  quicker, and the lines are up a little less long.
 - **Why four lines, not three or six:** background (where, why), event (what happened), status
   (what still works), goal. Each answers one of the three questions a first-time player needs,
   and the goal gets its own line so it's the last thing read.
@@ -23,18 +27,18 @@ finishes knowing where they are, what went wrong, and what to do.
   something.
 
 ## Timeline (seconds on the scene clock; all values in `LINES` / `TIMELINE` / `LEVEL` in IntroScene.ts)
-The clock starts only once the scene is fully ready and frames are steady (see *Loading* below).
+The clock starts on the scene's first frame (see *Loading* below).
 
 | t | Beat | Picture | Text (one line at a time) |
 |---|------|---------|---------------------------|
-| 0.0 → 1.6 | anticipation | Rim and fill light find the running ship: teal viewports, warm engines, blinking beacons. Camera begins one continuous Catmull-Rom move from the wide stern quarter (easeInOutSine over the whole 24.1 s). | |
-| 0.6 → 6.25 | background | Slow truck past the running ship; dust parallax | "Day 23 past the Kessic Drift, hunting lost ships." |
+| 0.0 → 1.6 | anticipation | Rim and fill light find the running ship: teal viewports, warm engines, blinking beacons. Camera begins one continuous Catmull-Rom move from the wide stern quarter (easeInOutSine over the whole 20.5 s). | |
+| 0.6 → 5.1 | background | Slow truck past the running ship; dust parallax | "Day 23 past the Kessic Drift, hunting lost ships." |
 | 6.4 → 8.8 | **the white sky** | Pale shell swells behind the ship (rise 0.5 s easeOut, hold 0.3 s, fall 1.6 s), ambient floods the hull, and every system stutters out under it | |
-| 6.55 → 12.2 | event | The dead hull drifts, lit only by the rim | "Then the sky went white. The Wren went dark." |
-| 12.2 | first sign of life | Port beacon's first blink + low tone | |
-| 12.5 → 18.5 | status | 13.0 amber emergency front sweeps the viewports bow to stern (easeInOutSine, 3.2 s); 15.4 stern panels warm + hum; 16.4 crew glow (easeInOutSine, 2.4 s); **17.6 engines cough three times and die**, just as the reader reaches "No engines" | "Emergency power only. No engines, no charts, no familiar stars." |
-| 18.8 → 24.1 | goal | Camera settles into the push on the lit crew band | "Get the Wren flying. Find the way home." (accent colour) |
-| 24.1 | hand-off | `finish()` → GameFlow's fade to black → interior | |
+| 6.55 → 11.05 | event | The dead hull drifts, lit only by the rim | "Then the sky went white. The Wren went dark." |
+| 11.05 | first sign of life | Port beacon's first blink + low tone | |
+| 11.3 → 16.1 | status | 11.7 amber emergency front sweeps the viewports bow to stern (easeInOutSine, 2.6 s); 13.6 stern panels warm + hum; 14.4 crew glow (easeInOutSine, 1.9 s); **15.35 engines cough three times and die**, just as the reader reaches "No engines" | "Emergency power only. No engines, no charts, no familiar stars." |
+| 16.3 → 20.5 | goal | Camera settles into the push on the lit crew band | "Get the Wren flying. Find the way home." (accent colour) |
+| 20.5 | hand-off | `finish()` → GameFlow's fade to black → interior | |
 
 **Text rules, enforced in code:** each line's hide time is computed from its own word count
 (`readSeconds`), so rewording a line in `src/content/strings.ts` retimes it automatically.
@@ -61,13 +65,15 @@ anything, including the white-sky beat, without slowing the animation.
   dust layer the camera trucks through (parallax), then the hull.
 
 ## Loading
-The ship interior (~93 shader programs) is built, compiled and first-drawn **before** the intro's
-clock starts, under the loading overlay (`GameFlow` + `Engine.prewarmScene`). It used to build
-behind the intro to overlap the wait. On a cold shader cache that froze the intro's opening frame
-for ~11 s, and the interior's first draw still stalled at the handover. The total wait is the
-same; it now happens where the loading screen (with rotating lore lines) says so, and the intro
-plays uninterrupted. Skip is ignored until the clock starts, so it can't trigger a second
-interior build.
+The ship is built behind this scene, in paced pieces (`GameFlow.bootIntro`, `BackgroundPrep`,
+`core/prepare.ts`). The clock runs through that from the first frame: the opening's first five
+seconds are a slow drift and one line of text, which a stalled frame or two does not hurt. Only if
+the build is still going at 5.0 s (`TIMELINE.buildHold`) does the clock wait there, up to
+`SHIP_BUILD_HOLD_MS`. Until D-52 the clock did not start until the build was done and frames had
+been steady for a third of a second: 9.1 s of the same held shot with nothing said, measured on
+the dev PC. The skip is offered from the first frame; one made while the scene is still being
+uncovered is carried out as soon as that is done (`GameFlow.introEndedEarly`). Whatever is left
+of the ship's preparation when the opening ends finishes behind the handover's loading bar.
 
 ## Performance budget (low tier = the reference low-end target)
 Measured with `tools/intro-check.mjs` on the production build, Chrome, 1920×1080, on the dev

@@ -45,29 +45,33 @@ import { mark } from '../core/perfMarks';
 const LINES: ReadonlyArray<readonly [StringKey, number]> = [
   ['intro.line.background', 0.6],
   ['intro.line.event', 6.55],
-  ['intro.line.status', 12.5],
-  ['intro.line.goal', 18.8],
+  ['intro.line.status', 11.3],
+  ['intro.line.goal', 16.3],
 ];
 
-/** On-screen time for a line: 2.5 s plus 0.35 s per word (about three words a second, while the
- * eye is also following the picture). */
-const readSeconds = (key: StringKey) => 2.5 + 0.35 * wordCount(t(key));
+/** On-screen time for a line: 2 s plus 0.28 s per word (a nine-word line is up for 4.5 s, two words
+ * a second, while the eye is also following the picture). */
+const readSeconds = (key: StringKey) => 2 + 0.28 * wordCount(t(key));
 
 /** Every beat in one place, in seconds on the scene clock. Retune here, not in the logic. */
 const TIMELINE = {
-  /** Longest wall-clock wait for steady frames before the clock starts anyway (see update()). */
-  settleCapMs: 3500,
+  /**
+   * The clock goes no further than this while the Wren is still being built behind the scene (see
+   * holdOpening): up to here the shot is the ship under way, a slow drift with one line of text, and
+   * a stalled frame is hard to see. The white sky must not come on stalled frames.
+   */
+  buildHold: 5.0,
   /** Rim and fill light find the running ship. */
   rim: { at: 0, dur: 1.6 },
   beaconPeriod: 2.4,
   /** The white sky: light from everywhere swells, and every system on the hull dies under it. */
   whiteSky: { at: 6.4, rise: 0.5, hold: 0.3, fall: 1.6 },
-  firstBlink: 12.2,
+  firstBlink: 11.05,
   /** The emergency-light front sweeps the viewports bow to stern over `span`. */
-  wave: { at: 13.0, span: 3.2 },
-  sternPanels: { at: 15.4, dur: 1.8 },
-  crewGlow: { at: 16.4, dur: 2.4 },
-  engineAttempt: 17.6,
+  wave: { at: 11.7, span: 2.6 },
+  sternPanels: { at: 13.6, dur: 1.45 },
+  crewGlow: { at: 14.4, dur: 1.9 },
+  engineAttempt: 15.35,
   done: LINES[LINES.length - 1][1] + readSeconds(LINES[LINES.length - 1][0]),
 } as const;
 
@@ -252,18 +256,15 @@ export class IntroScene implements GameScene {
   private cues: { at: number; run: () => void }[] = [];
   private nextCue = 0;
 
-  /** Scene clock; only advances once frames are steady (see update()). */
+  /** Scene clock; held at TIMELINE.buildHold while the interior is still building (see update()). */
   private elapsed = 0;
   private started = false;
-  private steadyTime = 0;
-  private settleStartedAt = 0;
   private finished = false;
   private stopAmbient: (() => void) | null = null;
   private streaks!: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private musicStarted = false;
 
-  // Hold to skip, offered from the moment the clock starts; before that the opening shot is holding
-  // while GameFlow builds the interior (holdOpening), and the handover would only wait for it anyway.
+  // Hold to skip, offered from the first frame.
   private skip = new HoldToSkip({ onSkip: () => this.finish() });
 
   async init(): Promise<void> {
@@ -475,9 +476,9 @@ export class IntroScene implements GameScene {
   }
 
   /**
-   * Holds the clock on the opening shot until `ready` settles, for at most `capMs`. GameFlow builds the
-   * Wren's geometry and paints its textures while this shot holds: that work comes in pieces of up
-   * to ~200 ms, which a still frame hides and a moving one would not.
+   * Keeps the clock from passing TIMELINE.buildHold until `ready` settles, for at most `capMs`.
+   * GameFlow builds the Wren's geometry and paints its textures meanwhile: that work comes in pieces
+   * of up to ~200 ms, which the opening's slow drift hides and its later beats would not.
    */
   holdOpening(ready: Promise<unknown>, capMs: number): void {
     let held = true;
@@ -492,30 +493,22 @@ export class IntroScene implements GameScene {
   private openingHeld: () => boolean = () => false;
 
   update(dt: number): void {
-    // Settle gate: the interior builds behind this scene (see holdOpening), in pieces that stall a
-    // frame now and then. The clock waits on the opening shot (a quiet wide frame, where a stalled
-    // frame is invisible) until the build is done, then until a third of a second of steady frames
-    // arrives or the wall-clock cap passes, so the choreography starts on smooth frames. Steady
-    // means no frame over 50 ms, measured in seconds rather than frame counts so the gate behaves
-    // the same at any refresh rate.
+    // The interior builds behind this scene (see holdOpening), in pieces that stall a frame now and
+    // then. The opening plays through that: its first seconds are a slow drift and one line of
+    // text. Only if the build is still going at TIMELINE.buildHold does the clock wait there. It
+    // used to wait on the first frame for the whole build and then for steady frames, 5 to 9 s of
+    // the same shot with nothing said.
     if (!this.musicStarted) {
       this.musicStarted = true;
       Music.play('opening');
     }
     if (!this.started) {
-      // The held shot is not a still: the ship is under way, and the stars say so.
-      this.flyStars(dt, 1);
-      if (this.openingHeld()) return;
-      const now = performance.now();
-      if (this.settleStartedAt === 0) this.settleStartedAt = now;
-      this.steadyTime = dt < 0.05 ? this.steadyTime + dt : 0;
-      if (this.steadyTime < 0.33 && now - this.settleStartedAt < TIMELINE.settleCapMs) return;
       this.started = true;
       mark('intro:clock');
       this.skip.show();
     }
 
-    this.elapsed += dt;
+    this.elapsed = this.openingHeld() ? Math.min(this.elapsed + dt, TIMELINE.buildHold) : this.elapsed + dt;
     const t = this.elapsed;
 
     this.ship.position.x += DRIFT_PER_SECOND * dt;

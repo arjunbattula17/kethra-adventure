@@ -639,7 +639,7 @@ async function playthrough(loop) {
   lap('L1 waking on the floor');
   // On the game's clock, which the wake runs on (slow frames in a software-drawn test stretch the wall clock).
   const woke = (await gameClock()) - wakeStarted.game;
-  check('L1: the wake plays out, about 10 s of game time, before control is given', woke >= 9.5 && woke < 11, `${woke.toFixed(1)} s game time, ${((Date.now() - wakeStarted.wall) / 1000).toFixed(1)} s on the wall`);
+  check('L1: the wake plays out, about 8.5 s of game time (D-52), before control is given', woke >= 8 && woke < 9.5, `${woke.toFixed(1)} s game time, ${((Date.now() - wakeStarted.wall) / 1000).toFixed(1)} s on the wall`);
   check('L1: it ends standing, facing the console', Math.abs(wrap(s.yaw)) < 0.3 && Math.abs(s.z - WAKE_SPOT.z) < 0.2, `yaw ${s.yaw.toFixed(2)}, z ${s.z.toFixed(2)}`);
   check('L1: the objective is the power board in Electrical', s.target !== null && zoneAt(s.target[0] + 0.5, s.target[2]) === 'electrical', JSON.stringify(s.target));
   const dark = await page.evaluate((ids) => {

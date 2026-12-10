@@ -8,7 +8,7 @@
  */
 export const PLAYER = {
   EYE_HEIGHT: 1.7,
-  WALK_SPEED: 3.2,
+  WALK_SPEED: 3.8,
   SPRINT_SPEED: 5.6,
   CROUCH_SPEED: 1.6,
   PLAYER_RADIUS: 0.35,
@@ -52,13 +52,13 @@ export const WAKE = {
    * up onto a knee (KNEEL), stood (STAND), and turned to face the console, where control is given
    * (CONTROL). Hold Space to skip.
    */
-  CEILING: 1.5,
-  CONSOLE: 3.0,
-  DOORS: 4.5,
-  BODY: 5.5,
-  KNEEL: 7.5,
-  STAND: 9.0,
-  CONTROL: 10.0,
+  CEILING: 1.3,
+  CONSOLE: 2.55,
+  DOORS: 3.8,
+  BODY: 4.7,
+  KNEEL: 6.4,
+  STAND: 7.65,
+  CONTROL: 8.5,
   /** The eye's height lying on the deck, with the head lifted to look along the body, and kneeling. */
   FLOOR_EYE: 0.25,
   LIFTED_EYE: 0.36,
@@ -66,7 +66,7 @@ export const WAKE = {
   /** How far the view rolls toward the top of the head when it turns to one side lying down (0 none, 1 all the way). */
   HEAD_ROLL: 0.38,
   /** The eyes open from black across the first beat. A blink closes this far, and takes this long each way. */
-  EYES_OPEN: 1.5,
+  EYES_OPEN: 1.3,
   BLINK_DEPTH: 0.85,
   BLINK_SECONDS: 0.32,
   /** The soft, blurred view on waking (CSS pixels of blur), clear by the end of the first beat. */
@@ -88,23 +88,23 @@ export const WAKE = {
    * they take together, the snap to full, the turn to the doorway, and the status column lighting
    * bow to stern.
    */
-  LIGHTS_SILENCE: 0.6,
+  LIGHTS_SILENCE: 0.4,
   FLICKERS: 3,
-  FLICKER_SECONDS: 0.9,
+  FLICKER_SECONDS: 0.75,
   LIGHTS_SNAP: 0.5,
   TURN_SECONDS: 1.2,
-  COLUMN_SECONDS: 2.2,
+  COLUMN_SECONDS: 1.6,
   /** ORION's line that both Turret Bay doors have opened, this long after the lock gives. */
-  BOTH_OPEN_AFTER: 2.4,
+  BOTH_OPEN_AFTER: 1.1,
   /** A sealed door, tried: how far it shudders and for how long. */
   DOOR_SHUDDER: 0.02,
   DOOR_SHUDDER_SECONDS: 0.15,
   /** A door sliding open. */
-  DOOR_OPEN_SECONDS: 1.2,
+  DOOR_OPEN_SECONDS: 1,
   /** The pull-out to the whole ship: the hold at the helm, the push through the glass, the arc. */
-  OUTRO_HOLD: 1.5,
-  OUTRO_PUSH: 2,
-  OUTRO_ARC: 5.5,
+  OUTRO_HOLD: 1.0,
+  OUTRO_PUSH: 1.7,
+  OUTRO_ARC: 4.6,
   /** The end card returns to the title by itself after this long with no input. */
   END_IDLE_SECONDS: 45,
 } as const;
@@ -126,7 +126,7 @@ export const ENDINGS = {
   STRIKE_HOLD: 3.6,
   /** The last shot: when the status readout comes up, and how long the ship's leaving (or drifting) is watched after the camera settles. */
   OUTRO_STATUS_AT: 2.2,
-  OUTRO_DEPART: 5,
+  OUTRO_DEPART: 2.6,
 } as const;
 
 /** The three prompts after waking (src/ui/Tutorial.ts): how much of each the player must do. */
@@ -139,7 +139,7 @@ export const TUTORIAL = {
   ARROW_ANGLE: 14,
   ARROW_SECONDS: 0.5,
   /** The arrow's prompt stays at least this long (seconds): a player already facing the arrow still has time to read it. */
-  ARROW_READ: 2.5,
+  ARROW_READ: 2,
 } as const;
 
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */
@@ -213,7 +213,7 @@ export const RELINK = {
   /** The tangled stubs shown as the board opens, before they retract. */
   SCRAMBLE_SECONDS: 0.8,
   /** The panel closes by itself this long after the board is solved. */
-  SOLVED_CLOSE: 1.2,
+  SOLVED_CLOSE: 0.9,
   /** Smallest cell on screen, in CSS pixels, and a cell's size at 1080p. */
   MIN_CELL: 56,
   CELL_PX: 84,
@@ -259,7 +259,7 @@ export const BYPASS = {
   /** Engineering 2: the green arc is this much wider. */
   ENGINEERING_BAND: 1.2,
   /** The panel closes by itself this long after the lock opens. */
-  SOLVED_CLOSE: 1.2,
+  SOLVED_CLOSE: 0.9,
 } as const;
 
 /**

@@ -72,7 +72,7 @@ const KEYS = {
 /** A free cursor this far toward the window's edge (0 middle, 1 edge) starts to turn the view. */
 const EDGE_PAN = 0.84;
 /** The hull is clear: how long the shield's calm glow and the last line hold before the game hands back. */
-const CLEAR_HOLD = 1.8;
+const CLEAR_HOLD = 1.3;
 /** A rock grows in over this long, far out, rather than appearing. */
 const GROW_IN = 0.45;
 const SHIELD_BUMP = 0x7fd4ff;

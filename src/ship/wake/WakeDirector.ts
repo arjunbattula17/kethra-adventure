@@ -450,7 +450,7 @@ export class WakeDirector {
   }
 
   /**
-   * S2, waking on the deck, about ten seconds (WAKE): the eyes open from black through two slow
+   * S2, waking on the deck, eight and a half seconds (WAKE): the eyes open from black through two slow
    * blinks on a soft, blurred ceiling with a heavy breath; the head rolls to the blinking console,
    * then the other way to the doors in the emergency light (ORION speaks over these), then down at
    * your own body; a push up onto a knee with a lean and a tremor of effort and an effort breath;
@@ -766,7 +766,7 @@ export class WakeDirector {
     const seat = SEATS.turret;
     this.takeControl();
     // In from behind the chair, which stands inboard of the seat.
-    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: seat.yaw, pitch: 0 }, 1.8, { x: seat.x + 0.6, z: seat.z }, true);
+    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: seat.yaw, pitch: 0 }, 1.3, { x: seat.x + 0.6, z: seat.z }, true);
     if (this.disposed) return;
     ShipSounds.seat();
     UIManager.showLetterbox(false);
@@ -786,7 +786,7 @@ export class WakeDirector {
     UIManager.showLetterbox(true);
     this.card('complete', 2);
     // Up out of the seat, and round to face the way back into the ship.
-    await this.glide({ ...seat.stand, eye: EYE, yaw: -Math.PI / 2, pitch: 0 }, 1.6, null, false);
+    await this.glide({ ...seat.stand, eye: EYE, yaw: -Math.PI / 2, pitch: 0 }, 1.2, null, false);
     if (this.disposed) return;
     this.setBeat('doorB');
     this.handControl();
@@ -800,7 +800,7 @@ export class WakeDirector {
     this.atHelm = true;
     this.takeControl();
     this.arrow.setTarget(null);
-    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: seat.yaw, pitch: -0.05 }, 1.8, { x: seat.x, z: seat.z + 0.6 }, true);
+    await this.glide({ x: seat.x, z: seat.z, eye: seat.eyeY, yaw: seat.yaw, pitch: -0.05 }, 1.3, { x: seat.x, z: seat.z + 0.6 }, true);
     if (this.disposed) return;
     ShipSounds.seat();
     this.card('complete', 3);
