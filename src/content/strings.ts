@@ -259,7 +259,6 @@ export const STRINGS = {
   'tutorial.move.also': 'The arrow keys work too',
   'tutorial.arrow': 'The yellow arrow marks your objective',
   'tutorial.arrow.do': 'Turn until you are facing it',
-  'tutorial.done': 'Follow the arrow',
 
   // The sound button in the top right corner (src/ui/SoundButton.ts).
   'sound.on': 'Sound is on. Click to mute.',

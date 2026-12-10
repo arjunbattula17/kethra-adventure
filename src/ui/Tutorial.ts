@@ -4,7 +4,6 @@ import { t } from '../content/strings';
 import type { StringKey } from '../content/strings';
 import { TUTORIAL } from '../content/tuning';
 import { InputManager } from '../core/InputManager';
-import { motion } from '../motion';
 import type { PlayerController } from '../player/PlayerController';
 
 /**
@@ -133,11 +132,7 @@ export class Tutorial {
     if (this.step < STEPS) return;
     this.active = false;
     document.removeEventListener('pointerlockerror', this.onLockError);
-    this.count.textContent = '';
-    this.title.textContent = `✓ ${t('tutorial.done')}`;
-    this.sub.textContent = '';
-    this.root.classList.add('gate-done');
-    motion.ui.after(1.8, () => this.root.remove());
+    this.root.remove();
     this.onDone();
   }
 

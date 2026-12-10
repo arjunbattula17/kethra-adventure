@@ -375,6 +375,7 @@ async function tutorial() {
   await face(s.target[0], s.target[2]);
   await page.waitForFunction(() => !window.__DEBUG__.flow.director.teaching, undefined, { timeout: 6000 * SLOW }).catch(() => {});
   check('tutorial 3: facing the arrow ends the tutorial', (await page.evaluate(() => window.__DEBUG__.flow.director.teaching)) === false);
+  check('tutorial: the card goes as it ends, with no closing "Follow the arrow" line', (await gate()) === null);
 }
 
 /** The controls panel's tab (with the mouse free, then captured) and H. */

@@ -36,5 +36,3 @@
 .gate-key-a { grid-column: 1; grid-row: 2; }
 .gate-key-s { grid-column: 2; grid-row: 2; }
 .gate-key-d { grid-column: 3; grid-row: 2; }
-.gate-done .gate-card { border-color: #9be29b; }
-.gate-done .gate-title { color: #9be29b; }
