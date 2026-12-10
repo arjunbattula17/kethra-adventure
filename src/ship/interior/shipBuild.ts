@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { LOCKED_IDS, PORTALS, SEALED_IDS, ZONES, ZONE_IDS, portal } from './shipLayout';
 import type { LockedId, SealedId, ZoneId } from './shipLayout';
 import { buildShipKit, batchGroup, finishZone, startZone } from './zoneKit';
-import type { ShipKit, ZoneBuild } from './zoneKit';
+import type { AftCheck, ShipKit, ZoneBuild } from './zoneKit';
+import type { AftCheckId } from '../wake/beats';
 import { SHELL_KIT_PIECES } from './zoneShell';
 import { buildFrame, buildLockedDoor, buildSealedDoor } from './doorway';
 import type { HotwireBox, ShipDoor } from './doorway';
@@ -43,6 +44,8 @@ export interface Ship {
   terminal: RelinkTerminal;
   column: StatusColumn;
   core: DriveCore;
+  /** The four things aft that can be looked over once the power is back (wake/beats.ts, AFT_CHECKS). */
+  aft: Record<AftCheckId, AftCheck>;
   /** Everything a player cannot walk through, the locked doors' own colliders among them. */
   colliders: THREE.Box3[];
   floors: THREE.Object3D[];
@@ -64,6 +67,9 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   let terminal!: RelinkTerminal;
   let column!: StatusColumn;
   let core!: DriveCore;
+  let hoist!: AftCheck;
+  let portHeart!: AftCheck;
+  let stbdHeart!: AftCheck;
   const builders: Record<BuiltZone, (z: ZoneBuild) => Promise<unknown>> = {
     watchPass: buildHall,
     foreSpine: buildHall,
@@ -76,9 +82,9 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     bridge: async (z) => (bridge = await buildBridge(z)),
     turret: async (z) => (turret = await buildTurretBay(z)),
     electrical: async (z) => (terminal = await buildElectrical(z)),
-    cargo: buildCargo,
-    portEngine: (z) => buildEngine(z, -1),
-    stbdEngine: (z) => buildEngine(z, 1),
+    cargo: async (z) => (hoist = await buildCargo(z)),
+    portEngine: async (z) => (portHeart = await buildEngine(z, -1)),
+    stbdEngine: async (z) => (stbdHeart = await buildEngine(z, 1)),
     driveCore: async (z) => (core = await buildDriveCore(z)),
   };
   const ids = Object.keys(zones) as BuiltZone[];
@@ -127,5 +133,6 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     colliders.push(...zones[id].colliders);
     floors.push(...zones[id].floors);
   }
-  return { kit, zones, doors, doorGroups, boxes, sealed, turret, bridge, terminal, column, core, colliders, floors };
+  const aft = { cargo: hoist, portEngine: portHeart, stbdEngine: stbdHeart, driveCore: core.check };
+  return { kit, zones, doors, doorGroups, boxes, sealed, turret, bridge, terminal, column, core, aft, colliders, floors };
 }

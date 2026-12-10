@@ -1185,6 +1185,7 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hi
 .end-name { margin: 6px 0 0; font-family: var(--font-display); font-weight: 700; font-size: calc(40px * var(--text-scale)); letter-spacing: 0.06em; line-height: 1.1; color: var(--ink-bright); }
 .end-unlocked { padding: 6px 18px; border: 2px solid var(--accent); border-radius: 999px; font-family: var(--font-display); font-weight: 700; font-size: calc(22px * var(--text-scale)); letter-spacing: 0.04em; color: var(--accent); }
 .end-why { margin: 0; max-width: 34em; font-size: calc(17px * var(--text-scale)); color: var(--ink); }
+.end-aft { font-size: calc(15px * var(--text-scale)); letter-spacing: 0.04em; color: var(--ink-dim); }
 .end-smooth .end-name { color: #9be29b; }
 .end-rough .end-name, .end-noHints .end-name { color: #ffc247; }
 .end-stranded .end-name { color: #ff8a7a; }

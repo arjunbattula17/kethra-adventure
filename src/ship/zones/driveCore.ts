@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildShell, lampLightY, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
-import { block, box3, metricBox, pipe, place, screen, stencil } from '../interior/zoneKit';
-import type { Fixture, ZoneBuild } from '../interior/zoneKit';
+import { aimTarget, block, box3, metricBox, pipe, place, screen, stencil } from '../interior/zoneKit';
+import type { AftCheck, Fixture, ZoneBuild } from '../interior/zoneKit';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { t } from '../../content/strings';
 
@@ -18,6 +18,8 @@ import { t } from '../../content/strings';
 export interface DriveCore {
   /** How much power the core has, 0 (the blackout) to 1. */
   setPower(k: number): void;
+  /** Its three consoles, any of which the aft check can be made at. */
+  check: AftCheck;
 }
 
 export const CORE_KIT_PIECES = ['Prop_Rail_Round_Big', 'Column_Large_Straight', 'Prop_Light_Wide'];
@@ -161,7 +163,9 @@ export async function buildDriveCore(z: ZoneBuild): Promise<DriveCore> {
     }
   });
   const consoles: [number, number, number][] = [[0, -1, Math.PI], [-1, 0, -Math.PI / 2], [1, 0, Math.PI / 2]];
+  const check: AftCheck = { targets: [], x: cx, z: cz - (RING - 0.75) };
   for (const [i, [nx, nz, yaw]] of consoles.entries()) {
+    check.targets.push(aimTarget(z, `aft-check-driveCore-${i}`, 1.2, 1.5, 1.2, cx + nx * (RING - 0.75), 0.75, cz + nz * (RING - 0.75)));
     const stand = new THREE.Group();
     stand.position.set(cx + nx * (RING - 0.75), 0, cz + nz * (RING - 0.75));
     stand.rotation.y = yaw;
@@ -219,6 +223,7 @@ export async function buildDriveCore(z: ZoneBuild): Promise<DriveCore> {
 
   await Promise.all(jobs);
   return {
+    check,
     setPower(k) {
       power = THREE.MathUtils.clamp(k, 0, 1);
       show();

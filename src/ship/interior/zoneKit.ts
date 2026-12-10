@@ -317,6 +317,17 @@ export function aimTarget(z: ZoneBuild, name: string, w: number, h: number, d: n
 }
 
 /**
+ * Something aft for the player to look over (ship/wake/beats.ts, AFT_CHECKS): what the crosshair
+ * finds, and where it stands on the map. Each is a fixture its room already had; nothing is drawn
+ * for it.
+ */
+export interface AftCheck {
+  targets: THREE.Object3D[];
+  x: number;
+  z: number;
+}
+
+/**
  * A straight run of glass wall between two points in plan: a sill below, a pane, a header above up
  * to `ceiling`.
  */

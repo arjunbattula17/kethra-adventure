@@ -165,6 +165,8 @@ export const STRINGS = {
   'objective.clearance': 'Clear the asteroids.',
   'objective.door.other': 'Reach the bridge.',
   'objective.pilot.seat': 'Take the pilot’s seat.',
+  // The quieter line under it: the aft check, which nothing on the way to the helm needs.
+  'objective.aft.note': 'Optional: check the aft systems ({n} / {of})',
 
   // What E does, under the crosshair.
   'prompt.console': 'Open the power board',
@@ -173,6 +175,10 @@ export const STRINGS = {
   'prompt.box': 'Open the bypass panel',
   'prompt.seat.gunner': 'Take the gunner’s seat',
   'prompt.seat.pilot': 'Take the pilot’s seat',
+  'prompt.aft.cargo': 'Check the hoist',
+  'prompt.aft.portEngine': 'Check the port engine',
+  'prompt.aft.stbdEngine': 'Check the starboard engine',
+  'prompt.aft.driveCore': 'Check the drive core',
 
   // ORION, the ship's computer: one caption at a time, twelve words at most. Shown with the
   // speaker's name in front (ui/orion.ts). The story is still to be written: keep these plain.
@@ -195,6 +201,12 @@ export const STRINGS = {
   'orion.gunner.enter': 'Debris laser offline since the event. Seat is yours.',
   'orion.clearance.done': 'Hull clear. The bridge is forward.',
   'orion.pilot.enter': 'Helm is locked to a pilot. Take the seat.',
+  // The aft check (ship/wake/beats.ts, AFT_CHECKS): asked once on the way aft, then a line for each.
+  'orion.aft.ask': 'Aft sensors are dark. Check the hold, engines and core for me.',
+  'orion.aft.cargo': 'That case was mid-lift when the power went. The hoist brake held.',
+  'orion.aft.portEngine': 'Engine one is banked and whole. It answers when the helm asks.',
+  'orion.aft.stbdEngine': 'Engine two took the worst. Still whole. I can trim round it.',
+  'orion.aft.driveCore': 'Core is online. Containment held through all of it.',
   // What ORION says before a puzzle, by how the one before it went (ship/wake/performance.ts,
   // `rate`): clean, with mistakes, or with a hint. Then the helm's line, by the ending.
   'orion.bypassA.clean': 'Lights back without a slip. This lock should be a breeze.',
@@ -326,6 +338,7 @@ export const STRINGS = {
   'stat.engineering.relink': '+1 Engineering. You read circuits faster.',
   'stat.perception.bypass': '+1 Perception. You spot movement sooner.',
   'stat.engineering.clearance': '+1 Engineering. You read worn labels.',
+  'aft.complete': 'Aft check complete. ORION trims the engines: one mistake forgiven.',
 
   // The controls panel on the left (src/ui/ControlsPanel.ts): a key and one word.
   'controls.panel.title': 'Controls',
@@ -377,6 +390,8 @@ export const STRINGS = {
   'end.smooth.name': 'Smooth Ride',
   'end.smooth.line': 'Smooth ride home from here.',
   'end.smooth.why': 'Every puzzle solved without a single mistake.',
+  'end.smooth.why.forgiven': 'One mistake, forgiven: your aft check let ORION trim the engines.',
+  'end.aft': 'Aft systems checked: {n} of {of}',
   'end.noHints.name': 'No Hints Left',
   'end.noHints.line': 'No hints to guide you home from here.',
   'end.noHints.why': 'You used every hint the ship had to give.',

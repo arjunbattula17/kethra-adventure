@@ -77,6 +77,15 @@ export function chooseEnding(p: Performance, stranded: boolean, smoothMaxMistake
   return 'rough';
 }
 
+/**
+ * How many mistakes Smooth Ride allows: `base`, and `forgiven` more once all of the aft has been
+ * checked (DECISIONS D-51). With the engines and the core looked over, ORION trims the drive, and
+ * one slip no longer shows on the way home.
+ */
+export function smoothAllowance(base: number, aftChecked: boolean, forgiven: number): number {
+  return base + (aftChecked ? forgiven : 0);
+}
+
 /** The state of one line of the ship's status readout: its colour and its word both say it. */
 export type SystemState = 'ok' | 'warning' | 'manual' | 'damaged' | 'offline' | 'failed';
 

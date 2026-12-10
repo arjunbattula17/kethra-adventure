@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { portal } from '../interior/shipLayout';
 import { buildShell, lampLightY } from '../interior/zoneShell';
-import { block, box3, metricBox, pipe, place, stencil } from '../interior/zoneKit';
-import type { ZoneBuild } from '../interior/zoneKit';
+import { aimTarget, block, box3, metricBox, pipe, place, stencil } from '../interior/zoneKit';
+import type { AftCheck, ZoneBuild } from '../interior/zoneKit';
 import { t } from '../../content/strings';
 
 /**
@@ -35,7 +35,7 @@ function drum(fore: number, aft: number, len: number, sides = 24): THREE.BufferG
   return geo.rotateX(Math.PI / 2);
 }
 
-export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<void> {
+export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<AftCheck> {
   const { zone: r, kit, group, colliders } = z;
   const { m, dark } = kit;
   const H = r.height;
@@ -135,4 +135,7 @@ export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<void> {
   kit.fixtures.push({ zone: r.id, x: X(RAIL_U + 0.9), y: AXIS_Y - 0.4, z: heartZ, color: GLOW, intensity: 2.4, distance: 11 });
 
   await Promise.all(jobs);
+  // The heart is looked over from the walkway (the aft check): the crosshair finds the stretch of
+  // railing before it, from the deck to above head height, so the glow behind the bars counts.
+  return { targets: [aimTarget(z, `aft-check-${r.id}`, 0.3, 3.2, 2.6, X(RAIL_U), 1.6, heartZ)], x: X(RAIL_U - 0.9), z: heartZ };
 }

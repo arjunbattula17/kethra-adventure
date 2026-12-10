@@ -17,7 +17,7 @@ const CREDITS: StringKey[] = ['credits.original', 'credits.planets', 'credits.ki
 /**
  * The end screen (DECISIONS D-44, D-49): the last shot dims behind it, the wordmark lights letter by
  * letter, and under it the ending this run earned: its name, its closing line, "Ending #2 of 3
- * unlocked", why, and the ship's status readout. Play again, Credits and Back to title; with no input
+ * unlocked", why, how much of the optional aft check was done, and the ship's status readout. Play again, Credits and Back to title; with no input
  * for WAKE.END_IDLE_SECONDS it goes back to the title by itself, so a build left running at a
  * judging table is on the title when the next person sits down.
  *
@@ -26,10 +26,10 @@ const CREDITS: StringKey[] = ['credits.original', 'credits.planets', 'credits.ki
  * (GameFlow), so Continue does not reopen a finished game.
  */
 export const EndCard = {
-  show(ending: EndingId, performance: Performance): void {
+  show(ending: EndingId, performance: Performance, aft: { done: number; of: number }): void {
     const root = document.createElement('div');
     root.className = `end-card interactive end-${ending}`;
-    root.innerHTML = `<div class="end-card-inner"><div class="end-wordmark"></div><h2 class="end-name"></h2><p class="end-line"></p><div class="end-unlocked"></div><p class="end-why"></p><div class="end-status"></div><div class="end-actions"></div><div class="end-idle num"></div></div>`;
+    root.innerHTML = `<div class="end-card-inner"><div class="end-wordmark"></div><h2 class="end-name"></h2><p class="end-line"></p><div class="end-unlocked"></div><p class="end-why"></p><div class="end-aft num"></div><div class="end-status"></div><div class="end-actions"></div><div class="end-idle num"></div></div>`;
     document.body.classList.add('ending-open');
     // The game has had the mouse captured for looking around since its first panel closed. The
     // card is two buttons: the cursor comes back, and nothing here captures it again.
@@ -46,14 +46,17 @@ export const EndCard = {
     part('end-name').textContent = t(`end.${ending}.name`);
     part('end-line').textContent = t(`end.${ending}.line`);
     part('end-unlocked').textContent = t('end.unlocked', { n: String(ENDING_NUMBER[ending]), of: String(ENDINGS_COUNTED) });
-    part('end-why').textContent = t(`end.${ending}.why`, { n: String(totalMistakes(performance)) });
+    // Smooth Ride with a mistake in the run: the aft check forgave it, and the card says so.
+    const forgiven = ending === 'smooth' && totalMistakes(performance) > 0;
+    part('end-why').textContent = forgiven ? t('end.smooth.why.forgiven') : t(`end.${ending}.why`, { n: String(totalMistakes(performance)) });
+    part('end-aft').textContent = t('end.aft', { n: String(aft.done), of: String(aft.of) });
     part('end-status').appendChild(buildStatusReadout(shipStatus(ending, performance, ENDINGS.ROUGH_MISTAKES), 0.2));
     // The name once the dark has arrived, then what the run earned, a part at a time.
     motion.ui.after(1.1, () => {
       playKineticTitle(wordmark, t('title.name').toUpperCase());
       Music.swell(3);
     });
-    ['end-name', 'end-line', 'end-unlocked', 'end-why', 'end-status', 'end-actions'].forEach((cls, i) => {
+    ['end-name', 'end-line', 'end-unlocked', 'end-why', 'end-aft', 'end-status', 'end-actions'].forEach((cls, i) => {
       motion.ui.animate(part(cls), [{ opacity: 0 }, { opacity: 1 }], { dur: 'large', delay: 2.1 + i * 0.3, fill: 'backwards' });
     });
 
