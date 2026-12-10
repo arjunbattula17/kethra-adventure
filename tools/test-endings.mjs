@@ -5,7 +5,8 @@
 //   node tools/test-endings.mjs
 import { ENDINGS } from '../src/content/tuning.ts';
 import { IdleWatch } from '../src/core/IdleWatch.ts';
-import { ENDING_NUMBER, ENDINGS_COUNTED, HINTS, PUZZLE_ORDER, chooseEnding, newPerformance, performanceFor, rate, shipStatus, usedEveryHint } from '../src/ship/wake/performance.ts';
+import { ENDING_NUMBER, ENDINGS_COUNTED, HINTS, PUZZLE_ORDER, chooseEnding, newPerformance, performanceFor, rate, shipStatus, smoothAllowance, usedEveryHint } from '../src/ship/wake/performance.ts';
+import { AFT_CHECKS, aftChecked, aftFlag } from '../src/ship/wake/beats.ts';
 
 let failed = 0;
 function check(name, ok, detail = '') {
@@ -69,6 +70,31 @@ const allHints = (p) => {
   check('Ending 1 is the default for a run that fits no other', pick(someHints) === 'rough');
 
   for (const ending of ['rough', 'smooth', 'noHints']) check(`the shortcut's record for ${ending} earns it`, pick(performanceFor(ending)) === ending);
+}
+
+// ---------------------------------------------------------------- the aft check (DECISIONS D-51)
+{
+  const flags = new Set();
+  const has = (flag) => flags.has(flag);
+  check('the aft check is four things: the hold, both engines, the drive core', AFT_CHECKS.join(',') === 'cargo,portEngine,stbdEngine,driveCore');
+  check('none checked counts as 0', aftChecked(has) === 0);
+  for (const id of AFT_CHECKS.slice(0, 3)) flags.add(aftFlag(id));
+  check('three checked counts as 3', aftChecked(has) === 3);
+  const some = smoothAllowance(ENDINGS.SMOOTH_MAX_MISTAKES, aftChecked(has) === AFT_CHECKS.length, ENDINGS.AFT_CHECK_FORGIVES);
+  flags.add(aftFlag(AFT_CHECKS[3]));
+  const all = smoothAllowance(ENDINGS.SMOOTH_MAX_MISTAKES, aftChecked(has) === AFT_CHECKS.length, ENDINGS.AFT_CHECK_FORGIVES);
+  check('all four checked forgives exactly one mistake; three of four forgives none', some === ENDINGS.SMOOTH_MAX_MISTAKES && all === ENDINGS.SMOOTH_MAX_MISTAKES + 1 && ENDINGS.AFT_CHECK_FORGIVES === 1, `${some}, ${all}`);
+
+  const slip = newPerformance();
+  slip.clearance.mistakes = 1;
+  check('one mistake with the aft checked is Smooth Ride', chooseEnding(slip, false, all) === 'smooth');
+  check('the same run with the aft left alone is Rough Trip', chooseEnding(slip, false, some) === 'rough');
+  const two = newPerformance();
+  two.relink.mistakes = 1;
+  two.bypassB.mistakes = 1;
+  check('two mistakes with the aft checked is still Rough Trip', chooseEnding(two, false, all) === 'rough');
+  check('the aft check changes no other ending: every hint used is still No Hints Left, and idling still strands the ship', chooseEnding(allHints(newPerformance()), false, all) === 'noHints' && chooseEnding(slip, true, all) === 'stranded');
+  check('a forgiven mistake shows no warning on the status readout', shipStatus('smooth', slip, ENDINGS.ROUGH_MISTAKES).every((l) => l.state === 'ok'));
 }
 
 // ---------------------------------------------------------------- the status readout
