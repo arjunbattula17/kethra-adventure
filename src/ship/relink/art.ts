@@ -1,26 +1,29 @@
 import { BOARD } from './board';
 import type { Cell, SystemKind, WireDef, WireId, WireSymbol } from './board';
+import { BOW, CENTRELINE_X, CONSOLE, PORTALS, RELINK_TERMINAL, SEALED_IDS, SEATS, ZONES, ZONE_IDS } from '../interior/shipLayout';
+import type { Portal, SealedId, ZoneId } from '../interior/shipLayout';
 import { mulberry32 } from '../../core/rng';
 
 /**
- * Relink's drawing: the cabin power bus as a blueprint of the cabin, every piece of hardware drawn
- * in code. The board's grid sits in the middle; the systems it powers stand round it in the margins,
- * on the cabin's walls, each with a stencilled plate: the navigation console's screens above, the
- * radio and the lights on the port wall, the air plant on the starboard wall, the two aft doors
- * below. The junction is a steel plate across its two cells, the breakers' tags are in their tap
- * cells, and the two burnt cells are scorched.
+ * Relink's drawing: the ship's power bus as a blueprint of the whole ship, everything drawn in code.
+ * The floor plan of interior/shipLayout.ts lies under the grid, bow at the top as on the minimap, so
+ * each system's port is where that system is in the ship: the consoles in the Watch Room, the radio
+ * in Comms, the door locks at the Turret Bay, the air plant in Life Support, the lights in the
+ * Commons. The junction is a steel plate across its two cells on the aft spine, the engineering bus
+ * coming up to it from the drive core; the breakers' tags are in their tap cells, and the two burnt
+ * cells are scorched. What a joined circuit powers shows on the plan itself (paintShipLive).
  *
  * Every port is the same round connector (port()), at the breaker where a wire starts and at the
  * system where it ends, differing only by its wire's colour ring and symbol: a breaker's port and its
  * system's port are identical, so the two read as a pair.
  *
- * Everything that never changes while the panel is open is painted once into a cached layer
- * (paintStatic); the panel paints the rest over it every frame. Sizes are in cells (`g.c`), so the
+ * Everything that lies under the cables and never changes while the panel is open is painted once
+ * into a cached layer (paintStatic); the panel paints the rest over it every frame. Sizes are in cells (`g.c`), so the
  * board scales as one piece.
  */
 
-/** Room round the grid for the hardware, in cells. */
-export const MARGIN = { left: 1.35, right: 1.5, top: 1.05, bottom: 1.0 } as const;
+/** Room round the grid, in cells: the ship's bow and stern, and the radio's signal, run just past it. */
+export const MARGIN = { left: 0.8, right: 0.8, top: 0.72, bottom: 0.72 } as const;
 /** The whole picture's size, in cells. */
 export const ACROSS = BOARD.cols + MARGIN.left + MARGIN.right;
 export const DOWN = BOARD.rows + MARGIN.top + MARGIN.bottom;
@@ -47,9 +50,12 @@ export function setTargetPulse(hz: number): void {
 /** The words stencilled on the hardware, from the string table. */
 export interface Labels {
   system: Record<SystemKind, string>;
+  /** A system's name as its cell's plate has it: short enough for a cell. */
+  tag: Record<SystemKind, string>;
   rating: Record<WireId, string>;
   junction: readonly [string, string];
-  navigation: string;
+  /** The rooms' names on the plan, by zone or sealed room. */
+  rooms: Record<string, string>;
 }
 
 /** What the hardware's lights show this frame. */
@@ -62,8 +68,9 @@ export interface Live {
 }
 
 const DISPLAY = "Rajdhani, 'Segoe UI', system-ui, sans-serif";
-/** Blueprint ink. */
+/** Blueprint ink, and the brighter ink of the ship's walls. */
 const BLUE = '120, 192, 240';
+const WALL_INK = 'rgba(176, 224, 255, 0.95)';
 /** The smallest stencil, in CSS pixels, however small the board. */
 const MIN_TEXT = 10;
 
@@ -142,35 +149,6 @@ function shadeMid(a: string, b: string): string {
   return `rgb(${x.map((v, i) => Math.round((v + y[i]) / 2)).join(', ')})`;
 }
 
-/** A stencilled name plate, centred on (x, y): the label every system wears. */
-function namePlate(ctx: CanvasRenderingContext2D, g: Geo, text: string, x: number, y: number, maxWidth: number): void {
-  const px = fitText(ctx, text, g.c * 0.17, maxWidth - g.c * 0.3, g.c * 0.018);
-  const w = Math.min(maxWidth, ctx.measureText(text).width + g.c * 0.34);
-  const h = px * 1.6;
-  const left = x - w / 2;
-  const top = y - h / 2;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-  chamferPath(ctx, left - 1, top - 1, w + 2, h + 3, h * 0.22);
-  ctx.fill();
-  ctx.fillStyle = metalFill(ctx, top, h, '#454c53', '#1f2327');
-  chamferPath(ctx, left, top, w, h, h * 0.2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(160, 170, 178, 0.55)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  rivet(ctx, left + h * 0.24, y, Math.max(1.2, h * 0.08));
-  rivet(ctx, left + w - h * 0.24, y, Math.max(1.2, h * 0.08));
-  ctx.fillStyle = '#dfe2e3';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-  ctx.shadowOffsetY = 1;
-  ctx.fillText(text, x, y + px * 0.06);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowOffsetY = 0;
-  ctx.letterSpacing = '0px';
-}
-
 /** A wire's symbol as a path centred on (x, y), `r` from centre to edge. */
 export function traceSymbol(ctx: CanvasRenderingContext2D, symbol: WireSymbol, x: number, y: number, r: number): void {
   ctx.beginPath();
@@ -200,70 +178,111 @@ export function traceSymbol(ctx: CanvasRenderingContext2D, symbol: WireSymbol, x
   }
 }
 
-// ---------------------------------------------------------------------------------- placement
+// ---------------------------------------------------------------------------------- the ship's plan
 
-/** Which wall a system's cell is on, as the step from its cell out to the hardware. */
-function outward(cell: Cell): [number, number] {
-  if (cell[0] === 0) return [0, -1];
-  if (cell[0] === BOARD.rows - 1) return [0, 1];
-  if (cell[1] === 0) return [-1, 0];
-  return [1, 0];
+/**
+ * The floor plan under the grid, bow at the top and port on the left as on the minimap: metres to
+ * cells. A wiring diagram, not a survey, so it is drawn a little wide for its length, which puts
+ * each room on whole cells: Electrical on column 1, the Commons on columns 2 to 4, the engines out to
+ * the board's edges, the bow and the drive core just past its top and bottom.
+ */
+const PLAN = { perCol: 8.6, perRow: 10.3, midZ: 34 } as const;
+const planX = (g: Geo, x: number) => g.gx + (BOARD.cols / 2 + (x - CENTRELINE_X) / PLAN.perCol) * g.c;
+const planY = (g: Geo, z: number) => g.gy + (BOARD.rows / 2 + (z - PLAN.midZ) / PLAN.perRow) * g.c;
+
+/** A zone's footprint in pixels: left, top, width, height. */
+function zoneBox(g: Geo, id: ZoneId): [number, number, number, number] {
+  const z = ZONES[id];
+  const x = planX(g, z.x0);
+  const y = planY(g, z.z0);
+  return [x, y, planX(g, z.x1) - x, planY(g, z.z1) - y];
 }
 
-/** Where each system's hardware stands: its body's box and its name plate's centre, in pixels. */
-interface Place {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  plateX: number;
-  plateY: number;
-  plateMax: number;
-}
-
-function place(g: Geo, wire: WireDef): Place {
-  const { c, gx, gy } = g;
-  const [px, py] = cellCentre(g, wire.ends[1]);
-  switch (wire.system) {
-    case 'screens': {
-      const w = c * 1.62;
-      const h = c * 0.44;
-      return { x: px - w / 2, y: gy - c * 0.93, w, h, plateX: px, plateY: gy - c * 0.25, plateMax: c * 1.3 };
-    }
-    case 'air': {
-      const s = c * 1.08;
-      const x = gx + BOARD.cols * c + c * 0.26;
-      return { x, y: py - s * 0.62, w: s, h: s, plateX: x + s / 2, plateY: py + s * 0.38 + c * 0.2, plateMax: c * 1.38 };
-    }
-    case 'doors': {
-      const y = gy + BOARD.rows * c + c * 0.36;
-      return { x: gx + c * 1.1, y, w: c * 4.8, h: c * 0.46, plateX: px, plateY: y + c * 0.22, plateMax: c * 1.05 };
-    }
-    default: {
-      // The radio and the lights: boxes on the port wall.
-      const w = c * 0.88;
-      const h = c * 0.6;
-      const x = gx - c * 1.16;
-      return { x, y: py - h * 0.78, w, h, plateX: x + w / 2, plateY: py + h * 0.22 + c * 0.17, plateMax: c * 1.2 };
-    }
+/** A zone's outline as a path: a box, but for the Bridge, whose bow corners are cut. */
+function zonePath(ctx: CanvasRenderingContext2D, g: Geo, id: ZoneId): void {
+  const [x, y, w, h] = zoneBox(g, id);
+  ctx.beginPath();
+  if (id !== 'bridge') {
+    ctx.rect(x, y, w, h);
+    return;
   }
+  const kx = (BOW.cut / PLAN.perCol) * g.c;
+  const ky = (BOW.cut / PLAN.perRow) * g.c;
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + ky);
+  ctx.lineTo(x + kx, y);
+  ctx.lineTo(x + w - kx, y);
+  ctx.lineTo(x + w, y + ky);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
 }
+
+/**
+ * The rooms behind the six sealed doors. Nothing is built there, so the drawing gives each a plain
+ * dashed box: metres fore and aft of its door, and how deep. Comms and Life Support are sized to
+ * hold the cell their system's port is in.
+ */
+const SEALED_ROOMS: Record<SealedId, { fore: number; aft: number; depth: number }> = {
+  comms: { fore: 9.5, aft: 2, depth: 6.8 },
+  deflectors: { fore: 2, aft: 2, depth: 3.2 },
+  lifeSupport: { fore: 1.6, aft: 9.5, depth: 6.8 },
+  survey: { fore: 5, aft: 5, depth: 6.8 },
+  infirmary: { fore: 4, aft: 4, depth: 6 },
+  security: { fore: 4, aft: 4, depth: 6 },
+};
+
+/** A sealed room's box in metres: x0, x1, z0, z1. It lies on the side of its door where no zone is. */
+function sealedRoom(id: SealedId): [number, number, number, number] {
+  const p = PORTALS.find((q) => q.id === id)!;
+  const room = SEALED_ROOMS[id];
+  const out = p.low === null ? -1 : 1;
+  const far = p.at + out * room.depth;
+  return [Math.min(p.at, far), Math.max(p.at, far), p.centre - room.fore, p.centre + room.aft];
+}
+
+/** A door's two ends in pixels: across the opening, on the wall it stands in. */
+function doorLine(g: Geo, p: Portal, at = p.at): [number, number, number, number] {
+  const a = p.centre - p.width / 2;
+  const b = p.centre + p.width / 2;
+  return p.axis === 'z' ? [planX(g, a), planY(g, at), planX(g, b), planY(g, at)] : [planX(g, at), planY(g, a), planX(g, at), planY(g, b)];
+}
+
+/** Where each room's name is stencilled, in metres, and the room it has to fit across: clear of every port and tag. */
+const ROOM_LABELS: readonly [string, number, number, number][] = [
+  ['bridge', CENTRELINE_X, -5.5, 12],
+  ['watch', 0, 5.2, 10],
+  ['commons', -10.9, 32, 9],
+  ['electrical', -29.2, 22.2, 7.4],
+  ['turret', -27.2, 5.3, 11],
+  ['cargo', -19.3, 63.5, 7],
+  ['portEngine', -31.2, 56.5, 14],
+  ['stbdEngine', 0.8, 56.5, 14],
+  ['driveCore', CENTRELINE_X, 77.3, 12],
+  ['comms', -36.6, -5.9, 6.2],
+  ['lifeSupport', -36.6, 14.4, 6.4],
+];
+
+/** The air plant's duct: from Life Support's door along the port passage into the Commons, in metres. */
+const AIR_DUCT = { x0: -33.2, x1: -19, z: 14 } as const;
+/** The consoles the green circuit feeds: the Watch Room's and the Bridge's helm, as [x, z] in metres, and a desk's width. */
+const CONSOLE_DESKS: readonly [number, number][] = [[CONSOLE.x, CONSOLE.z], [SEATS.helm.x, SEATS.helm.z]];
+const DESK_METRES = 5;
 
 // ---------------------------------------------------------------------------------- the static layer
 
 /** Everything that does not change while the panel is open, painted once per size. */
 export function paintStatic(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): void {
-  paintBlueprint(ctx, g, labels);
+  paintBlueprint(ctx, g);
+  paintShip(ctx, g);
   paintTiles(ctx, g);
+  paintRoomNames(ctx, g, labels);
   for (const cell of BOARD.scorched) paintScorch(ctx, g, cell);
-  for (const wire of BOARD.wires) paintConduit(ctx, g, wire);
-  for (const wire of BOARD.wires) paintHardware(ctx, g, wire, labels);
   paintJunction(ctx, g, labels);
 }
 
-function paintBlueprint(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): void {
+function paintBlueprint(ctx: CanvasRenderingContext2D, g: Geo): void {
   const { c, gx, gy, w, h } = g;
-  // The field: deep blueprint blue, lit from above the console, falling off to the corners.
+  // The field: deep blueprint blue, lit from above, falling off to the corners.
   const field = ctx.createRadialGradient(w * 0.5, h * 0.34, c * 0.5, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
   field.addColorStop(0, '#132a40');
   field.addColorStop(0.55, '#0a1827');
@@ -291,7 +310,7 @@ function paintBlueprint(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): 
     ctx.stroke();
   }
 
-  // The cabin's hull: a double wall line with chamfered corners, the drawing's outline.
+  // The sheet's border: a double line with chamfered corners.
   const e = c * 0.1;
   ctx.strokeStyle = `rgba(${BLUE}, 0.55)`;
   ctx.lineWidth = 1.5;
@@ -301,24 +320,6 @@ function paintBlueprint(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): 
   ctx.lineWidth = 1;
   chamferPath(ctx, e + c * 0.07, e + c * 0.07, w - 2 * e - c * 0.14, h - 2 * e - c * 0.14, c * 0.4);
   ctx.stroke();
-
-  // The navigation console along the forward wall, in outline; its screens are drawn as hardware.
-  const top = gy - c * 0.98;
-  ctx.strokeStyle = `rgba(${BLUE}, 0.42)`;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.roundRect(gx - c * 0.12, top, BOARD.cols * c + c * 0.24, c * 0.56, c * 0.08);
-  ctx.stroke();
-  // Instrument outlines beside the screens.
-  for (let i = 0; i < 3; i++) {
-    ctx.strokeRect(Math.round(gx + c * (3.72 + i * 0.72)) + 0.5, Math.round(top + c * 0.13) + 0.5, Math.round(c * 0.52), Math.round(c * 0.3));
-  }
-  ctx.fillStyle = `rgba(${BLUE}, 0.85)`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  fitText(ctx, labels.navigation.toUpperCase(), c * 0.17, c * 1.45, c * 0.025);
-  ctx.fillText(labels.navigation.toUpperCase(), gx + c * 0.02, top + c * 0.28);
-  ctx.letterSpacing = '0px';
 
   // Dimension ticks along the grid's edges: a drawing, not a game board.
   ctx.strokeStyle = `rgba(${BLUE}, 0.35)`;
@@ -338,16 +339,144 @@ function paintBlueprint(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): 
   }
 }
 
-/** Every cell the same: a recessed tile with a lit blueprint edge. */
+/**
+ * The ship's floor plan from the layout table: every room and hallway filled and walled, a gap at
+ * each open doorway, a bar across each door, a dashed box behind each sealed one, and the
+ * engineering bus running up the aft spine from the drive core to the junction.
+ */
+function paintShip(ctx: CanvasRenderingContext2D, g: Geo): void {
+  const { c } = g;
+  const wall = Math.max(1.5, c * 0.026);
+  ctx.save();
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'miter';
+
+  for (const id of SEALED_IDS) {
+    const [x0, x1, z0, z1] = sealedRoom(id);
+    const x = planX(g, x0);
+    const y = planY(g, z0);
+    ctx.fillStyle = `rgba(${BLUE}, 0.05)`;
+    ctx.fillRect(x, y, planX(g, x1) - x, planY(g, z1) - y);
+    ctx.strokeStyle = `rgba(${BLUE}, 0.5)`;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([c * 0.07, c * 0.05]);
+    ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(planX(g, x1) - x), Math.round(planY(g, z1) - y));
+    ctx.setLineDash([]);
+  }
+
+  for (const id of ZONE_IDS) {
+    zonePath(ctx, g, id);
+    ctx.fillStyle = `rgba(${BLUE}, ${ZONES[id].kind === 'room' ? 0.3 : 0.16})`;
+    ctx.fill();
+  }
+  ctx.strokeStyle = WALL_INK;
+  ctx.lineWidth = wall;
+  for (const id of ZONE_IDS) {
+    zonePath(ctx, g, id);
+    ctx.stroke();
+  }
+
+  // Open doorways: the wall rubbed out across the opening, on both rooms' sides of it.
+  ctx.strokeStyle = '#0d2033';
+  ctx.lineWidth = wall + 2;
+  for (const p of PORTALS) {
+    if ((p.kind !== 'open' && p.kind !== 'wide') || !p.low || !p.high) continue;
+    for (const at of p.axis === 'z' ? [ZONES[p.low].z1, ZONES[p.high].z0] : [ZONES[p.low].x1, ZONES[p.high].x0]) {
+      const [ax, ay, bx, by] = doorLine(g, p, at);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
+  }
+  // Doors: a heavy bar in the wall.
+  ctx.strokeStyle = '#d9e6ee';
+  ctx.lineWidth = wall + 1.5;
+  for (const p of PORTALS) {
+    if (p.kind !== 'locked' && p.kind !== 'sealed') continue;
+    const [ax, ay, bx, by] = doorLine(g, p);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+  }
+
+  // The engineering bus: a trunk from the drive core up the aft spine to the junction.
+  const busX = planX(g, CENTRELINE_X);
+  const core = ZONES.driveCore;
+  const coreY = planY(g, (core.z0 + core.z1) / 2 - 1.5);
+  const busTop = g.gy + (BOARD.junction[0][0] + 1) * c;
+  ctx.strokeStyle = '#090b0d';
+  ctx.lineWidth = c * 0.13;
+  ctx.beginPath();
+  ctx.moveTo(busX, coreY);
+  ctx.lineTo(busX, busTop);
+  ctx.stroke();
+  ctx.strokeStyle = '#3a4249';
+  ctx.lineWidth = c * 0.09;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(217, 164, 65, 0.7)';
+  ctx.lineWidth = c * 0.028;
+  ctx.setLineDash([c * 0.1, c * 0.07]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // The drive core itself: rings.
+  ctx.strokeStyle = 'rgba(217, 164, 65, 0.75)';
+  ctx.lineWidth = Math.max(1, c * 0.02);
+  for (const r of [0.09, 0.16]) {
+    ctx.beginPath();
+    ctx.arc(busX, coreY, c * r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // The air plant's duct, dark until its circuit is joined (paintShipLive).
+  ctx.strokeStyle = `rgba(${BLUE}, 0.3)`;
+  ctx.lineWidth = Math.max(1.5, c * 0.03);
+  ctx.setLineDash([c * 0.06, c * 0.06]);
+  ctx.beginPath();
+  ctx.moveTo(planX(g, AIR_DUCT.x0), planY(g, AIR_DUCT.z));
+  ctx.lineTo(planX(g, AIR_DUCT.x1), planY(g, AIR_DUCT.z));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // This panel, on Electrical's port wall.
+  const hereX = planX(g, RELINK_TERMINAL.x);
+  const hereY = planY(g, RELINK_TERMINAL.z);
+  ctx.fillStyle = '#d9a441';
+  ctx.beginPath();
+  ctx.moveTo(hereX + c * 0.02, hereY - c * 0.06);
+  ctx.lineTo(hereX + c * 0.11, hereY);
+  ctx.lineTo(hereX + c * 0.02, hereY + c * 0.06);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** The rooms' names, stencilled over the tiles. */
+function paintRoomNames(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): void {
+  const { c } = g;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = `rgba(${BLUE}, 0.8)`;
+  for (const [id, x, z, across] of ROOM_LABELS) {
+    const text = labels.rooms[id];
+    if (!text) continue;
+    fitText(ctx, text, c * 0.15, (across / PLAN.perCol) * c, c * 0.02);
+    ctx.fillText(text, planX(g, x), planY(g, z));
+  }
+  ctx.letterSpacing = '0px';
+}
+
+/** Every cell the same: a recessed tile with a lit blueprint edge, clear enough for the ship's plan to show through. */
 function paintTiles(ctx: CanvasRenderingContext2D, g: Geo): void {
   const { c, gx, gy } = g;
   const pad = tilePad(g);
   // The grid's bed, so the gaps between tiles read as one plate.
-  ctx.fillStyle = 'rgba(2, 6, 10, 0.55)';
+  ctx.fillStyle = 'rgba(2, 6, 10, 0.28)';
   ctx.fillRect(gx, gy, BOARD.cols * c, BOARD.rows * c);
-  ctx.strokeStyle = `rgba(${BLUE}, 0.7)`;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(gx - 0.75, gy - 0.75, BOARD.cols * c + 1.5, BOARD.rows * c + 1.5);
+  ctx.strokeStyle = `rgba(${BLUE}, 0.3)`;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(Math.round(gx) - 0.5, Math.round(gy) - 0.5, Math.round(BOARD.cols * c) + 1, Math.round(BOARD.rows * c) + 1);
   const tint = new Map<string, string>();
   for (const wire of BOARD.wires) for (const end of wire.ends) tint.set(String(end), wire.color);
   for (let r = 0; r < BOARD.rows; r++) {
@@ -356,8 +485,8 @@ function paintTiles(ctx: CanvasRenderingContext2D, g: Geo): void {
       const y = gy + r * c + pad;
       const s = c - 2 * pad;
       const grad = ctx.createLinearGradient(0, y, 0, y + s);
-      grad.addColorStop(0, '#11222f');
-      grad.addColorStop(1, '#0a1520');
+      grad.addColorStop(0, 'rgba(17, 34, 47, 0.34)');
+      grad.addColorStop(1, 'rgba(10, 21, 32, 0.34)');
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, s, s);
       const colour = tint.get(String([r, col]));
@@ -365,7 +494,7 @@ function paintTiles(ctx: CanvasRenderingContext2D, g: Geo): void {
         ctx.fillStyle = rgba(colour, 0.08);
         ctx.fillRect(x, y, s, s);
       }
-      ctx.strokeStyle = `rgba(${BLUE}, 0.62)`;
+      ctx.strokeStyle = `rgba(${BLUE}, 0.24)`;
       ctx.lineWidth = 1;
       ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(s) - 1, Math.round(s) - 1);
       // A lit top edge and a shadowed bottom one: the tile sits below the plate.
@@ -462,43 +591,6 @@ function paintScorch(ctx: CanvasRenderingContext2D, g: Geo, cell: Cell): void {
   ctx.strokeRect(Math.round(x - c / 2 + pad) + 0.5, Math.round(y - c / 2 + pad) + 0.5, Math.round(c - 2 * pad) - 1, Math.round(c - 2 * pad) - 1);
 }
 
-/** The pipe from a system's port out to its hardware, its colour band painted on. */
-function paintConduit(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef): void {
-  const { c } = g;
-  const [x, y] = cellCentre(g, wire.ends[1]);
-  const [dx, dy] = outward(wire.ends[1]);
-  const p = place(g, wire);
-  // Out to the hardware's near edge.
-  const reach = wire.system === 'screens' ? y - (p.y + p.h) : wire.system === 'doors' ? p.y - y : wire.system === 'air' ? p.x - x : x - (p.x + p.w);
-  const x2 = x + dx * reach;
-  const y2 = y + dy * reach;
-  ctx.lineCap = 'butt';
-  ctx.strokeStyle = '#090b0d';
-  ctx.lineWidth = c * 0.17;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-  ctx.strokeStyle = '#2e353b';
-  ctx.lineWidth = c * 0.12;
-  ctx.stroke();
-  ctx.strokeStyle = rgba(wire.color, 0.55);
-  ctx.lineWidth = c * 0.035;
-  ctx.stroke();
-  // Clamps along it.
-  ctx.strokeStyle = '#59626a';
-  ctx.lineWidth = Math.max(1, c * 0.03);
-  for (const k of [0.62, 0.86]) {
-    const cx = x + (x2 - x) * k;
-    const cy = y + (y2 - y) * k;
-    ctx.beginPath();
-    ctx.moveTo(cx - dy * c * 0.1, cy - dx * c * 0.1);
-    ctx.lineTo(cx + dy * c * 0.1, cy + dx * c * 0.1);
-    ctx.stroke();
-  }
-  ctx.lineCap = 'round';
-}
-
 /** The junction: one steel plate across its two cells, its seam showing, stencilled. */
 function paintJunction(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): void {
   const { c } = g;
@@ -551,7 +643,7 @@ function paintJunction(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): v
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
   ctx.shadowOffsetY = 1;
   const [a, b] = labels.junction.map((s) => s.toUpperCase());
-  const px = fitText(ctx, b, c * 0.19, w - c * 0.5, c * 0.03);
+  const px = fitText(ctx, a.length > b.length ? a : b, c * 0.19, w - c * 0.5, c * 0.03);
   ctx.fillText(a, x + w / 2, y + h / 2 - px * 0.58);
   ctx.fillText(b, x + w / 2, y + h / 2 + px * 0.62);
   ctx.shadowColor = 'transparent';
@@ -559,164 +651,35 @@ function paintJunction(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): v
   ctx.letterSpacing = '0px';
 }
 
-// ---------------------------------------------------------------------------------- hardware
+// ---------------------------------------------------------------------------------- the systems
 
-function paintHardware(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, labels: Labels): void {
-  const p = place(g, wire);
+/**
+ * A system's name on a dark plate along the bottom of its cell, its wire's colour on the plate's
+ * edge: the counterpart of a breaker's tag along the top of its tap cell.
+ */
+function paintSystemTag(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, text: string): void {
   const { c } = g;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-  ctx.shadowBlur = c * 0.12;
-  ctx.shadowOffsetY = c * 0.04;
-  if (wire.system === 'screens') {
-    // Three monitors in one housing.
-    ctx.fillStyle = metalFill(ctx, p.y, p.h, '#3a4147', '#121518');
-    ctx.beginPath();
-    ctx.roundRect(p.x, p.y, p.w, p.h, c * 0.05);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(160, 170, 178, 0.45)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    for (const r of screenFaces(g, p)) {
-      ctx.fillStyle = '#05080a';
-      ctx.fillRect(r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2);
-    }
-  } else if (wire.system === 'radio') {
-    // A comms set: a boxed transceiver with an antenna mast.
-    ctx.strokeStyle = '#4b535a';
-    ctx.lineWidth = Math.max(1.5, c * 0.03);
-    ctx.beginPath();
-    ctx.moveTo(p.x + p.w * 0.22, p.y);
-    ctx.lineTo(p.x + p.w * 0.22, p.y - c * 0.36);
-    ctx.stroke();
-    ctx.shadowColor = 'transparent';
-    rivet(ctx, p.x + p.w * 0.22, p.y - c * 0.38, Math.max(1.5, c * 0.035));
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-    ctx.fillStyle = metalFill(ctx, p.y, p.h, '#454c52', '#16191c');
-    ctx.beginPath();
-    ctx.roundRect(p.x, p.y, p.w, p.h, c * 0.05);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(160, 170, 178, 0.5)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    // Speaker grille.
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.lineWidth = Math.max(1, c * 0.018);
-    for (let i = 0; i < 5; i++) {
-      const gy = p.y + p.h * (0.24 + i * 0.13);
-      ctx.beginPath();
-      ctx.moveTo(p.x + p.w * 0.1, gy);
-      ctx.lineTo(p.x + p.w * 0.52, gy);
-      ctx.stroke();
-    }
-    // The tuning dial's bezel; its light is drawn live.
-    const [dx, dy, dr] = radioDial(g, p);
-    ctx.fillStyle = '#0b0d0f';
-    ctx.beginPath();
-    ctx.arc(dx, dy, dr * 1.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#6b737a';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  } else if (wire.system === 'lights') {
-    // A wall light: a housing with a glass tube and cooling fins.
-    ctx.fillStyle = metalFill(ctx, p.y, p.h, '#41484e', '#15181b');
-    ctx.beginPath();
-    ctx.roundRect(p.x, p.y, p.w, p.h, c * 0.05);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(160, 170, 178, 0.5)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    const t = lightTube(p);
-    ctx.fillStyle = '#07090b';
-    ctx.beginPath();
-    ctx.roundRect(t[0] - 2, t[1] - 2, t[2] + 4, t[3] + 4, c * 0.05);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.lineWidth = Math.max(1, c * 0.02);
-    for (let i = 0; i < 4; i++) {
-      const fy = p.y + p.h * (0.2 + i * 0.2);
-      ctx.beginPath();
-      ctx.moveTo(p.x + p.w * 0.5, fy);
-      ctx.lineTo(p.x + p.w * 0.9, fy);
-      ctx.stroke();
-    }
-  } else if (wire.system === 'air') {
-    // The air plant: a square housing round a shrouded fan; its blades are drawn live.
-    ctx.fillStyle = metalFill(ctx, p.y, p.h, '#454c52', '#121417');
-    ctx.beginPath();
-    ctx.roundRect(p.x, p.y, p.w, p.h, c * 0.08);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(160, 170, 178, 0.5)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) rivet(ctx, p.x + c * 0.09 + sx * (p.w - c * 0.18), p.y + c * 0.09 + sy * (p.h - c * 0.18), Math.max(1.2, c * 0.028));
-    const [fx, fy, fr] = fan(p);
-    ctx.fillStyle = '#050607';
-    ctx.beginPath();
-    ctx.arc(fx, fy, fr, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#5d666f';
-    ctx.lineWidth = Math.max(1.5, c * 0.03);
-    ctx.stroke();
-  } else {
-    // The two aft doors either side of the plate: heavy slabs with hazard edges.
-    for (const [x, w] of doorSlabs(g, p)) {
-      ctx.fillStyle = metalFill(ctx, p.y, p.h, '#3e454b', '#16191c');
-      ctx.fillRect(x, p.y, w, p.h);
-      ctx.shadowColor = 'transparent';
-      ctx.strokeStyle = 'rgba(160, 170, 178, 0.45)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(Math.round(x) + 0.5, Math.round(p.y) + 0.5, Math.round(w) - 1, Math.round(p.h) - 1);
-      // Recessed panel and a hazard band along the top.
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fillRect(x + w * 0.08, p.y + p.h * 0.42, w * 0.84, p.h * 0.36);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x + 1, p.y + 1, w - 2, p.h * 0.24);
-      ctx.clip();
-      const band = c * 0.12;
-      for (let i = -2; i * band < w + p.h; i++) {
-        ctx.fillStyle = i % 2 ? '#15171a' : 'rgba(217, 164, 65, 0.75)';
-        ctx.beginPath();
-        ctx.moveTo(x + i * band, p.y + p.h * 0.24);
-        ctx.lineTo(x + (i + 1) * band, p.y + p.h * 0.24);
-        ctx.lineTo(x + (i + 1) * band + p.h * 0.24, p.y);
-        ctx.lineTo(x + i * band + p.h * 0.24, p.y);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-    }
-  }
-  ctx.restore();
-  namePlate(ctx, g, labels.system[wire.system].toUpperCase(), p.plateX, p.plateY, p.plateMax);
-}
-
-function screenFaces(g: Geo, p: Place): [number, number, number, number][] {
-  const inset = g.c * 0.06;
-  const gap = g.c * 0.05;
-  const w = (p.w - inset * 2 - gap * 2) / 3;
-  return [0, 1, 2].map((i) => [p.x + inset + i * (w + gap), p.y + inset, w, p.h - inset * 2]);
-}
-function radioDial(g: Geo, p: Place): [number, number, number] {
-  return [p.x + p.w * 0.76, p.y + p.h * 0.48, g.c * 0.09];
-}
-function lightTube(p: Place): [number, number, number, number] {
-  return [p.x + p.w * 0.12, p.y + p.h * 0.16, p.w * 0.26, p.h * 0.68];
-}
-function fan(p: Place): [number, number, number] {
-  return [p.x + p.w / 2, p.y + p.h / 2, p.w * 0.38];
-}
-function doorSlabs(g: Geo, p: Place): [number, number][] {
-  const gap = g.c * 1.3;
-  const w = (p.w - gap) / 2;
-  return [[p.x, w], [p.x + w + gap, w]];
+  const [x, y] = cellCentre(g, wire.ends[1]);
+  const pad = tilePad(g);
+  const w = c - 2 * pad - c * 0.06;
+  const h = Math.max(MIN_TEXT + 4, c * 0.2);
+  const top = y + c / 2 - pad - c * 0.035 - h;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.fillRect(x - w / 2, top + 1, w, h + 1);
+  ctx.fillStyle = metalFill(ctx, top, h, '#454c53', '#1f2327');
+  ctx.fillRect(x - w / 2, top, w, h);
+  ctx.strokeStyle = 'rgba(160, 170, 178, 0.55)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(Math.round(x - w / 2) + 0.5, Math.round(top) + 0.5, Math.round(w) - 1, Math.round(h) - 1);
+  const stripe = Math.max(2, c * 0.035);
+  ctx.fillStyle = wire.color;
+  ctx.fillRect(x - w / 2, top, stripe, h);
+  ctx.fillStyle = '#dfe2e3';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  fitText(ctx, text, c * 0.155, w - stripe - 4, c * 0.01, MIN_TEXT - 1);
+  ctx.fillText(text, x + stripe / 2, top + h / 2 + 0.5);
+  ctx.letterSpacing = '0px';
 }
 
 // ---------------------------------------------------------------------------------- live layer
@@ -729,121 +692,116 @@ export interface PortMarks {
 
 const isCell = (a: Cell | null, b: Cell) => a !== null && a[0] === b[0] && a[1] === b[1];
 
-/** The systems' own lights, and each system's port: lit when its wire is joined. */
-export function paintSystemsLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live, marks: PortMarks): void {
+/**
+ * What each circuit powers, shown on the plan where it is in the ship, under the wires: the Commons
+ * lit, a lamp at every door, air moving along the duct from Life Support, the Watch Room's and the
+ * Bridge's consoles, the radio's signal off the hull at Comms.
+ */
+export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live): void {
   const { c } = g;
   for (const wire of BOARD.wires) {
     const on = live.on(wire.id);
-    const p = place(g, wire);
     ctx.save();
-    if (wire.system === 'screens') {
-      screenFaces(g, p).forEach(([x, y, w, h], i) => {
-        if (!on) {
-          ctx.fillStyle = '#0b1419';
-          ctx.fillRect(x, y, w, h);
-          ctx.fillStyle = 'rgba(208, 106, 92, 0.6)';
-          ctx.fillRect(x + w * 0.08, y + h * 0.12, w * 0.16, h * 0.16);
-          return;
-        }
-        const grad = ctx.createLinearGradient(0, y, 0, y + h);
-        grad.addColorStop(0, '#1d6b56');
-        grad.addColorStop(1, '#0c3a33');
-        ctx.fillStyle = grad;
-        ctx.shadowColor = '#46c27a';
-        ctx.shadowBlur = c * 0.25;
+    if (wire.system === 'lights') {
+      if (on) {
+        const [x, y, w, h] = zoneBox(g, 'commons');
+        const glow = ctx.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.max(w, h) * 0.72);
+        glow.addColorStop(0, 'rgba(226, 240, 255, 0.34)');
+        glow.addColorStop(1, 'rgba(120, 178, 255, 0.12)');
+        ctx.fillStyle = glow;
         ctx.fillRect(x, y, w, h);
-        ctx.shadowBlur = 0;
-        // Readouts: a trace on the first, bars on the second, a chart on the third.
-        ctx.strokeStyle = 'rgba(170, 255, 214, 0.85)';
-        ctx.fillStyle = 'rgba(170, 255, 214, 0.75)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#cfe4ff';
+        ctx.shadowColor = wire.color;
+        ctx.shadowBlur = c * 0.22;
+        ctx.lineWidth = Math.max(1.5, c * 0.026);
+        ctx.strokeRect(x, y, w, h);
+      }
+    } else if (wire.system === 'doors') {
+      for (const p of PORTALS) {
+        if (p.kind !== 'locked' && p.kind !== 'sealed') continue;
+        const [ax, ay, bx, by] = doorLine(g, p);
+        lamp(ctx, (ax + bx) / 2, (ay + by) / 2, c * 0.042, on ? wire.color : null);
+      }
+    } else if (wire.system === 'air') {
+      if (on) {
+        ctx.strokeStyle = wire.color;
+        ctx.shadowColor = wire.color;
+        ctx.shadowBlur = c * 0.16;
+        ctx.lineWidth = Math.max(1.5, c * 0.034);
+        ctx.lineCap = 'butt';
+        ctx.setLineDash([c * 0.06, c * 0.06]);
+        ctx.lineDashOffset = live.still ? 0 : -live.now * c * 0.5;
         ctx.beginPath();
-        if (i === 0) {
-          for (let k = 0; k <= 8; k++) {
-            const tx = x + (w * k) / 8;
-            const ty = y + h * (0.5 + 0.28 * Math.sin(k * 1.3 + (live.still ? 0 : live.now * 3)));
+        ctx.moveTo(planX(g, AIR_DUCT.x0), planY(g, AIR_DUCT.z));
+        ctx.lineTo(planX(g, AIR_DUCT.x1), planY(g, AIR_DUCT.z));
+        ctx.stroke();
+      }
+    } else if (wire.system === 'consoles') {
+      const w = (DESK_METRES / PLAN.perCol) * c;
+      const h = c * 0.1;
+      for (const [dx, dz] of CONSOLE_DESKS) {
+        const x = planX(g, dx) - w / 2;
+        const y = planY(g, dz) - h / 2;
+        ctx.fillStyle = '#05080a';
+        ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+        if (on) {
+          const grad = ctx.createLinearGradient(0, y, 0, y + h);
+          grad.addColorStop(0, '#2fa37d');
+          grad.addColorStop(1, '#0f4a40');
+          ctx.fillStyle = grad;
+          ctx.shadowColor = wire.color;
+          ctx.shadowBlur = c * 0.25;
+          ctx.fillRect(x, y, w, h);
+          ctx.shadowBlur = 0;
+          // A trace across the desk's screens.
+          ctx.strokeStyle = 'rgba(170, 255, 214, 0.85)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let k = 0; k <= 10; k++) {
+            const tx = x + (w * k) / 10;
+            const ty = y + h * (0.5 + 0.3 * Math.sin(k * 1.3 + (live.still ? 0 : live.now * 3)));
             if (k === 0) ctx.moveTo(tx, ty);
             else ctx.lineTo(tx, ty);
           }
           ctx.stroke();
-        } else if (i === 1) {
-          for (let k = 0; k < 4; k++) ctx.fillRect(x + w * (0.12 + k * 0.2), y + h * (0.3 + 0.1 * k), w * 0.12, h * (0.6 - 0.1 * k));
         } else {
-          ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.32, 0, Math.PI * 2);
-          ctx.moveTo(x + w * 0.2, y + h / 2);
-          ctx.lineTo(x + w * 0.8, y + h / 2);
-          ctx.stroke();
+          ctx.fillStyle = '#0b1419';
+          ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = 'rgba(208, 106, 92, 0.6)';
+          ctx.fillRect(x + w * 0.06, y + h * 0.25, h * 0.5, h * 0.5);
         }
-      });
-    } else if (wire.system === 'radio') {
-      const [x, y, r] = radioDial(g, p);
-      ctx.fillStyle = on ? wire.color : '#2a2333';
-      if (on) {
-        ctx.shadowColor = wire.color;
-        ctx.shadowBlur = c * 0.25;
       }
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      // The needle.
-      const a = on ? -Math.PI / 4 + (live.still ? 0 : Math.sin(live.now * 1.7) * 0.5) : Math.PI * 0.75;
-      ctx.strokeStyle = on ? '#f4efff' : '#55505c';
-      ctx.lineWidth = Math.max(1, c * 0.018);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85);
-      ctx.stroke();
-    } else if (wire.system === 'lights') {
-      const [x, y, w, h] = lightTube(p);
-      if (on) {
-        ctx.shadowColor = '#9cc8ff';
-        ctx.shadowBlur = c * 0.45;
-        ctx.fillStyle = '#e6f2ff';
-      } else ctx.fillStyle = '#26303b';
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, w / 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = on ? 'rgba(61, 139, 253, 0.35)' : 'rgba(255, 255, 255, 0.05)';
-      ctx.fillRect(x + w * 0.62, y + h * 0.1, w * 0.18, h * 0.8);
-    } else if (wire.system === 'air') {
-      const [x, y, r] = fan(p);
-      const spin = on && !live.still ? live.now * 7 : 0.4;
-      ctx.fillStyle = on ? '#6d767e' : '#3a4147';
-      for (let k = 0; k < 5; k++) {
-        const a = spin + (k * Math.PI * 2) / 5;
+    } else {
+      // The radio: its mast on the hull at Comms, and its signal going out to port.
+      const [x0, , z0, z1] = sealedRoom('comms');
+      const x = planX(g, x0);
+      const y = planY(g, (z0 + z1) / 2);
+      rivet(ctx, x, y, Math.max(1.5, c * 0.04));
+      ctx.lineWidth = Math.max(1.5, c * 0.026);
+      for (let k = 0; k < 3; k++) {
+        const beat = live.still ? 1 : 0.5 + 0.5 * Math.sin(live.now * 5 - k * 1.1);
+        ctx.strokeStyle = on ? rgba(wire.color, 0.35 + 0.6 * beat) : `rgba(${BLUE}, 0.22)`;
+        if (on) {
+          ctx.shadowColor = wire.color;
+          ctx.shadowBlur = c * 0.14;
+        }
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x + Math.cos(a + 0.5) * r * 0.9, y + Math.sin(a + 0.5) * r * 0.9, x + Math.cos(a + 0.25) * r * 0.92, y + Math.sin(a + 0.25) * r * 0.92);
-        ctx.lineTo(x + Math.cos(a - 0.2) * r * 0.9, y + Math.sin(a - 0.2) * r * 0.9);
-        ctx.closePath();
-        ctx.fill();
-      }
-      // The guard over the blades.
-      ctx.strokeStyle = 'rgba(120, 130, 138, 0.55)';
-      ctx.lineWidth = 1;
-      for (const k of [0.45, 0.75]) {
-        ctx.beginPath();
-        ctx.arc(x, y, r * k, 0, Math.PI * 2);
+        ctx.arc(x, y, c * (0.12 + 0.1 * k), Math.PI * 0.72, Math.PI * 1.28);
         ctx.stroke();
       }
-      ctx.beginPath();
-      ctx.moveTo(x - r, y);
-      ctx.lineTo(x + r, y);
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x, y + r);
-      ctx.stroke();
-      rivet(ctx, x, y, r * 0.16);
-      // Status lamp in the housing's corner.
-      lamp(ctx, p.x + p.w - c * 0.13, p.y + p.h - c * 0.13, c * 0.04, on ? wire.color : null);
-    } else {
-      for (const [x, w] of doorSlabs(g, p)) lamp(ctx, x + w * 0.5, p.y + p.h * 0.6, c * 0.04, on ? wire.color : null);
     }
     ctx.restore();
+  }
+}
 
-    // The system's port: the same connector as its breaker's.
-    port(ctx, g, wire, wire.ends[1], on, marks.pointed === wire.id, isCell(marks.target, wire.ends[1]), live);
+/**
+ * Each system in its cell, over the cables: its port, the same connector as its breaker's and lit
+ * when its wire is joined, and its name plate.
+ */
+export function paintSystemsLive(ctx: CanvasRenderingContext2D, g: Geo, tags: Record<SystemKind, string>, live: Live, marks: PortMarks): void {
+  for (const wire of BOARD.wires) {
+    port(ctx, g, wire, wire.ends[1], live.on(wire.id), marks.pointed === wire.id, isCell(marks.target, wire.ends[1]), live);
+    paintSystemTag(ctx, g, wire, tags[wire.system].toUpperCase());
   }
 }
 

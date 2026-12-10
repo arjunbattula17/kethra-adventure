@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { GameScene } from '../core/Engine';
-import { getSharedEnvironment } from '../core/Environment';
+import { getActiveEngine } from '../core/EngineRegistry';
 import { GRADES } from '../core/GradeGlowPass';
-import { displayFontsReady } from '../core/loadFonts';
-import { buildShipHull } from '../galaxy/shipHull';
-import type { ShipHull } from '../galaxy/shipHull';
+import type { Pacer } from '../core/prepare';
+import { buildTitleShip } from '../galaxy/title/titleShip';
+import type { TitleShip } from '../galaxy/title/titleShip';
 import { buildSpaceSky } from '../galaxy/spaceSky';
 import type { SpaceSky } from '../galaxy/spaceSky';
 import { buildOutroSystem } from '../galaxy/outroSystem';
@@ -19,10 +19,11 @@ import { ENDINGS, WAKE } from '../content/tuning';
 import { motion, CameraPath, ease } from '../motion';
 
 /**
- * The last shot (DECISIONS D-44): the camera, having pushed out through the pilot's canopy, is
- * outside the Wren. It turns back from the stars to the hull and pulls away round it to a wide
- * three-quarter view of the whole ship, drifting in a star field no chart has, with its running
- * lights on for the first time since the game began. Slow and calm, inside the letterbox.
+ * The last shot (DECISIONS D-44, D-50): the camera, having pushed out through the bridge canopy, is
+ * outside the Wren, over the bridge's forward windows and looking down the bow. It turns back from
+ * the stars to the hull and pulls away round it to a wide three-quarter view of the whole ship,
+ * drifting in a star field no chart has, with its running lights on for the first time since the
+ * game began. Slow and calm, inside the letterbox.
  *
  * The shot closes differently for each ending (DECISIONS D-49, `stage`): the ship's status readout
  * comes up beside it, and once the camera has settled the Wren flies off cleanly with its engines
@@ -30,19 +31,29 @@ import { motion, CameraPath, ease } from '../motion';
  * its beacons out (No Hints Left), or hangs dark and slowly turning with one distress light
  * (stranded). Behind it all is the solar system (galaxy/outroSystem.ts).
  *
- * The hull and the sky are the intro's own builders (galaxy/shipHull.ts, galaxy/spaceSky.ts) and
- * so are their materials and programs: this scene compiles nothing the intro did not. GameFlow
- * prepares it while the player is in the pilot room, so the cut to it has no loading pause.
+ * The hull is the title screen's (galaxy/title/titleShip.ts): the ship the player has now walked
+ * the length of is the one they saw before New Game. It is lit by its own shader, so this scene has
+ * no lights: the hull's light colours, its lamps and its engines are set through its uniforms, by
+ * ending. The two beacons are this scene's, on top of its two blade towers. GameFlow prepares the
+ * scene while the player is on the bridge, so the cut to it has no loading pause.
  *
- * Budget: the intro's (one hull, two star layers, no shadows), with every light present from the
- * first frame.
+ * Budget: the hull's three draws, two beacons, two star layers, five worlds; no shadows.
  */
 
-/** Local ship axes: +X nose, +Y up, +Z port. The bridge canopy is at the nose, a little above the keel. */
-const CANOPY = new THREE.Vector3(4.2, 0.55, 0);
+/** The hull is built 11.5 long; the shot is composed round a ship of about 9. */
+const SHIP_SCALE = 0.72;
+/** How the ship lies at the cut. */
+const SHIP_TILT = new THREE.Euler(0.1, 0, 0.06);
+/** Hull axes: +X nose, +Y up, +Z starboard. The top of the starboard blade tower, beside the bridge. */
+const TOWER_TOP = new THREE.Vector3(-0.69, 2.72, 0.5);
 
-const WINDOW_COLOR = 0x8fd8ff;
-const LEVEL = { rim: 1.7, fill: 0.95, ambient: 0.24, env: 0.35, window: 1.1, engine: 0.5, stern: 0.07, beacon: 1.4, sky: 0.8 } as const;
+/** Toward the system's sun as the wide shot sees it (outroSystem.ts): off the left of the frame. */
+const SUN = new THREE.Vector3(-0.64, 0.34, 0.69);
+/** A second, cooler light from behind the ship, for its edges. */
+const RIM = new THREE.Vector3(-6, 3, -10).normalize();
+const HULL_LIGHT = { key: 0xb9c6e4, keyLevel: 1.3, rim: 0x8fb4ff, rimLevel: 1.7, fill: 0x5a70a0, fillLevel: 0.6, under: 0x1c2436 } as const;
+const BEACON = { starboard: 0x4fd8f0, port: 0xe0552f } as const;
+const LEVEL = { window: 1.1, engine: 0.5, beacon: 1.4, sky: 0.8 } as const;
 const BEACON_PERIOD = 2.4;
 const DRIFT_PER_SECOND = 0.1;
 const AMBER = 0xffa030;
@@ -52,6 +63,7 @@ const DISTRESS_PERIOD = 3.2;
 /**
  * How the ship looks and leaves, by ending. `away` is its acceleration once the camera has settled
  * and `cruise` a steady speed (units a second, along the nose); `tumble` a slow turn end over end.
+ * `window` is every lamp on the hull, `engine` the glow in its engines (0: cold).
  */
 const LOOKS: Record<EndingId, { window: number; engine: number; engineColor: number | null; beacons: boolean; flicker: boolean; away: number; cruise: number; tumble: number }> = {
   smooth: { window: 1.1, engine: 0.5, engineColor: null, beacons: true, flicker: false, away: 1, cruise: 0, tumble: 0 },
@@ -59,6 +71,18 @@ const LOOKS: Record<EndingId, { window: number; engine: number; engineColor: num
   noHints: { window: 1.1, engine: 0.5, engineColor: null, beacons: false, flicker: false, away: 0, cruise: 1.3, tumble: 0 },
   stranded: { window: 0.05, engine: 0, engineColor: null, beacons: false, flicker: false, away: 0, cruise: 0, tumble: 0.045 },
 };
+
+/** The hull shader's uniforms this scene sets (titleShip.ts, buildTitleShip). */
+type HullUniforms = Record<'uKeyColor' | 'uSunColor' | 'uFillColor' | 'uBounceColor' | 'uLampColor' | 'uEngineColor', { value: THREE.Color }> & { uPower: { value: number } };
+
+interface Beacon {
+  tint: THREE.Color;
+  material: THREE.MeshBasicMaterial;
+}
+
+function light(beacon: Beacon, level: number): void {
+  beacon.material.color.copy(beacon.tint).multiplyScalar(level);
+}
 
 export class WakeOutroScene implements GameScene {
   readonly kind = 'WakeOutroScene';
@@ -71,8 +95,11 @@ export class WakeOutroScene implements GameScene {
 
   private sky!: SpaceSky;
   private system!: OutroSystem;
-  private lights: THREE.DirectionalLight[] = [];
-  private hull!: ShipHull;
+  private ship!: TitleShip;
+  private shade!: HullUniforms;
+  /** Starboard, then port. */
+  private beacons: Beacon[] = [];
+  private beaconLamp = new THREE.SphereGeometry(0.07, 8, 6);
   private ending: EndingId = 'smooth';
   private readout: HTMLElement | null = null;
   private readoutShown = false;
@@ -84,40 +111,56 @@ export class WakeOutroScene implements GameScene {
   private stopPad: (() => void) | null = null;
   private skip = new HoldToSkip({ onSkip: () => this.finish() });
 
-  async init(): Promise<void> {
+  async init(pacer?: Pacer): Promise<void> {
+    const engine = getActiveEngine();
+    if (!engine) throw new Error('WakeOutroScene needs the engine');
     this.scene.background = new THREE.Color(0x010208);
-    this.scene.environment = getSharedEnvironment();
-    this.scene.environmentIntensity = LEVEL.env;
-    const [hull] = await Promise.all([buildShipHull(), displayFontsReady()]);
-    this.hull = hull;
+    // No world under this ship: its shader's planet is put where nothing reflects it.
+    this.ship = await buildTitleShip(engine.renderer, {
+      keyDir: SUN.clone().add(new THREE.Vector3(0, 0.5, 0)).normalize(),
+      sunDir: RIM,
+      bounceDir: new THREE.Vector3(0, -1, 0),
+      fillDir: new THREE.Vector3(4, 2, 10).normalize(),
+      planetCenter: new THREE.Vector3(0, -1e6, 0),
+      planetRadius: 1,
+      planetLight: new THREE.Vector3(0, 1, 0),
+      pace: () => pacer?.breathe() ?? Promise.resolve(),
+    });
     this.sky = buildSpaceSky({ seed: 0x1a7 });
     this.sky.setBrightness(LEVEL.sky);
     this.scene.add(this.sky.group);
 
-    const ship = hull.group;
-    ship.rotation.set(0.1, 0, 0.06);
+    const ship = this.ship.group;
+    ship.scale.setScalar(SHIP_SCALE);
+    ship.rotation.copy(SHIP_TILT);
     this.scene.add(ship);
-    // The ship answers: every light it has, on.
-    hull.parts.windows.emissive.setHex(WINDOW_COLOR);
-    hull.parts.windows.emissiveIntensity = LEVEL.window;
-    hull.parts.engines.emissiveIntensity = LEVEL.engine;
-    hull.parts.stern.emissiveIntensity = LEVEL.stern;
+    this.ship.setFade(1);
+    const hull = ship.getObjectByName('title-ship-hull') as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+    this.shade = hull.material.uniforms as HullUniforms;
+    const u = this.shade;
+    u.uKeyColor.value.setHex(HULL_LIGHT.key).multiplyScalar(HULL_LIGHT.keyLevel);
+    u.uSunColor.value.setHex(HULL_LIGHT.rim).multiplyScalar(HULL_LIGHT.rimLevel);
+    u.uFillColor.value.setHex(HULL_LIGHT.fill).multiplyScalar(HULL_LIGHT.fillLevel);
+    u.uBounceColor.value.setHex(HULL_LIGHT.under);
+    // The beacons ride the hull's own small heave, on the group the hull is in.
+    this.beacons = [BEACON.starboard, BEACON.port].map((color, i) => {
+      const beacon = { tint: new THREE.Color(color), material: new THREE.MeshBasicMaterial({ color: 0x000000 }) };
+      const mesh = new THREE.Mesh(this.beaconLamp, beacon.material);
+      mesh.position.set(TOWER_TOP.x, TOWER_TOP.y, i === 0 ? TOWER_TOP.z : -TOWER_TOP.z);
+      hull.parent!.add(mesh);
+      return beacon;
+    });
 
-    const rim = new THREE.DirectionalLight(0x8fb4ff, LEVEL.rim);
-    rim.position.set(-6, 3, -10);
-    const fill = new THREE.DirectionalLight(0x5a70a0, LEVEL.fill);
-    fill.position.set(4, 2, 10);
-    this.scene.add(rim, fill, new THREE.AmbientLight(0xdfe6ff, LEVEL.ambient));
-    this.lights = [rim, fill];
-
-    // Out of the canopy looking at the stars ahead, round to the hull, and away to the wide shot.
-    const key = (px: number, py: number, pz: number, tx: number, ty: number, tz: number) => ({ position: new THREE.Vector3(px, py, pz), target: new THREE.Vector3(tx, ty, tz) });
-    const wide = key(6.8, 2.5, 9.9, -0.4, 0, 0);
+    // Out over the bridge windows looking down the bow at the stars, round to the hull, and away to
+    // the wide shot. The first two keys are in the hull's own axes, the last two round the origin.
+    const aboard = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).multiplyScalar(SHIP_SCALE).applyEuler(SHIP_TILT);
+    const key = (position: THREE.Vector3, target: THREE.Vector3) => ({ position, target });
+    const wide = key(new THREE.Vector3(6.8, 2.5, 9.9), new THREE.Vector3(-0.4, 0, 0));
     this.path = new CameraPath(
       [
-        key(CANOPY.x + 0.9, CANOPY.y + 0.1, 0.35, CANOPY.x + 8, CANOPY.y + 0.4, 2.2),
-        key(CANOPY.x + 3.2, CANOPY.y + 0.7, 3.2, CANOPY.x + 1.2, 0.5, 0.6),
-        key(5.6, 1.8, 7.2, 0.6, 0.15, 0),
+        key(aboard(1.34, 2.3, 0.04), aboard(9, 0.5, 1.4)),
+        key(aboard(5.6, 3.0, 3.6), aboard(1.9, 1.3, 0.2)),
+        key(new THREE.Vector3(5.6, 1.8, 7.2), new THREE.Vector3(0.6, 0.15, 0)),
         wide,
       ],
       { pace: 'keys' },
@@ -136,17 +179,15 @@ export class WakeOutroScene implements GameScene {
   stage(ending: EndingId, status: SystemLine[]): void {
     this.ending = ending;
     const look = LOOKS[ending];
-    const { parts } = this.hull;
-    parts.windows.emissiveIntensity = look.window;
-    parts.engines.emissiveIntensity = look.engine;
-    if (look.engineColor !== null) parts.engines.emissive.setHex(look.engineColor);
+    const u = this.shade;
+    u.uLampColor.value.multiplyScalar(look.window / LEVEL.window);
+    if (look.engineColor !== null) u.uEngineColor.value.setHex(look.engineColor);
     // A rough trip's beacons are its warnings: amber, both of them.
-    if (ending === 'rough') for (const beacon of [parts.navPort, parts.navStarboard]) beacon.emissive.setHex(AMBER);
+    if (ending === 'rough') for (const beacon of this.beacons) beacon.tint.setHex(AMBER);
     if (ending === 'stranded') {
       // Dark: nothing of its own lit but one amber distress light, and half the light on its hull.
-      parts.stern.emissiveIntensity = 0;
-      parts.navPort.emissive.setHex(AMBER);
-      for (const light of this.lights) light.intensity *= 0.45;
+      this.beacons[1].tint.setHex(AMBER);
+      for (const light of [u.uKeyColor, u.uSunColor, u.uFillColor, u.uBounceColor]) light.value.multiplyScalar(0.45);
     }
     this.readout = buildStatusReadout(status);
     this.readout.classList.add('outro-status');
@@ -164,8 +205,8 @@ export class WakeOutroScene implements GameScene {
   update(dt: number): void {
     this.elapsed += dt;
     const look = LOOKS[this.ending];
-    const { parts } = this.hull;
-    const ship = this.hull.group;
+    const [starboard, port] = this.beacons;
+    const ship = this.ship.group;
     // Reduced motion holds the wide shot from the start instead of travelling to it.
     const settled = motion.reduced ? 2.5 : WAKE.OUTRO_ARC;
     const leaving = Math.max(0, this.elapsed - settled);
@@ -180,20 +221,26 @@ export class WakeOutroScene implements GameScene {
     if (look.beacons) {
       // Port and starboard beacons, half a period apart.
       const blink = (offset: number) => ((this.elapsed + offset) % BEACON_PERIOD < 0.16 ? LEVEL.beacon : 0);
-      parts.navPort.emissiveIntensity = blink(0);
-      parts.navStarboard.emissiveIntensity = blink(BEACON_PERIOD / 2);
+      light(port, blink(0));
+      light(starboard, blink(BEACON_PERIOD / 2));
     } else {
-      parts.navPort.emissiveIntensity = this.ending === 'stranded' && this.elapsed % DISTRESS_PERIOD < 0.32 ? LEVEL.beacon * 0.7 : 0;
-      parts.navStarboard.emissiveIntensity = 0;
+      light(port, this.ending === 'stranded' && this.elapsed % DISTRESS_PERIOD < 0.32 ? LEVEL.beacon * 0.7 : 0);
+      light(starboard, 0);
     }
+    // The engines idle through the arc (their chambers glow, no exhaust) and open up as the ship leaves.
+    let thrust = 0;
     if (look.flicker) {
       // An engine that keeps catching: a slow uneven waver, never a strobe, and steady under reduced motion.
       const waver = motion.reduced ? 0.55 : 0.55 + 0.3 * Math.sin(this.elapsed * 5.1) + 0.15 * Math.sin(this.elapsed * 11.3);
-      parts.engines.emissiveIntensity = look.engine * waver;
+      thrust = waver * (0.2 + 0.4 * Math.min(1, leaving));
       if (!motion.reduced) ship.rotation.y = Math.sin(this.elapsed * 1.1) * 0.02;
     } else if (look.away > 0) {
-      parts.engines.emissiveIntensity = look.engine + Math.min(1.7, leaving * 0.9);
+      thrust = Math.min(1, leaving * 0.5);
+    } else if (look.cruise > 0) {
+      thrust = 0.55 * Math.min(1, leaving * 2);
     }
+    this.ship.update(this.elapsed, thrust);
+    this.shade.uPower.value *= look.engine / LEVEL.engine;
 
     const u = motion.reduced ? 1 : ease.standard(Math.min(1, this.elapsed / WAKE.OUTRO_ARC));
     this.path.apply(this.camera, u);
@@ -232,6 +279,9 @@ export class WakeOutroScene implements GameScene {
     this.quiet();
     this.readout?.remove();
     this.system.dispose();
+    this.ship.dispose();
+    this.beaconLamp.dispose();
+    for (const beacon of this.beacons) beacon.material.dispose();
     this.finished = true;
   }
 }

@@ -24,7 +24,7 @@ import { buildShip, SHIP_KIT_PIECES } from './interior/shipBuild';
 import type { BuiltZone, Ship } from './interior/shipBuild';
 import { LOCKED_IDS, SEALED_IDS } from './interior/shipLayout';
 import type { ZoneId } from './interior/shipLayout';
-import { ZoneSight } from './interior/zoneSight';
+import { REACH, ZoneSight } from './interior/zoneSight';
 import { LightPool } from './interior/lightPool';
 import { buildSpaceSky } from '../galaxy/spaceSky';
 import type { SpaceSky } from '../galaxy/spaceSky';
@@ -62,6 +62,7 @@ const FOG_SHIP = 0.02;
 /** The zones with glass to the outside: the sky is drawn while one of them is. */
 const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons'];
 const _look = new THREE.Vector3();
+const _eye = new THREE.Vector3();
 
 export class ShipInteriorScene implements GameScene {
   scene = new THREE.Scene();
@@ -285,7 +286,9 @@ export class ShipInteriorScene implements GameScene {
     this.sky.group.visible = false;
     this.scene.add(this.sky.group);
     // Every lamp beyond the Watch Room is lit by this handful of lights, which follow the player.
-    this.pool = new LightPool(this.scene, this.ship.kit.fixtures, getActiveEngine()?.getQualityTier() === 'low' ? POOL_LIGHTS_LOW : POOL_LIGHTS, this.ownLight);
+    const low = getActiveEngine()?.getQualityTier() === 'low';
+    this.pool = new LightPool(this.scene, this.ship.kit.fixtures, low ? POOL_LIGHTS_LOW : POOL_LIGHTS, this.ownLight);
+    if (low) this.sight.reach = REACH.low;
     await pacer?.tick();
 
     this.scene.add(this.player.rig);
@@ -344,8 +347,9 @@ export class ShipInteriorScene implements GameScene {
    * cull piece by piece: without this, standing anywhere draws the whole ship.
    */
   private cullBySight(): Set<ZoneId> {
-    const p = this.player.rig.position;
-    // The way the eye faces, from the camera itself: a cinematic turns it without the player's yaw.
+    // Where the eye is and the way it faces, from the camera itself: a cinematic moves and turns it
+    // without the player.
+    const p = this.camera.getWorldPosition(_eye);
     // Looking nearly straight up or down (the wake, lying on the deck) it faces every way at once.
     this.camera.getWorldDirection(_look);
     const flat = Math.hypot(_look.x, _look.z);
@@ -375,6 +379,7 @@ export class ShipInteriorScene implements GameScene {
     if (tier !== 'low') return;
     this.applyLightBudget(8);
     this.pool.shrink(POOL_LIGHTS_LOW);
+    this.sight.reach = REACH.low;
     downscaleCanvasTextures(this.scene, 1024);
   }
 

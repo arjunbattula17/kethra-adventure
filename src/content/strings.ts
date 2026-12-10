@@ -76,17 +76,16 @@ export const STRINGS = {
   // Wayfinding, stencilled at every junction (src/ship/zones). The arrows are part of the words.
   'sign.way.bridge': 'BRIDGE ↑',
   'sign.way.turret': 'TURRET BAY ←',
-  'sign.way.turret.fore': 'TURRET BAY ↓',
   'sign.way.electrical': 'ELECTRICAL ←',
-  'sign.way.electrical.aft': 'ELECTRICAL ↓',
   'sign.way.commons': 'COMMONS ↓',
-  'sign.way.commons.fore': 'COMMONS ↑',
   'sign.way.watch': 'WATCH ROOM ↑',
   'sign.way.aft': 'CARGO / ENGINES ↓',
   'sign.way.cargo': 'CARGO HOLD ↓',
   'sign.way.core': 'DRIVE CORE ↓',
   'sign.way.engine.port': 'PORT ENGINE ←',
   'sign.way.engine.stbd': 'STBD ENGINE →',
+  'sign.plan.here': 'YOU ARE HERE',
+  'sign.fire': 'FIRE POINT',
   'sign.ark': 'ARK LTD',
   'sign.cargo.bay': 'HOLD 1',
   'sign.cargo.load': 'LOADING DOOR',
@@ -96,6 +95,10 @@ export const STRINGS = {
   'sign.engine.walkway': 'KEEP TO WALKWAY',
   'sign.core.label': 'DRIVE CORE',
   'sign.core.coolant': 'COOLANT',
+  'core.screen.standby': 'Standby',
+  'core.screen.online': 'Online',
+  'core.screen.containment': 'Containment',
+  'core.screen.output': 'Output',
   'sign.core.rail': 'STAY BEHIND RAIL',
   'sign.elec.bus': 'ENGINEERING BUS',
   'sign.elec.hazard': 'HIGH VOLTAGE',
@@ -138,6 +141,8 @@ export const STRINGS = {
   'level.select.2': 'Turret',
   'level.select.3': 'Bridge',
   'level.select.locked': 'Not reached yet',
+  'level.select.number': 'Level {n}',
+  'level.select.note': 'Start again from a level you have reached. This replaces your saved journey.',
 
   // The Commons' notice boards and screens (src/ship/zones/commons.ts).
   'commons.rota.title': 'WATCH ROTA · WREN',
@@ -174,7 +179,7 @@ export const STRINGS = {
   'orion.wake': 'Power failure. Lighting offline. Navigation reports a fault.',
   'orion.wake.bus': 'Main bus is down. Electrical is aft of the commons.',
   'orion.relink.open': 'Power bus down. Wire each breaker to its system. No crossing.',
-  'orion.relink.hint': 'Start with the screens. That wire has the least room.',
+  'orion.relink.hint': 'Start with the door locks. That wire has the least room.',
   'orion.relink.solved': 'Power bus restored. Bringing the decks up.',
   'orion.door.locked': 'Door sealed. Lock has no power. Bypass panel beside it.',
   'orion.turret.both': 'Turret bay locks share a circuit. Both open.',
@@ -208,19 +213,25 @@ export const STRINGS = {
   'orion.strike': 'Asteroid strike. Engine is out. We are adrift.',
   'orion.name': 'ORION',
 
-  // Relink, the cabin power bus in the navigation console (src/ship/relink). The header and the
-  // hardware's stencils are drawn in capitals.
+  // Relink, the ship's power bus on the wall panel in Electrical (src/ship/relink). The header and
+  // the hardware's stencils are drawn in capitals.
   'relink.header': 'Ship power bus',
   'relink.how': 'Wire each breaker to the port that looks the same. Wires cannot cross.',
   'relink.solved': 'Ship power bus restored',
-  'relink.junction.1': 'Sub-deck',
-  'relink.junction.2': 'Junction',
-  'relink.navigation': 'Navigation',
-  'relink.system.screens': 'Screens',
+  'relink.junction.1': 'Engineering',
+  'relink.junction.2': 'Bus',
+  'relink.system.consoles': 'Consoles',
   'relink.system.radio': 'Radio',
-  'relink.system.lights': 'Lights',
+  'relink.system.lights': 'Commons lights',
   'relink.system.air': 'Air plant',
-  'relink.system.doors': 'Doors',
+  'relink.system.doors': 'Door locks',
+  // The same systems on the board, each on a plate in its own cell of the ship's plan: the Commons'
+  // name is on the plan beside its plate.
+  'relink.tag.consoles': 'Consoles',
+  'relink.tag.radio': 'Radio',
+  'relink.tag.lights': 'Lights',
+  'relink.tag.air': 'Air plant',
+  'relink.tag.doors': 'Door locks',
   // Each breaker's rating, on its tag and on the wiring-standard plate.
   'relink.rating.G': '5V',
   'relink.rating.V': 'Comms',
@@ -346,9 +357,8 @@ export const STRINGS = {
   'tutorial.look.move': 'Now move the mouse to look around',
   'tutorial.move': 'Use W A S D to move',
   'tutorial.move.also': 'The arrow keys work too',
-  'tutorial.arrow': 'The yellow arrow marks your objective',
+  'tutorial.arrow': 'The yellow arrow points to your objective',
   'tutorial.arrow.do': 'Turn until you are facing it',
-  'tutorial.done': 'Follow the arrow',
 
   // The sound button in the top right corner (src/ui/SoundButton.ts).
   'sound.on': 'Sound is on. Click to mute.',

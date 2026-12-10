@@ -3,8 +3,10 @@ import { BOARD } from './board';
 import type { Cell, SystemKind, WireDef, WireId } from './board';
 import { HintLadder, RelinkGame, hintTimes } from './rules';
 import type { MoveResult } from './rules';
-import { ACROSS, DOWN, cellCentre, geometry, paintBreaker, paintJunctionLamps, paintStatic, paintSystemsLive, paintWire, rgba, setTargetPulse, traceSymbol } from './art';
+import { ACROSS, DOWN, cellCentre, geometry, paintBreaker, paintJunctionLamps, paintShipLive, paintStatic, paintSystemsLive, paintWire, rgba, setTargetPulse, traceSymbol } from './art';
 import type { Geo, Labels, Live } from './art';
+import { ShipLive } from './shipLive';
+import { SEALED_IDS, ZONES, ZONE_IDS } from '../interior/shipLayout';
 import { HUD, RELINK, THEME_STATS } from '../../content/tuning';
 import { BINDINGS } from '../../content/controls';
 import { t } from '../../content/strings';
@@ -21,11 +23,12 @@ import { mulberry32 } from '../../core/rng';
 import { gameState } from '../../core/GameState';
 
 /**
- * Relink: the cabin power bus inside the navigation console. Five breakers round the sub-deck
- * junction on a 6 x 7 grid; run each one's cable from its port to the identical port at the system it
- * powers, never crossing another wire. This file is the panel: it draws the board
- * (rules.ts, art.ts) on a canvas and turns the mouse, a finger and the keys into moves. The board's
- * state lives here between openings, so Esc closes the panel and keeps what was drawn.
+ * Relink: the ship's power bus, on the wall panel in Electrical. Five breakers round the engineering
+ * bus on a 6 x 8 grid laid over the ship's floor plan; run each one's cable from its port to the
+ * identical port at the system it powers, never crossing another wire. This file is the panel: it
+ * draws the board (rules.ts, art.ts) on a canvas and turns the mouse, a finger and the keys into
+ * moves. The board's state lives here between openings, so Esc closes the panel and keeps what was
+ * drawn. A circuit joined on the board shows on its plan and answers in the ship (shipLive.ts).
  *
  * It opens through PanelManager, which pauses the game clock, so everything here that moves runs
  * on the ui clock. The first time it opens, one coach mark points at a breaker's port (ui/CoachMark.ts);
@@ -79,15 +82,20 @@ function tangle(): Stub[] {
   return stubs;
 }
 
-/** The hardware's stencils, from the string table. */
+/** The hardware's stencils and the rooms' names on the plan, from the string table. */
 function labels(): Labels {
   const system = {} as Record<SystemKind, string>;
+  const tag = {} as Record<SystemKind, string>;
   const rating = {} as Record<WireId, string>;
   for (const wire of BOARD.wires) {
     system[wire.system] = t(`relink.system.${wire.system}` as StringKey);
+    tag[wire.system] = t(`relink.tag.${wire.system}` as StringKey);
     rating[wire.id] = t(`relink.rating.${wire.id}` as StringKey);
   }
-  return { system, rating, junction: [t('relink.junction.1'), t('relink.junction.2')], navigation: t('relink.navigation') };
+  const rooms: Record<string, string> = {};
+  for (const id of ZONE_IDS) if (ZONES[id].kind === 'room') rooms[id] = t(ZONES[id].name as StringKey);
+  for (const id of SEALED_IDS) rooms[id] = t(`room.${id}` as StringKey);
+  return { system, tag, rating, junction: [t('relink.junction.1'), t('relink.junction.2')], rooms };
 }
 
 /** A wire's symbol as a small inline SVG, for the wiring-standard plate. */
@@ -106,6 +114,7 @@ export class RelinkPanel {
   private readonly opts: { engineering: () => number; onSolved: () => void };
   private readonly game = new RelinkGame(BOARD);
   private readonly fx = new MotionScope('ui');
+  private readonly ship = new ShipLive();
   private ladder: HintLadder | null = null;
   private readonly unregisterSolver: () => void;
 
@@ -134,7 +143,8 @@ export class RelinkPanel {
 
   // Input.
   private drag: { id: WireId; pointer: number; cell: Cell } | null = null;
-  private cursor: Cell = BOARD.wires[0].ends[0];
+  /** The keyboard's cursor starts on the breaker the hints would start with: its way up is clear. */
+  private cursor: Cell = WIRES.get(BOARD.hintOrder[0])!.ends[0];
   private cursorShown = false;
   /** The wire the keyboard has picked up. */
   private carrying: WireId | null = null;
@@ -182,6 +192,7 @@ export class RelinkPanel {
   dispose(): void {
     this.unregisterSolver();
     if (this.openNow) PanelManager.close('relink');
+    this.ship.dispose();
     this.fx.dispose();
   }
 
@@ -491,6 +502,7 @@ export class RelinkPanel {
   }
 
   private changed(): void {
+    for (const wire of BOARD.wires) this.ship.set(wire.system, this.game.isConnected(wire.id));
     this.refreshStatus();
     if (this.game.solved) this.succeed();
     else this.draw();
@@ -546,6 +558,7 @@ export class RelinkPanel {
       this.statusEl.classList.remove('warn');
     }
     if (this.showOne) this.showOne.hidden = true;
+    this.ship.finish();
     ShipSounds.relinkSolved();
     orionSays('orion.relink.solved');
     this.draw();
@@ -744,6 +757,8 @@ export class RelinkPanel {
       ctx.fillRect(g.gx + col * c + pad, g.gy + r * c + pad, c - 2 * pad, c - 2 * pad);
     }
 
+    paintShipLive(ctx, g, live);
+
     // A hint's ghost: the stored path of one wire, faint and dotted, under whatever is drawn.
     if (this.ghost) {
       const wire = WIRES.get(this.ghost)!;
@@ -789,13 +804,13 @@ export class RelinkPanel {
       }
     }
 
-    // The hardware's lights, the ports, the junction's lamps, and the breakers over their cables.
+    // The systems' ports, the junction's lamps, and the breakers over their cables.
     // The port the held wire is heading for pulses gently: the one that looks the same as its start.
     const pointed = this.pointed?.id ?? null;
     const held = this.drag?.id ?? this.carrying;
     const heldPath = held ? this.game.path(held) : null;
     const target = held && heldPath?.length && !this.game.isConnected(held) ? this.game.otherEnd(held, heldPath[0]) : null;
-    paintSystemsLive(ctx, g, live, { pointed, target });
+    paintSystemsLive(ctx, g, this.words.tag, live, { pointed, target });
     paintJunctionLamps(ctx, g, live);
     for (const wire of BOARD.wires) {
       const isTarget = target !== null && same(target, wire.ends[0]);

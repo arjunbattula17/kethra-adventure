@@ -11,6 +11,26 @@ import type { GradeProfile } from './GradeGlowPass';
 
 export type QualityTier = 'high' | 'medium' | 'low';
 
+/**
+ * Ambient occlusion worked from the depth the scene pass has already drawn. GTAOPass left to itself
+ * draws every mesh a second time, with a normals material, to get a depth buffer of its own: on
+ * Quality that doubled the scene's draw calls and triangles (docs/PERF_LOG.md, 2026-12-09: the
+ * Commons at 721 calls, 361 of them this pass). Here it reads the depth texture of the buffer the
+ * scene was just drawn into and works the surface's facing out from that depth, so the scene is
+ * drawn once.
+ *
+ * The composer swaps its two buffers as it goes, so which one the scene went into changes from
+ * frame to frame: the depth is taken from the buffer handed to this pass each time.
+ */
+class SceneDepthGTAOPass extends GTAOPass {
+  override render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean): void {
+    const depth = readBuffer.depthTexture;
+    this.gtaoMaterial.uniforms.tDepth.value = depth;
+    this.pdMaterial.uniforms.tDepth.value = depth;
+    super.render(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+  }
+}
+
 export class PostProcessing {
   composer: EffectComposer;
   private renderPass: RenderPass;
@@ -46,7 +66,9 @@ export class PostProcessing {
     //   canvas — uniformly blurry on any display with devicePixelRatio > 1.
     this.composer = new EffectComposer(
       renderer,
-      new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples }),
+      // The depth texture is for the ambient occlusion (SceneDepthGTAOPass); the composer's second
+      // buffer is a copy of this one and gets one of its own.
+      new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(window.innerWidth, window.innerHeight) }),
     );
     this.renderPass = new RenderPass(scene, camera);
     this.composer.addPass(this.renderPass);
@@ -63,7 +85,10 @@ export class PostProcessing {
     // it and letting GTAOPass's own bilinear upscale handle the rest costs far less than it looks.
     const aoW = Math.round(window.innerWidth * PostProcessing.AO_SCALE);
     const aoH = Math.round(window.innerHeight * PostProcessing.AO_SCALE);
-    this.aoPass = new GTAOPass(scene, camera, aoW, aoH);
+    this.aoPass = new SceneDepthGTAOPass(scene, camera, aoW, aoH);
+    // Told after it is built, not in its constructor: given a depth texture there, three r185's
+    // GTAOPass reads a buffer it has not made yet and throws.
+    this.aoPass.setGBuffer(this.composer.renderTarget1.depthTexture ?? undefined);
     this.aoPass.output = GTAOPass.OUTPUT.Default;
     this.aoPass.updateGtaoMaterial({ radius: 0.4, distanceExponent: 1.5, thickness: 1, distanceFallOff: 0.5, scale: 1, samples: 16, screenSpaceRadius: false });
     this.aoPass.blendIntensity = 0.5;

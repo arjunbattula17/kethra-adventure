@@ -84,6 +84,7 @@ export class WakeDirector {
   private readonly onHelm: () => void;
   private readonly arrow: ObjectiveArrow;
   private readonly chevron = new EdgeChevron();
+  private readonly wayPoint = new THREE.Vector3();
   private readonly minimap = new Minimap();
   /** What the minimap draws, refilled each frame rather than made anew. */
   private readonly seen = new Set<ZoneId>();
@@ -242,14 +243,21 @@ export class WakeDirector {
     return `orion.${puzzle}.${rate(gameState.data.performance[before])}`;
   }
 
-  /** The gated tutorial (ui/Tutorial.ts), once in a playthrough, before the first puzzle. */
-  private teach(): void {
-    if (coachSeen('tutorial_done')) return;
+  /**
+   * The gated tutorial (ui/Tutorial.ts), once in a playthrough, before the first puzzle. `then`
+   * runs when its last prompt is done, or at once if it has been seen: Level 1's card, which
+   * stands where the prompts do and was overlapped by the second one for a quick player.
+   */
+  private teach(then?: () => void): void {
+    if (coachSeen('tutorial_done')) return then?.();
     this.tutorial = new Tutorial({
       player: this.scene.player,
       camera: this.scene.camera,
-      target: () => this.target,
-      onDone: () => gameState.setFlag('tutorial_done'),
+      target: () => this.pointedAt(),
+      onDone: () => {
+        gameState.setFlag('tutorial_done');
+        then?.();
+      },
     });
   }
 
@@ -591,8 +599,7 @@ export class WakeDirector {
     this.checkpoint('awake');
     this.setBeat('console');
     this.handControl();
-    this.card('start', 1);
-    this.teach();
+    this.teach(() => this.card('start', 1));
   }
 
   // Level 1 ends · every light comes back at once --------------------------------------------
@@ -993,6 +1000,16 @@ export class WakeDirector {
     if (this.said.has(key)) return;
     this.said.add(key);
     orionSays(key);
+  }
+
+  /**
+   * What the tutorial asks the player to turn to: the arrow, or with the objective out of sight the
+   * doorway the edge chevron points at.
+   */
+  private pointedAt(): THREE.Vector3 | null {
+    if (!this.target || this.inSight(this.target)) return this.target;
+    const way = this.wayTo(this.target);
+    return this.wayPoint.set(way.x, EYE, way.z);
   }
 
   /**

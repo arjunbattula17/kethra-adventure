@@ -22,6 +22,8 @@
   --white-sky: #f3f0ea;     /* the Choir's light only, never UI */
 
   --ink-dim: #a89e88;
+  --ink-bright: #f7f3e9;    /* the brightest text: --ink a step lighter, still warm */
+  --abyss: #010102;         /* the dark the black hole leaves: as near black as a tinted colour goes */
   --accent-dim: #8a6a2e;
   --accent-hover: #e8b75a;
   --success: #7cbf7c;
@@ -595,6 +597,35 @@ details.advanced[open] summary { color: var(--ink); }
 .chapter-title { margin-top: 6px; font-family: var(--font-display); font-weight: 700; font-size: calc(34px * var(--text-scale)); line-height: 1.1; }
 .chapter-line { margin-top: 8px; font-size: calc(16px * var(--text-scale)); color: var(--ink-dim); line-height: 1.45; }
 
+/* Level card (ui/LevelCard.ts): a level's name as it starts, "complete" as it ends. Text on a soft dark
+   band, no frame: it is a title, not a panel. */
+.level-card {
+  position: absolute;
+  top: max(16vh, 150px);
+  left: 50%;
+  transform: translate(-50%, -10px);
+  width: min(640px, 92vw);
+  padding: 16px 28px 18px;
+  text-align: center;
+  background: linear-gradient(90deg, rgba(7, 8, 10, 0), rgba(7, 8, 10, 0.74) 22%, rgba(7, 8, 10, 0.74) 78%, rgba(7, 8, 10, 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-accelerate), transform 240ms var(--ease-accelerate);
+  z-index: 22;
+}
+.level-card.visible { opacity: 1; transform: translate(-50%, 0); transition: opacity 320ms var(--ease-decelerate), transform 320ms var(--ease-decelerate); }
+.level-card::before, .level-card::after { content: ''; display: block; width: 72px; height: 2px; margin: 0 auto; background: var(--accent); }
+.level-card::before { display: none; margin-bottom: 12px; }
+.level-card::after { margin-top: 12px; }
+.lc-eyebrow { font-family: var(--font-display); font-weight: 600; font-size: calc(15px * var(--text-scale)); letter-spacing: 0.32em; text-indent: 0.32em; text-transform: uppercase; color: var(--accent); }
+.lc-title { margin-top: 2px; font-family: var(--font-display); font-weight: 700; font-size: calc(44px * var(--text-scale)); line-height: 1.05; letter-spacing: 0.14em; text-indent: 0.14em; text-transform: uppercase; color: var(--ink); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); }
+.level-card.is-complete::before { display: block; }
+.level-card.is-complete::before, .level-card.is-complete::after { width: 40px; background: var(--success); }
+.level-card.is-complete .lc-eyebrow { color: var(--success); }
+.level-card.is-complete .lc-title { font-size: calc(30px * var(--text-scale)); }
+/* Reduced motion: the card fades, and does not move. */
+body.reduced-motion .level-card, body.reduced-motion .level-card.visible { transform: translate(-50%, 0); transition: opacity 200ms linear !important; }
+
 /* Documents: inscriptions, the ledger, plates. */
 .doc-panel { width: min(640px, 94vw); }
 .doc-body { font-size: calc(17px * var(--text-scale)); line-height: 1.65; white-space: pre-line; }
@@ -629,6 +660,9 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
   --ts-cyan: #35bfff;
   --ts-ice: #ddf6ff;
   --ts-ink: #f0f6fc;
+  --ts-sheen: #f5fbff;
+  --ts-frost: #e2f7ff;
+  --ts-frost-lit: #a6eaff;
   --ts-ink-dim: #a5b7c9;
   --ts-line: rgba(110, 190, 240, 0.45);
   --ts-pad: clamp(22px, 7.4vw, 150px);
@@ -703,8 +737,8 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
     linear-gradient(90deg, rgba(5, 9, 18, 0.66) 0%, rgba(5, 9, 18, 0.4) calc(var(--ts-pad) + var(--ts-btn-w) * 0.75), rgba(5, 9, 18, 0) calc(var(--ts-pad) + var(--ts-btn-w) * 1.5)),
     linear-gradient(0deg, rgba(5, 9, 18, 0.45) 0%, rgba(5, 9, 18, 0) 22%);
   /* Clear over the strip of sky above the kicker, where the shooting stars fall (TitleScene METEORS). */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 10%, #000 21%);
-  mask-image: linear-gradient(to bottom, transparent 0%, transparent 10%, #000 21%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 10%, var(--void) 21%);
+  mask-image: linear-gradient(to bottom, transparent 0%, transparent 10%, var(--void) 21%);
 }
 
 /* The menu column. It comes in as one piece; `backwards` fill so the leaving fade above still applies. */
@@ -777,7 +811,7 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
   stroke-width: 1.7;
 }
 .ts-orbit-back .ts-orbit-line { stroke: rgba(53, 191, 255, 0.6); stroke-width: 1.2; opacity: 0.5; }
-.ts-flare { fill: #fff; filter: drop-shadow(0 0 3px var(--ts-ice)) drop-shadow(0 0 9px rgba(53, 191, 255, 0.9)); }
+.ts-flare { fill: var(--ts-sheen); filter: drop-shadow(0 0 3px var(--ts-ice)) drop-shadow(0 0 9px rgba(53, 191, 255, 0.9)); }
 .ts-flare-halo { fill: rgba(53, 191, 255, 0.35); }
 
 .ts-tagline {
@@ -879,12 +913,12 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
   transform: translateX(calc(var(--ts-btn-h) * 0.08));
   filter: drop-shadow(0 0 2px rgba(150, 225, 255, 0.7)) drop-shadow(0 0 calc(var(--ts-btn-h) * 0.3) rgba(53, 191, 255, 0.45));
 }
-.title-btn.is-selected .tb-frame { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, #ffffff 50%, rgba(255, 255, 255, 0) 70%), linear-gradient(90deg, #e2f7ff 0%, #4ec8ff 18%, #35bfff 50%, #4ec8ff 82%, #e2f7ff 100%); }
+.title-btn.is-selected .tb-frame { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, var(--ts-sheen) 50%, rgba(255, 255, 255, 0) 70%), linear-gradient(90deg, var(--ts-frost) 0%, #4ec8ff 18%, var(--ts-cyan) 50%, #4ec8ff 82%, var(--ts-frost) 100%); }
 .title-btn.is-selected .tb-lit { opacity: 1; }
-.title-btn.is-selected .tb-icon { color: #fff; filter: drop-shadow(0 0 4px rgba(120, 215, 255, 0.95)); }
+.title-btn.is-selected .tb-icon { color: var(--ts-sheen); filter: drop-shadow(0 0 4px rgba(120, 215, 255, 0.95)); }
 .title-btn.is-selected .tb-label { text-shadow: 0 0 10px rgba(110, 210, 255, 0.8), 0 0 2px rgba(255, 255, 255, 0.5); }
 .title-btn.is-selected .tb-chevron { opacity: 1; transform: none; }
-.title-btn:focus-visible .tb-frame { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, #ffffff 50%, rgba(255, 255, 255, 0) 70%), linear-gradient(90deg, #ffffff 0%, #a6eaff 18%, #7fdcff 50%, #a6eaff 82%, #ffffff 100%); }
+.title-btn:focus-visible .tb-frame { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, var(--ts-sheen) 50%, rgba(255, 255, 255, 0) 70%), linear-gradient(90deg, var(--ts-sheen) 0%, var(--ts-frost-lit) 18%, #7fdcff 50%, var(--ts-frost-lit) 82%, var(--ts-sheen) 100%); }
 .title-btn:active:not(:disabled) { transform: translateX(calc(var(--ts-btn-h) * 0.08)) scale(0.985); transition-duration: 0.06s; }
 .title-btn.is-pressed .tb-lit { animation: tb-press 0.3s ease-out; }
 .title-btn:disabled { cursor: default; color: rgba(240, 246, 252, 0.42); filter: none; }
@@ -1066,6 +1100,14 @@ body.title-open .panel-overlay {
 .controls-list dd { margin: 0; display: flex; gap: 6px; justify-content: flex-end; }
 .controls-list .keycap { margin: 0 0 0 6px; }
 .title-panel-note { margin: 18px 0 0; font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
+/* The level select (TitleScreen.showLevels): one row per level, its number, its name, and why it is off when it is. */
+.title-levels .title-panel-note { margin: 6px 0 0; }
+.level-list { display: grid; gap: 10px; margin: 16px 0 0; }
+.level-pick { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 16px; width: 100%; padding: 12px 18px; text-align: left; }
+.level-pick .lp-number { font-family: var(--font-display); font-weight: 600; font-size: calc(13px * var(--text-scale)); letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+.level-pick .lp-name { font-family: var(--font-display); font-weight: 700; font-size: calc(20px * var(--text-scale)); letter-spacing: 0.08em; text-transform: uppercase; }
+.level-pick .lp-note { font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
+.level-pick:disabled .lp-number { color: var(--ink-dim); }
 .credit-line { margin: 0 0 12px; font-size: calc(14px * var(--text-scale)); line-height: 1.55; color: var(--ink); }
 
 /* Character sheet */
@@ -1103,7 +1145,7 @@ body:has(.panel-overlay.visible) #objective-tracker { opacity: 0; }
 .controls-panel .eyebrow { margin-bottom: 6px; }
 .controls-panel-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 0; align-items: center; }
 .controls-panel-list dt { display: flex; flex-wrap: wrap; gap: 3px; }
-.controls-panel-list dd { margin: 0; color: #fff; line-height: 1.25; }
+.controls-panel-list dd { margin: 0; color: var(--ink-bright); line-height: 1.25; }
 .controls-panel .keycap { margin: 0; min-width: 1.7em; height: 1.55em; font-size: calc(15px * var(--text-scale)); color: #ffd68c; }
 /* Larger and brighter since the playtests (D-49): an opaque plate, white words, and over a puzzle's
    dimming scrim instead of under it (a puzzle's keys are the ones most needed while it is open). */
@@ -1131,7 +1173,7 @@ body.reduced-motion .controls-panel, body.reduced-motion .controls-panel-tab .cp
 
 /* The eyelids of waking on the deck (src/ship/wake/WakeEyes.ts): a dark cover over the view, clearest in
    the middle, which the director fades and blinks. First in #ui-root, so the HUD and the letterbox are over it. */
-.wake-eyes { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.72) 0%, #000 var(--wake-iris, 100%)); }
+.wake-eyes { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.72) 0%, var(--void) var(--wake-iris, 100%)); }
 /* Under the lids: the soft, blurred view of the first moments, cleared by the director. */
 .wake-blur { position: absolute; inset: 0; pointer-events: none; }
 
@@ -1140,7 +1182,7 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hi
 /* The last shot stays faintly in view behind the screen: each ending's ship is still there. */
 .end-card { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(3, 5, 10, 0.86); overflow-y: auto; }
 .end-card-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; text-align: center; }
-.end-name { margin: 6px 0 0; font-family: var(--font-display); font-weight: 700; font-size: calc(40px * var(--text-scale)); letter-spacing: 0.06em; line-height: 1.1; color: #fff; }
+.end-name { margin: 6px 0 0; font-family: var(--font-display); font-weight: 700; font-size: calc(40px * var(--text-scale)); letter-spacing: 0.06em; line-height: 1.1; color: var(--ink-bright); }
 .end-unlocked { padding: 6px 18px; border: 2px solid var(--accent); border-radius: 999px; font-family: var(--font-display); font-weight: 700; font-size: calc(22px * var(--text-scale)); letter-spacing: 0.04em; color: var(--accent); }
 .end-why { margin: 0; max-width: 34em; font-size: calc(17px * var(--text-scale)); color: var(--ink); }
 .end-smooth .end-name { color: #9be29b; }
@@ -1160,7 +1202,7 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hi
   background: rgba(6, 8, 12, 0.88);
   border: 1px solid var(--line);
   border-radius: 8px;
-  color: #fff;
+  color: var(--ink-bright);
   cursor: pointer;
 }
 .sound-button svg { display: block; width: 26px; height: 26px; }
@@ -1330,10 +1372,11 @@ body.conducting #toast-stack { opacity: 0; transition: opacity var(--dur-small) 
    takes a pointer and there is no cursor (the UI itself fades out, ui/titleDevour.ts). */
 body.title-collapsing, body.title-collapsing * { cursor: none !important; }
 .title-screen.collapsing, .title-screen.collapsing * { pointer-events: none; }
-/* The dark it leaves: the cover and the loading screen are true black, and the loading bar only comes
+/* The dark it leaves: the cover and the loading screen are as near black as the palette goes (--abyss,
+   one step off the black hole's last frame, which no display shows), and the loading bar only comes
    up if the load runs long (UIManager.enterVoid). */
 body.from-void .scan-cover,
-body.from-void .loading-indicator { background: #000; }
+body.from-void .loading-indicator { background: var(--abyss); }
 body.from-void .loading-indicator.visible > * { animation: void-late 0.9s 3.5s backwards; }
 @keyframes void-late { from { opacity: 0; } }
 

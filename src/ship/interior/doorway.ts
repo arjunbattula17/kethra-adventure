@@ -1,13 +1,15 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOX, DOOR, ZONES } from './shipLayout';
 import type { Portal } from './shipLayout';
 import { lamp, LAMP_RED } from './roomKit';
 import type { Lamp } from './roomKit';
 import { SlidingDoor } from './slidingDoor';
-import { block, box3, fuse, metricBox, stencil } from './zoneKit';
+import { block, box3, fuse, metricBox, nameplate, stencil } from './zoneKit';
 import { SKIN } from './zoneShell';
 import type { ShipKit, ZoneBuild } from './zoneKit';
 import { buildStencilTextTexture } from './wallsTextures';
+import { mergeSurfaces } from './materialMerge';
 import { buildFloorStainTexture } from '../ShipTextures';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
@@ -86,9 +88,9 @@ function threshold(parent: THREE.Object3D, kit: ShipKit, th: Through): void {
 }
 
 /** The name of what lies through an opening, stencilled over it on the side it is read from. */
-function nameOver(parent: THREE.Object3D, th: Through, side: 1 | -1, key: string, y: number, w = 1.5): void {
+function nameOver(parent: THREE.Object3D, kit: ShipKit, th: Through, side: 1 | -1, key: string, y: number, w = 1.5): void {
   const c = th.at(0, y, side * (SKIN + 0.012));
-  stencil(parent, t(key as StringKey), w, c.x, c.y, c.z, th.facing(side));
+  nameplate(parent, kit, t(key as StringKey), w, c.x, c.y, c.z, th.facing(side));
 }
 
 /**
@@ -102,7 +104,7 @@ export function buildFrame(z: ZoneBuild, p: Portal): void {
   // Each side reads the name of the room it leads into.
   for (const side of th.sides) {
     const beyond = side < 0 ? p.high : p.low;
-    if (beyond && ZONES[beyond].kind === 'room') nameOver(z.group, th, side, ZONES[beyond].name, Math.min(p.height + 0.5, ZONES[(side < 0 ? p.low : p.high)!].height - 0.3), 1.8);
+    if (beyond && ZONES[beyond].kind === 'room') nameOver(z.group, z.kit, th, side, ZONES[beyond].name, Math.min(p.height + 0.5, ZONES[(side < 0 ? p.low : p.high)!].height - 0.3), 1.8);
   }
 }
 
@@ -118,6 +120,23 @@ export interface ShipDoor {
   anchors: { low: THREE.Vector3; high: THREE.Vector3 };
 }
 
+/**
+ * Two meshes that show the same thing on a door's two sides (its name, its tape, its lamp), drawn as
+ * one: the second's geometry joins the first's and the second, with its material and picture, goes.
+ */
+function join(a: THREE.Mesh, b: THREE.Mesh): void {
+  a.updateMatrix();
+  b.updateMatrix();
+  const merged = mergeGeometries([a.geometry, b.geometry.clone().applyMatrix4(a.matrix.clone().invert().multiply(b.matrix))], false);
+  const [ma, mb] = [a.material, b.material] as THREE.MeshBasicMaterial[];
+  if (mb !== ma) {
+    if (mb.map && mb.map !== ma.map) mb.map.dispose();
+    mb.dispose();
+  }
+  b.removeFromParent();
+  a.geometry = merged;
+}
+
 function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey: string, travel: number, placard: string | null, tape: { side: 1 | -1; text: string } | null = null): Omit<ShipDoor, 'id' | 'portal'> {
   const { p } = th;
   const leaf = new THREE.Group();
@@ -130,15 +149,23 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
     return block(leaf, th.box(us, ys, ns), mat, c.x, c.y, c.z);
   };
   part(w, p.height, DOOR.leaf, kit.leaf, 0, p.height / 2, 0);
+  // The leaf's own steel in a lighter, smoother finish for its rail: it differs from the leaf and
+  // its inset only in colour and finish, so the three draw as one mesh (mergeSurfaces, below).
+  const strip = kit.leaf.clone();
+  strip.color.setHex(0xa3a8ae);
+  strip.roughness = 0.4;
+  strip.metalness = 0.75;
+  const names: THREE.Mesh[] = [];
   for (const side of th.sides) {
     part(w - 0.3, 0.95, 0.02, kit.dark, 0, 0.62, side * (DOOR.leaf / 2 + 0.01));
-    part(w - 0.3, 0.06, 0.04, kit.m.rail, 0, 1.32, side * (DOOR.leaf / 2 + 0.02));
+    part(w - 0.3, 0.06, 0.04, strip, 0, 1.32, side * (DOOR.leaf / 2 + 0.02));
     const name = stencil(leaf, t(nameKey as StringKey), 1.4, 0, 0, 0, th.facing(side));
     name.position.copy(local(0, 1.85, side * (DOOR.leaf / 2 + 0.003)));
     name.userData.keepApart = true;
+    names.push(name);
     if (placard) {
       const plate = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.7, 0.7 * (192 / 1024)),
+        new THREE.PlaneGeometry(1.1, 1.1 * (192 / 1024)),
         new THREE.MeshBasicMaterial({ map: buildStencilTextTexture(placard, 96), color: 0xff8a80, transparent: true, opacity: 0.95, depthWrite: false }),
       );
       plate.position.copy(local(0, 1.52, side * (DOOR.leaf / 2 + 0.004)));
@@ -148,19 +175,24 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
       leaf.add(plate);
     }
   }
+  if (names.length === 2) join(names[0], names[1]);
   if (tape) {
     // Two bands of amber tape across the leaf, crossed, with the words along each.
-    const map = tapeTexture(tape.text);
-    for (const lean of [-1, 1]) {
-      const band = new THREE.Mesh(new THREE.PlaneGeometry(p.width * 1.12, 0.17), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    const material = new THREE.MeshBasicMaterial({ map: tapeTexture(tape.text), transparent: true, depthWrite: false });
+    const bands = [-1, 1].map((lean) => {
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(p.width * 1.12, 0.17), material);
       band.position.copy(local(0, 1.45, tape.side * (DOOR.leaf / 2 + 0.026)));
       band.rotation.set(0, th.facing(tape.side), lean * 0.42, 'YXZ');
       band.renderOrder = 2;
       band.userData.keepApart = true;
       leaf.add(band);
-    }
+      return band;
+    });
+    join(bands[0], bands[1]);
   }
   parent.add(leaf);
+  mergeSurfaces(leaf.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && !o.userData.keepApart), kit.animated, kit.noMerge, false);
+  strip.dispose();
   fuse(leaf);
   leaf.traverse((o) => {
     kit.noMerge.add(o);
@@ -176,11 +208,14 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
     const house = th.at(0, y, side * (HALF_LINING + 0.03));
     block(parent, th.box(0.5, 0.16, 0.08), kit.dark, house.x, house.y, house.z);
     const c = th.at(0, y, side * (HALF_LINING + 0.08));
-    const status: Lamp = lamp(parent, th.box(0.34, 0.07, 0.03), c.x, c.y, c.z);
+    lamps.push(lamp(parent, th.box(0.34, 0.07, 0.03), c.x, c.y, c.z));
+  }
+  // The two sides' lamps always show the same: one lamp, in two places.
+  if (lamps.length === 2) join(lamps[0].mesh, lamps.pop()!.mesh);
+  for (const status of lamps) {
     kit.noMerge.add(status.mesh);
     kit.ownLight.add(status.material);
     kit.animated.add(status.material);
-    lamps.push(status);
   }
 
   const target = new THREE.Mesh(th.box(p.width, p.height, 0.5), new THREE.MeshBasicMaterial({ visible: false }));
@@ -236,7 +271,7 @@ export function buildLockedDoor(kit: ShipKit, p: Portal, boxZone: ZoneBuild, col
   }
   const built = leafAndLamps(group, kit, th, nameKey, slide * (p.width + 0.02), null, tape ? { side: box.side === 'high' ? 1 : -1, text: tape } : null);
   colliders.push(built.door.collider);
-  for (const side of th.sides) nameOver(group, th, side, nameKey, p.height + 0.62);
+  for (const side of th.sides) nameOver(group, kit, th, side, nameKey, p.height + 0.62);
   return { door: { id: p.id, portal: p, door: built.door, target: built.target, setLamp: built.setLamp, anchors: built.anchors }, box: hotwireBox(boxZone, th, burned), group };
 }
 
@@ -259,7 +294,7 @@ export function buildSealedDoor(z: ZoneBuild, p: Portal, nameKey: string): ShipD
   group.add(stripe);
   const built = leafAndLamps(group, kit, th, nameKey, p.width, t('sign.sealed'));
   z.colliders.push(built.door.collider);
-  nameOver(group, th, side, nameKey, p.height + 0.62);
+  nameOver(group, kit, th, side, nameKey, p.height + 0.62);
   built.setLamp(null);
   return { id: p.id, portal: p, door: built.door, target: built.target, setLamp: built.setLamp, anchors: built.anchors };
 }

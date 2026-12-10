@@ -166,6 +166,11 @@ export const AudioSystem = {
     return master?.gain.value ?? 0;
   },
 
+  /** Whether sound can be heard yet: the player has clicked or pressed a key, and the tab is not hidden. */
+  running(): boolean {
+    return unlocked && ctx?.state === 'running';
+  },
+
   /** The context and the music bus, for the composed tracks (audio/Music.ts); null without Web Audio. */
   musicOutput(): { ctx: AudioContext; bus: GainNode } | null {
     const c = getCtx();

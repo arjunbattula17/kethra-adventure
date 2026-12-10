@@ -13,6 +13,7 @@ import type { KethraTitleScene } from '../galaxy/title/kethraTitle';
 import { createTitleFade } from './titleDevour';
 import { prepareSingularitySound, startSingularitySound } from '../audio/singularitySound';
 import { UIManager } from './UIManager';
+import type { Level } from '../core/LevelsReached';
 
 /**
  * The title screen: the first thing a judge sees. The menu is plain DOM and CSS, and the first click
@@ -26,8 +27,9 @@ import { UIManager } from './UIManager';
  * (reveal). Should the backdrop fail, or not arrive within REVEAL_CAP_MS, the menu comes in over that
  * sky alone. Nothing on the menu loops.
  *
- * Continue / New game / Controls / Settings. Continue is shown but disabled when there is no save to go
- * back to, with the reason under it. Controls opens in the shared panel system and prints
+ * Continue / New game / Levels / Controls / Settings. Continue is shown but disabled when there is no save to go
+ * back to, with the reason under it. Levels lists the game's three levels and starts a fresh game at any
+ * the player has reached before (showLevels). Controls opens in the shared panel system and prints
  * src/content/controls.ts, the same table the player code reads its keys from. Arrow keys (or W/S) move
  * through the menu; Enter or Space picks. The credits, including the attribution the CC BY assets
  * require, are on the end card (ui/EndCard.ts).
@@ -44,6 +46,10 @@ interface TitleOptions {
   saveState: 'none' | 'loaded' | 'unreadable';
   onContinue: () => void;
   onNewGame: () => void;
+  /** The furthest level reached in any earlier run (core/LevelsReached.ts): the level select offers up to it. */
+  reached: 0 | Level;
+  /** A level picked from the level select: a fresh game from that level's start. */
+  onLevel: (level: Level) => void;
 }
 
 /** The wordmark, drawn on a 776 x 100 grid: wide geometric capitals, the A as an open lambda. One path,
@@ -56,11 +62,12 @@ const WORDMARK =
   'M518 0H596Q626 0 626 30V33Q626 62 596 62H584L624 100H594L556 62H540V100H518Z M540 20V42H594Q604 42 604 33V30Q604 20 594 20Z ' +
   'M650 100L702 0H724L776 100H750L713 26L676 100Z';
 
-const ICONS: Record<'continue' | 'newGame' | 'controls' | 'settings' | 'chevron', string> = {
+const ICONS: Record<'continue' | 'newGame' | 'levels' | 'controls' | 'settings' | 'chevron', string> = {
   continue: '<path d="M7 4.6v14.8L19.2 12z" fill="currentColor"/>',
   newGame:
     '<path d="M7.6 8h8.8a4.4 4.4 0 0 1 4.2 3.1l1.1 3.8a2.5 2.5 0 0 1-4.3 2.3L15.6 15H8.4l-1.8 2.2a2.5 2.5 0 0 1-4.3-2.3l1.1-3.8A4.4 4.4 0 0 1 7.6 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>' +
     '<path d="M7.6 10.4v3.2M6 12h3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.6" cy="11" r="1" fill="currentColor"/><circle cx="17.6" cy="13" r="1" fill="currentColor"/>',
+  levels: '<path d="M3.5 18.5h4.6v-4.2h4.6v-4.2h4.6V5.9h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   controls:
     '<rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
     '<path d="M6.2 10h.01M9.1 10h.01M12 10h.01M14.9 10h.01M17.8 10h.01M6.2 13.4h.01M17.8 13.4h.01M8.8 14.2h6.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -221,6 +228,10 @@ export const TitleScreen = {
     };
     add('title.continue', 'continue', () => this.leave(opts.onContinue), opts.hasSave ? undefined : t(opts.saveState === 'unreadable' ? 'title.saveUnreadable' : 'title.noSave'));
     add('title.newGame', 'newGame', () => this.collapse(opts.onNewGame));
+    add('level.select', 'levels', (b) => {
+      AudioSystem.playUiClick();
+      this.showLevels(opts.reached, opts.onLevel, b);
+    }).dataset.action = 'levels';
     add('title.controls', 'controls', (b) => {
       AudioSystem.playUiClick();
       this.showControls(b);
@@ -432,6 +443,66 @@ export const TitleScreen = {
     panel.appendChild(note);
     this.closeHint(panel);
     PanelManager.open(panel, opener ? () => restoreFocus(opener) : undefined);
+  },
+
+  /**
+   * The level select: the three levels, each a button that starts a fresh game at its first beat. A level
+   * the player has not reached in any earlier run is listed, disabled, with the reason. Up and Down (or
+   * W and S) move between the ones that can be picked.
+   */
+  showLevels(reached: 0 | Level, onPick: (level: Level) => void, opener?: HTMLButtonElement): void {
+    const panel = document.createElement('div');
+    panel.className = 'panel title-panel title-levels';
+    const h = document.createElement('h2');
+    h.textContent = t('level.select');
+    const note = document.createElement('p');
+    note.className = 'title-panel-note';
+    note.textContent = t('level.select.note');
+    const list = document.createElement('div');
+    list.className = 'level-list';
+    let picked = false;
+    const picks = ([1, 2, 3] as const).map((level) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn level-pick';
+      b.dataset.level = String(level);
+      b.disabled = level > reached;
+      const number = document.createElement('span');
+      number.className = 'lp-number';
+      number.textContent = t('level.select.number', { n: String(level) });
+      const name = document.createElement('span');
+      name.className = 'lp-name';
+      name.textContent = t(`level.select.${level}`);
+      b.append(number, name);
+      if (b.disabled) {
+        const why = document.createElement('span');
+        why.className = 'lp-note';
+        why.textContent = t('level.select.locked');
+        b.appendChild(why);
+      }
+      b.addEventListener('click', () => {
+        if (b.disabled || leaving || picked) return;
+        picked = true;
+        PanelManager.close();
+        this.leave(() => onPick(level));
+      });
+      list.appendChild(b);
+      return b;
+    });
+    const open = picks.filter((b) => !b.disabled);
+    panel.addEventListener('keydown', (e) => {
+      const step = e.code === 'ArrowDown' || e.code === 'KeyS' ? 1 : e.code === 'ArrowUp' || e.code === 'KeyW' ? -1 : 0;
+      if (!step || !open.length) return;
+      e.preventDefault();
+      const at = open.indexOf(document.activeElement as HTMLButtonElement);
+      open[(at + step + open.length) % open.length].focus({ preventScroll: true });
+    });
+    panel.append(h, note, list);
+    this.closeHint(panel);
+    PanelManager.open(panel, () => {
+      if (!picked && opener) restoreFocus(opener);
+    });
+    open[open.length - 1]?.focus({ preventScroll: true });
   },
 
   closeHint(panel: HTMLElement): void {

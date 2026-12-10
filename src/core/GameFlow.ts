@@ -6,7 +6,7 @@ import { SaveSystem } from './SaveSystem';
 import { mark, timedAsync } from './perfMarks';
 import { BackgroundPrep } from './BackgroundPrep';
 import { PACE } from './prepare';
-import { beatFromSave } from '../ship/wake/beats';
+import { beatFromSave, LEVEL_STARTS, levelOf } from '../ship/wake/beats';
 import type { Beat } from '../ship/wake/beats';
 import { WakeDirector } from '../ship/wake/WakeDirector';
 import type { WakeOutroScene } from '../ship/WakeOutroScene';
@@ -19,6 +19,10 @@ import { chooseEnding, performanceFor, shipStatus } from '../ship/wake/performan
 import type { EndingId } from '../ship/wake/performance';
 import { coachShowing } from '../ui/CoachMark';
 import { PanelManager } from '../ui/PanelManager';
+import { LevelCard } from '../ui/LevelCard';
+import type { LevelCardEvent } from '../ui/LevelCard';
+import { ZoneBeds } from '../audio/zoneBeds';
+import { LevelsReached } from './LevelsReached';
 
 /**
  * Longest the intro's opening shot holds for the Wren's build (IntroScene.holdOpening). The redesigned
@@ -77,6 +81,9 @@ export class GameFlow {
   private shipPrep: BackgroundPrep<ShipInteriorScene> | null = null;
   /** Plays the beats aboard (ship/wake). Public so the tools in tools/ can read it through __DEBUG__. */
   director: WakeDirector | null = null;
+  /** The levels' title cards and the ship's background sound: made and removed with the director. Public for the tools, like it. */
+  levelCard: LevelCard | null = null;
+  beds: ZoneBeds | null = null;
 
   state: FlowState = 'boot';
   private busy = false;
@@ -93,6 +100,8 @@ export class GameFlow {
     // The pilot room is one seat away from the end: the last shot is made ready from here, so the
     // cut to it has nothing to wait for.
     bus.on('wake:beat', (beat: Beat) => {
+      // The title's level select offers every level reached in any run (LevelsReached).
+      LevelsReached.mark(levelOf(beat));
       if (beat === 'pilot') void this.prepareOutro();
     });
   }
@@ -283,11 +292,25 @@ export class GameFlow {
   private newShip(): ShipInteriorScene {
     const scene = new ShipInteriorScene();
     scene.onBuilt = async () => {
-      this.director?.dispose();
+      this.leaveShip();
       this.director = new WakeDirector(scene, { onHelm: () => void this.go('outro', () => this.pullOut()) });
+      this.levelCard = new LevelCard();
+      const beds = new ZoneBeds();
+      this.beds = beds;
+      scene.addFrameHook((_elapsed, dt) => beds.update(scene.sight.here, scene.power.stage === 'full', dt));
       await this.director.prepare();
     };
     return scene;
+  }
+
+  /** What ran with a ship that is going: its director, the level cards, the background sound. */
+  private leaveShip(): void {
+    this.director?.dispose();
+    this.director = null;
+    this.levelCard?.dispose();
+    this.levelCard = null;
+    this.beds?.dispose();
+    this.beds = null;
   }
 
   /**
@@ -324,8 +347,7 @@ export class GameFlow {
     outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
     outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro, ending));
     await this.engine.setScene(() => outro, { prepared: true, quiet: true });
-    this.director?.dispose();
-    this.director = null;
+    this.leaveShip();
     this.shipScene = null;
   }
 
@@ -347,6 +369,10 @@ export class GameFlow {
     this.director!.begin(beat);
     await UIManager.fadeFromBlack();
     mark('ship:playable');
+    // Boarding where a level starts (Continue, a restart, the title's level select): its title card.
+    // Level 1's comes from the director, after the wake.
+    const level = levelOf(beat);
+    if (beat !== 'wake' && beat === LEVEL_STARTS[level]) bus.emit<LevelCardEvent>('level:card', { kind: 'start', level });
   }
 
   /**

@@ -151,8 +151,10 @@ export async function buildShell(z: ZoneBuild, opts: ShellOptions = {}): Promise
   kit.noMerge.add(slab);
   z.floors.push(slab);
   if (lane) {
-    // The lane runs the hall's length; its edges are painted amber.
-    const alongX = W > D;
+    // The lane runs the way the hall is walked, its edges painted amber: through its openings when
+    // they all face one way (the Watch Room's passage is wider than it is long), else its length.
+    const ways = new Set(PORTALS.filter((p) => p.low === r.id || p.high === r.id).map((p) => p.axis));
+    const alongX = ways.size === 1 ? ways.has('x') : W > D;
     const len = (alongX ? W : D) - 0.1;
     block(group, alongX ? metricBox(len, 0.012, 1.8, [4, 4]) : metricBox(1.8, 0.012, len, [4, 4]), kit.tread, cx, 0.006, cz).castShadow = false;
     for (const side of [-1, 1]) block(group, alongX ? new THREE.BoxGeometry(len, 0.004, 0.06) : new THREE.BoxGeometry(0.06, 0.004, len), kit.paint, cx + (alongX ? 0 : side * 0.93), 0.008, cz + (alongX ? side * 0.93 : 0)).castShadow = false;

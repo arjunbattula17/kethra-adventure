@@ -6,18 +6,30 @@ import type { Portal, ZoneId } from './shipLayout';
  * by openings and nothing else, so another zone is in view only through an opening, and only
  * through the part of the view that opening takes up. Starting from the player's own zone, each
  * opening in view narrows the view to itself and passes it on to the zone behind, up to
- * `MAX_DEPTH` openings deep; a shut door passes nothing on.
+ * `reach.depth` openings deep; a shut door passes nothing on.
  *
  * Worked in plan: the angles of an opening's two jambs from the eye. A zone is a few merged meshes
  * the size of its whole room, which the renderer cannot cull piece by piece, so this is what keeps
  * a ship of sixteen zones at the cost of the two or three in view.
  *
- * Plain arithmetic with no three.js, so tools can run it in Node.
+ * Plain arithmetic with no three.js.
  */
-const MAX_DEPTH = 4;
+/**
+ * How far sight is followed: how many openings deep, and the least of the view (radians) an opening
+ * past the first must take up to pass it on. A jamb is upright, so in plan its bearing from the eye
+ * is exact, and the view passed on is the exact one. A margin used to be added at every opening
+ * instead, and four openings deep that let in rooms no pixel of which was on screen
+ * (docs/PERF_LOG.md, 2026-12-09).
+ *
+ * Quality and Balanced: four deep, and a sliver under about eight pixels of a 1280-wide screen.
+ * Performance: three deep and a sliver under 2 degrees, so the Watch Room is not drawn for a crack
+ * of its doorway seen from across the Commons, nor the Bridge from the Commons. What is left out
+ * shows as the dark beyond a far doorway.
+ */
+export const REACH = { full: { depth: 4, sliver: 0.01 }, low: { depth: 3, sliver: 0.035 } } as const;
 /** An opening this close is in view whichever way the eye faces: the player is in it. */
 const NEAR = 1.8;
-/** Added to each side of every view, for the eye's height above the plan and the frame's own width. */
+/** Added to each side of the eye's own view: looking up or down widens what the screen's corners take in. */
 const MARGIN = 0.12;
 
 const byZone = new Map<ZoneId, Portal[]>();
@@ -30,9 +42,11 @@ export class ZoneSight {
   readonly visible = new Set<ZoneId>();
   /** The zone the player is in; kept through the instant between two footprints. */
   here: ZoneId = 'watch';
+  /** Set by the scene for its quality tier. */
+  reach: { readonly depth: number; readonly sliver: number } = REACH.full;
 
   /**
-   * @param x, z where the eye is
+   * @param x, z where the eye is: the camera itself, not the player's feet
    * @param yaw the way it faces (PlayerController's: 0 looks down -Z, a positive turn is to the left)
    * @param halfFov half the view's width, in radians; PI or more looks every way at once
    * @param isOpen whether a locked door passes sight (it has begun to open)
@@ -46,7 +60,7 @@ export class ZoneSight {
   }
 
   private look(zone: ZoneId, x: number, z: number, yaw: number, lo: number, hi: number, isOpen: (id: string) => boolean, through: Portal | null, depth: number): void {
-    if (depth >= MAX_DEPTH) return;
+    if (depth >= this.reach.depth) return;
     for (const p of byZone.get(zone)!) {
       if (p === through) continue;
       if (p.kind === 'locked' && !isOpen(p.id)) continue;
@@ -64,9 +78,9 @@ export class ZoneSight {
         const tb = fold(Math.atan2(-(bx - x), -(bz - z)) - yaw);
         // An opening spanning the point dead behind is behind: its two jambs are more than PI apart.
         if (Math.abs(ta - tb) > Math.PI) continue;
-        a0 = Math.max(lo, Math.min(ta, tb) - MARGIN);
-        a1 = Math.min(hi, Math.max(ta, tb) + MARGIN);
-        if (a0 >= a1) continue;
+        a0 = Math.max(lo, Math.min(ta, tb));
+        a1 = Math.min(hi, Math.max(ta, tb));
+        if (a1 - a0 < (depth === 0 ? 0 : this.reach.sliver)) continue;
       }
       this.visible.add(next);
       this.look(next, x, z, yaw, a0, a1, isOpen, p, depth + 1);

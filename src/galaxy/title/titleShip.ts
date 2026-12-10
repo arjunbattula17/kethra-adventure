@@ -2026,7 +2026,9 @@ const HULL_FRAGMENT = /* glsl */ `
     if (kind > 4.5) {
       // Light strips, the chambers, the cores: light, not lit.
       vec3 e;
-      if (kind < 5.5) e = mix(uLampColor, vec3(0.86, 0.93, 1.0), clamp(tint - 1.0, 0.0, 1.0)) * (0.7 + 2.6 * min(tint, 1.0) + 2.0 * max(tint - 1.0, 0.0));
+      // The white marker lamps follow the lamp colour's level (1 on the title), so a ship with its
+      // lamps turned down (the outro's stranded ending) has no lamp left at full white.
+      if (kind < 5.5) e = mix(uLampColor, vec3(0.86, 0.93, 1.0) * max(uLampColor.r, max(uLampColor.g, uLampColor.b)), clamp(tint - 1.0, 0.0, 1.0)) * (0.7 + 2.6 * min(tint, 1.0) + 2.0 * max(tint - 1.0, 0.0));
       else if (kind < 6.5) e = uEngineColor * tint * tint * 2.3 * uPower;
       else e = mix(uEngineColor, vec3(1.0), 0.6) * 2.6 * uPower;
       gl_FragColor = vec4(e * uFade, 1.0);

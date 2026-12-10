@@ -207,9 +207,9 @@ export function buildDeckNormalTexture(repeatX: number, repeatY: number): THREE.
  * burnished walking lanes down near 0.3, which is what separates "painted composite" from the
  * bare steel inserts under the same light.
  */
-export function buildDeckRoughnessTexture(repeatX: number, repeatY: number): THREE.CanvasTexture {
+export function buildDeckRoughnessTexture(repeatX: number, repeatY: number, floor = 0): THREE.CanvasTexture {
   const rng = mulberry32(0x8104 ^ hashStr(`${repeatX}x${repeatY}`));
-  const canvas = makeCanvas('deckRough', 256, (c, s) => {
+  const canvas = makeCanvas(floor > 0 ? `deckRough${floor}` : 'deckRough', 256, (c, s) => {
     c.fillStyle = '#f2f2f2';
     c.fillRect(0, 0, s, s);
     // Burnished traffic patches.
@@ -236,6 +236,13 @@ export function buildDeckRoughnessTexture(repeatX: number, repeatY: number): THR
       wrapped(c, s, () => blob(c, x, y, 18 + rng() * 44, '255,255,255', 0.5));
     }
     speckle(c, s, 6000, 'rgba(255,255,255,0.3)', 'rgba(110,110,110,0.3)');
+    if (floor > 0) {
+      // Nothing smoother than `floor`: 'lighten' keeps the greater of what is there and the fill.
+      const v = Math.round(floor * 255);
+      c.globalCompositeOperation = 'lighten';
+      c.fillStyle = `rgb(${v},${v},${v})`;
+      c.fillRect(0, 0, s, s);
+    }
   });
   return texture(canvas, repeatX, repeatY, false);
 }

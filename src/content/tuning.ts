@@ -150,6 +150,30 @@ export const HUD = {
   COACH_DELAY: 0.35,
 } as const;
 
+/** The three levels' cards (src/ui/LevelCard.ts), in seconds. */
+export const LEVELS = {
+  /** How long a card stays up: a level's name as it starts, "complete" as it ends. */
+  CARD_SECONDS: { start: 2.2, complete: 1.6 },
+  /** The fade out, before the next card may come in. */
+  CARD_FADE: 0.3,
+  /** How often a waiting card looks for an open panel to have closed. */
+  PANEL_POLL: 0.15,
+} as const;
+
+/** The background sound of each part of the ship (src/audio/zoneBeds.ts). */
+export const AMBIENCE = {
+  /** A new zone's sound takes over only once the player has been in it this long (seconds): standing in a doorway does not flutter. */
+  DWELL: 0.2,
+  /** One bed fading out as the next fades in (seconds). */
+  CROSSFADE: 1.4,
+  /** The time constant of the beds coming up when the power returns (seconds): most of the way in about a second. */
+  POWER_RISE: 0.35,
+  /** With the power out: this share of the level, and nothing above this frequency (Hz). */
+  DARK_LEVEL: 0.5,
+  DARK_CUTOFF: 420,
+  LIT_CUTOFF: 9000,
+} as const;
+
 /** The yellow objective arrow (src/ui/ObjectiveArrow.ts). */
 export const ARROW = {
   COLOR: 0xffd23f,
@@ -170,7 +194,7 @@ export const ARROW = {
 } as const;
 
 /**
- * Relink, the cabin power bus in the navigation console (src/ship/relink). The board itself, its
+ * Relink, the ship's power bus on the wall panel in Electrical (src/ship/relink). The board itself, its
  * breakers and the stored solution are in relink/board.ts: change that and run tools/test-relink.mjs.
  */
 export const RELINK = {

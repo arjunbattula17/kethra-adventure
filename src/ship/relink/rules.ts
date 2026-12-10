@@ -236,8 +236,8 @@ export class RelinkGame {
 /**
  * Counts the ways to join every pair on a board, no wire crossing or overlapping another or entering
  * a blocked cell or another's terminal; stopping at `limit`. Wire by wire, every simple path from its
- * tap to its system. Two answers are different when any wire takes a different route. The 6 x 7 board
- * has 112, counted in a few milliseconds.
+ * tap to its system. Two answers are different when any wire takes a different route. The ship's
+ * 6 x 8 board has 256, counted in a few tens of milliseconds.
  */
 export function countSolutions(board: Board, limit = 2): number {
   const { rows, cols } = board;

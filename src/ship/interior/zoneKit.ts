@@ -53,6 +53,8 @@ export interface ShipKit {
   paint: THREE.MeshStandardMaterial;
   /** A ceiling lamp's lens. */
   lens: THREE.MeshStandardMaterial;
+  /** The zones' own polished fastener steel, put in place of m.bolt when a zone is batched. */
+  bolt: THREE.MeshStandardMaterial;
   noMerge: Set<THREE.Object3D>;
   animated: Set<THREE.Material>;
   ownLight: Set<object>;
@@ -80,13 +82,23 @@ export async function buildShipKit(sets: Pick<ShipKit, 'noMerge' | 'animated' | 
   const rough = buildGrungeRoughTexture();
   const dark = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.7, metalness: 0.35, roughnessMap: rough });
   const leaf = new THREE.MeshStandardMaterial({ color: 0x4a5058, roughness: 0.55, metalness: 0.6, roughnessMap: rough });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d8, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.1, depthWrite: false });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fc4d8, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.1, depthWrite: false });
   const hazard = new THREE.MeshStandardMaterial({ map: buildChevronTexture(), roughness: 0.7, metalness: 0.1, transparent: true });
+  // The Watch Room's three directional lights (its key, its bounce, the starlight through its
+  // window) reach every zone, since three.js lights are not kept to a room. On anything polished
+  // each one made a patch bright enough to bloom into what looked like a lamp, the starlight's
+  // in the blackout too. So nothing the zones are built of is smoother than about 0.3 to 0.5: the
+  // glass here, the deck's burnished patches, and the fastener steel.
+  const bolt = m.bolt.clone();
+  // A flat map in place of the kit's, not none, so it stays the shader the cabin's steel compiled.
+  bolt.roughnessMap = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  bolt.roughnessMap.needsUpdate = true;
+  bolt.roughness = 0.5;
   // The Watch Room's deck, at one repeat per 2.4 m as there: the boxes carry metres over 4 (metricBox).
   const deck = new THREE.MeshStandardMaterial({
     color: 0x8d9096,
     map: buildPaintedDeckTexture(4 / 2.4, 4 / 2.4),
-    roughnessMap: buildDeckRoughnessTexture(4 / 2.4, 4 / 2.4),
+    roughnessMap: buildDeckRoughnessTexture(4 / 2.4, 4 / 2.4, 0.5),
     normalMap: buildDeckNormalTexture(4 / 1.2, 4 / 1.2),
     normalScale: new THREE.Vector2(0.95, 0.95),
     roughness: 1,
@@ -107,7 +119,7 @@ export async function buildShipKit(sets: Pick<ShipKit, 'noMerge' | 'animated' | 
   sets.animated.add(led);
   const paint = new THREE.MeshStandardMaterial({ color: 0xb98a2c, roughness: 0.8, metalness: 0.05 });
   const lens = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: 0xffe2b8, emissiveIntensity: 1.5, roughness: 0.4, metalness: 0 });
-  return { m, dark, leaf, glass, hazard, deck, tread, led, paint, lens, fixtures: [], ...sets };
+  return { m, dark, leaf, glass, hazard, deck, tread, led, paint, lens, bolt, fixtures: [], ...sets };
 }
 
 export function startZone(zone: Zone, kit: ShipKit): ZoneBuild {
@@ -126,6 +138,13 @@ export function finishZone(z: ZoneBuild, shadows: boolean): Promise<void> {
 
 /** Batches one group on its own (a zone, a door), and freezes the matrices of what is left. */
 export async function batchGroup(group: THREE.Group, kit: ShipKit, shadows: boolean): Promise<void> {
+  // By name: each kit file brings its own copy of the fastener steel.
+  const zoneBolt = (mat: THREE.Material) => (mat.name === kit.m.bolt.name ? kit.bolt : mat);
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(zoneBolt) : zoneBolt(mesh.material);
+  });
   await batchStaticGeometry({ scene: group, noMerge: kit.noMerge, animatedMaterials: kit.animated }, undefined, { shadows, surfaces: true });
   group.traverse((o) => {
     if (!(o as THREE.Mesh).isMesh || kit.noMerge.has(o)) return;
@@ -178,6 +197,22 @@ export function stencil(parent: THREE.Object3D, text: string, w: number, x: numb
   sign.renderOrder = 1;
   parent.add(sign);
   return sign;
+}
+
+/**
+ * A name over a doorway, on a dark plate standing 0.1 m off the wall. The upper wall bays carry a
+ * strap down their middle that stands 0.08 m proud, and a doorway is often under the middle of a
+ * bay: stencilled flat on the wall there, the name was cut in two by the strap. `x, y, z` is the
+ * point a flat stencil would take, just off the wall's face.
+ */
+export function nameplate(parent: THREE.Object3D, kit: ShipKit, text: string, w: number, x: number, y: number, z: number, yaw: number): THREE.Mesh {
+  const ox = Math.sin(yaw);
+  const oz = Math.cos(yaw);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, w * (192 / 1024) + 0.04, 0.1), kit.dark);
+  plate.position.set(x + ox * 0.038, y, z + oz * 0.038);
+  plate.rotation.y = yaw;
+  parent.add(plate);
+  return stencil(parent, text, w, x + ox * 0.1, y, z + oz * 0.1, yaw);
 }
 
 /** A hazard-chevron band lying on the deck, `len` long and `w` wide, turned by `yaw`. */

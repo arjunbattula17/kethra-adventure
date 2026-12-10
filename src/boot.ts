@@ -21,10 +21,12 @@ import { motion } from './motion';
 import { activeMiniGame, solve } from './debug/hooks';
 import { ControlsPanel } from './ui/ControlsPanel';
 import { InputManager } from './core/InputManager';
-import { BEAT_ORDER, CHECKPOINTS, reached } from './ship/wake/beats';
+import { BEAT_ORDER, CHECKPOINTS, LEVEL_STARTS, reached } from './ship/wake/beats';
 import type { Beat } from './ship/wake/beats';
 import { mark, timed } from './core/perfMarks';
 import { THEME_STATS } from './content/tuning';
+import { LevelsReached } from './core/LevelsReached';
+import type { Level } from './core/LevelsReached';
 
 /**
  * New game's black hole ends on black; with a save loaded the page then reloads clean (onNewGame). This
@@ -59,6 +61,19 @@ function reachBeat(beat: Beat): void {
 }
 
 /**
+ * A fresh game at the start of `level`, as its checkpoint saved it: the title's level select, and
+ * ?level=. Returns the beat to board at.
+ */
+function enterLevel(level: Level): Beat {
+  const beat = LEVEL_STARTS[level];
+  SaveSystem.clear();
+  reachBeat(beat);
+  // Level 1 starts before the first checkpoint: there is nothing to save yet.
+  if (beat !== 'wake') SaveSystem.save();
+  return beat;
+}
+
+/**
  * Starts the game: the title screen first, then the 3D engine behind it. Called by main.ts once it has
  * checked that WebGL 2 works (which it does while this module downloads).
  */
@@ -86,24 +101,31 @@ export function startGame(): void {
 
   // The test and capture tools boot with these flags and skip the title screen; so does New Game
   // from the title itself, which reboots with ?newGame=1 when a save is loaded.
-  const bootFlags = ['newGame', 'beat', 'ending'].some((k) => params.has(k));
+  const bootFlags = ['newGame', 'beat', 'level', 'ending'].some((k) => params.has(k));
   // load() returns false on unreadable JSON. It used to be called for its side effect and the success
   // toast shown regardless, so a corrupt save told the player their journey had been restored and
   // then dropped them into a fresh game. The toast now waits for the player to press Continue.
   let savedJourney: 'none' | 'loaded' | 'unreadable' = 'none';
   // ?beat=<name> starts a fresh game aboard at that beat (src/ship/wake/beats.ts), with the state a
   // save would hold there: for the tools in tools/, which test one beat without playing up to it.
+  // ?level=1 to 3 starts a fresh game at that level's first beat, saved as its checkpoint: what the
+  // title's level select does when a save is loaded, and a shortcut for the tools.
   // ?ending=1 to 4 goes straight to that ending (the same as the key shortcut in debug/endings.ts),
   // from a fresh game at the pilot room.
+  const levelParam = ([1, 2, 3] as const).find((n) => String(n) === params.get('level')) ?? null;
   const endingParam = (['rough', 'smooth', 'noHints', 'stranded'] as const)[Number(params.get('ending')) - 1] ?? null;
   const beatParam = endingParam ? 'pilot' : params.get('beat');
-  const startBeat = BEAT_ORDER.find((b) => b === beatParam) ?? null;
+  const startBeat = levelParam ? LEVEL_STARTS[levelParam] : (BEAT_ORDER.find((b) => b === beatParam) ?? null);
   if (params.get('newGame') || startBeat) {
-    SaveSystem.clear();
-    if (startBeat) reachBeat(startBeat);
+    if (levelParam) enterLevel(levelParam);
+    else {
+      SaveSystem.clear();
+      if (startBeat) reachBeat(startBeat);
+    }
     // Drop the flag from the address bar, so a later reload continues instead of wiping progress.
     params.delete('newGame');
     params.delete('beat');
+    params.delete('level');
     params.delete('ending');
     history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
   } else if (SaveSystem.hasSave()) {
@@ -151,7 +173,9 @@ export function startGame(): void {
     flow = new GameFlow(engine);
     InputManager.mouseLookWanted = () => engine.getCurrentScene()?.mouseLook !== false;
     PauseMenu.init({
-      canPause: () => !document.body.classList.contains('title-open') && !document.body.classList.contains('ending-open') && !UIManager.isCinematic() && !!engine.getCurrentScene(),
+      // Not during a scene change either: the ship is current for some seconds behind the loading
+      // cover before the wake begins, and an Esc then opened the menu where nobody could see it.
+      canPause: () => !document.body.classList.contains('title-open') && !document.body.classList.contains('ending-open') && !UIManager.isCinematic() && !!engine.getCurrentScene() && !flow.isTransitioning(),
       canRestart: () => flow.canRestartCheckpoint(),
       restart: () => void flow.restartCheckpoint(),
       quitToTitle: (evenIfUnsaved) => {
@@ -205,6 +229,18 @@ export function startGame(): void {
           if (document.body.classList.contains('from-void')) markVoid();
           location.search = '?newGame=1';
         }
+      },
+      reached: LevelsReached.highest(),
+      onLevel: (level) => {
+        mark('title:level');
+        document.body.classList.remove('title-open');
+        // As New game: with nothing loaded the level starts right here; a loaded save is already in
+        // memory, so reboot clean at the level.
+        if (savedJourney === 'none') {
+          const beat = enterLevel(level);
+          ensureEngine();
+          void flow.start(beat);
+        } else location.search = `?level=${level}`;
       },
     });
     mark('title:shown');
