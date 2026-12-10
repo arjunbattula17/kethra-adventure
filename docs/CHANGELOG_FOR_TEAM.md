@@ -6,6 +6,38 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The aft check, "Rank" for the character, and two small screen fixes (2026-12-10)
+
+Details: DECISIONS D-51. Branch `feat/whole-ship-ux` (from `feat/whole-ship` at `a10294c`), not
+merged and not deployed.
+- **What a player meets:** once the power is back, a second, quieter line under the objective:
+  "Optional: check the aft systems (0 / 4)". ORION cannot see aft of the Commons and asks you to
+  look for it. Four things that were already in those rooms answer to `E`: the case hanging from
+  the Cargo Hold's hoist, each engine from its walkway, the Drive Core's console. ORION says one
+  line about each, the count goes up, and a small diamond on the map fills in. All four done:
+  "Aft check complete. ORION trims the engines: one mistake forgiven." A run with one mistake
+  then still ends in Smooth Ride, and the end screen says why. The end screen always shows "Aft
+  systems checked: n of 4".
+- **Why:** the hold, the engine rooms and the drive core had nothing to do in them; the brief
+  asked for something with a purpose that is not filler. It is optional, has no fail state, adds
+  no screen and no drawn object, and a run that skips it is exactly the run it was.
+- **"Level" means one thing now.** The HUD's corner and the character sheet said "Level 1" for the
+  character while the cards said "LEVEL 2 · TURRET" for the ship. The character's is now "Rank".
+- **Two fixes seen in the pictures:** an ORION caption no longer lies across the heading of a menu
+  opened while it is up (it waits out of sight until the menu closes); the level card's band is
+  darker through the middle (0.9 to 0.97), so the COMMONS plate does not read through "LEVEL 2".
+- **Rubric line:** Gameplay / player choice and replay value; UI consistency.
+- **To a judge:** "The back of the ship is optional: ORION asks you to check four systems it cannot
+  see, and if you do, it can forgive one mistake on the way home. It is the one place the game
+  rewards exploring instead of following the arrow."
+- **Tests** (this branch's build, 2026-12-10): type-check and build clean; aft check 39 of 39,
+  endings 43 of 43, collision 74 of 74, levels 38 of 38, title 55 of 55, resilience 8 of 8, smoke
+  6 of 6, stress 3 scripts of 3, relink 87, bypass 89, clearance 63, hidden 31, all passing
+  [sourced: those runs, 2026-12-10]. **Not finished:** the whole-run flow test and its timing run
+  (stopped by the machine's low memory after 19 passing checks); run them before merging.
+- **Also:** a skip that ends the opening while the game is still changing scene into it is no
+  longer dropped (`GameFlow`); unproven on that path, its own commit. D-51 has the story.
+
 ## The whole ship: three levels, a ship you can walk end to end (2026-12-09)
 
 Details: DECISIONS D-50. Branch `feat/whole-ship`, not merged and not deployed: the live site is
