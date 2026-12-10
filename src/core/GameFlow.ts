@@ -88,8 +88,6 @@ export class GameFlow {
 
   state: FlowState = 'boot';
   private busy = false;
-  /** The intro ended (a skip) while the transition into it was still running. */
-  private introEndedEarly = false;
 
   /** The last shot, preparing itself while the player is in the pilot room. */
   private outroPrep: Promise<BackgroundPrep<WakeOutroScene>> | null = null;
@@ -214,8 +212,7 @@ export class GameFlow {
       introLoaded = await this.bootIntro();
     });
     // If the intro chunk failed to load, go straight to the ship so the screen isn't left black.
-    // The same if the intro was skipped before its own reveal had finished (bootIntro).
-    if (!introLoaded || this.introEndedEarly) await this.go('ship', () => this.wakeAboard());
+    if (!introLoaded) await this.go('ship', () => this.wakeAboard());
   }
 
   /**
@@ -230,13 +227,7 @@ export class GameFlow {
       return false;
     }
     const intro = new IntroScene();
-    // On a slow machine the opening's hold gives up (SHIP_BUILD_HOLD_MS) and offers the skip while the
-    // reveal below is still running. go() refuses a second transition, and the intro, already ended,
-    // would never hand over: start() takes it from there instead.
-    intro.onDone = () => {
-      if (this.busy) this.introEndedEarly = true;
-      else void this.go('ship', () => this.wakeAboard());
-    };
+    intro.onDone = () => void this.go('ship', () => this.wakeAboard());
     // The intro goes up first: one hull, two starfields and a handful of programs, about a second
     // behind the loading bar. The Wren then prepares itself while the intro plays. Its build (geometry
     // and painted textures, in pieces of up to ~200 ms) runs while the opening shot holds still
