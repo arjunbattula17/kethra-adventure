@@ -35,8 +35,9 @@ function waitFor(game, inside) {
   }
   return false;
 }
-const hit = (game) => (waitFor(game, true) ? game.spark() : 'never-in-band');
-const miss = (game) => (waitFor(game, false) ? game.spark() : 'never-out-of-band');
+/** A spark a player means: the last one has recharged, and the marker is where they want it. */
+const hit = (game) => (run(game, BYPASS.RECHARGE), waitFor(game, true) ? game.spark() : 'never-in-band');
+const miss = (game) => (run(game, BYPASS.RECHARGE), waitFor(game, false) ? game.spark() : 'never-out-of-band');
 
 for (const door of ['A', 'B']) {
   const tune = BYPASS[door];
@@ -250,6 +251,84 @@ for (const door of ['A', 'B']) {
     game.forceOpen();
     check(`${tag}: no hint on an open lock`, game.solved && !game.stickerPulse && game.glint === null && game.notches === BYPASS.SPARKS);
   }
+}
+
+// ---------------------------------------------------------------- mashed keys (DECISIONS D-52)
+// The rule: a spark made less than BYPASS.RECHARGE after the last one does nothing and starts the
+// wait again. So of any run of sparks that close together, one at most counts, and three good
+// sparks cannot come out of it. Without the rule the stress test's mash opened door A about one
+// run in ten: three sparks a tenth of a second apart fit inside one pass of the green band.
+/** Plays `keys` over and over, `gap` seconds apart, for `seconds`. The most notches the bolt reached. */
+function mash(game, keys, gap, seconds) {
+  let peak = 0;
+  for (let at = 0, i = 0; at < seconds && !game.solved; at += gap, i++) {
+    game.tick(gap);
+    const [key, wire] = keys[i % keys.length];
+    if (key === 'probe') game.probe(wire);
+    else game.spark();
+    peak = Math.max(peak, game.notches);
+  }
+  return peak;
+}
+/** stress_tests/s02-input.mjs: 1, Space, 5, E, 2, Space, 4, Space. Wire 1 is door A's live wire, wire 4 door B's. */
+const STRESS_MASH = [['probe', 0], ['spark'], ['probe', 4], ['spark'], ['probe', 1], ['spark'], ['probe', 3], ['spark']];
+const PHASES = 120;
+for (const door of ['A', 'B']) {
+  const tune = BYPASS[door];
+  const live = tune.volts.indexOf(BYPASS.TARGET_VOLTS);
+  {
+    const game = make(door);
+    game.probe(live);
+    hit(game);
+    const soon = game.spark();
+    check(`door ${door}: D-52 a spark straight after another does nothing: the bolt neither moves nor slips`, soon === 'recharging' && game.notches === 1, `${soon}, ${game.notches}`);
+    run(game, BYPASS.RECHARGE - STEP);
+    const still = game.spark();
+    run(game, BYPASS.RECHARGE - STEP);
+    check(`door ${door}: D-52 and it starts the wait again`, still === 'recharging' && game.spark() === 'recharging' && game.notches === 1);
+    run(game, BYPASS.RECHARGE);
+    const counted = game.spark();
+    check(`door ${door}: D-52 after ${BYPASS.RECHARGE} s without one, a spark counts again`, counted === 'hit' || counted === 'miss', counted);
+  }
+  // Every start of the needle, every pace of key from one a frame to just inside the recharge, both stats.
+  let opened = 0;
+  let most = 0;
+  let runs = 0;
+  for (const engineering of [1, 2]) {
+    for (const [keys, slowest] of [[STRESS_MASH, BYPASS.RECHARGE / 2], [[['spark']], BYPASS.RECHARGE]]) {
+      for (const gap of [1 / 240, 0.01, 0.02, 0.035, 0.05, 0.075, 0.1, 0.125, 0.149, 0.2, 0.25, 0.299].filter((g) => g < slowest)) {
+        for (let p = 0; p < PHASES; p++) {
+          const game = make(door, engineering, 0x51ab + p);
+          run(game, (p / PHASES) * tune.sweep * 2);
+          game.probe(live);
+          most = Math.max(most, mash(game, keys, gap, 30));
+          if (game.solved) opened++;
+          runs++;
+        }
+      }
+    }
+  }
+  check(`door ${door}: D-52 keys mashed for 30 s never open the lock, from any start of the needle (${runs} runs)`, opened === 0, `${opened} opened`);
+  check(`door ${door}: D-52 and the bolt never gets past its first notch`, most <= 1, `${most}`);
+  // Random keys: any wire or a spark, 4 to 140 ms apart, with a spark at least every 0.25 s as a masher's hand gives.
+  let lucky = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const rand = seededRandom(seed);
+    const game = make(door, 1 + (seed % 2), seed);
+    run(game, rand() * tune.sweep * 2);
+    for (let at = 0, sinceSpark = 0; at < 30 && !game.solved; ) {
+      const gap = 0.004 + rand() * 0.136;
+      game.tick(gap);
+      at += gap;
+      sinceSpark += gap;
+      if (sinceSpark >= 0.25 - 0.14 || rand() < 0.4) {
+        game.spark();
+        sinceSpark = 0;
+      } else game.probe(Math.floor(rand() * 5));
+    }
+    if (game.solved) lucky++;
+  }
+  check(`door ${door}: D-52 300 seeded runs of random keys, 30 s each, open nothing`, lucky === 0, `${lucky} opened`);
 }
 
 // ---------------------------------------------------------------- the two doors, compared

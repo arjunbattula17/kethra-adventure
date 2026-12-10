@@ -357,6 +357,10 @@ export class BypassPanel {
         this.react(game.selected);
         this.say(t('bypass.wrong'), true);
         break;
+      case 'recharging':
+        this.burst('dull');
+        this.say(t('bypass.fast'), true);
+        break;
       case 'hit':
         ShipSounds.spark();
         ShipSounds.bolt(true);

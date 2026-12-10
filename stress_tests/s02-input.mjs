@@ -75,9 +75,18 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   await wait(page, 0.3);
   await page.keyboard.press('KeyE');
   await wait(page, 0.8);
+  // 1 is the lock's own wire here, so a sixth of these keys is a real spark on it. They cannot open
+  // the lock: sparks less than BYPASS.RECHARGE apart count once at most (DECISIONS D-52; the rule
+  // is proved for every start of the needle by tools/test-bypass.mjs). Before the rule this mash
+  // opened the lock about one run in ten, and the check after it failed.
   for (let i = 0; i < 6; i++) for (const code of ['Digit1', 'Space', 'Digit5', 'KeyE', 'Digit2', 'Space', 'Digit4', 'Space']) await page.keyboard.press(code);
   const shut = await view(page);
+  const bolt = await page.evaluate(() => {
+    const game = window.__DEBUG__.flow.director.bypass.A.game;
+    return { notches: game.notches, solved: game.solved };
+  });
   check('bypass: mashing every key leaves the panel open and both Turret Bay doors shut', (await overlayOpen(page)) && shut.turretFore === 0 && shut.turretPort === 0);
+  check('bypass: mashed sparks move the bolt one notch at most, and the lock stays shut', !bolt.solved && bolt.notches <= 1, JSON.stringify(bolt));
   await pressEsc(page);
   await wait(page, 0.5);
   check('bypass: Esc closes the panel', !(await overlayOpen(page)));

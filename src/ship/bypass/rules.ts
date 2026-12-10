@@ -6,7 +6,9 @@
  *
  * Two steps. Find the wire whose reading matches the lock's feed, then spark it while the marker
  * sweeping the current meter is inside the green band: each good spark draws the bolt back a notch,
- * each miss lets it slip one forward, and the last notch opens the lock.
+ * each miss lets it slip one forward, and the last notch opens the lock. A spark takes a moment to
+ * recharge: one made too soon after the last does nothing, and starts the wait again, so keys
+ * mashed without a pause can land one spark at most and never open the lock.
  *
  * No imports: every number arrives in the config (content/tuning.ts, BYPASS), so the file loads
  * straight into Node.
@@ -24,6 +26,8 @@ export interface BypassConfig {
   bandMoves: boolean;
   /** Good sparks that open the lock. */
   sparks: number;
+  /** Seconds after any spark before one on the lock's wire counts again. */
+  recharge: number;
   /** Seconds without the live wire selected before the sticker pulses, and before the wire glints. */
   hintSticker: number;
   hintGlint: number;
@@ -40,10 +44,11 @@ export interface BypassConfig {
 
 /**
  * What a spark did. `no-wire`: the probe is on nothing. `wrong-feed`: the wire is not the lock's,
- * and the bolt does not move. `hit` and `miss` move the bolt a notch; `open` is the hit that opens
- * the lock, and every spark after it.
+ * and the bolt does not move. `recharging`: it came too soon after the last spark, and the bolt
+ * does not move. `hit` and `miss` move the bolt a notch; `open` is the hit that opens the lock,
+ * and every spark after it.
  */
-export type SparkResult = 'no-wire' | 'wrong-feed' | 'hit' | 'miss' | 'open';
+export type SparkResult = 'no-wire' | 'wrong-feed' | 'recharging' | 'hit' | 'miss' | 'open';
 
 /** The band starts in the middle of the bar. */
 const BAND_START_CENTRE = 0.5;
@@ -61,6 +66,8 @@ export class BypassGame {
   private missRun = 0;
   private easedOff = false;
   private searching = 0;
+  /** Seconds since the last spark of any kind. */
+  private sinceSpark = Infinity;
   private open = false;
 
   constructor(cfg: BypassConfig) {
@@ -168,14 +175,18 @@ export class BypassGame {
   tick(dt: number): void {
     if (this.open || dt <= 0) return;
     this.phase = (this.phase + dt / this.crossingSeconds) % 2;
+    this.sinceSpark += dt;
     if (!this.onLiveWire) this.searching += dt;
   }
 
   /** Sparks the selected wire against the lock's studs, with the marker where it is now. */
   spark(): SparkResult {
     if (this.open) return 'open';
+    const charged = this.sinceSpark >= this.cfg.recharge;
+    this.sinceSpark = 0;
     if (this.selectedWire === null) return 'no-wire';
     if (!this.onLiveWire) return 'wrong-feed';
+    if (!charged) return 'recharging';
     const [from, to] = this.bandRange;
     const at = this.marker;
     if (at >= from && at <= to) {
@@ -253,6 +264,7 @@ export function bypassConfig(
   tuning: {
     TARGET_VOLTS: number;
     SPARKS: number;
+    RECHARGE: number;
     HINT_STICKER: number;
     HINT_GLINT: number;
     MISS_STREAK: number;
@@ -274,6 +286,7 @@ export function bypassConfig(
     sweep: d.sweep,
     bandMoves: d.bandMoves,
     sparks: tuning.SPARKS,
+    recharge: tuning.RECHARGE,
     hintSticker: tuning.HINT_STICKER,
     hintGlint: tuning.HINT_GLINT,
     missStreak: tuning.MISS_STREAK,

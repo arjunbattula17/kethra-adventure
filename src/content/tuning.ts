@@ -239,6 +239,12 @@ export const BYPASS = {
   TARGET_VOLTS: 12,
   /** Good sparks that open the lock. */
   SPARKS: 3,
+  /**
+   * Seconds a spark takes to recharge. One made sooner does nothing and starts the wait again, so
+   * mashed keys cannot open a lock by luck (three sparks 0.1 s apart used to fit inside one pass of
+   * the green arc). Two sparks a player means are a pass of the needle apart, 0.8 s or more.
+   */
+  RECHARGE: 0.3,
   /** Door A, the gunner's: lock solenoid, door motor, frame lamp, door display, as the picture has them. */
   A: { volts: [12, 48, 24, 5], band: 0.22, sweep: 1.1, bandMoves: false, tornSticker: false },
   /** Door B, the pilot's: one more wire, all five blackened and tangled, a narrower arc that moves, and a torn feed plate. */

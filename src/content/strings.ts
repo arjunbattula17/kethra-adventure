@@ -264,6 +264,7 @@ export const STRINGS = {
   'bypass.plate': 'Lock · 12V DC',
   'bypass.wrong': 'Wrong feed. No current to the lock.',
   'bypass.pick': 'Touch the feed to a wire first.',
+  'bypass.fast': 'Too fast. One spark at a time.',
   'bypass.spark': 'Spark',
   'bypass.solved': 'Lock open',
   'bypass.rating': '· {v}V',
