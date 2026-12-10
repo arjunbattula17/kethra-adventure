@@ -130,6 +130,13 @@ Electrical 21 / 7.0k; aftSpine 25 / 2.9k; Cargo Hold 17 / 36k; port engine 18 / 
 engine 19 / 10.7k; portLink 13 / 2.4k; stbdLink 14 / 3.6k; Drive Core 21 / 20k. The Watch Room is the old cabin and still the heaviest thing
 aboard: 132 of its meshes have a material nothing else shares.
 
+**The last shot's build** (`node tools/capture-outro.mjs <dir> --tier high --build 2`, production
+build): the exterior is prepared while the player is on the Bridge. Before, 58 frames were drawn
+while it prepared and the worst gap between two was 733 ms, with init taking 1142 ms; a profile
+put it in the three planet maps painted by `galaxy/outroSystem.ts` in one task. Painted a row at
+a time with the pacer between rows: 217 frames, worst gap 16.8 ms, init 3066 ms, ready 3.6 s
+after it started (1.7 s before). The shot itself: 589 frames, no one-frame brightness jumps.
+
 **Not done.**
 - The Watch Room's 167 meshes were not merged further: most differ by texture, and an atlas for
   them is a job of its own.

@@ -607,7 +607,7 @@ details.advanced[open] summary { color: var(--ink); }
   width: min(640px, 92vw);
   padding: 16px 28px 18px;
   text-align: center;
-  background: linear-gradient(90deg, rgba(7, 8, 10, 0), rgba(7, 8, 10, 0.74) 22%, rgba(7, 8, 10, 0.74) 78%, rgba(7, 8, 10, 0));
+  background: linear-gradient(90deg, rgba(7, 8, 10, 0), rgba(7, 8, 10, 0.9) 22%, rgba(7, 8, 10, 0.9) 78%, rgba(7, 8, 10, 0));
   opacity: 0;
   pointer-events: none;
   transition: opacity 240ms var(--ease-accelerate), transform 240ms var(--ease-accelerate);

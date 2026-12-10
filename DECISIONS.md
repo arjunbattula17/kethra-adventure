@@ -1184,6 +1184,13 @@ found is under "Audit" below.
 - **Bare walls facing the Drive Core's two side doors.** Whoever stepped out into a link hallway
   faced a blank bay; each now carries a sign to its engine room and the hold. Three direction
   strings nothing used are gone from `strings.ts`.
+- **A level card over a lit sign.** Level 2 starts facing the COMMONS nameplate, which showed
+  through the card's band under "LEVEL 2"; the band is darker (0.74 to 0.9).
+- **A 0.7 s freeze on the Bridge.** The last shot's exterior is built while the player walks to
+  the helm, and its three painted planet maps (code from D-49) were painted in one go: one frame
+  733 ms long on the production build. They are now painted a row at a time between frames
+  (`galaxy/outroSystem.ts`): worst frame while it builds 16.8 ms; the build takes 3.6 s in the
+  background where it took 1.7 [sourced: `tools/capture-outro.mjs --build`, before and after].
 - **The tour itself** stood its camera inside the engines (the middle of an engine room is the
   engine) and photographed the first tutorial prompt three times. Both fixed in the tool.
 
@@ -1236,9 +1243,9 @@ workers part-way through. Found on resuming, and what was done:
   `test-bypass.mjs`, `test-clearance.mjs`, `test-endings.mjs`, `test-hidden.mjs`: all passed.
   `stress_tests/run.mjs`: all 3 scenarios passed.
 - The tour (`docs/screens/ship-tour/index.html`) was looked at picture by picture, twice: 123
-  pictures; what the first look found is listed above and was gone in the second. The last
-  re-shoot of the 18 "Playing it" pictures (after Level 1's card moved behind the tutorial) was
-  taken but not looked at.
+  pictures; what the first look found is listed above and was gone in the second. The 18
+  "Playing it" pictures were shot again after Level 1's card moved behind the tutorial and looked
+  at: no prompt overlaps a card, and Level 2's card is in its picture.
 
 **Open.**
 - **Run length.** `tools/test-wake-flow.mjs --timing` (a scripted median player) takes 4:46 from
@@ -1260,8 +1267,9 @@ workers part-way through. Found on resuming, and what was done:
   run in ten that mash solves it [sourced: the stress worker's ten probe runs, 2026-12-09]. The
   lock's code is unchanged since `a0c883e`.
 - **No lint step exists** in this project (no ESLint config, no script), so none was run.
-- **The last shot's ship is built while the player is on the Bridge**, and in one dev-server
-  measurement that stalled a frame for about a second. Not re-measured on the production build.
+- **The flow test's wake-length check is tight.** It failed once in three runs on the final
+  build (9.5 s against "at least 9.5", with a dev server also running on the machine) and passed
+  at 10.0 s before and after. The wake's code did not change between them.
 - Nothing here has been played by a person or run on a school laptop.
 - **To undo:** the branch is three commits on top of `a0c883e` plus this session's; `master` and
   the live site are untouched.

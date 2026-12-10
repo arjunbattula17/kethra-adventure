@@ -167,7 +167,7 @@ export class WakeOutroScene implements GameScene {
     );
     this.system = buildOutroSystem(this.camera, wide.position, wide.target);
     this.scene.add(this.system.group);
-    await this.system.ready();
+    await this.system.ready(() => pacer?.tick() ?? Promise.resolve());
     this.path.apply(this.camera, 0);
     this.sky.update(this.camera);
   }
