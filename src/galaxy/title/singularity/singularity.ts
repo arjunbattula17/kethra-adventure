@@ -110,7 +110,12 @@ export class Singularity {
 
   // The ship's run.
   private shipStart: { p: THREE.Vector3; q: THREE.Quaternion; away: THREE.Quaternion; awayDir: THREE.Vector3 } | null = null;
-  private tumbleAxis = new THREE.Vector3(0.3, 0.8, -0.5).normalize();
+  /** The tumble, in the ship's own frame, with its angular velocity (rad/s) and what it eases toward. */
+  private spin = new THREE.Quaternion();
+  private spinVel = new THREE.Vector3();
+  private spinTarget = new THREE.Vector3();
+  /** The event's clock at the ship's last update (-1 before the first). */
+  private shipT = -1;
 
   // Scratch.
   private v3 = new THREE.Vector3();
@@ -179,6 +184,9 @@ export class Singularity {
     this.speed = gentle ? GENTLE_SPEED : 1;
     this.active = true;
     this.t = 0;
+    this.shipT = -1;
+    this.spin.identity();
+    this.spinVel.set(0, 0, 0);
     this.lens.enabled = false;
     hooks.setScreenEffect(this.lens);
     this.prelink(renderer);
@@ -261,9 +269,11 @@ export class Singularity {
     const reat = born ? 1 + 38 * Math.pow(smooth((since - 0.15) / (T.plunge - T.birth)), 1.5) + 90 * plunge * plunge : 0;
     this.swirlPhase += step * (born ? 0.6 + 3.5 * grow + 10 * plunge : 0);
     this.well.uniforms.uWell.value.set(Math.pow(reat, 1.5), this.swirlPhase, born ? 0.85 * smooth(since / 3) : 0, 6);
-    const lost = range(t, T.shipLost, T.shipLost + 1.5);
-    const shipReat = 34 * Math.pow(lost, 1.6) + 90 * plunge * plunge;
-    this.shipSwirl += step * (lost > 0 ? 1 + 4 * lost : 0);
+    // The ship's own well takes hold slowly once its engines are gone: it keeps its shape while it
+    // drifts and tumbles, and is drawn out only as the fall begins.
+    const lost = smooth(range(t, T.shipLost + 0.3, T.shipLost + 2.6));
+    const shipReat = 30 * Math.pow(lost, 1.8) + 90 * plunge * plunge;
+    this.shipSwirl += step * (lost > 0 ? 0.4 + 1.6 * lost : 0);
     this.shipWell.uniforms.uWell.value.set(Math.pow(shipReat, 1.5), this.shipSwirl, 0.6 * lost, 6);
     this.embers.set(born ? smooth(since / 0.9) * (1 + 0.8 * plunge) * (1 - this.eat) : 0, this.diskTime);
     this.pull = smooth(range(t, T.birth + 0.4, T.plunge));
@@ -313,27 +323,61 @@ export class Singularity {
     this.q2.setFromAxisAngle(X_AXIS, Math.sin(turn * Math.PI) * 0.55);
     this.q.multiply(this.q2);
     // Clear of the pull a little, then, once the explosion has peaked and the title's UI is gone,
-    // dragged back toward the hole, faster and faster.
+    // dragged back toward the hole, faster and faster, in uneven surges rather than on one clean curve
+    // (tau runs a little fast, then a little slow, and never backwards).
     const escape = 2.4 * smooth(range(t, T.fight, T.fight + 1.7));
     const dragT = Math.max(t - T.peak, 0);
-    const drag = 0.5 * 7 * dragT * dragT;
+    const tau = dragT + 0.11 * Math.sin(dragT * 2.7) * smooth(dragT / 0.8) + 0.05 * Math.sin(dragT * 5.3 + 1.2) * smooth(dragT / 1.2);
+    const drag = 0.5 * 7 * Math.max(tau, 0) ** 2;
     group.position.copy(st.p).addScaledVector(st.awayDir, escape - drag);
     // The hull shudders under the strain.
     const strain = range(t, T.fight, T.shipLost) * 0.06;
     group.position.x += Math.sin(t * 47.0) * strain;
     group.position.y += Math.sin(t * 53.0 + 1.0) * strain;
-    // Lost: it tumbles.
-    const lostT = Math.max(t - T.shipLost, 0);
-    if (lostT > 0) {
-      this.q2.setFromAxisAngle(this.tumbleAxis, 0.5 * 4.5 * lostT * lostT);
-      this.q.premultiply(this.q2);
-    }
-    group.quaternion.copy(this.q);
+    // Adrift: it bobs off the straight line as it goes.
+    const adrift = smooth(range(t, T.shipLost - 0.2, T.shipLost + 1.6));
+    group.position.y += adrift * (0.22 * Math.sin(t * 1.3 + 0.5) + 0.08 * Math.sin(t * 3.1 + 2.0));
+    group.position.x += adrift * 0.16 * Math.sin(t * 0.9 + 1.7);
+
     // Engines: full (with a stutter of effort), then failing in bursts, then dark.
-    if (t < T.shipLost) return Math.min(1, range(t, T.fight, T.fight + 0.18)) * (0.92 + 0.08 * Math.sin(t * 61));
-    const fail = range(t, T.shipLost, T.shipLost + 0.6);
-    const sputter = Math.sin(t * 38) * Math.sin(t * 23 + 1.7) > 0.05 ? 1 : 0.15;
-    return (1 - fail) * sputter;
+    let engines: number;
+    if (t < T.shipLost) engines = Math.min(1, range(t, T.fight, T.fight + 0.18)) * (0.92 + 0.08 * Math.sin(t * 61));
+    else {
+      const fail = range(t, T.shipLost, T.shipLost + 0.6);
+      const sputter = Math.sin(t * 38) * Math.sin(t * 23 + 1.7) > 0.05 ? 1 : 0.15;
+      engines = (1 - fail) * sputter;
+    }
+
+    // Losing control: the spin is a body with momentum, not a turn on a fixed axis. From the peak the
+    // ship fights for its heading (a wobble that comes and goes); once its engines fail it falls into a
+    // lazy tumble whose axis wanders, nudged by the last sputtering bursts, easing up to speed through
+    // its own inertia and turning a little faster as it falls. (Until 2026-12-10 it spun about one fixed
+    // axis, ever faster, to ~9 rad/s within two seconds: the user found it too mechanical.)
+    const dt = this.shipT < 0 ? 0 : Math.min(Math.max(t - this.shipT, 0), 0.1);
+    this.shipT = t;
+    if (dt > 0) {
+      const fightBack = range(t, T.peak, T.shipLost) * (1 - adrift);
+      const tumble = smooth(range(t, T.shipLost - 0.3, T.shipLost + 1.6));
+      const plunge = range(t, T.plunge, T.horizon);
+      const rate = tumble * (1 + 0.25 * Math.sin(t * 0.8 + 0.6)) * (1 + 0.8 * plunge);
+      // Body axes: x along the hull (roll), y up (yaw), z to starboard (pitch). About 0.5 rad/s as the
+      // engines die, 1.3 by the time the ship is lost in the lens (~4.6 s), near 2.5 in the fall.
+      this.spinTarget.set(
+        1.5 * rate + 0.4 * fightBack * Math.sin(t * 3.7),
+        (0.45 + 0.45 * Math.sin(t * 0.55 + 1.1)) * rate + 0.6 * fightBack * Math.sin(t * 2.3 + 0.4),
+        (0.7 + 0.4 * Math.sin(t * 0.7 + 2.3)) * rate + 0.45 * fightBack * Math.sin(t * 2.9 + 1.9),
+      );
+      // A dying engine's burst kicks the stern aside.
+      if (t > T.shipLost) this.spinTarget.y += 0.9 * engines;
+      this.spinVel.lerp(this.spinTarget, 1 - Math.exp(-dt * 2.2));
+      const angle = this.spinVel.length() * dt;
+      if (angle > 0) {
+        this.q2.setFromAxisAngle(this.v3.copy(this.spinVel).normalize(), angle);
+        this.spin.multiply(this.q2);
+      }
+    }
+    group.quaternion.copy(this.q).multiply(this.spin);
+    return engines;
   }
 
   /** Applied after the scene has placed its camera at rest, aimed at `look`. */

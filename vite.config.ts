@@ -6,8 +6,13 @@ import { defineConfig } from 'vite';
 // a separate build script/branch to keep in sync. Cloudflare has two separate git-integration
 // products with two separate flags: classic Pages sets CF_PAGES=1, but a project connected
 // through the newer Workers Builds (workers.dev domain, wrangler-based static assets) sets
-// WORKERS_CI=1 instead — CF_PAGES is never set there, so both have to be checked.
-const servesFromRoot = process.env.RENDER === 'true' || process.env.CF_PAGES === '1' || process.env.WORKERS_CI === '1';
+// WORKERS_CI=1 instead — CF_PAGES is never set there, so both have to be checked. Vercel also
+// serves from the root of its own domain and sets VERCEL=1 during its builds.
+const servesFromRoot =
+  process.env.RENDER === 'true' ||
+  process.env.CF_PAGES === '1' ||
+  process.env.WORKERS_CI === '1' ||
+  process.env.VERCEL === '1';
 
 export default defineConfig({
   // Empty on purpose: this is a plain static site with no Workers backend, so we don't need

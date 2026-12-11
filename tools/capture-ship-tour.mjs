@@ -217,11 +217,11 @@ if (want('title')) {
 }
 
 if (want('play')) {
-  // The tutorial as a new player meets it: its three prompts, each waiting on the player.
+  // The tutorial as a new player meets it: its two prompts, each waiting on the player.
   let page = await plain('beat=wake&tier=high');
   await page.waitForFunction(() => window.__DEBUG__?.flow.director?.teaching === true && !!document.querySelector('.gate .gate-card'), undefined, { timeout: 240000, polling: 250 });
   await page.waitForTimeout(900);
-  await shot(page, 'Playing it', 'play-tutorial-1-look', 'Tutorial 1 of 3: click to look around', 'blackout');
+  await shot(page, 'Playing it', 'play-tutorial-1-look', 'Tutorial 1 of 2: click to look around', 'blackout');
   await page.mouse.click(width / 2, height / 2);
   await page.waitForFunction(() => !!document.pointerLockElement, undefined, { timeout: 5000 }).catch(() => {});
   const title = () => page.evaluate(() => document.querySelector('.gate .gate-title')?.textContent ?? '');
@@ -231,16 +231,7 @@ if (want('play')) {
     await page.waitForTimeout(80);
   }
   await page.waitForTimeout(500);
-  await shot(page, 'Playing it', 'play-tutorial-2-move', 'Tutorial 2 of 3: W A S D to move', 'blackout');
-  for (const code of ['KeyW', 'KeyS', 'KeyW']) {
-    if ((await title()) === 'The yellow arrow points to your objective') break;
-    await page.keyboard.down(code);
-    await page.waitForTimeout(900);
-    await page.keyboard.up(code);
-    await page.waitForTimeout(300);
-  }
-  await page.waitForTimeout(900);
-  await shot(page, 'Playing it', 'play-tutorial-3-arrow', 'Tutorial 3 of 3: the yellow arrow, here the chevron at the screen’s edge pointing to the way out', 'blackout');
+  await shot(page, 'Playing it', 'play-tutorial-2-move', 'Tutorial 2 of 2: W A S D to move', 'blackout');
   await page.context().close();
 
   // The game as it is played, HUD on: the objective and the map, each puzzle, the cards.

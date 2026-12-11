@@ -84,7 +84,6 @@ export class WakeDirector {
   private readonly onHelm: () => void;
   private readonly arrow: ObjectiveArrow;
   private readonly chevron = new EdgeChevron();
-  private readonly wayPoint = new THREE.Vector3();
   private readonly minimap = new Minimap();
   /** What the minimap draws, refilled each frame rather than made anew. */
   private readonly seen = new Set<ZoneId>();
@@ -270,8 +269,6 @@ export class WakeDirector {
     if (coachSeen('tutorial_done')) return then?.();
     this.tutorial = new Tutorial({
       player: this.scene.player,
-      camera: this.scene.camera,
-      target: () => this.pointedAt(),
       onDone: () => {
         gameState.setFlag('tutorial_done');
         then?.();
@@ -1044,16 +1041,6 @@ export class WakeDirector {
     if (this.said.has(key)) return;
     this.said.add(key);
     orionSays(key);
-  }
-
-  /**
-   * What the tutorial asks the player to turn to: the arrow, or with the objective out of sight the
-   * doorway the edge chevron points at.
-   */
-  private pointedAt(): THREE.Vector3 | null {
-    if (!this.target || this.inSight(this.target)) return this.target;
-    const way = this.wayTo(this.target);
-    return this.wayPoint.set(way.x, EYE, way.z);
   }
 
   /**

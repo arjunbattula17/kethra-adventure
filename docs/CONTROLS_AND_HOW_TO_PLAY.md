@@ -83,9 +83,9 @@ at each. **Levels** on the title screen starts again from any level you have alr
 ### Level 1 · Blackout
 1. **Wake.** After the opening you come to on your back on the deck of the Watch Room: you look
    round at the red lamp blinking on the dead console, push yourself up and stand (about ten
-   seconds; hold `Space` to skip). Three prompts then appear in the middle of the screen, one at
+   seconds; hold `Space` to skip). Two prompts then appear in the middle of the screen, one at
    a time, and each waits until you have done it: click to look around and move the mouse; walk
-   with `W` `A` `S` `D`; turn to face the yellow arrow.
+   with `W` `A` `S` `D`.
 2. **Find Electrical.** The ship is dark. Go out through the Watch Room's doorway, across the
    Commons (the tall room with the status column in the middle) and through the doorway marked
    ELECTRICAL. The power board is on the far wall, under a blinking red lamp.

@@ -364,15 +364,13 @@ export const STRINGS = {
   'controls.word.assist': 'Aim assist',
   'controls.word.mute': 'Sound on · off',
 
-  // The three prompts a new game opens with, one at a time in the middle of the screen
+  // The two prompts a new game opens with, one at a time in the middle of the screen
   // (src/ui/Tutorial.ts). Each stays until the player has done it.
   'tutorial.step': 'Step {n} of {of}',
   'tutorial.look.click': 'Click to look around',
   'tutorial.look.move': 'Now move the mouse to look around',
   'tutorial.move': 'Use W A S D to move',
   'tutorial.move.also': 'The arrow keys work too',
-  'tutorial.arrow': 'The yellow arrow points to your objective',
-  'tutorial.arrow.do': 'Turn until you are facing it',
 
   // The sound button in the top right corner (src/ui/SoundButton.ts).
   'sound.on': 'Sound is on. Click to mute.',
