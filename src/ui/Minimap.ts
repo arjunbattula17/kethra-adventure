@@ -22,6 +22,8 @@ export interface MapView {
   open: ReadonlySet<LockedId>;
   /** False in a cinematic or a puzzle: the map is away. */
   free: boolean;
+  /** The aft check's four places (ship/wake/beats.ts): marked once the ship has power and their room has been seen. */
+  checks: readonly { zone: ZoneId; x: number; z: number; done: boolean }[];
 }
 
 /** How much of the ship the map shows: this many metres from the player to each edge. */
@@ -210,6 +212,27 @@ export class Minimap {
       g.beginPath();
       g.arc(...at(STATUS_COLUMN.x, STATUS_COLUMN.z), STATUS_COLUMN.radius * scale, 0, Math.PI * 2);
       g.stroke();
+    }
+
+    // The aft check: a diamond where each thing to look over is, hollow until it has been.
+    if (view.powered) {
+      g.lineWidth = 1.2;
+      for (const c of view.checks) {
+        if (!view.seen.has(c.zone)) continue;
+        const [px, py] = at(c.x, c.z);
+        g.beginPath();
+        g.moveTo(px, py - 4);
+        g.lineTo(px + 4, py);
+        g.lineTo(px, py + 4);
+        g.lineTo(px - 4, py);
+        g.closePath();
+        g.strokeStyle = c.done ? COLORS.open : COLORS.ink;
+        g.stroke();
+        if (c.done) {
+          g.fillStyle = COLORS.open;
+          g.fill();
+        }
+      }
     }
 
     // The objective: a dot in the 3D arrow's yellow, pulsing (a steady ring under reduced motion).

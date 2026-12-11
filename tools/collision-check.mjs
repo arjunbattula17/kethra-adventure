@@ -187,6 +187,8 @@ async function survey(beat) {
       walks: STANDS.slice(0, -1).map((s, i) => walk([s[1], s[2]], [STANDS[i + 1][1], STANDS[i + 1][2]])),
       widths,
       escapes,
+      // The aft check's fixtures (wake/beats.ts, AFT_CHECKS): where each one's crosshair targets stand.
+      aft: Object.fromEntries(Object.entries(scene.ship.aft).map(([id, c]) => [id, c.targets.map((t) => ({ x: t.position.x, z: t.position.z }))])),
     };
   }, { STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED: LOCKED_IDS });
   await page.close();
@@ -237,6 +239,9 @@ for (const id of LOCKED_IDS) {
 }
 for (const id of SEALED_IDS) check(`${id}: the sealed door can be reached (within 2.6 m)`, near(open.reach, portalPoint(portal(id)), 2.6));
 for (const id of ['turret', 'helm']) check(`the ${id} seat can be reached (within 2.4 m)`, near(open.reach, SEATS[id], 2.4));
+// The aft check (DECISIONS D-51): each of its four things can be stood at with the Turret Bay still shut, well inside E's 3 m.
+for (const [id, targets] of Object.entries(shut.aft)) check(`aft check, ${id}: it can be reached (within 2.2 m)`, targets.some((p) => near(shut.reach, p, 2.2)));
+check('aft check: there are four things to look over', Object.keys(shut.aft).length === 4, Object.keys(shut.aft).join(', '));
 STANDS.forEach(([what, x, z], i) => check(`standing spot "${what}" (${x.toFixed(2)}, ${z.toFixed(2)}) is clear of every collider`, !open.stands[i]));
 
 for (const d of DOORWAYS) {

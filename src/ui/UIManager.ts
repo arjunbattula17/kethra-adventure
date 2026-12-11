@@ -98,7 +98,7 @@ class UIManagerImpl {
     bus.on('objective:changed', (text: string) => this.setObjective(text, gameState.data.objectiveNote));
     bus.on('level:up', (level: number) => {
       this.refreshStatusBar();
-      this.toast(`Level ${level}. You have a skill point to spend (Tab).`, 'learn');
+      this.toast(`Rank ${level}. You have a skill point to spend (Tab).`, 'learn');
       AudioSystem.playCollect();
     });
     bus.on('attribute:changed', () => this.refreshStatusBar());
@@ -152,7 +152,8 @@ class UIManagerImpl {
   }
 
   /**
-   * The key strip (bottom right): the level with an XP bar, then the three keys a player needs
+   * The key strip (bottom right): the character's rank with an XP bar (never called a level on
+   * screen: a level is one of the ship's three, ui/LevelCard.ts), then the three keys a player needs
    * mid-game. The XP figure counts up to its new value instead of jumping (STYLE_BIBLE.md, Motion).
    */
   refreshStatusBar(): void {
@@ -160,7 +161,7 @@ class UIManagerImpl {
     const xp = gameState.data.xp;
     if (!this.statusBar.firstChild) {
       this.statusBar.innerHTML = `
-        <div class="hud-level"><span class="eyebrow">Level</span><span class="hud-level-n num"></span>
+        <div class="hud-level"><span class="eyebrow">Rank</span><span class="hud-level-n num"></span>
           <span class="bar xp"><span class="bar-fill"></span></span><span class="hud-points num"></span></div>
         <div class="hud-keys"><span><span class="keycap">Tab</span>Character</span><span><span class="keycap">O</span>Settings</span><span><span class="keycap">Esc</span>Pause</span></div>`;
     }

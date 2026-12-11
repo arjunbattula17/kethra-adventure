@@ -15,7 +15,8 @@ import { bus } from './EventBus';
 import { IdleWatch } from './IdleWatch';
 import { ENDINGS } from '../content/tuning';
 import { t } from '../content/strings';
-import { chooseEnding, performanceFor, shipStatus } from '../ship/wake/performance';
+import { chooseEnding, performanceFor, shipStatus, smoothAllowance } from '../ship/wake/performance';
+import { AFT_CHECKS, aftChecked } from '../ship/wake/beats';
 import type { EndingId } from '../ship/wake/performance';
 import { coachShowing } from '../ui/CoachMark';
 import { PanelManager } from '../ui/PanelManager';
@@ -325,10 +326,20 @@ export class GameFlow {
    * the outside, where the camera pulls away to show the whole ship. The end card follows the shot.
    */
   private async pullOut(): Promise<void> {
-    const ending = chooseEnding(gameState.data.performance, false, ENDINGS.SMOOTH_MAX_MISTAKES);
+    const ending = chooseEnding(gameState.data.performance, false, this.smoothMistakes());
     const ready = this.prepareOutro();
     await this.director?.helmWakes(ending);
     await this.cutToOutro(ready, ending);
+  }
+
+  /** How much of the aft check this run did (ship/wake/beats.ts, AFT_CHECKS). */
+  private aftDone(): number {
+    return aftChecked((flag) => gameState.hasFlag(flag));
+  }
+
+  /** The mistakes Smooth Ride allows this run: one more with all of the aft checked. */
+  private smoothMistakes(): number {
+    return smoothAllowance(ENDINGS.SMOOTH_MAX_MISTAKES, this.aftDone() === AFT_CHECKS.length, ENDINGS.AFT_CHECK_FORGIVES);
   }
 
   /**
@@ -340,7 +351,7 @@ export class GameFlow {
       const ready = this.prepareOutro();
       await this.director?.strike();
       await UIManager.fadeToBlack();
-      await this.cutToOutro(ready, chooseEnding(gameState.data.performance, true, ENDINGS.SMOOTH_MAX_MISTAKES));
+      await this.cutToOutro(ready, chooseEnding(gameState.data.performance, true, this.smoothMistakes()));
       await UIManager.fadeFromBlack();
     });
   }
@@ -363,7 +374,7 @@ export class GameFlow {
     SaveSystem.clear();
     outro.quiet();
     UIManager.showLetterbox(false);
-    EndCard.show(ending, gameState.data.performance);
+    EndCard.show(ending, gameState.data.performance, { done: this.aftDone(), of: AFT_CHECKS.length });
   }
 
   /** Straight aboard at a beat: Continue, a restart from the checkpoint, and the tools' ?beat=. */

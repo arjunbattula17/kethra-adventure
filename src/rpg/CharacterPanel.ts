@@ -59,7 +59,7 @@ class CharacterPanelImpl {
     const panel = document.createElement('div');
     panel.className = 'panel character-panel';
 
-    panel.innerHTML = `<div class="eyebrow">Survey lead</div><h2>Level ${d.level}</h2>
+    panel.innerHTML = `<div class="eyebrow">Survey lead</div><h2>Rank ${d.level}</h2>
       <div class="char-xp"><span class="bar"><span class="bar-fill" style="transform:scaleX(${Math.min(1, d.xp / (d.level * 100))})"></span></span>
       <span>${d.xp} / ${d.level * 100} XP</span></div>`;
     if (d.unspentPoints > 0) {
@@ -70,7 +70,7 @@ class CharacterPanelImpl {
     } else {
       const note = document.createElement('p');
       note.className = 'subtitle';
-      note.textContent = 'Skills grow as you use them, and each level brings a point to spend.';
+      note.textContent = 'Skills grow as you use them, and each rank brings a point to spend.';
       panel.appendChild(note);
     }
 

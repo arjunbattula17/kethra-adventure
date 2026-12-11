@@ -1276,6 +1276,92 @@ tier is answered there on a side branch.)
 - **To undo:** the branch is three commits on top of `a0c883e` plus this session's; `master` and
   the live site are untouched.
 
+### D-51 · CHANGE · The aft check: the hold, the engines and the drive core get one optional job; the character's "Level" becomes "Rank" — *Done 2026-12-10 on branch feat/whole-ship-ux (from `a10294c`; not merged, not deployed), reversible*
+
+A third brief ("take the three-level game to a competition-ready release") named five things. Two
+of them (the run's length and the first walk) were in another session's hands on `feat/whole-ship`
+while this was written, so this entry covers the other three, done on a branch of their own so the
+two sets of changes could not land in each other's files half-made.
+
+- **One word for one thing.** The HUD's corner read "Level 1" (the character's, which a whole run
+  never moves: a run earns 30 XP of the 100 a level needs) while the cards read "LEVEL 2 · TURRET"
+  (the ship's). On screen "level" now only ever means one of the ship's three. The character's is
+  a **rank**: the HUD strip, the character sheet's heading and its one sentence, and the toast on
+  gaining one. Code names (`data.level`, `.hud-level`) are unchanged: nothing a player reads.
+- **The aft rooms had nothing to do in them.** The hold, both engine rooms and the drive core are
+  329 m² of deck a player can walk [sourced: `tools/collision-check.mjs`, 144.8 + 49.1 + 48.6 +
+  86.3] and no level sends the player there. They now carry the game's one
+  optional job, the **aft check**:
+  - *What:* four fixtures that were already there: the case hanging from the hold's hoist, each
+    engine's heart seen from its walkway, and the drive core's console. Walk up, `E`
+    ("Check the hoist", "Check the port engine", …), and ORION says in one line what it finds.
+  - *Why it belongs:* the story already has ORION half-blind after the event; it asks, once, as
+    the player first steps into the aft spine with the power on ("Aft sensors are dark. Check the
+    hold, engines and core for me."). The lines are written to what each room shows: the case
+    stopped mid-lift, the engines banked, the core's console reading ONLINE.
+  - *How the player knows:* a quieter second line under the objective, "Optional: check the aft
+    systems (n / 4)", from the moment the lights are back until all four are done; a small
+    diamond on the map at each, hollow until it has been looked over, shown once its room has
+    been seen. Nothing answers in the blackout (Level 1 stays one job: find the power).
+  - *What it earns:* with all four done ORION "trims the engines", and **one mistake is
+    forgiven**: Smooth Ride allows one mistake instead of none (`ENDINGS.AFT_CHECK_FORGIVES`,
+    `performance.ts` `smoothAllowance`). A toast says so when the fourth is checked, the end
+    screen's reason line says so when it was what made the difference, and the end screen always
+    shows "Aft systems checked: n of 4", so a player who never went aft learns there was
+    something there. The other three endings, their order and the status readout are untouched.
+  - *What it does not do:* no new puzzle, no new screen, no timer, no fail state, nothing the
+    main path waits on. It is kept by the save (`aft_cargo`, `aft_portEngine`, `aft_stbdEngine`,
+    `aft_driveCore`). It draws nothing new: each fixture's crosshair target is an invisible box
+    (`zoneKit.ts` `aimTarget`), so no view's draw calls or triangles change.
+  - *What it costs a run:* nothing unless chosen. The scripted median run does not go aft, so
+    the timing check measures the same path as before.
+  - *Rejected:* a fourth puzzle aft (the brief: "do not add meaningless filler", and the run is
+    already over its length); collectibles or logs to read (nothing in the game reads text for
+    its own sake); making it required (it would add about a minute of walking
+    [unsourced — estimate] to a run that is too long).
+- **A caption across a menu's heading.** ORION's line, when a menu was opened while it was up,
+  moved to the top of the screen (the rule that keeps it clear of the two puzzle panels) and lay
+  across the character sheet's heading. Under a menu (the sheet, Settings, pause) the caption is
+  now out of sight until the menu closes; over the two puzzles it sits where it did.
+- **The level card over the COMMONS plate.** Starting Level 2 from the level select stands the
+  card's band in front of the Commons' name plate. `5ca97ad` took the band from 0.74 to 0.9; it
+  is now 0.97 through its middle, so nothing of the plate reads through the level's name.
+- **A skip that could strand the opening.** If the opening ends (a held skip) while the scene
+  change into it is still running, `GameFlow.go` refuses the hand-over and nothing asks again: the
+  opening stays up for good. It showed three times running in the other session's in-progress
+  build, where the skip is offered earlier (my flow runs reached its server by mistake; see the
+  session report). `GameFlow` now remembers an opening that ended early and `start()` hands over
+  once the first change is done. **Not proven on the early path:** on this branch the skip is
+  offered after that change has finished, and the flow run that would have exercised the rest was
+  stopped by the machine running out of memory after 19 passing checks (the ordinary hand-over
+  among them). It was a commit of its own here (`0584e91`) and is reverted on this branch: the other
+  session took the same change into `feat/whole-ship` (D-52), where the plain flow test passes
+  with it, the held skip included [sourced: that session's message, 2026-12-10].
+
+**Verified** (this branch's build, 2026-12-10; counts are checks passed of checks run).
+`npx tsc --noEmit` clean and `npm run build` clean. `node tools/test-aft-check.mjs` 39 of 39 (new;
+each check is a sentence above). `node tools/test-endings.mjs` 43 of 43 (the allowance, and that
+no other ending moves). `node tools/collision-check.mjs` 74 of 74 (each of the four can be stood
+at with the Turret Bay still shut). `test-levels` 38 of 38, `test-title` 55 of 55,
+`test-resilience` 8 of 8, `smoke` 6 of 6, `stress_tests/run.mjs` 3 scripts of 3, and without a
+browser `test-relink` 87, `test-bypass` 89, `test-clearance` 63, `test-hidden` 31, all passing.
+The browser runs were on the build before the skip change above; the stress run before the
+band's last change (CSS only).
+
+**Open.**
+- **The whole-run flow test and its `--timing` have not finished on this branch.** One flow run
+  passed its first 19 checks and was stopped by the machine (low memory, with the other session's
+  performance sweeps running). Run `node tools/test-wake-flow.mjs <url>` (the URL is an argument,
+  not `BASE_URL`) before this is merged anywhere.
+- The run's length and the first walk are the other session's work on `feat/whole-ship`
+  (D-52); nothing here changes either.
+- Not played by a person. Whether one forgiven mistake is the right size of reward is a guess
+  until someone plays for it; it is one number in `tuning.ts`.
+- This branch and `feat/whole-ship`'s uncommitted work both touch `tuning.ts`, `strings.ts`,
+  `WakeDirector.ts` and `GameFlow.ts`; they have not been put together or tested together.
+
+**To undo:** revert this branch's commits; the flags are ignored by a build without them.
+
 ### D-52 · CHANGE · Final readiness pass: the run inside 4:30, mashed sparks open nothing, the Performance tier's regrouping measured and kept off this branch — *Done 2026-12-10 on branch feat/whole-ship (not merged, not pushed, not deployed), reversible*
 
 The brief ("Final competition readiness pass") named three things left open by D-50: the scripted

@@ -109,12 +109,21 @@ The Bridge door cannot be opened before the rocks are cleared; ORION says so if 
 
 **The map.** It turns so that the way you face is up; Settings has a switch to keep the bow up
 instead. Rooms you have not been to are dim. A padlock marks a locked door and the yellow dot is
-the objective. \`M\` hides it and shows it.
+the objective. A small diamond marks each thing of the aft check, hollow until you have looked it
+over. \`M\` hides it and shows it.
+
+**The aft check (optional).** Once the power is back, a second line under the objective reads
+"Optional: check the aft systems (0 / 4)". ORION cannot see aft of the Commons, and asks you to
+look for it: the case hanging from the hoist in the Cargo Hold, each engine from its walkway, and
+the console at the Drive Core. Walk up to each and press \`E\`; ORION says what it finds. Nothing
+makes you go, and the game can be finished without it. With all four looked over ORION trims the
+engines, and one mistake in the puzzles is forgiven: a run with a single mistake still ends in a
+Smooth Ride. The end screen says how many of the four you checked.
 
 **Endings.** How the puzzles went decides how the game ends, and ORION's line before each puzzle
 changes with how the one before it went. The end screen says which ending you reached ("Ending #2
 of 3 unlocked") and offers **Play again**, which starts a new game with a clean record.
-- **Smooth Ride:** no mistakes in any puzzle.
+- **Smooth Ride:** no mistakes in any puzzle (or one, with the aft check done).
 - **Rough Trip:** any other run. The readout shows a warning beside each system whose puzzle had
   mistakes.
 - **No Hints Left:** every hint in every puzzle was used.
@@ -126,7 +135,8 @@ of 3 unlocked") and offers **Play again**, which starts a new game with a clean 
 power board raises Engineering, which makes the tester name each wire and widens the green band;
 opening the Turret Bay raises Perception, which makes the turret's radar mark the next rock to
 arrive; clearing the rocks raises Engineering again, which fills in the torn label. The character
-sheet (\`Tab\`) shows the six stats and what each does.
+sheet (\`Tab\`) shows the six stats and what each does, and the character's rank (the word "level"
+is kept for the ship's three levels).
 
 **Tips.** The first time a puzzle opens, short tips point at its parts one at a time (\`Enter\` for
 the next, \`Esc\` to skip); the puzzle waits while they are up. The \`?\` in a puzzle's corner shows

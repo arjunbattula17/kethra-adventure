@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { ShipInteriorScene } from '../ShipInteriorScene';
-import type { Beat } from './beats';
-import { levelOf, reached } from './beats';
+import type { AftCheckId, Beat } from './beats';
+import { AFT_CHECKS, aftChecked, aftFlag, levelOf, reached } from './beats';
 import { buildFault } from './fault';
 import type { Fault } from './fault';
 import { WakeEyes, warmWakeBlur } from './WakeEyes';
@@ -89,7 +89,9 @@ export class WakeDirector {
   /** What the minimap draws, refilled each frame rather than made anew. */
   private readonly seen = new Set<ZoneId>();
   private readonly opened = new Set<LockedId>();
-  private readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false };
+  /** The aft check's four places, for the map: filled in once the ship is there to ask (the constructor). */
+  private readonly mapChecks: { id: AftCheckId; zone: ZoneId; x: number; z: number; done: boolean }[] = [];
+  private readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false, checks: this.mapChecks };
   private readonly mapObjective = { x: 0, z: 0 };
   private readonly fault: Fault;
   private readonly relink: RelinkPanel;
@@ -129,6 +131,7 @@ export class WakeDirector {
       perception: () => gameState.data.attributes.perception,
       onComplete: () => void this.hullClear(),
     });
+    for (const id of AFT_CHECKS) this.mapChecks.push({ id, zone: id, x: scene.ship.aft[id].x, z: scene.ship.aft[id].z, done: false });
     this.register();
     this.unhook.push(scene.addFrameHook((_elapsed, dt) => this.update(dt)));
   }
@@ -194,6 +197,20 @@ export class WakeDirector {
         }),
       );
     }
+    // The aft check: optional, and like the doors nothing answers before the ship has power.
+    for (const id of AFT_CHECKS) {
+      for (const object of ship.aft[id].targets) {
+        this.unhook.push(
+          scene.interaction.register({
+            object,
+            label: t(`prompt.aft.${id}`),
+            range: 3,
+            enabled: () => idle() && lit() && !gameState.hasFlag(aftFlag(id)),
+            onInteract: () => this.checkAft(id),
+          }),
+        );
+      }
+    }
     this.unhook.push(
       scene.interaction.register({
         object: ship.turret.seat.target,
@@ -224,6 +241,7 @@ export class WakeDirector {
     // The map: what the save has seen, and failing that what a player at this beat must have.
     for (const id of ZONE_IDS) if (gameState.hasFlag(`seen_${id}`)) this.seen.add(id);
     for (const [from, zones] of SEEN_BY) if (reached(at, from)) for (const id of zones) this.seen.add(id);
+    for (const c of this.mapChecks) c.done = gameState.hasFlag(aftFlag(c.id));
     this.applyShip(at);
     this.setBeat(at);
     if (at === 'wake') {
@@ -367,7 +385,7 @@ export class WakeDirector {
       pilot: 'objective.pilot.seat',
     };
     const key = objective[beat];
-    if (key) gameState.setObjective(t(key));
+    if (key) gameState.setObjective(t(key), this.aftNote(beat));
     const { ship } = scene;
     const targets: Partial<Record<Beat, THREE.Vector3>> = {
       console: ship.terminal.anchor,
@@ -386,6 +404,30 @@ export class WakeDirector {
   /** A locked door's anchor on the side its hotwire box is: the side the player comes to it from. */
   private outside(id: LockedId): THREE.Vector3 {
     return this.scene.ship.doors[id].anchors[portal(id).box!.side];
+  }
+
+  /**
+   * The quieter line under the objective: how much of the aft check is done, from the power's
+   * return until all four are. Nothing before that (the dark ship asks one thing), and nothing after.
+   */
+  private aftNote(beat: Beat = this.beat): string {
+    const done = aftChecked((flag) => gameState.hasFlag(flag));
+    if (!reached(beat, 'doorA') || done === AFT_CHECKS.length) return '';
+    return t('objective.aft.note', { n: String(done), of: String(AFT_CHECKS.length) });
+  }
+
+  /**
+   * One of the four looked over: ORION's line for it, the count under the objective, and a save.
+   * The last one is the reward: Smooth Ride then allows a mistake (GameFlow.pullOut).
+   */
+  private checkAft(id: AftCheckId): void {
+    gameState.setFlag(aftFlag(id));
+    for (const c of this.mapChecks) if (c.id === id) c.done = true;
+    ShipSounds.relay();
+    orionSays(`orion.aft.${id}`);
+    gameState.setObjective(gameState.data.objective, this.aftNote());
+    if (aftChecked((flag) => gameState.hasFlag(flag)) === AFT_CHECKS.length) UIManager.toast(t('aft.complete'), 'learn');
+    SaveSystem.save();
   }
 
   /** A level's title card, or the card that closes it (ui/LevelCard.ts listens). */
@@ -963,6 +1005,8 @@ export class WakeDirector {
       gameState.setFlag(`seen_${id}`);
     }
 
+    // ORION, once, on the way aft with the power back: what there is to look over there.
+    if (here === 'aftSpine' && reached(this.beat, 'doorA') && !this.directing && this.aftNote() !== '') this.sayOnce('orion.aft.ask');
     // ORION, once, on first stepping into the Turret Bay and onto the Bridge.
     if (here === 'turret' && this.beat === 'gunner') this.sayOnce('orion.gunner.enter');
     if (here === 'bridge' && this.beat === 'pilot') this.sayOnce('orion.pilot.enter');

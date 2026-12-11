@@ -119,6 +119,8 @@ export const ENDINGS = {
   IDLE_SECONDS_SHORT: 10,
   /** Smooth Ride: at most this many mistakes in the whole run. */
   SMOOTH_MAX_MISTAKES: 0,
+  /** The aft check's reward (src/ship/wake/beats.ts, AFT_CHECKS): with all of it done, Smooth Ride allows this many more. */
+  AFT_CHECK_FORGIVES: 1,
   /** Rough Trip: from this many mistakes the engine shows a warning too, and ORION says so at the helm. */
   ROUGH_MISTAKES: 6,
   /** The secret ending aboard: the jolt, then the dark, before the cut outside (seconds). */

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { ZONES, portal } from '../interior/shipLayout';
 import { buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
-import { block, box3, deckStripe, extinguisher, metricBox, pipe, place, stencil } from '../interior/zoneKit';
-import type { ZoneBuild } from '../interior/zoneKit';
+import { aimTarget, block, box3, deckStripe, extinguisher, metricBox, pipe, place, stencil } from '../interior/zoneKit';
+import type { AftCheck, ZoneBuild } from '../interior/zoneKit';
 import { buildStencilTextTexture } from '../interior/wallsTextures';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { t } from '../../content/strings';
@@ -11,8 +11,8 @@ import { t } from '../../content/strings';
  * The Cargo Hold (DECISIONS D-50): pallets of crates, barrels and one cage, none taller than 1.3 m,
  * so the whole hold and its four doorways read from any of them. The pallets stand in the four
  * quarters a 3 m cross of clear deck leaves between the doorways. A gantry spans the hold over the
- * sealed loading door in the starboard wall. Nothing here is used: the hold is a place to walk
- * through on the way aft.
+ * sealed loading door in the starboard wall. Nothing here is on the way to the helm; the case left
+ * hanging from the hoist is one of the four things aft that ORION asks to have looked over.
  */
 export const CARGO_KIT_PIECES = ['Prop_Crate3', 'Prop_Crate4', 'Prop_Barrel_Large', 'Prop_Chest'];
 
@@ -57,7 +57,7 @@ function netTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-export async function buildCargo(z: ZoneBuild): Promise<void> {
+export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
   const r = ZONES.cargo;
   const { kit, group, colliders } = z;
   const { m, dark } = kit;
@@ -280,4 +280,6 @@ export async function buildCargo(z: ZoneBuild): Promise<void> {
   extinguisher(z, cx + 2.6, r.z0 + 0.1, 0, 1);
 
   await Promise.all(jobs);
+  // The hanging case, from its foot to the hook over it.
+  return { targets: [aimTarget(z, 'aft-check-cargo', 1.2, 2.3, 1.2, hoistX, 1.15, doorZ)], x: hoistX, z: doorZ };
 }

@@ -50,6 +50,24 @@ export function beatFromSave(hasFlag: (flag: string) => boolean): Beat | null {
   return beat;
 }
 
+/**
+ * The aft check (DECISIONS D-51), the one thing aboard that is not on the way to the helm: four
+ * things in the rooms aft of the Commons that ORION cannot see since the event, each looked over
+ * with E once the power is back. The flag each one sets is saved with the rest, so a checkpoint
+ * reloaded keeps what was checked before it.
+ */
+export type AftCheckId = 'cargo' | 'portEngine' | 'stbdEngine' | 'driveCore';
+export const AFT_CHECKS: AftCheckId[] = ['cargo', 'portEngine', 'stbdEngine', 'driveCore'];
+
+export function aftFlag(id: AftCheckId): string {
+  return `aft_${id}`;
+}
+
+/** How many of the four have been checked. */
+export function aftChecked(hasFlag: (flag: string) => boolean): number {
+  return AFT_CHECKS.filter((id) => hasFlag(aftFlag(id))).length;
+}
+
 /** The three levels (content/strings.ts, level.1 to level.3), and the beat each one starts at. */
 export const LEVEL_STARTS: Record<1 | 2 | 3, Beat> = { 1: 'wake', 2: 'doorA', 3: 'doorB' };
 
