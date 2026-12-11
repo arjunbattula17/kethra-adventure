@@ -576,6 +576,12 @@
   "state": "power on · sealed"
  },
  {
+  "area": "Floor plan",
+  "file": "overview-plan.png",
+  "caption": "The whole ship from above, bow at the top: every zone, doorway, locked door and sealed door",
+  "state": "the layout table, drawn"
+ },
+ {
   "area": "Title and level select",
   "file": "title.jpg",
   "caption": "The title: Continue, New game, Levels, Controls, Settings",
@@ -594,63 +600,15 @@
   "state": "all three reached"
  },
  {
-  "area": "The ending",
-  "file": "ending-smooth-0.4s.jpg",
-  "caption": "The pull-out, 0.4 s in (smooth ending)",
-  "state": "outside the ship"
- },
- {
-  "area": "The ending",
-  "file": "ending-smooth-2.8s.jpg",
-  "caption": "The pull-out, 2.8 s in (smooth ending)",
-  "state": "outside the ship"
- },
- {
-  "area": "The ending",
-  "file": "ending-smooth-5.6s.jpg",
-  "caption": "The pull-out, 5.6 s in (smooth ending)",
-  "state": "outside the ship"
- },
- {
-  "area": "The ending",
-  "file": "ending-smooth-8.5s.jpg",
-  "caption": "The pull-out, 8.5 s in (smooth ending)",
-  "state": "outside the ship"
- },
- {
-  "area": "The ending",
-  "file": "ending-card.jpg",
-  "caption": "The end card",
-  "state": "after the pull-out"
- },
- {
-  "area": "The ending",
-  "file": "ending-stranded-5.6s.jpg",
-  "caption": "The pull-out, 5.6 s in (stranded ending)",
-  "state": "outside the ship"
- },
- {
-  "area": "Floor plan",
-  "file": "overview-plan.png",
-  "caption": "The whole ship from above, bow at the top: every zone, doorway, locked door and sealed door",
-  "state": "the layout table, drawn"
- },
- {
   "area": "Playing it",
   "file": "play-tutorial-1-look.jpg",
-  "caption": "Tutorial 1 of 3: click to look around",
+  "caption": "Tutorial 1 of 2: click to look around",
   "state": "blackout"
  },
  {
   "area": "Playing it",
   "file": "play-tutorial-2-move.jpg",
-  "caption": "Tutorial 2 of 3: W A S D to move",
-  "state": "blackout"
- },
- {
-  "area": "Playing it",
-  "file": "play-tutorial-3-arrow.jpg",
-  "caption": "Tutorial 3 of 3: the yellow arrow, here the chevron at the screen’s edge pointing to the way out",
+  "caption": "Tutorial 2 of 2: W A S D to move",
   "state": "blackout"
  },
  {
@@ -736,5 +694,41 @@
   "file": "play-minimap.png",
   "caption": "The minimap by itself: the whole ship, the player, the objective dot",
   "state": "power on"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-0.4s.jpg",
+  "caption": "The pull-out, 0.4 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-2.8s.jpg",
+  "caption": "The pull-out, 2.8 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-5.6s.jpg",
+  "caption": "The pull-out, 5.6 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-smooth-8.5s.jpg",
+  "caption": "The pull-out, 8.5 s in (smooth ending)",
+  "state": "outside the ship"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-card.jpg",
+  "caption": "The end card",
+  "state": "after the pull-out"
+ },
+ {
+  "area": "The ending",
+  "file": "ending-stranded-5.6s.jpg",
+  "caption": "The pull-out, 5.6 s in (stranded ending)",
+  "state": "outside the ship"
  }
 ]

@@ -196,8 +196,10 @@ async function plain(query, storage = null) {
 
 if (want('title')) {
   // The title as a first visit finds it, and its level select before and after a whole run.
+  // The menu cannot be used until the title is revealed, and a click before then scrolls the screen
+  // out of place while it waits.
   let page = await plain('tier=high');
-  await page.getByRole('button', { name: 'New game' }).waitFor({ state: 'visible', timeout: 120000 });
+  await page.waitForSelector('.title-screen.revealed', { timeout: 120000 });
   await page.waitForTimeout(4000);
   await shot(page, 'Title and level select', 'title', 'The title: Continue, New game, Levels, Controls, Settings', 'first visit');
   await page.locator('.title-btn[data-action="levels"]').click();
@@ -207,7 +209,7 @@ if (want('title')) {
   await page.context().close();
 
   page = await plain('tier=high', { kethra_levels_v1: '3' });
-  await page.getByRole('button', { name: 'New game' }).waitFor({ state: 'visible', timeout: 120000 });
+  await page.waitForSelector('.title-screen.revealed', { timeout: 120000 });
   await page.waitForTimeout(2500);
   await page.locator('.title-btn[data-action="levels"]').click();
   await page.waitForSelector('.title-levels .level-pick', { timeout: 8000 });
