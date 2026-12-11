@@ -1350,7 +1350,7 @@ taken out.
   pressing at random at that pace can still land three good ones by luck; that is a slow guess,
   not a mash, and the stability gauge punishes the misses.
 - **The stress test** (`stress_tests/s02-input.mjs`) now also checks that a mash moves the bolt
-  one notch at most. **It has not been run in a browser since the rule went in:** see "Not run".
+  one notch at most; six browser runs, all passed (see "Verified").
 
 **3. The Performance tier: budgets met on a side branch, at a cost in slow frames; this branch is unchanged (18 of 23).**
 - **What was built** (Performance tier only; Quality and Balanced never run it): materials that
@@ -1380,12 +1380,12 @@ taken out.
   Room: 333 frames in 8 s with the regrouping, 469 without. Four attempts to remove that cost
   (no per-piece view test inside three.js, one pass for all batches, separate materials for
   batches, doorway culling only) did not.
-- **What the other comparison says.** Set against D-50's full sweep of the day before, the
-  regrouped build's full sweep has lower medians in the Commons and the Watch Room (entering
-  the Commons 41 → 21 ms) and higher p95 in the corridors. Those two sweeps are a day apart,
-  and frame times on this machine move that much between sessions, so the same-hour comparison
-  is the one relied on. A same-day full sweep of this branch was started to settle it and was
-  stopped by the memory shortage (see "Not run").
+- **The whole sweep, both builds, taken in turn the same evening** (all 23 views; table in
+  `docs/PERF_LOG.md`): the regrouping's slowest 5 % of frames are slower by more than 5 ms in 13
+  views, faster by more than 5 ms in 2, and within 5 ms in 8; p95 meets the 33 ms target in 8
+  views without it and 3 with it. The corridors show it both times it was measured (the fore
+  corridor 29 → 61 ms). The Watch Room itself did not repeat (38 ms without, 35 with), and the
+  median is about 17 ms on both in most views. The decision below rests on this sweep.
 - **Decision:** the budget stands in for frame time on a weak laptop, and the one stand-in
   available says the weakest tier's worst frames get worse. That is not something to put in
   front of testers the day before. The work is on the local branch `perf/low-regroup` (one commit
@@ -1395,24 +1395,32 @@ taken out.
 - **So on this branch the Performance tier is as D-50 left it:** 18 of 23 views inside the
   budget, the five with the Watch Room in view over it.
 
-**Verified** (2026-12-10, production build served by `vite preview`, this branch's final code):
-`npx tsc --noEmit` clean; `npm run build` OK; `test-wake-flow.mjs --timing` all passed, 262.8 s;
-`test-wake-flow.mjs`, `test-bypass.mjs`, `test-relink.mjs`, `test-clearance.mjs`, `smoke.mjs`
-(6 of 6), `test-title.mjs`, `test-hidden.mjs`, `test-levels.mjs`, `test-endings.mjs`: all passed;
-`collision-check.mjs`: all passed (walks 11.7, 5.3, 5.2 and 2.7 s at 3.8 m/s).
-
-**Not run** (the machine ran short of memory and the session's background runs were stopped two
-minutes in; they were not started again without the team asking):
-- `node stress_tests/run.mjs`: not run on this build. The mash rule is proved in the rules
-  test above; the browser check written for it has never been run.
-- `tools/perf-wake.mjs` on this branch's final build, any tier. Nothing that draws the ship
-  changed on this branch since D-50's tables (the changes are timings, the lock's rule and the
-  skip), and five Performance views measured today with the regrouping switched off gave D-50's
-  counts again; but the three full sweeps were not repeated.
-- `tools/capture-outro.mjs`: the pull-out is 4.4 s shorter and has not been looked at.
+**Verified** (2026-12-10, production build served by `vite preview`, this branch's final code;
+every browser test run one at a time, and everything in this list run twice, the second time
+that evening after the team asked for the runs a memory shortage had stopped):
+`npx tsc --noEmit` clean; `npm run build` OK; `test-wake-flow.mjs --timing`, alone: all passed,
+262.8 s and 262.6 s; `test-wake-flow.mjs`, `test-bypass.mjs`, `test-relink.mjs`,
+`test-clearance.mjs`, `smoke.mjs` (6 of 6), `test-title.mjs`, `test-hidden.mjs`,
+`test-levels.mjs`, `test-endings.mjs`: all passed; `collision-check.mjs`: all passed (walks
+11.7, 5.3, 5.2 and 2.7 s at 3.8 m/s).
+- **Stress:** `node stress_tests/run.mjs`: all 3 scenarios passed. `s02-input`, which holds the
+  mash check, run six times in all: 34 of 34 checks each time, and the mash left the bolt at 0
+  notches with the lock shut every time (it failed about one run in ten before the rule).
+- **Performance, all three tiers, all 23 views** (`docs/PERF_LOG.md`, 2026-12-10): Quality 23 of
+  23 inside 350 calls and 300k triangles (closest 347 calls); Balanced 23 of 23 inside the same
+  (334); Performance 18 of 23 inside 150 and 150k on this branch, 23 of 23 on
+  `perf/low-regroup`. The side branch does not change Quality (five views, both builds: the
+  same calls, triangles and programs).
+- **The last shot** (`tools/capture-outro.mjs`, all four endings; stills in
+  `docs/screens/outro-2026-12-10/`): looked at. The cut outside, the turn, the wide shot with the
+  status readout, the ship leaving (or adrift and dark, for the stranded ending) and the end
+  card are all there and in order; no one-frame flash in any of the four; one frame of 50 to
+  67 ms just after the cut on two endings. What the shorter shot costs: the status readout is
+  up for 5 s before the fade (8.3 s before), and the ship is watched leaving for 2.6 s (5 s).
+  The tool's last two stills (7.5 and 9.5 s) now land on the fade and the end card, since the
+  shot ends at 7.2 s.
 
 **Open.**
-- The three runs above.
 - The opening and the wake at their new lengths have not been seen by a person.
 - The other session's `feat/whole-ship-ux` (D-51) is not merged with this and the two have not
   been tested together; both change `GameFlow.ts`.

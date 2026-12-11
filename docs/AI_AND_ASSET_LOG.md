@@ -41,9 +41,10 @@ regrouping off the main branch although the brief asked for the budget to be met
 - One timed run was taken while a type-check and the other session's tests were running and came
   out 8 s slower; it was thrown away, not reported.
 
-**What was not finished:** the stress suite in a browser and the three performance sweeps on the
-final build did not run (the machine ran short of memory; the runs were stopped and not started
-again unasked).
+**What was stopped and finished later:** the stress suite in a browser, the three performance
+sweeps and the last shot's capture were stopped once when the machine ran short of memory. The AI
+reported that and did not restart them; the team asked for them and they were run that evening,
+one browser at a time. Results are in D-52 under "Verified".
 
 **What the team must be able to explain**
 - Where the 23 seconds came from, lap by lap, and why none of it was something the player does.

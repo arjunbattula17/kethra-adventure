@@ -29,14 +29,18 @@ Details: DECISIONS D-52. Branch `feat/whole-ship`, not merged, not pushed, not d
   leave it stuck. Found by the other session's test, fixed here.
 - **Performance setting, not changed on this branch.** A regrouping that brings all 23 views
   inside 150 draw calls and 150k triangles is built and measured, and it is on its own local
-  branch, `perf/low-regroup`, because in a same-hour comparison it made the slowest frames
-  slower in the Watch Room and on the Bridge under the slow-laptop stand-in. On this branch the
+  branch, `perf/low-regroup`, because with the two builds measured in turn over all 23 views it
+  made the slowest frames slower in 13 of them (most in the corridors) and faster in 2, under
+  the slow-laptop stand-in. On this branch the
   setting is as before: 18 of 23 views inside the budget. **The team's call:** try both branches
   on a real school laptop with the Performance setting; `git merge perf/low-regroup` if it is
   better or if the budget numbers are what will be judged. Tables: `docs/PERF_LOG.md`, 2026-12-10.
-- **Not run, be aware:** the stress suite in a browser, the three performance sweeps on the
-  final build, and a look at the shortened last shot. The machine ran out of memory and the
-  runs were stopped; commands are in D-52 under "Not run".
+- **Everything on the checklist has now run on the final build** (the stress suite, all three
+  performance sweeps and the last shot were stopped once by a memory shortage and run again the
+  same evening): all tests passed, the mash check six times out of six, and the full results
+  are in D-52 under "Verified". Stills of the shortened last shot:
+  `docs/screens/outro-2026-12-10/`. In it the status readout is on screen 5 s (was 8.3) and the
+  ship is watched leaving for 2.6 s (was 5): one more thing to watch with your own eyes.
 - **Rubric lines:** game play (length inside the rule; a puzzle that can't be skipped by luck),
   technical soundness (the honest performance table).
 - **To say to a judge:** "Our test plays the whole game as a median player and times every part,

@@ -95,18 +95,137 @@ five views, two rounds; calls and triangles are peaks; ms are round 1 – round 
 - **Against the 2026-12-09 sweep below** the regrouped medians look better in several views
   (entering the Commons 41.1 → 20.7 ms, the Watch Room 34.8 → 17.4). Those sweeps are a day
   apart; "off" measured today gave a 17 ms median in the Watch Room as well, so that difference
-  is the day's, not the regrouping's. A full sweep of `feat/whole-ship` on the same day was
-  started and stopped two minutes in when the machine ran short of memory; it was not run again.
+  is the day's, not the regrouping's. The same-evening sweep of both builds is further down.
+
+**The whole sweep, both builds, the same evening** (2026-12-10, after the memory shortage: the
+two builds served side by side, five views at a time, main and regrouped taken in turn, one
+browser at a time; over a budget is bold; `perf/low-regroup` was built into a scratch folder,
+not merged):
+
+| View | Calls avg / peak, main | Calls, regrouped | Triangles avg / peak, main | Triangles, regrouped | p50 / p95 ms, main | p50 / p95 ms, regrouped |
+|---|---|---|---|---|---|---|
+| watch-dark | 119 / 145 | 109 / 133 | 147k / **179k** | 89k / 108k | 42.0 / 69.6 | 41.0 / 85.9 |
+| watch | 117 / 144 | 107 / 133 | 147k / **172k** | 86k / 110k | 17.9 / 38.2 | 16.7 / 35.0 |
+| watch-pass | 93 / **170** | 78 / 148 | 81k / **179k** | 62k / 123k | 31.7 / 89.8 | 17.0 / 43.7 |
+| commons-dark | 75 / 145 | 44 / 71 | 55k / 78k | 29k / 43k | 32.0 / 51.5 | 33.6 / 73.6 |
+| commons-entry | 99 / **189** | 69 / 150 | 89k / **185k** | 51k / 114k | 17.1 / 37.0 | 16.7 / 34.9 |
+| commons-middle | 80 / **171** | 47 / 84 | 60k / 78k | 31k / 48k | 17.0 / 28.5 | 16.8 / 29.3 |
+| commons-aft | 88 / 129 | 46 / 68 | 65k / 108k | 36k / 62k | 16.9 / 34.0 | 19.1 / 65.9 |
+| fore-spine | 61 / 84 | 39 / 54 | 35k / 80k | 19k / 39k | 16.7 / 25.0 | 17.7 / 55.0 |
+| fore-corridor | 71 / 134 | 44 / 68 | 31k / 75k | 19k / 44k | 16.8 / 28.9 | 17.2 / 61.4 |
+| fore-corridor-port | 59 / 112 | 36 / 56 | 18k / 35k | 14k / 33k | 17.3 / 33.9 | 18.5 / 58.2 |
+| bridge | 48 / 96 | 37 / 55 | 21k / 52k | 15k / 27k | 25.4 / 37.4 | 17.3 / 45.7 |
+| turret-bay | 52 / 79 | 39 / 51 | 25k / 32k | 24k / 32k | 20.9 / 36.0 | 17.3 / 50.3 |
+| turret | 26 / 28 | 25 / 27 | 8k / 10k | 5k / 6k | 16.9 / 30.8 | 17.2 / 33.3 |
+| port-passage | 61 / 117 | 40 / 64 | 34k / 72k | 24k / 46k | 20.2 / 40.6 | 17.8 / 42.3 |
+| electrical | 32 / 50 | 26 / 36 | 23k / 47k | 16k / 33k | 17.1 / 25.7 | 17.4 / 42.0 |
+| aft-spine | 55 / 105 | 33 / 61 | 36k / 58k | 19k / 31k | 18.4 / 40.5 | 60.8 / 122.5 |
+| cargo | 63 / 106 | 31 / 55 | 65k / 91k | 32k / 47k | 18.7 / 34.0 | 35.3 / 70.4 |
+| port-engine | 48 / 79 | 27 / 38 | 35k / 59k | 27k / 48k | 17.0 / 29.8 | 24.6 / 46.9 |
+| stbd-engine | 48 / 79 | 26 / 38 | 36k / 59k | 23k / 50k | 17.3 / 33.2 | 16.7 / 27.3 |
+| port-link | 36 / 54 | 21 / 26 | 24k / 49k | 9k / 16k | 23.3 / 34.5 | 17.0 / 41.5 |
+| stbd-link | 37 / 56 | 22 / 27 | 24k / 50k | 11k / 20k | 19.1 / 33.0 | 17.0 / 34.8 |
+| drive-core | 68 / 125 | 34 / 55 | 60k / 119k | 37k / 75k | 17.3 / 38.7 | 16.8 / 35.8 |
+| outro | 20 / 21 | 20 / 21 | 58k / 59k | 58k / 59k | 16.7 / 18.8 | 16.7 / 20.3 |
+
+[sourced: `tools/perf-wake.mjs --tiers=low --seconds=4 --views=…`, ten runs, 2026-12-10.]
+- **Budgets:** main has 5 views over (the same five as 2026-12-09); regrouped has none.
+- **Worst frames (p95):** the regrouping is slower by more than 5 ms in 13 of the 23 views,
+  faster by more than 5 ms in 2 (the Watch Room's passage, 90 → 44 ms, and the starboard engine
+  room), and within 5 ms in 8. p95 is at or under the 33 ms target in 8 views on main and 3
+  regrouped. The corridors are the clearest: the fore corridor 29 → 61 ms, the fore spine
+  25 → 55.
+- **Median (p50):** about 17 ms in most views on both. The regrouping is better in the Watch
+  Room's passage (32 → 17) and on the Bridge (25 → 17), and worse in the port engine room
+  (17 → 25) and, in their first run only, the aft spine and the hold.
+- **One pair was an outlier and was taken again:** the aft spine and the hold regrouped gave
+  61 / 123 and 35 / 70 ms the first time, 16.9 / 30.9 and 16.8 / 31.9 the second (main, the
+  second time: 16.6 / 20.8 and 16.8 / 24.9). The table has the first run; either way the
+  regrouping is the slower.
+- **The Watch Room itself did not repeat the morning's result:** p95 38 ms on main, 35 regrouped,
+  where the morning's five-view comparison had 29 against 50 to 86. Frame times on this machine
+  move that much between sessions; the corridor result is the one that showed both times.
+- **The Quality tier is the same on both builds** (five views, each build in turn): the same
+  average calls and triangles in every view (the Watch Room 148 / 146k on both) and 126
+  programs on both. Peaks differ between any two runs of the same build by up to about 20 calls
+  and 30k triangles (the hold peaked at 163 calls on main and 181 regrouped; the Drive Core at
+  121k triangles in one main run and 140k in another), so a peak difference of that size
+  between two sweeps is not a change in what is drawn.
+
+**Balanced, every view, `feat/whole-ship`'s final build** (no throttle; held to Quality's 350
+calls and 300k triangles: all inside, the closest the middle of the Commons at 334):
+
+| View | Draw calls avg / peak | Triangles avg / peak | p50 / p95 ms | Programs |
+|---|---|---|---|---|
+| watch-dark | 136 / 159 (350) | 147k / 176k | 16.6 / 18.5 | 73 |
+| watch | 135 / 162 (350) | 146k / 172k | 16.7 / 18.0 | 86 |
+| watch-pass | 119 / 197 (350) | 102k / 179k | 16.6 / 18.5 | 90 |
+| commons-dark | 129 / 307 (350) | 105k / 199k | 16.7 / 19.4 | 83 |
+| commons-entry | 112 / 212 (350) | 95k / 185k | 16.7 / 17.9 | 95 |
+| commons-middle | 136 / 334 (350) | 108k / 208k | 16.6 / 18.5 | 98 |
+| commons-aft | 101 / 161 (350) | 77k / 136k | 16.6 / 17.9 | 101 |
+| fore-spine | 69 / 106 (350) | 42k / 100k | 16.6 / 17.7 | 104 |
+| fore-corridor | 79 / 152 (350) | 45k / 120k | 16.7 / 17.7 | 107 |
+| fore-corridor-port | 63 / 113 (350) | 24k / 45k | 16.6 / 18.0 | 110 |
+| bridge | 57 / 120 (350) | 23k / 55k | 16.7 / 18.6 | 113 |
+| turret-bay | 51 / 79 (350) | 34k / 42k | 16.7 / 18.7 | 116 |
+| turret | 27 / 29 (350) | 9k / 10k | 16.6 / 24.6 | 108 |
+| port-passage | 64 / 146 (350) | 36k / 110k | 16.6 / 25.6 | 117 |
+| electrical | 36 / 85 (350) | 24k / 78k | 16.7 / 25.3 | 117 |
+| aft-spine | 68 / 148 (350) | 41k / 62k | 16.8 / 23.4 | 117 |
+| cargo | 75 / 167 (350) | 67k / 126k | 16.6 / 25.1 | 117 |
+| port-engine | 53 / 89 (350) | 39k / 78k | 16.6 / 23.9 | 117 |
+| stbd-engine | 54 / 90 (350) | 39k / 79k | 16.7 / 22.8 | 117 |
+| port-link | 37 / 55 (350) | 23k / 49k | 16.6 / 21.9 | 117 |
+| stbd-link | 38 / 57 (350) | 25k / 50k | 16.7 / 23.3 | 117 |
+| drive-core | 73 / 140 (350) | 61k / 140k | 16.7 / 22.6 | 117 |
+| outro | 21 / 22 (160) | 58k / 59k | 16.6 / 19.8 | 114 |
+
+**Quality, every view, `feat/whole-ship`'s final build** (budgets 350 calls and 300k triangles,
+160 calls for the last shot: all inside, the closest the middle of the Commons at 347; taken as
+two runs of 12 and 11 views, so "programs" starts again at the turret):
+
+| View | Draw calls avg / peak | Triangles avg / peak | p50 / p95 ms | Programs |
+|---|---|---|---|---|
+| watch-dark | 149 / 172 (350) | 147k / 176k | 16.7 / 18.2 | 82 |
+| watch | 148 / 175 (350) | 146k / 172k | 16.7 / 18.5 | 95 |
+| watch-pass | 132 / 210 (350) | 101k / 179k | 16.7 / 18.5 | 99 |
+| commons-dark | 142 / 320 (350) | 106k / 199k | 16.7 / 20.5 | 92 |
+| commons-entry | 124 / 225 (350) | 94k / 185k | 16.6 / 18.8 | 105 |
+| commons-middle | 150 / 347 (350) | 108k / 208k | 16.7 / 19.1 | 108 |
+| commons-aft | 114 / 174 (350) | 77k / 136k | 16.7 / 18.8 | 111 |
+| fore-spine | 82 / 119 (350) | 42k / 100k | 16.7 / 18.3 | 114 |
+| fore-corridor | 92 / 165 (350) | 46k / 120k | 16.7 / 18.4 | 117 |
+| fore-corridor-port | 76 / 125 (350) | 24k / 45k | 16.7 / 18.2 | 121 |
+| bridge | 70 / 133 (350) | 23k / 55k | 16.7 / 18.1 | 125 |
+| turret-bay | 65 / 93 (350) | 35k / 61k | 16.7 / 22.4 | 126 |
+| turret | 39 / 40 (350) | 8k / 9k | 16.8 / 22.6 | 117 |
+| port-passage | 76 / 143 (350) | 36k / 84k | 16.7 / 24.1 | 126 |
+| electrical | 49 / 96 (350) | 24k / 78k | 16.6 / 26.8 | 126 |
+| aft-spine | 81 / 159 (350) | 42k / 88k | 16.8 / 22.1 | 126 |
+| cargo | 88 / 163 (350) | 67k / 97k | 16.5 / 26.9 | 126 |
+| port-engine | 66 / 102 (350) | 39k / 78k | 16.5 / 24.6 | 126 |
+| stbd-engine | 67 / 124 (350) | 40k / 99k | 16.7 / 22.6 | 126 |
+| port-link | 50 / 92 (350) | 24k / 73k | 16.8 / 21.2 | 126 |
+| stbd-link | 52 / 89 (350) | 25k / 75k | 16.5 / 22.9 | 126 |
+| drive-core | 86 / 153 (350) | 61k / 140k | 16.7 / 22.5 | 126 |
+| outro | 30 / 31 (160) | 58k / 59k | 16.7 / 21.8 | 123 |
+
+[sourced: `tools/perf-wake.mjs --tiers=medium` and `--tiers=high`, 2026-12-10.] p50 is 16.5 to
+16.8 ms in every view on both tiers; p95 is 17.7 to 25.6 ms on Balanced and 18.1 to 26.9 ms on
+Quality.
+
+**The last shot** (`tools/capture-outro.mjs`, Quality, all four endings): 575 to 582 frames
+each, no one-frame brightness jump in any; the worst gap between two frames of a shot is 33 to
+67 ms (67 on the smooth ending and 50 on the no-hints one, each a single frame just after the
+cut outside). While the
+exterior is prepared aboard: 1,116 frames, the worst 16.8 ms apart. Stills:
+`docs/screens/outro-2026-12-10/`.
 
 **Decision (D-52):** the budget is met at the cost of slower worst frames on the tier meant for
 the slowest machines, by the only stand-in for such a machine available here. The regrouping is
 not on `feat/whole-ship`. It should be judged on a real school laptop: play the Watch Room on
 both branches with the Performance setting and compare.
-
-**Not measured on 2026-12-10:** Quality, Balanced and Performance on `feat/whole-ship`'s final
-build. Nothing that draws the ship changed on that branch since the tables below (its changes
-are timings, the lock's recharge rule and the opening's skip), and the "off" columns above are
-that branch's Performance drawing, matching the 2026-12-09 peaks in all five views.
 
 ## 2026-12-09 · The whole ship (DECISIONS D-50)
 
