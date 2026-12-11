@@ -7,8 +7,9 @@ BRIDGE (hotwire the bridge and take the helm). The whole ship can be walked. Abo
 a half minutes. No combat: progress comes from puzzles, and what your character learns from one changes
 the next.
 
-This is the whole ship (DECISIONS D-50), on the branch `feat/whole-ship`: the one-cabin game of
-the ship redesign (D-44) grown into a ship of sixteen zones. The three-level planet game before
+This is the whole ship (DECISIONS D-50 to D-53), on the branch `integration/whole-ship-final`
+(`feat/whole-ship` with the aft check, the readiness pass and master's two-step tutorial merged
+in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones. The three-level planet game before
 that is kept whole at the tag `archive/full-game-2026-12` and the branch `archive/full-game`, and
 its source is in `src/archive/`, out of the build.
 
@@ -41,11 +42,15 @@ timer behind the secret ending from five minutes to ten seconds.
 ```
 npm run build       # type-check + production build
 npx vite preview --port 4180 --strictPort   # serve the build (keep running; the suites expect 4180)
+# Another port: test-wake-flow, test-title, test-resilience and smoke take the address as an argument;
+# every other browser test, and the stress suite, reads the BASE_URL environment variable.
 npm run smoke -- http://localhost:4180/kethra-adventure/   # every scene boots with no console errors
 node tools/test-hidden.mjs      # none of the archived game is in the build
 node tools/test-relink.mjs      # the three puzzles' rules, in Node (also test-bypass, test-clearance, test-endings)
 node tools/test-wake-flow.mjs   # all three levels with real key presses; --timing plays a median player, --music checks the tracks
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
+node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard at the wake
+node tools/test-aft-check.mjs   # the optional aft check: its four places, its count, its reward
 node tools/collision-check.mjs  # the whole ship: where a player can walk, every doorway's width, each walk's length
 node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole

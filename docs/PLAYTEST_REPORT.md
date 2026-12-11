@@ -1,5 +1,100 @@
 # Playtest Report
 
+## The whole ship, combined build (2026-12-11, branch `integration/whole-ship-final`, DECISIONS D-53)
+
+Run against the production build on the team's dev PC (Windows 11, RTX 4060), in installed Chrome
+driven by Playwright. **No person has played this build**, and nothing was run on an Intel UHD
+laptop, a Chromebook, a Mac or Safari. The procedure for a first-time player is below; its results
+table is empty until someone runs it.
+
+### Time per beat
+`node tools/test-wake-flow.mjs <url> --timing`, run alone on the machine: the scripted median
+first-time player of D-52 (3.5 s to read a line, 38 s for Relink, 25 and 30 s for the two locks,
+40 s for Clearance; no cinematic skipped) [sourced: the run of 2026-12-11, 100 checks passed].
+
+| Beat | Seconds |
+|---|---|
+| The opening (the ship in unknown space) | 24.0 |
+| Level 1: waking on the floor | 10.3 |
+| Level 1: the walk to Electrical (tutorial, reading, 12.6 s on foot) | 18.6 |
+| Level 1: Relink | 40.3 |
+| Level 1: the lights return | 3.3 |
+| Level 2: the Turret Bay is locked | 9.5 |
+| Level 2: Bypass, the Turret Bay | 32.8 |
+| Level 2: the doors open | 1.0 |
+| Level 2: the gunner's seat | 7.1 |
+| Level 2: Clearance | 42.6 |
+| Level 3: the Bridge is locked | 10.3 |
+| Level 3: Bypass, the Bridge | 36.1 |
+| Level 3: the Bridge door opens | 1.1 |
+| Level 3: the pilot's seat | 7.1 |
+| Level 3: the pull-out | 11.6 |
+| The end card | 3.2 |
+| **Total after the title** | **261.2 (4:21)**, target 3:30 to 4:30 |
+| With every coach mark read on top | 279.7 (4:40) |
+
+Walks between objectives, on foot: 12.6 s (the Watch Room to the power board), 5.2 s, 5.5 s and
+3.2 s; the limit is 15 s each. The puzzle times are what the script was told to spend, not a
+measurement of people.
+
+### What passes
+DECISIONS D-53 has the table: the whole-game flow test (109 checks), the timed run (100), the
+opening's skip (15), the aft check (39), the level select and cards (38), collision (74), the
+title (55), resilience (8), smoke (6), the three stress scenarios, and the rule tests for the
+endings and the three puzzles. No failures.
+
+### Playtest procedure: one person who has never seen the game
+
+**Who:** someone who has not seen the game, its documents or anyone else playing it. Not a team
+member. One player at a time; three players is enough to see a pattern.
+
+**Set-up (the observer does this before the player sits down):**
+1. Use the laptop the judges are most likely to use, or the closest one to hand. Write down its
+   model, screen size and browser.
+2. Open the game in a new private window, so nothing is saved from an earlier run. Leave it on the
+   title screen with the sound on and headphones or speakers working.
+3. Have a timer and the sheet below. Start the timer when the player presses **New game**.
+
+**What to say, and nothing more:** "This is a short game. Play it the way you would at home. I
+can't answer questions while you play, but say out loud whatever you are thinking." Do not point,
+explain a control, name a room or react. If the player asks for help, say "What would you try?"
+once. If they are stuck in one place for **90 seconds**, write down where and what they tried,
+give the smallest hint that moves them on, and mark that beat **helped**.
+
+**What to write down as they play** (a tick, a time, or the player's own words):
+
+| Moment | What to watch for | Notes |
+|---|---|---|
+| Title | Do they find **New game** without help? | |
+| The opening | Do they watch it or skip it? Do they find the skip? | |
+| The two prompts (look, move) | Seconds from the first prompt to walking freely | |
+| Leaving the Watch Room | Do they follow the yellow chevron and the map, or wander? Seconds to reach Electrical | |
+| Relink (the power board) | Seconds to solve. Do they read the plate? Do they open the hint (?)? Mistakes | |
+| The lights return | Do they understand the power is back and what to do next? | |
+| The locked Turret Bay door | Do they find the box beside the door? | |
+| Bypass, first lock | Seconds. Do they notice the diagram on the cover? Do they understand the spark? | |
+| The turret (Clearance) | Seconds. Do they find aim and fire? Do they notice aim assist (T)? | |
+| Bypass, second lock | Seconds. Do they work out the burned labels? | |
+| The helm and the ending | Do they understand which ending they got and why? | |
+| The aft check (optional) | Do they notice the line under the objective? Do they go aft? How many of 4? | |
+| ORION | Any line they repeat, laugh at, or say they did not understand | |
+| Anywhere | Each place they stop for more than 20 s; each key they press that does nothing | |
+
+**Afterwards, ask these and write the answers down as said:**
+1. What were you trying to do, in one sentence?
+2. Was there a moment you did not know what to do next? Where?
+3. Which puzzle felt fair, and which did not? Why?
+4. Did the controls ever get in your way?
+5. Did it feel finished? What would you change first?
+6. Was the ending satisfying? Would you play again for a different one?
+
+**Record for each player:** total time from New game to the end card; the ending reached and the
+mistakes shown on it; each beat marked **helped**; the answers above. A beat where two of three
+players were helped, or stopped for more than 20 s, is a usability problem to fix before
+submission; then run the procedure again with a new player.
+
+**Results:** none yet. This section is to be filled in by whoever runs it.
+
 ## The ship redesign (2026-12-05, branch `redesign/wake-the-ship`, DECISIONS D-44)
 
 Everything in this section was run against the production build (`npm run build`, served by

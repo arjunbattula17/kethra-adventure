@@ -1512,3 +1512,95 @@ that evening after the team asked for the runs a memory shortage had stopped):
   been tested together; both change `GameFlow.ts`.
 - Nothing here has been played by a person or run on a school laptop. No lint step exists.
 - **To undo:** each part is its own commit on `feat/whole-ship`.
+
+### D-53 · CHANGE · One branch: D-51 and D-52 merged with master's two-step tutorial; the controls panel clear of the Bypass diagram; the opening's skip tested seven ways — *Done 2026-12-11 on branch integration/whole-ship-final (not pushed, not merged to master, not deployed)*
+
+The brief ("Final competition readiness mission") asked for the two whole-ship branches to become
+one, tested together, and looked at as a judge would. `origin/master` had also moved overnight: a
+teammate's `7a5469e` takes the tutorial's third card out and gives the title ship a new tumble
+into the black hole. So three lines were put together, on a new branch in its own worktree;
+`feat/whole-ship`, `feat/whole-ship-ux` and `master` were not moved.
+
+**1. The merges.**
+
+| Step | Commit | Conflicts | How each was settled |
+|---|---|---|---|
+| `feat/whole-ship-ux` (D-51, `0631ef3`) into `feat/whole-ship` (D-52, `4ef414b`) | `28bac5a` | `DECISIONS.md`, `docs/CHANGELOG_FOR_TEAM.md`: both branches had added an entry in the same place | Both entries kept (D-51 then D-52). The code merged by itself in `strings.ts`, `tuning.ts`, `GameFlow.ts`, `WakeDirector.ts`. |
+| `origin/master` (`7a5469e`, with `8a1f6a9` and `dfac0c7` under it) into that | `7567f31` | `strings.ts`, `tuning.ts`, `WakeDirector.ts`, `tools/test-wake-flow.mjs`, the controls doc: all where the arrow card was | The card goes, as on master: its two strings, `TUTORIAL.ARROW_*`, and in `WakeDirector` the camera and target passed to `Tutorial`, with `pointedAt()` and `wayPoint`, which only that card used. Kept from the whole-ship side: every D-52 timing (walking 3.8 m/s, the wake's beats, `OUTRO_DEPART` 2.6, `BYPASS.RECHARGE` 0.3), and `teach(then)`, so Level 1's card still follows the tutorial's last prompt. `tutorial.css` keeps `--ink-bright` where master has `#fff`. The flow test takes master's two-step checks. |
+
+After the second merge the tour script and the controls doc's generator say "two prompts", and the
+tour's third tutorial picture is deleted. Nothing from `perf/low-regroup` is in (the user said to
+leave it out, D-52).
+
+**2. Found by looking, and fixed: the controls panel covered the answer to Bypass.** At 1280 × 720
+(a 1920 × 1080 laptop at 150 % scaling) the controls panel sat under the hidden objective strip
+and across the first row of the wiring diagram on the Bypass box's cover, on both doors. The
+diagram is the answer to the puzzle. With a puzzle open the panel now takes the strip's place at
+the top of the column, and ORION's caption is centred in the room between the panel and the sound
+button. Measured with the three longest lines ORION can say over a puzzle, at 1280 × 720,
+1366 × 768 and 1024 × 768: the caption touches neither the panel, its tab nor the sound button,
+and the panel touches no part of the diagram [sourced: a scratch probe, 2026-12-11]. The flow
+test now checks both at each Bypass box; the two diagram checks fail on the stylesheet as it was.
+
+**3. The opening's skip (the blocker D-52 fixed) has its own test.** `tools/test-opening-skip.mjs`
+starts a new game seven times and ends each aboard at the wake: the skip held from the moment it
+is offered; held while the opening is still being uncovered (the dropped hand-over D-52 fixed,
+forced by slowing the page's animations: the test records that a transition was running at the
+hold); held from before it is offered, then pressed again; tapped three times, then left to play
+to its own end; let go and held again; held late with Enter; held with the mouse. 15 checks.
+
+**4. What ran, all on the final build** (`c0571c8`'s code; dev PC, RTX 4060, installed Chrome
+driven by Playwright, one browser at a time, served by `vite preview` on port 4192)
+[sourced: the runs of 2026-12-11, logs kept in the session's scratch folder]:
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit` | no errors |
+| `npm run build` | built |
+| `test-wake-flow.mjs` (the whole game, three levels) | 109 passed, 0 failed |
+| `test-wake-flow.mjs --timing` (run alone) | 100 passed, 0 failed; **261.2 s (4:21)** after the title; walks 12.6, 5.2, 5.5 and 3.2 s |
+| `test-opening-skip.mjs` | 15 passed |
+| `test-aft-check.mjs` | 39 passed |
+| `test-levels.mjs` | 38 passed |
+| `collision-check.mjs` | 74 passed |
+| `test-title.mjs` | 55 passed |
+| `test-resilience.mjs` | 8 passed |
+| `smoke.mjs` | 6 passed |
+| `stress_tests/run.mjs` | 3 scenarios of 3 |
+| `test-endings`, `test-relink`, `test-bypass`, `test-clearance`, `test-hidden` | 43, 87, 101, 63, 31 passed |
+
+The run is 4:21 with the arrow card gone; D-52 measured 4:23 with it.
+
+**5. Performance on the combined build** (`perf-wake.mjs --seconds=4`, all 23 views; tables in
+docs/PERF_LOG.md):
+- **Performance tier, processor slowed 6×:** triangles at the peak are the same as D-52's table
+  in all 23 views and draw calls within 2; the same five views are over 150 calls or 150k
+  triangles (the Watch Room dark and lit, its passage, entering the Commons, the middle of the
+  Commons). 11 views had a p95 over 33 ms this run (15 in D-52's sweep of the same code path;
+  these throttled runs vary from one to the next). The aft check adds nothing drawn.
+- **Quality tier:** all 23 inside 350 calls and 300k triangles (the most: 347 calls and 208k in
+  the middle of the Commons). p95 was 19.3 to 24.5 ms against the 17 ms target, with a 16.7 ms
+  median in every view.
+- The Balanced tier was not swept again; D-52's sweep of it stands for the same drawing code.
+
+**6. Looked at and left alone** (each needs a person's decision, or is not a fault a player can reach):
+- **The credits and the README say "TSA team #___".** The number is not in the repository.
+- **Four of the six skills on the character sheet read "Nothing aboard asks for it yet."** Only
+  Engineering and Perception change a puzzle. It is honest, and a judge reading the sheet will
+  see it.
+- **The title takes 1.5 to 5.0 s to appear** on a fresh load on the dev PC (four loads); the menu
+  is inert until then. The first retake of the tour's pictures clicked during that wait and showed
+  a blank title and a cropped menu: the script's fault (it now waits), not something a click can do.
+- **Space held from before the skip is offered does nothing** until it is let go and pressed
+  again: the hint counts a fresh press, not a held one. The opening still plays through.
+- With the mouse free, the "Click to look around" pill and ORION's caption share the foot of the
+  screen. In play the mouse is captured and the pill is not there.
+
+**Open.**
+- **No person has played this build**, and it has not run on a school laptop. docs/PLAYTEST_REPORT.md
+  has the procedure for a first-time player.
+- Five Performance-tier views are over the count budget, as in D-50 and D-52. `perf/low-regroup`
+  brings all 23 inside and made the worst frames slower in 13; whether to take it is the user's call.
+- `feat/whole-ship` still points at `4ef414b`. This branch contains it, so it can be moved here
+  with a fast-forward when the user says so.
+- **To undo:** the two merges and each fix are their own commits on `integration/whole-ship-final`.

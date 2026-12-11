@@ -4,6 +4,52 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-11 · The combined build (D-51 + D-52 + master's tutorial): both tiers swept again (DECISIONS D-53)
+
+Dev PC (RTX 4060), installed Chrome, headless, vsync on, `tools/perf-wake.mjs --seconds=4` with its
+defaults, all 23 views, one browser at a time; Performance with Chrome's processor throttle at 6×,
+Quality unthrottled. Branch `integration/whole-ship-final`. Over a budget or a target is bold:
+Performance 150 calls, 150k triangles (80 calls for the last shot) and p95 33 ms; Quality 350
+calls and 300k triangles (160 calls for the last shot). Quality's p95 target is 17 ms and every
+view is over it (19.3 to 24.5 ms) with a 16.5 to 16.9 ms median, so its column is left plain.
+
+| View | Performance: calls avg / peak | triangles avg / peak | p50 / p95 ms | Quality: calls avg / peak | triangles avg / peak | p50 / p95 ms |
+|---|---|---|---|---|---|---|
+| watch-dark | 119 / 145 | 148k / **179k** | 32.5 / **72.3** | 149 / 172 | 146k / 176k | 16.7 / 19.7 |
+| watch | 120 / 144 | 149k / **172k** | 18.0 / **45.3** | 148 / 175 | 146k / 172k | 16.7 / 19.7 |
+| watch-pass | 111 / **172** | 102k / **179k** | 20.2 / **40.0** | 132 / 210 | 102k / 179k | 16.7 / 19.3 |
+| commons-dark | 73 / 144 | 56k / 78k | 33.4 / **57.2** | 142 / 320 | 106k / 199k | 16.7 / 21.4 |
+| commons-entry | 97 / **187** | 87k / **185k** | 17.0 / **33.6** | 124 / 223 | 94k / 185k | 16.7 / 19.9 |
+| commons-middle | 81 / **171** | 60k / 78k | 17.0 / 27.1 | 149 / 347 | 108k / 208k | 16.7 / 19.3 |
+| commons-aft | 90 / 128 | 68k / 108k | 17.5 / **39.9** | 114 / 174 | 77k / 136k | 16.6 / 19.8 |
+| fore-spine | 62 / 84 | 35k / 80k | 19.3 / **40.0** | 82 / 119 | 42k / 100k | 16.6 / 19.3 |
+| fore-corridor | 72 / 134 | 32k / 75k | 17.8 / **36.6** | 92 / 165 | 46k / 120k | 16.5 / 19.3 |
+| fore-corridor-port | 64 / 111 | 20k / 35k | 17.2 / 30.4 | 76 / 126 | 24k / 45k | 16.7 / 19.5 |
+| bridge | 48 / 96 | 21k / 52k | 18.0 / 31.6 | 70 / 133 | 23k / 55k | 16.8 / 19.5 |
+| turret-bay | 50 / 79 | 25k / 32k | 18.0 / 30.2 | 64 / 93 | 34k / 42k | 16.7 / 19.4 |
+| turret | 26 / 28 | 8k / 10k | 16.9 / 24.5 | 39 / 40 | 8k / 9k | 16.9 / 22.1 |
+| port-passage | 58 / 117 | 31k / 72k | 16.9 / 29.1 | 77 / 143 | 36k / 104k | 16.5 / 24.1 |
+| electrical | 32 / 50 | 23k / 47k | 17.0 / 24.8 | 49 / 89 | 24k / 53k | 16.8 / 22.8 |
+| aft-spine | 54 / 105 | 37k / 58k | 17.5 / **39.8** | 82 / 166 | 42k / 89k | 16.6 / 23.4 |
+| cargo | 63 / 106 | 65k / 91k | 17.2 / 30.2 | 88 / 184 | 67k / 133k | 16.7 / 23.7 |
+| port-engine | 44 / 79 | 32k / 59k | 17.1 / 29.4 | 66 / 113 | 39k / 95k | 16.6 / 24.2 |
+| stbd-engine | 47 / 79 | 34k / 59k | 17.1 / 27.0 | 67 / 105 | 40k / 95k | 16.8 / 22.0 |
+| port-link | 34 / 54 | 21k / 49k | 20.4 / **33.3** | 50 / 91 | 24k / 85k | 16.6 / 24.5 |
+| stbd-link | 37 / 56 | 24k / 50k | 24.4 / **35.4** | 52 / 88 | 25k / 79k | 16.6 / 23.1 |
+| drive-core | 67 / 125 | 59k / 119k | 16.8 / 26.4 | 86 / 153 | 61k / 147k | 16.6 / 24.0 |
+| outro | 20 / 21 | 58k / 59k | 16.7 / 20.5 | 30 / 31 | 58k / 59k | 16.9 / 20.8 |
+
+[sourced: five runs of `tools/perf-wake.mjs`, 2026-12-11.]
+- **Performance:** triangles at the peak equal the 2026-12-10 "main" column in all 23 views; draw
+  calls differ by at most 2, in five views. The same five views are over a count budget. 11 views
+  are over the 33 ms p95 target in this run; 15 were in the 2026-12-10 sweep. Throttled runs vary.
+- **Quality:** all 23 views inside both count budgets.
+- **What this shows about D-51 and D-53:** the aft check's four crosshair targets are invisible
+  and add no draw; the controls panel's move is CSS. Nothing drawn in a room changed in the merge.
+- The Balanced tier was not swept again.
+
+---
+
 ## 2026-12-10 · The Performance tier regrouped: inside both budgets, slower worst frames, kept on a side branch (DECISIONS D-52)
 
 Dev PC (RTX 4060), installed Chrome, headless, 1366×768, vsync on, Chrome's processor throttle at

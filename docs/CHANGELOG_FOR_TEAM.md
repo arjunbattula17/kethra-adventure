@@ -6,6 +6,28 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## One branch: both whole-ship branches and master's tutorial together, tested as one (2026-12-11)
+
+Details: DECISIONS D-53. Branch `integration/whole-ship-final`, not pushed, not merged to master,
+not deployed. `feat/whole-ship`, `feat/whole-ship-ux` and `master` were not moved.
+- **What changed for a player:** the tutorial is two prompts (look, then move), as on master. With
+  a puzzle open, the list of keys sits at the top left, clear of the wiring diagram on the Bypass
+  box's cover, which it used to cover the top of on a 1280 × 720 screen. Everything in D-51 (the
+  aft check, "Rank") and D-52 (the 4:2x run, sparks that cannot be mashed) is in.
+- **Why:** the two branches had never run together, and master had moved under both.
+- **Measured on the combined build:** the scripted first-time run is 4:21 (261.2 s), the first
+  walk 12.6 s, and every suite passes [sourced: DECISIONS D-53's table, 2026-12-11].
+- **Rubric line:** polish and usability (nothing covers a puzzle's clue), stability (the opening's
+  skip is tested seven ways).
+- **Still open:** no person has played it; five Performance-tier views are over the draw budget;
+  the credits still say "TSA team #___".
+- **To a judge, in two sentences:** "We merged three lines of work and re-ran everything on the
+  result before calling it one game. Looking at it the way you would, we found the key list
+  covering a puzzle's clue on a common laptop screen size, and fixed it with a check that fails if
+  it comes back."
+
+---
+
 ## Readiness pass: the run fits in 4:30, the lock can't be mashed open (2026-12-10)
 
 Details: DECISIONS D-52. Branch `feat/whole-ship`, not merged, not pushed, not deployed.
