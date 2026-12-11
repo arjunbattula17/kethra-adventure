@@ -329,6 +329,26 @@ const coach = () =>
     const q = (sel) => card.querySelector(sel)?.textContent ?? '';
     return { title: q('.coach-title'), body: q('.coach-body'), count: q('.coach-count'), button: q('.coach-next') };
   });
+/**
+ * DECISIONS D-53: with a Bypass box open, whether the controls panel lies across the box's wiring
+ * diagram, and whether ORION's caption lies across the controls panel, its tab or the sound button.
+ */
+const laidOver = () =>
+  page.evaluate(() => {
+    const rect = (sel) => document.querySelector(sel).getBoundingClientRect();
+    const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const controls = rect('.controls-panel');
+    const words = document.createRange();
+    words.selectNodeContents(document.querySelector('#cinematic-caption span'));
+    const caption = words.getBoundingClientRect();
+    return {
+      diagram: hit(controls, rect('.bx-diagram')),
+      caption: hit(caption, controls) || hit(caption, rect('.controls-panel-tab')) || hit(caption, rect('.sound-button')),
+      controls: [controls.left, controls.top, controls.right, controls.bottom].map(Math.round),
+      words: [caption.left, caption.top, caption.right, caption.bottom].map(Math.round),
+    };
+  });
+
 async function coachUp(count, seconds = 6) {
   await page.waitForFunction((c) => document.querySelector('.coach-layer.shown .coach-count')?.textContent === c, count, { timeout: seconds * 1000 * SLOW });
   return coach();
@@ -763,6 +783,9 @@ async function playthrough(loop) {
   });
   const LINE = { clean: 'This lock should be a breeze.', mistakes: 'Take this lock slowly.', hints: 'Read the labels on this one.' };
   check('L2: ORION’s line at the box follows how the power board went', said.caption.endsWith(LINE[said.went]), JSON.stringify(said));
+  let laid = await laidOver();
+  check('L2: the controls panel covers none of the box’s wiring diagram', !laid.diagram, JSON.stringify(laid));
+  check('L2: ORION’s line lies clear of the controls panel, its tab and the sound button', !laid.caption, JSON.stringify(laid));
   // Its coach marks: three as it opens.
   const boxState = () => page.evaluate(() => {
     const p = window.__DEBUG__.flow.director.bypass.A;
@@ -890,6 +913,9 @@ async function playthrough(loop) {
   await aim(boxB.x, BOX.y, boxB.z);
   await press('KeyE');
   await until('the bypass panel', (v) => v.panel, 5);
+  laid = await laidOver();
+  check('L3: the controls panel covers none of the burned box’s wiring diagram', !laid.diagram, JSON.stringify(laid));
+  check('L3: ORION’s line lies clear of the controls panel, its tab and the sound button', !laid.caption, JSON.stringify(laid));
   c = await coachUp('1 / 1');
   check('L3: the burned box shows one new coach mark: SCORCHED LABELS', c.title === 'Scorched labels', JSON.stringify(c));
   if (TIMING) {
