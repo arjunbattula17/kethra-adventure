@@ -7,27 +7,26 @@ import { InputManager } from '../core/InputManager';
 import type { PlayerController } from '../player/PlayerController';
 
 /**
- * The three things a new player has to know, one at a time in the middle of the screen, each
- * staying until the player has done it (DECISIONS D-49: a playtester who never plays games missed
- * the hints in the corner):
+ * The two things a new player has to know, one at a time in the middle of the screen, each staying
+ * until the player has done it (DECISIONS D-49: a playtester who never plays games missed the hints in
+ * the corner):
  *
  *   1. Click to look around: a click captures the mouse, then the view has to be turned a little.
  *      Walking is off until this is done, so the first thing learned is looking.
  *   2. Use W A S D to move: until a step or two has been walked.
- *   3. The yellow arrow marks your objective: until the player has turned to face it. This card sits
- *      above the middle, so the arrow it is about is not behind it.
+ *
+ * A third card, about following the yellow arrow, was taken out at the user's request (2026-12-10):
+ * the arrow is on screen from the start and speaks for itself.
  *
  * The cards take no clicks: the click that captures the mouse goes to the game underneath. The
- * corner's controls panel stays as it was. `active` is true until the third is done; the ship's
+ * corner's controls panel stays as it was. `active` is true until the last is done; the ship's
  * interactions and the idle timer wait on it.
  */
-const STEPS = 3;
+const STEPS = 2;
 
 export class Tutorial {
   active = true;
   private readonly player: PlayerController;
-  private readonly camera: THREE.PerspectiveCamera;
-  private readonly target: () => THREE.Vector3 | null;
   private readonly onDone: () => void;
   private readonly root = document.createElement('div');
   private readonly count = document.createElement('div');
@@ -38,8 +37,6 @@ export class Tutorial {
   private shown: StringKey | null = null;
   private looked = 0;
   private walked = 0;
-  private facing = 0;
-  private arrowShown = 0;
   private lastYaw: number;
   private lastPitch: number;
   private readonly lastPlace = new THREE.Vector3();
@@ -48,10 +45,8 @@ export class Tutorial {
     this.lockRefusals++;
   };
 
-  constructor(opts: { player: PlayerController; camera: THREE.PerspectiveCamera; target: () => THREE.Vector3 | null; onDone: () => void }) {
+  constructor(opts: { player: PlayerController; onDone: () => void }) {
     this.player = opts.player;
-    this.camera = opts.camera;
-    this.target = opts.target;
     this.onDone = opts.onDone;
     this.lastYaw = this.player.yaw;
     this.lastPitch = this.player.pitch;
@@ -86,11 +81,10 @@ export class Tutorial {
     this.title.textContent = t(title);
     this.sub.textContent = sub ? t(sub) : '';
     this.keys.classList.toggle('visible', this.step === 1);
-    this.root.classList.toggle('gate-high', this.step === 2);
   }
 
   /** Every frame the player has control. */
-  update(dt: number): void {
+  update(_dt: number): void {
     if (!this.active) return;
     const { player } = this;
     if (this.step === 0) {
@@ -104,22 +98,10 @@ export class Tutorial {
       // A browser that will not capture the mouse (some managed machines) cannot be asked to look:
       // after its second refusal the lesson moves on.
       if (this.looked >= TUTORIAL.LOOK || this.lockRefusals >= 2) this.advance();
-    } else if (this.step === 1) {
+    } else {
       this.walked += Math.hypot(player.rig.position.x - this.lastPlace.x, player.rig.position.z - this.lastPlace.z);
       this.show('tutorial.move', 'tutorial.move.also');
       if (this.walked >= TUTORIAL.MOVE) this.advance();
-    } else {
-      this.show('tutorial.arrow', 'tutorial.arrow.do');
-      const target = this.target();
-      let on = true;
-      if (target) {
-        this.camera.getWorldPosition(_eye);
-        this.camera.getWorldDirection(_ahead);
-        on = _ahead.angleTo(_to.copy(target).sub(_eye)) <= THREE.MathUtils.degToRad(TUTORIAL.ARROW_ANGLE);
-      }
-      this.facing = on ? this.facing + dt : 0;
-      this.arrowShown += dt;
-      if (this.facing >= TUTORIAL.ARROW_SECONDS && this.arrowShown >= TUTORIAL.ARROW_READ) this.advance();
     }
     this.lastYaw = player.yaw;
     this.lastPitch = player.pitch;
@@ -143,7 +125,3 @@ export class Tutorial {
     this.root.remove();
   }
 }
-
-const _eye = new THREE.Vector3();
-const _ahead = new THREE.Vector3();
-const _to = new THREE.Vector3();

@@ -14,7 +14,6 @@
   transition: transform var(--dur-medium) var(--ease-decelerate), opacity var(--dur-medium) var(--ease-decelerate);
 }
 /* The third card is about the arrow in the middle of the view, so it sits above it. */
-.gate-high .gate-card { transform: translateY(-21vh); }
 .gate-count { font-family: var(--font-display); font-weight: 700; font-size: calc(17px * var(--text-scale)); letter-spacing: 0.14em; text-transform: uppercase; color: #ffd84a; }
 .gate-title { font-family: var(--font-display); font-weight: 700; font-size: calc(40px * var(--text-scale)); line-height: 1.15; color: #fff; }
 .gate-sub { font-size: calc(22px * var(--text-scale)); color: var(--ink); }

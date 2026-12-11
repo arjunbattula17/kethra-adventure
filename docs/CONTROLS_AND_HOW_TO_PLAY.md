@@ -75,9 +75,9 @@ and the map at the lower left shows where it is. Walk up to it and press `E`.
 
 1. **Wake.** After the opening you come to on your back on the deck: you look round at the red
    lamp blinking on the navigation console and at the two doors, push yourself up and stand
-   (about ten seconds; hold `Space` to skip). Three prompts then appear in the middle of the
+   (about ten seconds; hold `Space` to skip). Two prompts then appear in the middle of the
    screen, one at a time, and each waits until you have done it: click to look around and move the
-   mouse; walk with `W` `A` `S` `D`; turn to face the bouncing yellow arrow. Walk to the console.
+   mouse; walk with `W` `A` `S` `D`. The bouncing yellow arrow marks the objective: walk to the console.
 2. **Relink (the lights).** The console's power bus is down. Each breaker on the junction has a
    port, and the system it powers has an identical one: drag a wire from a port to the port that
    looks the same. Wires cannot cross or overlap, and cannot go through the junction, the scorched

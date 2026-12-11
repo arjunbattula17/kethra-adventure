@@ -1014,10 +1014,10 @@ skipped past.
 - **The strike (WakeDirector.strike).** A thud, a short shake (none under reduced motion), the lights
   drop to emergency, ORION: "Asteroid strike. Engine is out. We are adrift." Nothing breaks apart and
   nobody is hurt.
-- **Gated tutorial (ui/Tutorial.ts).** Three cards in the middle of the screen, one at a time: click
-  to look around (then move the mouse), W A S D to move (walking is off until the first is done), the
-  yellow arrow marks your objective (turn to face it; shown at least `TUTORIAL.ARROW_READ` seconds).
-  The third sits above the middle so it does not cover the arrow. Once per playthrough. The corner
+- **Gated tutorial (ui/Tutorial.ts).** Two cards in the middle of the screen, one at a time: click
+  to look around (then move the mouse), W A S D to move (walking is off until the first is done).
+  A third, "The yellow arrow marks your objective", was taken out on 2026-12-10 at the user's request;
+  the arrow itself is unchanged. Once per playthrough. The corner
   list stays, larger and at full contrast, and is drawn over the puzzles' dimming.
 - **The arrow** bounces as a thrown ball does (`ARROW.BOUNCE`, `BOUNCE_HZ`); less under reduced motion.
 - **Asteroid game.** Rocks come only inside the front pane (arcs 50/56/60°, turret limits 40°/24°).

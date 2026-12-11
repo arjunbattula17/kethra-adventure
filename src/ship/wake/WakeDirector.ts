@@ -210,8 +210,6 @@ export class WakeDirector {
     if (coachSeen('tutorial_done')) return;
     this.tutorial = new Tutorial({
       player: this.scene.player,
-      camera: this.scene.camera,
-      target: () => this.target,
       onDone: () => gameState.setFlag('tutorial_done'),
     });
   }

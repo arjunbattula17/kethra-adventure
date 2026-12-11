@@ -257,8 +257,6 @@ export const STRINGS = {
   'tutorial.look.move': 'Now move the mouse to look around',
   'tutorial.move': 'Use W A S D to move',
   'tutorial.move.also': 'The arrow keys work too',
-  'tutorial.arrow': 'The yellow arrow marks your objective',
-  'tutorial.arrow.do': 'Turn until you are facing it',
 
   // The sound button in the top right corner (src/ui/SoundButton.ts).
   'sound.on': 'Sound is on. Click to mute.',

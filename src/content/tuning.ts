@@ -121,17 +121,12 @@ export const ENDINGS = {
   OUTRO_DEPART: 5,
 } as const;
 
-/** The three prompts after waking (src/ui/Tutorial.ts): how much of each the player must do. */
+/** The two prompts after waking (src/ui/Tutorial.ts): how much of each the player must do. */
 export const TUTORIAL = {
   /** Looking around: this much turning of the view, in radians. */
   LOOK: 0.6,
   /** Walking: this far, in metres. */
   MOVE: 1.2,
-  /** The arrow: held within this angle of the middle of the view (degrees), for this long (seconds). */
-  ARROW_ANGLE: 14,
-  ARROW_SECONDS: 0.5,
-  /** The arrow's prompt stays at least this long (seconds): a player already facing the arrow still has time to read it. */
-  ARROW_READ: 2.5,
 } as const;
 
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */

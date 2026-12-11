@@ -316,7 +316,7 @@ async function atBeat(beat, seconds = 60) {
 
 // ---------------------------------------------------------------------------------- the run
 /**
- * The gated tutorial (the playtest brief, B; DECISIONS D-49): three prompts in the middle of the
+ * The gated tutorial (the playtest brief, B; DECISIONS D-49): two prompts in the middle of the
  * screen, one at a time, each staying until the player has done what it says.
  */
 async function tutorial() {
@@ -358,24 +358,16 @@ async function tutorial() {
   await page.waitForTimeout(200);
   g = await gate();
   check('tutorial 1: after the click it asks for the mouse to be moved', g?.title === 'Now move the mouse to look around', JSON.stringify(g));
-  // Away from the console and its arrow, so the third prompt has something to ask for.
   await turn(360);
   await page.waitForTimeout(150);
   g = await gate();
   check('tutorial 2: "Use W A S D to move" comes once the view has turned, in the middle of the screen', g?.title === 'Use W A S D to move' && centred(g), JSON.stringify(g));
   const walked = await moved('KeyW', 900);
   check('tutorial 2: W walks now', walked > 0.5, `${walked.toFixed(2)} m`);
-  await page.waitForFunction(() => document.querySelector('.gate .gate-title')?.textContent !== 'Use W A S D to move', undefined, { timeout: 1500 }).catch(() => moved('KeyS', 900));
-  await page.waitForTimeout(150);
-  g = await gate();
-  check('tutorial 3: "The yellow arrow marks your objective" comes once the player has walked', g?.title === 'The yellow arrow marks your objective' && Math.abs(g.cx - 0.5) < 0.02, JSON.stringify(g));
-  await hold(1.5);
-  check('tutorial 3: it stays while the player is turned away from the arrow', (await gate())?.teaching === true);
-  const s = await state();
-  await face(s.target[0], s.target[2]);
-  await page.waitForFunction(() => !window.__DEBUG__.flow.director.teaching, undefined, { timeout: 6000 * SLOW }).catch(() => {});
-  check('tutorial 3: facing the arrow ends the tutorial', (await page.evaluate(() => window.__DEBUG__.flow.director.teaching)) === false);
-  check('tutorial: the card goes as it ends, with no closing "Follow the arrow" line', (await gate()) === null);
+  await page.waitForFunction(() => !window.__DEBUG__.flow.director.teaching, undefined, { timeout: 1500 }).catch(() => moved('KeyS', 900));
+  await page.waitForFunction(() => !window.__DEBUG__.flow.director.teaching, undefined, { timeout: 3000 * SLOW }).catch(() => {});
+  check('tutorial 2: walking ends the tutorial, with no card about the arrow', (await page.evaluate(() => window.__DEBUG__.flow.director.teaching)) === false);
+  check('tutorial: the card goes as it ends', (await gate()) === null);
 }
 
 /** The controls panel's tab (with the mouse free, then captured) and H. */
