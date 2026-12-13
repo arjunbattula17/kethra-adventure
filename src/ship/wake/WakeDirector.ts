@@ -1006,7 +1006,9 @@ export class WakeDirector {
     if (here === 'aftSpine' && reached(this.beat, 'doorA') && !this.directing && this.aftNote() !== '') this.sayOnce('orion.aft.ask');
     // ORION, once, on first stepping into the Turret Bay and onto the Bridge.
     if (here === 'turret' && this.beat === 'gunner') this.sayOnce('orion.gunner.enter');
-    if (here === 'bridge' && this.beat === 'pilot') this.sayOnce('orion.pilot.enter');
+    // Not once the seat is taken: the ending shortcuts put the player straight into it, and "Take the
+    // seat" then replaced the ending's own line and stayed up over the shot of the ship from outside.
+    if (here === 'bridge' && this.beat === 'pilot' && !this.atHelm) this.sayOnce('orion.pilot.enter');
 
     if (this.beat === 'clearance') this.clearance.update(dt);
     // The music follows where the player is: the finale from the pilot's seat, the asteroid game's

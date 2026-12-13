@@ -515,6 +515,9 @@ details.advanced[open] summary { color: var(--ink); }
   z-index: 15;
 }
 .look-prompt.visible { opacity: 1; pointer-events: auto; }
+/* A caption up while the mouse is free (ORION's first lines, before the first click): the frame stands
+   above it. They shared one strip of the screen, the caption's words lying across the frame. */
+body:has(#cinematic-caption.visible) .look-prompt { padding-bottom: calc(13vh + 108px); }
 .look-prompt-inner {
   display: flex;
   align-items: center;
