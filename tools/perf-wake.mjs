@@ -98,7 +98,11 @@ for (const tier of TIERS) {
       await page.waitForTimeout(9000);
     }
     if (first === 'helm') await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'WakeOutroScene', undefined, { timeout: 40000 });
-    // The background lighting upgrade and anything else the engine does on arrival, done first.
+    // The background lighting upgrade and anything else the engine does on arrival, done first. The
+    // upgrade starts 4 s after the scene arrives: a view reached sooner than that (the dark room, which
+    // has no intro to sit through) was being measured while it ran, at the 30 fps the Performance tier
+    // holds meanwhile. So first it has to have begun or finished, or 5 s have to pass without one.
+    await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 5000, polling: 100 }).catch(() => {});
     await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 600000, polling: 500 }).catch(() => {});
     await page.waitForTimeout(1500);
     const turns = !first;

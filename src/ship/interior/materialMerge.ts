@@ -68,7 +68,7 @@ function isOwnCanvasTexture(tex: THREE.Texture | null): tex is THREE.CanvasTextu
 const UV_SLOTS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'bumpMap'] as const;
 
 /** How a texture samples its image, leaving out where the image starts and how often it repeats. */
-function samplingKey(tex: THREE.Texture): string {
+export function samplingKey(tex: THREE.Texture): string {
   return [tex.source.uuid, tex.wrapS, tex.wrapT, tex.magFilter, tex.minFilter, tex.anisotropy, tex.colorSpace, tex.flipY, tex.generateMipmaps, tex.premultiplyAlpha].join('|');
 }
 

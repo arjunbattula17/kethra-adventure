@@ -58,8 +58,9 @@ const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 
 /**
  * Everything about a material that changes how it draws. Two materials with the same signature are
  * interchangeable, so their meshes can share one and merge. Custom shaders never match anything.
+ * `textureKey` says when two textures count as one: by default only the same texture object.
  */
-function materialSignature(mat: THREE.Material): string | null {
+export function materialSignature(mat: THREE.Material, textureKey: (tex: THREE.Texture) => string = (tex) => tex.uuid): string | null {
   if (mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return null;
   if (mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) return null;
   const m = mat as THREE.MeshStandardMaterial & THREE.MeshPhysicalMaterial;
@@ -72,7 +73,10 @@ function materialSignature(mat: THREE.Material): string | null {
     // its own envMapIntensity is never read (three.js WebGLRenderer setProgram).
     m.envMap ? m.envMapIntensity : null, m.normalScale?.x, m.normalScale?.y, m.aoMapIntensity, m.clearcoat, m.clearcoatRoughness, m.fog,
   ];
-  for (const slot of MAP_SLOTS) parts.push((m as unknown as Record<string, THREE.Texture | null>)[slot]?.uuid ?? '-');
+  for (const slot of MAP_SLOTS) {
+    const tex = (m as unknown as Record<string, THREE.Texture | null>)[slot];
+    parts.push(tex ? textureKey(tex) : '-');
+  }
   return JSON.stringify(parts);
 }
 

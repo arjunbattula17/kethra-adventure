@@ -25,6 +25,9 @@ import type { BuiltZone, Ship } from './interior/shipBuild';
 import { LOCKED_IDS, SEALED_IDS } from './interior/shipLayout';
 import type { ZoneId } from './interior/shipLayout';
 import { REACH, ZoneSight } from './interior/zoneSight';
+import { boxSmallParts } from './interior/lowDetail';
+import { LowMerge } from './interior/lowMerge';
+import type { MergeOwner } from './interior/lowMerge';
 import { LightPool } from './interior/lightPool';
 import { buildSpaceSky } from '../galaxy/spaceSky';
 import type { SpaceSky } from '../galaxy/spaceSky';
@@ -56,6 +59,8 @@ const POINT_LIGHT_BUDGET = 16;
 /** The lights that move between the lamps of the rest of the ship (lightPool.ts), and on the Performance tier. */
 const POOL_LIGHTS = 6;
 const POOL_LIGHTS_LOW = 4;
+/** Performance tier: a separate part of the Watch Room's merged meshes no bigger than this (metres) is drawn as a box (lowDetail.ts). */
+const LOW_PART_SIZE = 0.04;
 /** The haze: the Watch Room's own, and the thinner one of the bigger rooms beyond it. */
 const FOG_WATCH = 0.045;
 const FOG_SHIP = 0.02;
@@ -63,6 +68,8 @@ const FOG_SHIP = 0.02;
 const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons'];
 const _look = new THREE.Vector3();
 const _eye = new THREE.Vector3();
+const _view = new THREE.Frustum();
+const _viewMatrix = new THREE.Matrix4();
 
 export class ShipInteriorScene implements GameScene {
   scene = new THREE.Scene();
@@ -111,6 +118,8 @@ export class ShipInteriorScene implements GameScene {
   private starfield: THREE.Points | null = null;
   private emergencyLight: THREE.PointLight | null = null;
   private readonly ownLight = new Set<object>();
+  /** Materials changed after the build (ctx.ts): never shared with another. */
+  private readonly animatedMaterials = new Set<THREE.Material>();
   /** Ship power stage: emergency until the lights are restored (ship/wake animates the change). */
   readonly power = new ShipPower();
   /** The drive throttle and its pod lamps: set dressing at the helm. */
@@ -170,7 +179,7 @@ export class ShipInteriorScene implements GameScene {
       statusLights: this.statusLights,
       animated: this.animated,
       noMerge: this.noMerge,
-      animatedMaterials: new Set(),
+      animatedMaterials: this.animatedMaterials,
       ownLight: this.ownLight,
       deskChart: null,
       consoleTarget: null,
@@ -315,7 +324,10 @@ export class ShipInteriorScene implements GameScene {
     // remaining texture population. Runs before the scene's first render, so full-size canvases
     // are never uploaded. (Module-cached canvases stay halved for the rest of the session if the
     // player later switches tiers by hand — same trade the kit cache makes, minus its refetch.)
-    if (getActiveEngine()?.getQualityTier() === 'low') timed('ship:downscaleCanvases', () => downscaleCanvasTextures(this.scene, 1024));
+    if (getActiveEngine()?.getQualityTier() === 'low') {
+      timed('ship:downscaleCanvases', () => downscaleCanvasTextures(this.scene, 1024));
+      timed('ship:lowDetail', () => this.lowDetail());
+    }
 
     this.applyLightBudget(getActiveEngine()?.getQualityTier() === 'low' ? 8 : POINT_LIGHT_BUDGET);
     // Apply the power stage from save flags (power.ts): emergency until navigation is restored.
@@ -339,6 +351,8 @@ export class ShipInteriorScene implements GameScene {
   /** Draws every zone, whatever is in view: for the tools that photograph the ship from outside it. */
   showAll = false;
   private seatView = false;
+  /** The Performance tier's merged meshes, once the room has been brought down to that tier. */
+  private lowMerge: LowMerge | null = null;
 
   /**
    * Draws only what can be seen (interior/zoneSight.ts). The ship's zones meet at their doorways and
@@ -355,12 +369,20 @@ export class ShipInteriorScene implements GameScene {
     const flat = Math.hypot(_look.x, _look.z);
     const half = flat < 0.5 ? Math.PI : Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect) / Math.max(0.6, flat);
     const { doors } = this.ship;
-    const seen = this.sight.update(p.x, p.z, Math.atan2(-_look.x, -_look.z), half, (id) => doors[id as keyof typeof doors].door.openness > 0);
+    const yaw = Math.atan2(-_look.x, -_look.z);
+    const seen = this.sight.update(p.x, p.z, yaw, half, (id) => doors[id as keyof typeof doors].door.openness > 0);
     if (this.seatView) {
       seen.clear();
       seen.add('turret');
+      this.sight.windows.clear();
+      this.sight.windows.set('turret', [-Math.PI, Math.PI]);
     }
     const all = this.showAll;
+    if (this.lowMerge) {
+      // The camera's view as it is now; the renderer works its own out only when it draws.
+      _view.setFromProjectionMatrix(_viewMatrix.copy(this.camera.matrixWorld).invert().premultiply(this.camera.projectionMatrix));
+      this.lowMerge.update(all ? null : this.sight.windows, p.x, p.z, yaw, _view);
+    }
     this.cabin.visible = all || seen.has('watch');
     for (const id of Object.keys(this.ship.zones) as BuiltZone[]) this.ship.zones[id].group.visible = all || seen.has(id);
     for (const id of LOCKED_IDS) {
@@ -373,7 +395,8 @@ export class ShipInteriorScene implements GameScene {
 
   /**
    * The start-up benchmark can lower the tier after this room was built for a higher one; this
-   * brings the room down to the Performance tier's own budget (8 lights, halved canvases) too.
+   * brings the room down to the Performance tier's own budget (8 lights, halved canvases, small
+   * parts as boxes) too.
    */
   adaptToTier(tier: 'low' | 'medium' | 'high'): void {
     if (tier !== 'low') return;
@@ -381,6 +404,32 @@ export class ShipInteriorScene implements GameScene {
     this.pool.shrink(POOL_LIGHTS_LOW);
     this.sight.reach = REACH.low;
     downscaleCanvasTextures(this.scene, 1024);
+    this.lowDetail();
+  }
+
+  /**
+   * Performance tier: the small separate parts of the Watch Room's merged meshes each drawn as a
+   * box (lowDetail.ts), then the whole ship's static meshes merged by material, each drawn only
+   * where it is in view (lowMerge.ts).
+   */
+  private lowDetail(): void {
+    if (this.lowMerge) return;
+    this.cabin.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || this.noMerge.has(mesh) || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+      const simpler = boxSmallParts(mesh.geometry, LOW_PART_SIZE);
+      if (!simpler) return;
+      mesh.geometry.dispose();
+      mesh.geometry = simpler;
+    });
+    const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin, loose: true }];
+    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) owners.push({ zones: [id], root: this.ship.zones[id].group });
+    for (const id of LOCKED_IDS) {
+      const { low, high } = this.ship.doors[id].portal;
+      owners.push({ zones: [low!, high!], root: this.ship.doorGroups[id] });
+    }
+    this.lowMerge = new LowMerge(owners, this.noMerge, new Set(this.floorMeshes), this.animatedMaterials, this.ownLight, getActiveEngine()?.willDrawShadows() !== false);
+    this.scene.add(this.lowMerge.group);
   }
 
   /**

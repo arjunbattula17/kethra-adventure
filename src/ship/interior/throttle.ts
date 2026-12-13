@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { InteriorCtx } from './ctx';
 
 /**
@@ -19,6 +20,8 @@ export interface Throttle {
 
 /** Beside the chart on the deck's right, within a seated pilot's reach. */
 const AT = { x: 0.62, y: 1.02, z: -4.49 };
+/** How bright a lit pod lamp glows; an armed one is a third of it, in amber. */
+const LIT = 2.4;
 
 export function buildThrottle(ctx: InteriorCtx): Throttle {
   const group = new THREE.Group();
@@ -32,42 +35,40 @@ export function buildThrottle(ctx: InteriorCtx): Throttle {
   const base = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.24), dark);
   base.position.y = 0.017;
   group.add(base);
-  for (const x of [-0.055, 0.055]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.2), steel);
-    rail.position.set(x, 0.055, 0);
-    group.add(rail);
-  }
+  // The two rails are one mesh, and so are the arm and its grip: each pair is one material and never
+  // moves apart, and the room this stands in has few draw calls to spare on the Performance tier.
+  group.add(new THREE.Mesh(mergeGeometries([-0.055, 0.055].map((x) => new THREE.BoxGeometry(0.012, 0.05, 0.2).translate(x, 0.055, 0))), steel));
   const pivot = new THREE.Group();
   pivot.position.set(0, 0.05, 0.04);
   group.add(pivot);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.17, 10), steel);
-  arm.position.y = 0.085;
-  pivot.add(arm);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.04, 0.05), steel);
-  grip.position.y = 0.18;
-  pivot.add(grip);
+  pivot.add(new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.011, 0.013, 0.17, 10).translate(0, 0.085, 0), new THREE.BoxGeometry(0.075, 0.04, 0.05).translate(0, 0.18, 0)]), steel));
   // A band round the grip's middle, proud of it by 2 mm: a ring of light from any side. On the grip's
   // top it read, from above, as a flat amber square.
   const rimBand = new THREE.Mesh(new THREE.BoxGeometry(0.079, 0.008, 0.054), rim);
   rimBand.position.y = 0.18;
   pivot.add(rimBand);
 
-  // Four pod lamps in a row along the base: one per engine.
-  const pods: THREE.MeshStandardMaterial[] = [];
-  for (let i = 0; i < 4; i++) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x1a1612, emissive: 0xd9a441, emissiveIntensity: 0, roughness: 0.3 });
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 12), mat);
-    lamp.position.set(-0.105, 0.036, -0.075 + i * 0.05);
-    group.add(lamp);
-    pods.push(mat);
-  }
+  // Four pod lamps in a row along the base: one per engine. They are one mesh and one material, each
+  // lamp reading its glow from its own texel of a 4 x 1 texture: four materials were four draw calls.
+  const texels = new Uint8Array(16);
+  const glow = new THREE.DataTexture(texels, 4, 1);
+  glow.colorSpace = THREE.SRGBColorSpace;
+  glow.needsUpdate = true;
+  const pods = new THREE.MeshStandardMaterial({ color: 0x1a1612, emissive: 0xffffff, emissiveMap: glow, emissiveIntensity: LIT, roughness: 0.3 });
+  const lamps = [0, 1, 2, 3].map((i) => {
+    const lamp = new THREE.CylinderGeometry(0.009, 0.009, 0.006, 12).translate(-0.105, 0.036, -0.075 + i * 0.05);
+    const uv = lamp.getAttribute('uv');
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, (i + 0.5) / 4, 0.5);
+    return lamp;
+  });
+  group.add(new THREE.Mesh(mergeGeometries(lamps), pods));
 
   ctx.scene.add(group);
   group.traverse((o) => ctx.noMerge.add(o));
-  for (const m of [steel, dark, rim, ...pods]) ctx.animatedMaterials.add(m);
+  for (const m of [steel, dark, rim, pods]) ctx.animatedMaterials.add(m);
 
-  const white = new THREE.Color(0xfff4e0);
-  const amber = new THREE.Color(0xd9a441);
+  const white = new THREE.Color(0xfff4e0).getHex();
+  const amber = new THREE.Color(0xd9a441).multiplyScalar(0.8 / LIT).getHex();
   const set = (k: number) => (pivot.rotation.x = THREE.MathUtils.lerp(-0.55, 0.6, k));
   set(0);
   return {
@@ -78,9 +79,9 @@ export function buildThrottle(ctx: InteriorCtx): Throttle {
       rim.emissiveIntensity = 1.6 * k;
     },
     setPod(i, state) {
-      const m = pods[i];
-      m.emissive.copy(state === 2 ? white : amber);
-      m.emissiveIntensity = state === 0 ? 0 : state === 1 ? 0.8 : 2.4;
+      const hex = state === 0 ? 0 : state === 1 ? amber : white;
+      texels.set([hex >> 16, (hex >> 8) & 255, hex & 255], i * 4);
+      glow.needsUpdate = true;
     },
   };
 }

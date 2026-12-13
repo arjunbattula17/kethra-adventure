@@ -40,6 +40,12 @@ const fold = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class ZoneSight {
   readonly visible = new Set<ZoneId>();
+  /**
+   * For each zone in view, the part of the view it is seen through: two bearings from the way the
+   * eye faces (radians, positive to the left). The eye's own zone is seen all round. Where a zone
+   * shows through two openings this is the span that holds both.
+   */
+  readonly windows = new Map<ZoneId, [number, number]>();
   /** The zone the player is in; kept through the instant between two footprints. */
   here: ZoneId = 'watch';
   /** Set by the scene for its quality tier. */
@@ -55,6 +61,8 @@ export class ZoneSight {
     this.here = zoneAt(x, z) ?? this.here;
     this.visible.clear();
     this.visible.add(this.here);
+    this.windows.clear();
+    this.windows.set(this.here, [-Math.PI, Math.PI]);
     this.look(this.here, x, z, yaw, -halfFov - MARGIN, halfFov + MARGIN, isOpen, null, 0);
     return this.visible;
   }
@@ -83,6 +91,11 @@ export class ZoneSight {
         if (a1 - a0 < (depth === 0 ? 0 : this.reach.sliver)) continue;
       }
       this.visible.add(next);
+      const window = this.windows.get(next);
+      if (window) {
+        window[0] = Math.min(window[0], a0);
+        window[1] = Math.max(window[1], a1);
+      } else this.windows.set(next, [a0, a1]);
       this.look(next, x, z, yaw, a0, a1, isOpen, p, depth + 1);
     }
   }
