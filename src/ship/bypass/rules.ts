@@ -28,6 +28,17 @@ export interface BypassConfig {
   sparks: number;
   /** Seconds after any spark before one on the lock's wire counts again. */
   recharge: number;
+  /**
+   * A miss this near the green band, in seconds of the marker's travel, is a slip: the bolt goes
+   * forward a notch. One made further off than that trips the bus.
+   */
+  nearMiss: number;
+  /**
+   * Seconds the bus takes to settle after the first trip, and the most it ever takes: each trip
+   * since the last good spark doubles the wait.
+   */
+  trip: number;
+  tripMax: number;
   /** Seconds without the live wire selected before the sticker pulses, and before the wire glints. */
   hintSticker: number;
   hintGlint: number;
@@ -46,9 +57,11 @@ export interface BypassConfig {
  * What a spark did. `no-wire`: the probe is on nothing. `wrong-feed`: the wire is not the lock's,
  * and the bolt does not move. `recharging`: it came too soon after the last spark, and the bolt
  * does not move. `hit` and `miss` move the bolt a notch; `open` is the hit that opens the lock,
- * and every spark after it.
+ * and every spark after it. `trip`: the marker was nowhere near the band, the bolt falls all the
+ * way back and the bus needs time to settle. `settling`: it came while the bus was settling, and
+ * the bolt does not move.
  */
-export type SparkResult = 'no-wire' | 'wrong-feed' | 'recharging' | 'hit' | 'miss' | 'open';
+export type SparkResult = 'no-wire' | 'wrong-feed' | 'recharging' | 'hit' | 'miss' | 'trip' | 'settling' | 'open';
 
 /** The band starts in the middle of the bar. */
 const BAND_START_CENTRE = 0.5;
@@ -64,6 +77,10 @@ export class BypassGame {
   private bandCentre = BAND_START_CENTRE;
   private drawn = 0;
   private missRun = 0;
+  /** Trips since the last good spark. */
+  private tripRun = 0;
+  /** Seconds until the bus has settled after a trip. */
+  private tripLeft = 0;
   private easedOff = false;
   private searching = 0;
   /** Seconds since the last spark of any kind. */
@@ -115,6 +132,11 @@ export class BypassGame {
 
   get solved(): boolean {
     return this.open;
+  }
+
+  /** Seconds until the bus has settled after a trip: no spark counts until then. Zero when it is steady. */
+  get settling(): number {
+    return this.tripLeft;
   }
 
   /** Whether the box has eased off after a run of misses (the panel never says so). */
@@ -176,6 +198,7 @@ export class BypassGame {
     if (this.open || dt <= 0) return;
     this.phase = (this.phase + dt / this.crossingSeconds) % 2;
     this.sinceSpark += dt;
+    this.tripLeft = Math.max(0, this.tripLeft - dt);
     if (!this.onLiveWire) this.searching += dt;
   }
 
@@ -186,11 +209,13 @@ export class BypassGame {
     this.sinceSpark = 0;
     if (this.selectedWire === null) return 'no-wire';
     if (!this.onLiveWire) return 'wrong-feed';
+    if (this.tripLeft > 0) return 'settling';
     if (!charged) return 'recharging';
     const [from, to] = this.bandRange;
     const at = this.marker;
     if (at >= from && at <= to) {
       this.missRun = 0;
+      this.tripRun = 0;
       this.drawn += 1;
       if (this.drawn >= this.cfg.sparks) {
         this.open = true;
@@ -199,7 +224,8 @@ export class BypassGame {
       if (this.cfg.bandMoves) this.moveBand();
       return 'hit';
     }
-    return this.miss();
+    const off = (at < from ? from - at : at - to) * this.crossingSeconds;
+    return off <= this.cfg.nearMiss ? this.miss() : this.tripBus();
   }
 
   /** A miss whatever the marker says: the debug harness's "fail", through the same rule as a real one. */
@@ -222,6 +248,20 @@ export class BypassGame {
       this.bandCentre = this.clampCentre(this.bandCentre);
     }
     return 'miss';
+  }
+
+  /**
+   * A spark with the marker nowhere near the band: someone who is watching the marker does not make
+   * one, and someone who is not makes them most of the time. The bolt falls all the way back, and no
+   * spark counts until the bus has settled. The run of misses that eases the box off starts again:
+   * the box eases off for someone who is trying.
+   */
+  private tripBus(): SparkResult {
+    this.drawn = 0;
+    this.missRun = 0;
+    this.tripRun += 1;
+    this.tripLeft = Math.min(this.cfg.tripMax, this.cfg.trip * 2 ** (this.tripRun - 1));
+    return 'trip';
   }
 
   /** Keeps the whole band on the bar. */
@@ -265,6 +305,9 @@ export function bypassConfig(
     TARGET_VOLTS: number;
     SPARKS: number;
     RECHARGE: number;
+    NEAR_MISS: number;
+    TRIP: number;
+    TRIP_MAX: number;
     HINT_STICKER: number;
     HINT_GLINT: number;
     MISS_STREAK: number;
@@ -287,6 +330,9 @@ export function bypassConfig(
     bandMoves: d.bandMoves,
     sparks: tuning.SPARKS,
     recharge: tuning.RECHARGE,
+    nearMiss: tuning.NEAR_MISS,
+    trip: tuning.TRIP,
+    tripMax: tuning.TRIP_MAX,
     hintSticker: tuning.HINT_STICKER,
     hintGlint: tuning.HINT_GLINT,
     missStreak: tuning.MISS_STREAK,

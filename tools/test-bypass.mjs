@@ -37,7 +37,27 @@ function waitFor(game, inside) {
 }
 /** A spark a player means: the last one has recharged, and the marker is where they want it. */
 const hit = (game) => (run(game, BYPASS.RECHARGE), waitFor(game, true) ? game.spark() : 'never-in-band');
-const miss = (game) => (run(game, BYPASS.RECHARGE), waitFor(game, false) ? game.spark() : 'never-out-of-band');
+/** How far outside the green band the marker is, in seconds of its travel; zero inside it. */
+function offBand(game) {
+  const [from, to] = game.bandRange;
+  const at = game.marker;
+  return (at < from ? from - at : at > to ? at - to : 0) * game.crossingSeconds;
+}
+/** Runs the clock until `test` holds; false if it never does. */
+function waitUntil(game, test) {
+  for (let i = 0; i < 240 * 20; i++) {
+    if (test()) return true;
+    game.tick(STEP);
+  }
+  return false;
+}
+/**
+ * A miss by someone watching the needle: just early or just late, inside BYPASS.NEAR_MISS of the
+ * band. This is the miss §5.2 speaks of; one made further off is a trip (D-54, below).
+ */
+const miss = (game) => (run(game, BYPASS.RECHARGE), waitUntil(game, () => offBand(game) > 2 * STEP && offBand(game) < BYPASS.NEAR_MISS - 2 * STEP) ? game.spark() : 'never-near-the-band');
+/** A spark with the needle nowhere near the green: further off than BYPASS.NEAR_MISS. */
+const far = (game) => (run(game, BYPASS.RECHARGE), waitUntil(game, () => offBand(game) > BYPASS.NEAR_MISS + 2 * STEP) ? game.spark() : 'never-far-from-the-band');
 
 for (const door of ['A', 'B']) {
   const tune = BYPASS[door];
@@ -288,7 +308,7 @@ for (const door of ['A', 'B']) {
     check(`door ${door}: D-52 and it starts the wait again`, still === 'recharging' && game.spark() === 'recharging' && game.notches === 1);
     run(game, BYPASS.RECHARGE);
     const counted = game.spark();
-    check(`door ${door}: D-52 after ${BYPASS.RECHARGE} s without one, a spark counts again`, counted === 'hit' || counted === 'miss', counted);
+    check(`door ${door}: D-52 after ${BYPASS.RECHARGE} s without one, a spark counts again`, counted === 'hit' || counted === 'miss' || counted === 'trip', counted);
   }
   // Every start of the needle, every pace of key from one a frame to just inside the recharge, both stats.
   let opened = 0;
@@ -329,6 +349,129 @@ for (const door of ['A', 'B']) {
     if (game.solved) lucky++;
   }
   check(`door ${door}: D-52 300 seeded runs of random keys, 30 s each, open nothing`, lucky === 0, `${lucky} opened`);
+}
+
+// ---------------------------------------------------------------- sparks without looking (DECISIONS D-54)
+// The rule: a spark on the lock's wire with the needle further than BYPASS.NEAR_MISS (seconds of
+// its travel) from the green trips the bus. The bolt falls all the way back and no spark counts
+// for BYPASS.TRIP seconds, doubling with each trip since the last good spark, up to TRIP_MAX.
+// Before it, tapping Spark without looking opened door A in six to eight tries in ten inside a
+// minute, and door B in four to seven.
+const gauss = (rand) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+for (const door of ['A', 'B']) {
+  const tune = BYPASS[door];
+  const live = tune.volts.indexOf(BYPASS.TARGET_VOLTS);
+  {
+    const game = make(door);
+    game.probe(live);
+    hit(game);
+    hit(game);
+    const tripped = far(game);
+    check(`door ${door}: D-54 a spark with the needle far from the green trips the bus, and the bolt falls right back`, tripped === 'trip' && game.notches === 0, `${tripped}, ${game.notches}`);
+    check(`door ${door}: D-54 the bus then takes ${BYPASS.TRIP} s to settle`, near(game.settling, BYPASS.TRIP));
+    run(game, BYPASS.RECHARGE);
+    waitFor(game, true);
+    const left = game.settling;
+    const during = game.spark();
+    check(`door ${door}: D-54 a spark while it settles does nothing, even in the green`, during === 'settling' && game.notches === 0, during);
+    check(`door ${door}: D-54 and does not make the wait longer`, near(game.settling, left));
+    game.probe((live + 1) % tune.volts.length);
+    check(`door ${door}: D-54 another wire still answers while it settles`, game.spark() === 'wrong-feed');
+    game.probe(live);
+    run(game, BYPASS.TRIP);
+    check(`door ${door}: D-54 once it has settled a spark counts again`, game.settling === 0 && hit(game) === 'hit' && game.notches === 1);
+  }
+  {
+    const game = make(door);
+    game.probe(live);
+    const waits = [];
+    for (let n = 0; n < 5; n++) {
+      far(game);
+      waits.push(game.settling);
+      run(game, game.settling);
+    }
+    const expected = [0, 1, 2, 3, 4].map((n) => Math.min(BYPASS.TRIP_MAX, BYPASS.TRIP * 2 ** n));
+    check(`door ${door}: D-54 each trip in a row doubles the wait, up to ${BYPASS.TRIP_MAX} s`, waits.every((w, i) => near(w, expected[i])), waits.map((w) => w.toFixed(1)).join(', '));
+    hit(game);
+    far(game);
+    check(`door ${door}: D-54 a good spark puts the wait back to ${BYPASS.TRIP} s`, near(game.settling, BYPASS.TRIP), game.settling.toFixed(2));
+  }
+  {
+    // §5.2's slip is kept for the miss a player makes: a notch, not the whole bolt, and no wait.
+    const game = make(door);
+    game.probe(live);
+    hit(game);
+    hit(game);
+    const slip = miss(game);
+    check(`door ${door}: D-54 a miss within ${BYPASS.NEAR_MISS} s of the green is still a slip of one notch, with no wait`, slip === 'miss' && game.notches === 1 && game.settling === 0, `${slip}, ${game.notches}`);
+  }
+  {
+    // The box eases off for someone who is trying: a trip starts the run of misses again.
+    const game = make(door);
+    game.probe(live);
+    for (let n = 0; n < BYPASS.MISS_STREAK - 1; n++) miss(game);
+    far(game);
+    run(game, game.settling);
+    for (let n = 0; n < BYPASS.MISS_STREAK - 1; n++) miss(game);
+    const before = game.eased;
+    miss(game);
+    check(`door ${door}: D-54 a trip starts the run of misses that eases the box off again`, before === false && game.eased === true);
+  }
+  for (const engineering of [1, 2]) {
+    // Sparks on the lock's wire at moments that have nothing to do with the needle: 0.3 to 1.5 s apart.
+    const RUNS = 2000;
+    let lucky = 0;
+    for (let seed = 1; seed <= RUNS; seed++) {
+      const rand = seededRandom(seed);
+      const game = make(door, engineering, seed ^ 0x9e3779b9);
+      run(game, rand() * tune.sweep * 2);
+      game.probe(live);
+      for (let at = 0; at < 60 && !game.solved; ) {
+        const gap = 0.3 + rand() * 1.2;
+        game.tick(gap);
+        at += gap;
+        game.spark();
+      }
+      if (game.solved) lucky++;
+    }
+    const share = (lucky / RUNS) * 100;
+    check(`door ${door}, Engineering ${engineering}: D-54 Spark tapped without looking for a minute opens the lock in fewer than one try in three (${share.toFixed(0)} % of ${RUNS})`, share < 33.3);
+    // Someone watching: a spark at each pass of the green's middle, give or take 0.08 s, waiting out a trip.
+    let opened = 0;
+    let trips = 0;
+    const times = [];
+    for (let seed = 1; seed <= 500; seed++) {
+      const rand = seededRandom(seed);
+      const game = make(door, engineering, seed ^ 0x9e3779b9);
+      run(game, rand() * tune.sweep * 2);
+      game.probe(live);
+      let at = 0;
+      while (at < 60 && !game.solved) {
+        // To the middle of the next pass through the green that is at least a reaction away.
+        let wait = Math.max(0.35, game.settling + 0.05);
+        for (let t = 0; t < 4; t += STEP) {
+          const centre = (game.bandRange[0] + game.bandRange[1]) / 2;
+          const from = game.marker;
+          game.tick(STEP);
+          at += STEP;
+          if (t >= wait && (from - centre) * (game.marker - centre) <= 0) break;
+        }
+        const late = gauss(rand) * 0.08;
+        if (late > 0) {
+          run(game, late);
+          at += late;
+        }
+        const r = game.spark();
+        if (r === 'trip') trips++;
+      }
+      if (game.solved) {
+        opened++;
+        times.push(at);
+      }
+    }
+    times.sort((a, b) => a - b);
+    check(`door ${door}, Engineering ${engineering}: D-54 someone who sparks within about 0.08 s of the green's middle always opens it (median ${times[times.length >> 1]?.toFixed(1)} s) and is all but never tripped (${trips} trips in 500 runs)`, opened === 500 && trips <= 5);
+  }
 }
 
 // ---------------------------------------------------------------- the two doors, compared

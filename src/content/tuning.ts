@@ -242,6 +242,17 @@ export const BYPASS = {
    * the green arc). Two sparks a player means are a pass of the needle apart, 0.8 s or more.
    */
   RECHARGE: 0.3,
+  /**
+   * A spark that misses the green arc by no more than this many seconds of the needle's travel is a
+   * slip: the bolt goes forward a notch, as a miss always did. One made further off trips the bus:
+   * the bolt falls right back, and no spark counts for TRIP seconds, doubling with each trip since
+   * the last good spark, up to TRIP_MAX. Someone watching the needle does not spark that far off;
+   * someone tapping without looking does most of the time, and used to open door A in about six
+   * tries in ten inside a minute (DECISIONS D-54, tools/test-bypass.mjs).
+   */
+  NEAR_MISS: 0.2,
+  TRIP: 2,
+  TRIP_MAX: 8,
   /** Door A, the gunner's: lock solenoid, door motor, frame lamp, door display, as the picture has them. */
   A: { volts: [12, 48, 24, 5], band: 0.22, sweep: 1.1, bandMoves: false, tornSticker: false },
   /** Door B, the pilot's: one more wire, all five blackened and tangled, a narrower arc that moves, and a torn feed plate. */

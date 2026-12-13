@@ -176,6 +176,10 @@ body.reduced-motion .bypass-panel.step-1:not(.dragging-feed) .bx-feed-pulse { an
 .bypass-status.nudge { animation: bypass-nudge 0.6s var(--ease-decelerate); }
 @keyframes bypass-nudge { 0%, 40% { color: var(--warn); } 100% { color: var(--ink-dim); } }
 .bypass-panel.solved .bypass-status { color: var(--success); }
+/* The bus settling after a trip: the needle fades and the Spark button with it, until a spark counts again. */
+.bypass-panel.tripped .bypass-status { color: var(--warn); animation: none; }
+.bypass-panel.tripped .bx-needle { opacity: 0.4; }
+.bypass-panel.tripped .bypass-spark { opacity: 0.5; }
 .bypass-spark { display: inline-flex; align-items: center; min-width: 140px; justify-content: center; }
 .bypass-spark .keycap { color: var(--void); border-color: rgba(7, 8, 10, 0.5); background: transparent; }
 .bypass-close { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-dim); font-size: calc(14px * var(--text-scale)); }

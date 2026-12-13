@@ -277,6 +277,8 @@ export const STRINGS = {
   'bypass.wrong': 'Wrong feed. No current to the lock.',
   'bypass.pick': 'Touch the feed to a wire first.',
   'bypass.fast': 'Too fast. One spark at a time.',
+  'bypass.trip': 'Bus tripped. Let it settle, then spark in the green.',
+  'bypass.settling': 'Still settling. Wait for the needle to come back.',
   'bypass.spark': 'Spark',
   'bypass.solved': 'Lock open',
   'bypass.rating': '· {v}V',

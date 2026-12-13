@@ -361,6 +361,18 @@ export class BypassPanel {
         this.burst('dull');
         this.say(t('bypass.fast'), true);
         break;
+      case 'settling':
+        this.burst('dull');
+        this.say(t('bypass.settling'), true);
+        break;
+      case 'trip':
+        gameState.noteMistake(this.puzzle);
+        ShipSounds.fizzle();
+        if (this.boltSpring && this.boltSpring.target !== this.boltX(game.notches)) ShipSounds.bolt(false);
+        this.burst('miss');
+        d.panel.classList.add('tripped');
+        this.say(t('bypass.trip'), true);
+        break;
       case 'hit':
         ShipSounds.spark();
         ShipSounds.bolt(true);
@@ -431,6 +443,10 @@ export class BypassPanel {
     if (coachShowing()) return;
     const hintsBefore = (game.stickerPulse ? 1 : 0) + (game.glint === null ? 0 : 2);
     game.tick(dt);
+    if (game.settling === 0 && this.drawn.panel.classList.contains('tripped')) {
+      this.drawn.panel.classList.remove('tripped');
+      this.say('');
+    }
     // A hint counts as used from the moment it shows.
     if (game.stickerPulse) gameState.noteHint(this.puzzle, 'sticker');
     if (game.glint !== null) gameState.noteHint(this.puzzle, 'glint');
