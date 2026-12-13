@@ -309,7 +309,7 @@ export const STRINGS = {
   'coach.bypass.timing.title': 'Timing',
   'coach.bypass.timing.body': 'The power is unstable. Press Space when the needle is in the green.',
   'coach.bypass.bolt.title': 'The bolt',
-  'coach.bypass.bolt.body': 'Three clean pulses open the lock. A miss slides it back one.',
+  'coach.bypass.bolt.body': 'Three clean pulses open the lock. A near miss slides it back one. A wild one trips the bus.',
   'coach.bypass.burned.title': 'Scorched labels',
   'coach.bypass.burned.body': 'Each wire has its own colour. Follow one from its part down to its end.',
 
