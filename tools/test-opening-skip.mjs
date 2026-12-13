@@ -98,16 +98,24 @@ const CASES = {
 
   async uncovering() {
     const page = await newGame();
+    // The cover's own animation is slowed, so that the hold falls inside the uncovering. It used to
+    // be the debugger's page-wide rate: put back to 1, that left the cover's clock six minutes
+    // before its start in some runs, the cover never lifted, and the case failed on a game that
+    // was fine (2026-12-13: this build and the one before it, alike).
+    const coverRate = (rate) =>
+      page.waitForFunction((r) => {
+        const cover = document.getAnimations().find((a) => a.effect?.target?.classList.contains('scan-cover'));
+        cover?.updatePlaybackRate(r);
+        return !!cover;
+      }, rate, { timeout: 120000, polling: 20 });
     await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'IntroScene', undefined, { timeout: 120000, polling: 20 });
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Animation.enable');
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.025 });
+    await coverRate(0.025);
     await offered(page);
     const before = await snap(page);
     await page.keyboard.down('Space');
     await page.waitForTimeout(2500);
     await page.keyboard.up('Space');
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    await coverRate(1);
     const s = await aboard(page, 120);
     check('held while the opening is still being uncovered: aboard, at the wake', isAboard(s), `transition running at the hold: ${before.busy}; then ${JSON.stringify(s)}`);
     await page.context().close();

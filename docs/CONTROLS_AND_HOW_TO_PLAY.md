@@ -105,7 +105,9 @@ at each. **Levels** on the title screen starts again from any level you have alr
 6. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the ship's bus) onto the
    wire of the part that needs 12 V; read the rating plates under the parts. Step 2: press
    `Space` when the BUS STABILITY needle is in the green. A good pulse draws the bolt back one
-   notch; a miss lets it slide back one. Three good pulses open the doors.
+   notch; a near miss lets it slide back one. A pulse with the needle nowhere near the green trips
+   the bus: the bolt falls right back and the box needs a couple of seconds to settle (longer each
+   time). Three good pulses open the doors.
 7. **The gunner's seat.** Go in and sit in the turret.
 8. **Clearance (the rocks).** Rocks are drifting around the ship, and it is not safe to leave until
    they are cleared. They come at the front window only. Turn the debris laser with the mouse or the

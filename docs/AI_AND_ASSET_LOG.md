@@ -13,6 +13,29 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-11 to 2026-12-13 (Claude Code, model Claude Fable 5.2): the completion pass
+
+**What the team asked for:** one pasted brief ("Final competition-ready completion"): fix the
+remaining known issues rather than list them, test the whole build on every graphics tier, update
+the documents, commit, and push the integration branch (no force push, no deploy).
+
+**What the AI did (DECISIONS D-54):** found why five Performance-tier views were over the draw
+budget and why the earlier regrouping was slower, and wrote a different fix (`lowMerge.ts`, with a
+pixel-comparison test); modelled the Bypass lock, measured how often blind tapping opened it, and
+added the trip rule with its numbers and tests; fixed a caption shown over the last shot and a
+prompt under a caption; repaired one test that failed for a reason of its own; ran every suite and
+three tiers of benchmarks. No new asset, model, texture, sound or font was added.
+
+**What the AI decided, which the team should check:** the trip rule's three numbers (0.2 s, 2 s,
+8 s) and its wording on the box; that a steady tapper near the needle's tempo can still open
+door A; allowing 4 differing pixels a view in the new test; dropping the "fixed places" speed-up;
+leaving Balanced and Quality's Commons view at the edge of its budget; reporting the frame-time
+target as unconfirmed rather than re-running until a good number came up.
+
+**What the team must be able to explain:** why one draw call per material is cheaper than many
+(the cost is per draw, not per triangle); what "only the parts in view" means (a doorway is a
+window; what is outside it cannot be seen); why a far-off spark is punished and a near miss is not.
+
 ## Session 2026-12-10 (Claude Code, model Claude Fable 5.2): the readiness pass
 
 **What the team asked for:** one pasted brief ("Final competition readiness pass"): bring the

@@ -1604,3 +1604,153 @@ docs/PERF_LOG.md):
 - `feat/whole-ship` still points at `4ef414b`. This branch contains it, so it can be moved here
   with a fast-forward when the user says so.
 - **To undo:** the two merges and each fix are their own commits on `integration/whole-ship-final`.
+
+### D-54 · CHANGE · Completion pass: every Performance-tier view inside its draw budget by a real merge, a lock that tapping without looking seldom opens, two interface fixes — *Done 2026-12-13 on branch integration/whole-ship-final; pushed to origin, and the local `feat/whole-ship` (which has no branch on origin) fast-forwarded to it; not merged to master, not deployed*
+
+The brief ("Final competition-ready completion") asked for the known issues to be fixed rather
+than written down, the whole build tested, and the result pushed. Started from `ce4b3f0` (D-53),
+checked to contain `4ef414b`, `0631ef3` and `7a5469e` and not `750156f`.
+
+**1. The Performance tier: all 23 views inside both count budgets (five were over).**
+- **Why they were over** [sourced: a per-frame list of draws on `ce4b3f0`, 2026-12-12]. The Watch
+  Room is one group of about 132 draw calls, 127 materials and 142k triangles, and all of it was
+  drawn whenever any of it showed through its doorway (entering the Commons: 186 calls, 184k
+  triangles). The rest of the ship is built from about 14 kit materials, and every zone drew its
+  own copy of each (the Commons' middle: 171 calls over seven zones).
+- **Why `perf/low-regroup` met the budget and had worse slow frames** (D-52). It put each
+  material's pieces in a three.js BatchedMesh. That is counted as one call, but the graphics driver
+  still draws the pieces one after another, with a lookup per piece, and it added 20 shader
+  variants. A processor profile at the 6× throttle shows where a frame goes: entering the Commons
+  facing the Watch Room, 21.2 ms a frame, of which 15.3 ms is drawing, 8.2 ms of that choosing each
+  draw's program and 4.5 ms sending its settings [sourced: Chrome CPU profile of an unminified
+  build, 2026-12-12]. The cost is per real draw, and the regrouping did not remove real draws.
+- **What is built instead** (`src/ship/interior/lowMerge.ts`, Performance tier only). Materials
+  that draw alike are shared across the whole ship. Every static, opaque mesh of one material,
+  from every zone, becomes one mesh with its vertices already in place. Its triangle list is kept
+  part by part (a part is one source mesh, or a 4 m square of a mesh over 1,500 triangles): 32
+  merged meshes of about 900 parts. Each frame the parts in view are found, by the window ZoneSight
+  already works out for each zone and by the camera's view, and when that set changes the list
+  sent to the graphics card is rewritten with those parts only. So: one real draw per material, of
+  only the triangles in view. Transparent things are not merged (their order matters). What is
+  left of the Watch Room (things that move, one-off things) is taken off the camera's layer thing
+  by thing when out of view. From the side branch: the Watch Room's parts of 4 cm or less drawn as
+  boxes (`lowDetail.ts`). The helm's throttle went from ten draw calls to four on every tier
+  (its rails, its arm and grip, and its four pod lamps are one mesh each; the lamps read their
+  glow from a 4 × 1 texture, so each still lights by itself).
+- **Result** [sourced: `tools/perf-wake.mjs`, 2026-12-13, table in docs/PERF_LOG.md]. Worst view
+  for calls: the Watch Room passage, 147 of 150 (was 172). Worst for triangles: entering the
+  Commons, 140k of 150k (was 185k). No view is over either budget.
+- **Nothing drawn changes, and a test holds it to that.** `tools/test-low-merge.mjs` draws 3,168
+  views twice in the same instant (22 spots, 24 bearings, 3 tilts, both ways of reaching the
+  tier), as played and with every zone in sight drawn whole, and compares the pixels. The first
+  runs found real faults, now fixed: a door frame or beam that touches its zone's wall shows beside
+  the doorway and was being left out (100 to 1,400 pixels); the doorway's hole is a few centimetres
+  wider than its plan. What is left is 0 to 3 pixels in a view, where the room behind shows
+  through a hairline gap between two wall panels; the test allows 4 and says why.
+- **Found by the collision test, and fixed.** The Watch Room's decks were among the things taken
+  off the camera's layer when out of view, and the ray that finds the player's feet reads that
+  layer: from elsewhere in the ship the Watch Room had no deck to stand on. Decks are never taken
+  off it.
+- **Tried and dropped.** Working out each fixed object's place once instead of every frame (1.5 ms
+  of the 21.2 at 6×). The broad version stopped the stars beyond the window turning; the safe
+  version covered 25 objects of 1,450. Not worth its risk.
+- **Costs.** 0.26 s more to build the ship on this tier, and 0.24 s when the start-up benchmark
+  brings a ship built for Quality down to it (was 0.003 s), behind the loading cover in both cases;
+  the 21 s of warming that follows is unchanged [sourced: a timing probe, dev PC, 2026-12-13].
+- **Frame times are not confirmed on this build.** Every timed reading this pass was taken with
+  another program, a game, running on the same graphics card (not ours to close), and it moved the
+  numbers more than the change did: the gunner's seat, at 25 calls, read p95 26.8 ms. On the four
+  Watch Room views the unchanged build and this one, measured back to back under that load, read
+  p95 38.9, 38.8, 41.5, 50.5 ms against 40.8, 34.5, 37.6, 35.4 ms. An earlier sweep the same day,
+  in a quieter hour and before the culling fixes, had 20 of 23 views at p95 23.4 ms or under. So:
+  the counts are met; the 33 ms target at 6× is neither shown met nor shown missed. All of it is
+  a simulation on the dev PC; no school laptop has run this build.
+- **The benchmark was measuring the dark views at the wrong moment.** The engine's background
+  lighting upgrade starts 4 s after a scene arrives, and the Performance tier holds 30 fps while it
+  runs. `perf-wake` waited for it to end but not for it to begin, so views reached in under 4 s
+  were timed during it. It now waits for both.
+- **Seen with the corrected benchmark, not caused here, not fixed:** on Balanced and Quality the
+  Commons' middle peaks at 352 to 366 calls against 350 in some frames (329 in others); the
+  unchanged build reads 356 to 357 with the same tool. Those tiers draw as they did.
+
+**2. Bypass: tapping Spark without looking no longer opens the lock more often than not.**
+- **What was wrong** [sourced: a model of the shipped rules, 2,000 seeded runs a case,
+  2026-12-12]. With the feed on the lock's wire, sparks at moments that have nothing to do with the
+  needle (0.3 to 1.5 s apart) opened door A in 62 to 81 % of one-minute tries and door B in 40 to
+  67 %. A miss only cost one notch, the bolt could not go below zero, and four misses in a row
+  widened the green arc.
+- **The rule added** (`rules.ts`; `BYPASS.NEAR_MISS`, `TRIP`, `TRIP_MAX`). A spark with the needle
+  more than 0.2 s of its travel from the green trips the bus: the bolt falls right back and no
+  spark counts for 2 s, doubling with each trip since the last good spark, up to 8 s. A miss
+  nearer than that is the slip of one notch it always was. A trip also starts the run of misses
+  that eases the box off again: the box eases off for someone who is trying. The box says "Bus
+  tripped. Let it settle, then spark in the green.", and the needle and the Spark button fade until
+  a spark counts again. The bolt's coach mark now ends "A wild one trips the bus."
+- **After** [sourced: `node tools/test-bypass.mjs`, 2026-12-13]: door A 16 and 26 % (Engineering
+  1 and 2), door B 9 and 17 %. The test fails above one try in three.
+- **What a player who watches the needle pays:** nothing measured. Sparking within about 0.08 s of
+  the green's middle: always opens, median 2.8 to 3.3 s, 2 trips in 2,000 runs. The timed run's two
+  locks are unchanged in the flow test.
+- **Not chosen:** a miss that empties the bolt (it halves the luck and hurts everyone who slips);
+  a longer wait (3 to 12 s takes door A to 10 to 17 % and makes a poor-timing player's median 2 s
+  longer); a needle that jumps after each good spark (it changes door A, the teaching door).
+- **Still true:** someone who taps steadily at close to the needle's own tempo (about 1.0 to 1.2 s
+  on door A) is in time with it whether they look or not, and usually opens it (72 to 85 % in the
+  model). A player whose timing is off by 0.18 s or more is tripped about once a lock and takes a
+  few seconds longer (model medians 10.9 against 9.3 s on door A, 19.3 against 14.8 s on door B).
+
+**3. Two things on the screen.**
+- **ORION's "Take the seat" over the last shot.** The Bridge's entry line waited for the first
+  frame on the Bridge. The ending shortcuts put the player straight into the seat, so it came
+  after the ending's own line, replaced it, and stayed up over the ship seen from outside. It is
+  not said once the seat is taken. In a played game the line is said at the door and the ending's
+  line replaces it at the seat, so only the shortcuts showed it [sourced: `tools/capture-outro.mjs`
+  stills of all four endings, looked at, 2026-12-13].
+- **"Click to look around" under a caption.** The two shared one strip at the foot of the screen
+  (ORION's first lines, before the first click). The prompt now stands above a caption while one
+  is up; measured clear of the caption and of the interact prompt at 1366 × 768 and 1024 × 600.
+
+**4. Looked at and left as they are.** The controls panel is clear of the Bypass diagram (D-53's
+fix, seen again in this pass's pictures). The four endings and their end cards play and read
+correctly in stills at nine moments each, with no one-frame brightness jump in 580 frames a shot.
+The collision check, the opening's skip and the tutorial pass their tests (below).
+
+**5. One test was failing for a reason of its own.** `tools/test-opening-skip.mjs`, "held while the
+opening is still being uncovered", failed in about half its runs, on this build and on `ce4b3f0`
+alike. It slowed every animation on the page through the debugger so that the hold fell inside the
+uncovering; putting the rate back left the cover's animation six minutes before its own start in
+some runs, so the cover never lifted. The game was not stuck: with the animation's own rate
+slowed instead, the case passes every time, and it still asserts the same thing.
+
+**Verified** (dev PC, production build, one browser at a time; code at `0d4f06e`, this entry's
+commit adds only documents and the test repair above).
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p .`, `npm run build` | clean, built |
+| `test-wake-flow.mjs` on the default tier, `--tier low`, `--tier medium`, `--tier high` | 109 passed each |
+| `test-wake-flow.mjs --timing` (at `cba7558`; the commit after it changes one sentence of a coach mark) | 100 passed; **261.5 s (4:21)** from the title to the end card |
+| `test-bypass.mjs` | 129 passed (28 new) |
+| `test-relink.mjs`, `test-clearance.mjs`, `test-endings.mjs`, `test-hidden.mjs` | 87, 63, 43, 31 passed |
+| `test-low-merge.mjs` (new) | 48 passed; most pixels differing in any view: 3 |
+| `test-opening-skip.mjs` | 15 passed, twice |
+| `test-levels.mjs`, `collision-check.mjs`, `test-aft-check.mjs` | 38, 74, 39 passed |
+| `test-title.mjs`, `test-resilience.mjs`, `smoke.mjs` | 55, 8, 6 passed |
+| `stress_tests/run.mjs` | 3 of 3 scenarios |
+| `perf-wake.mjs`, 23 views, all three tiers (at `cba7558`) | Performance: 23 of 23 inside both count budgets. Balanced and Quality: counts as before, one view at the edge (above). Frame times: see above |
+
+**Remaining.**
+- No person has played this build and no school laptop has run it; every performance number is
+  the dev PC with Chrome's 6× processor throttle.
+- The Performance tier's frame-time target is unconfirmed on this build (another program was on
+  the graphics card all pass). To settle it: `node tools/perf-wake.mjs --tiers=low --seconds=4`
+  with nothing else running.
+- Two Performance views have little room: the Watch Room passage (147 of 150 calls) and entering
+  the Commons (145). The Watch Room's remaining 105 or so draws are 105 different materials, most
+  with a painted texture of their own; merging those needs a texture atlas for tiled surfaces.
+- Balanced and Quality: the Commons' middle is at 352 to 366 calls against 350 in some frames.
+- The credits and README still say "TSA team #___"; the number is not in the repository.
+- `master` and the live sites are not touched. Production is still the one-cabin game.
+- **To undo:** each part is its own commit (`76afb4d` the merge, `8b1fdde` and `0d4f06e` the
+  lock, `cba7558` the two interface fixes). The lock's rule alone: set `BYPASS.NEAR_MISS` to
+  `Infinity` in `src/content/tuning.ts`.

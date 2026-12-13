@@ -4,6 +4,72 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-13 · The Performance tier inside its count budgets in all 23 views: static meshes merged by material across the ship, drawn part by part (DECISIONS D-54)
+
+Dev PC (RTX 4060), installed Chrome, headless, vsync on, `tools/perf-wake.mjs --seconds=4`, all 23
+views, one browser at a time, commit `cba7558`; Performance with Chrome's processor throttle at
+6×, Balanced and Quality unthrottled. "Before" is the 2026-12-11 table below. Over a budget is
+bold: Performance 150 calls and 150k triangles (80 calls for the last shot), Balanced and Quality
+350 calls and 300k triangles (160 for the last shot).
+
+**Read the frame times with care.** Another program, a game, was running on the same graphics
+card for the whole pass, and every p95 here carries it: the gunner's seat, at 25 calls, reads
+26.8 ms. They are printed so the record is whole, not as evidence for or against the 33 ms target.
+This is a simulation on the dev PC; no school laptop has run this build.
+
+| View | Performance before (`ce4b3f0`): calls avg / peak | triangles avg / peak | Performance now: calls avg / peak | triangles avg / peak | p50 / p95 ms | Balanced now: calls avg / peak | triangles avg / peak | Quality now: calls avg / peak | triangles avg / peak |
+|---|---|---|---|---|---|---|---|---|---|
+| watch-dark | 119 / 145 | 148k / **179k** | 107 / 127 | 97k / 111k | 22.4 / 44.4 | 135 / 157 | 146k / 176k | 148 / 170 | 147k / 176k |
+| watch | 120 / 144 | 149k / **172k** | 106 / 128 | 97k / 114k | 17.5 / 37.6 | 134 / 157 | 146k / 172k | 147 / 170 | 146k / 172k |
+| watch-pass | 111 / **172** | 102k / **179k** | 73 / 147 | 62k / 137k | 18.9 / 46.8 | 118 / 192 | 101k / 179k | 131 / 205 | 102k / 179k |
+| commons-dark | 73 / 144 | 56k / 78k | 47 / 77 | 36k / 47k | 17.8 / 29.4 | 127 / 302 | 106k / 199k | 140 / 315 | 105k / 199k |
+| commons-entry | 97 / **187** | 87k / **185k** | 68 / 145 | 59k / 140k | 17.8 / 36.8 | 110 / 210 | 94k / 185k | 123 / 221 | 94k / 185k |
+| commons-middle | 81 / **171** | 60k / 78k | 49 / 88 | 38k / 55k | 17.4 / 28.9 | 137 / **352** | 110k / 256k | 149 / **366** | 109k / 255k |
+| commons-aft | 90 / 128 | 68k / 108k | 51 / 71 | 43k / 85k | 22.4 / 36.3 | 101 / 161 | 77k / 136k | 114 / 174 | 77k / 136k |
+| fore-spine | 62 / 84 | 35k / 80k | 39 / 54 | 26k / 64k | 24.0 / 38.2 | 69 / 106 | 42k / 100k | 82 / 119 | 42k / 100k |
+| fore-corridor | 72 / 134 | 32k / 75k | 46 / 78 | 25k / 57k | 18.0 / 31.2 | 80 / 170 | 46k / 148k | 92 / 165 | 45k / 120k |
+| fore-corridor-port | 64 / 111 | 20k / 35k | 42 / 60 | 19k / 35k | 19.5 / 39.3 | 63 / 112 | 24k / 45k | 76 / 125 | 24k / 45k |
+| bridge | 48 / 96 | 21k / 52k | 36 / 57 | 19k / 42k | 18.7 / 33.8 | 58 / 139 | 23k / 92k | 70 / 149 | 23k / 91k |
+| turret-bay | 50 / 79 | 25k / 32k | 39 / 54 | 25k / 32k | 18.1 / 28.5 | 51 / 86 | 35k / 64k | 65 / 101 | 35k / 66k |
+| turret | 26 / 28 | 8k / 10k | 25 / 26 | 7k / 8k | 17.6 / 26.8 | 27 / 29 | 8k / 10k | 39 / 40 | 8k / 9k |
+| port-passage | 58 / 117 | 31k / 72k | 40 / 71 | 24k / 51k | 17.9 / 29.7 | 63 / 130 | 36k / 84k | 76 / 143 | 36k / 84k |
+| electrical | 32 / 50 | 23k / 47k | 26 / 38 | 18k / 42k | 17.2 / 27.1 | 36 / 62 | 24k / 48k | 50 / 89 | 24k / 85k |
+| aft-spine | 54 / 105 | 37k / 58k | 37 / 65 | 27k / 45k | 18.3 / 28.9 | 68 / 152 | 42k / 97k | 81 / 165 | 41k / 97k |
+| cargo | 63 / 106 | 65k / 91k | 35 / 58 | 42k / 67k | 17.8 / 29.3 | 75 / 172 | 67k / 134k | 88 / 185 | 67k / 134k |
+| port-engine | 44 / 79 | 32k / 59k | 26 / 40 | 25k / 53k | 17.0 / 26.2 | 53 / 102 | 39k / 87k | 66 / 115 | 39k / 86k |
+| stbd-engine | 47 / 79 | 34k / 59k | 27 / 40 | 26k / 56k | 18.2 / 28.9 | 54 / 90 | 39k / 79k | 67 / 105 | 40k / 87k |
+| port-link | 34 / 54 | 21k / 49k | 21 / 27 | 14k / 30k | 18.8 / 25.9 | 37 / 75 | 24k / 73k | 50 / 68 | 23k / 49k |
+| stbd-link | 37 / 56 | 24k / 50k | 23 / 29 | 15k / 33k | 16.8 / 26.8 | 38 / 74 | 25k / 76k | 51 / 70 | 24k / 50k |
+| drive-core | 67 / 125 | 59k / 119k | 36 / 59 | 48k / 97k | 19.5 / 34.9 | 73 / 159 | 61k / 158k | 86 / 153 | 61k / 148k |
+| outro | 20 / 21 | 58k / 59k | 21 / 21 | 58k / 59k | 16.5 / 21.4 | 21 / 22 | 59k / 59k | 30 / 31 | 59k / 59k |
+
+[sourced: six runs of `tools/perf-wake.mjs`, 2026-12-13; "before" from this file's 2026-12-11 table.]
+
+- **Counts.** Performance: 23 of 23 views inside both budgets (five were over). Worst for calls,
+  the Watch Room passage at 147; worst for triangles, entering the Commons at 140k.
+- **Balanced and Quality are drawn as before** (the merge is the Performance tier's only). The
+  Commons' middle reads 352 and 366 calls here against 350. The unchanged build reads 356 and 357
+  with the same tool, and this build read 329 twice when that view was the first of a run: some
+  frames there draw about 20 more calls and 47k more triangles than others, on both builds. It was
+  under-read before (347) because the benchmark sampled earlier; see the last note.
+- **Same hour, both builds, the four Watch Room views** (Performance, 6×, p95 ms; watch-dark,
+  watch, watch-pass, commons-entry): unchanged build 38.9, 38.8, 41.5, 50.5; this build 40.8,
+  34.5, 37.6, 35.4. Under the same load from the other program.
+- **A quieter hour, the merge's first version** (2026-12-12, before the culling fixes, which draw a
+  little more): 20 of 23 views at p95 23.4 ms or under; entering the Commons 44.1 ms; the two dark
+  views held at 30 fps by the lighting upgrade (the tool's fault, next note).
+- **Where a frame goes at 6×** (Chrome CPU profile, unminified build, entering the Commons facing
+  the Watch Room, vsync off): 21.2 ms a frame; drawing 15.3 ms, of which choosing each draw's
+  program 8.2 ms and sending its settings 4.5 ms; working out every object's place 1.5 ms; choosing
+  the parts in view 0.9 ms. Rewriting a triangle list (up to 185k entries in a frame) did not show
+  as slow frames.
+- **Build cost.** `ship:lowDetail` 264 ms on the dev PC. Bringing a Quality ship down to
+  Performance after the start-up benchmark: 237 ms (was 3 ms), then the same 21 to 22 s of warming
+  as before, behind the loading cover.
+- **The tool.** `perf-wake` now waits for the background lighting upgrade to have begun (or 5 s
+  without one) before it waits for it to end. A view reached in under 4 s, the dark room, used to
+  be measured during the upgrade, at the 30 fps the Performance tier holds meanwhile.
+
 ## 2026-12-11 · The combined build (D-51 + D-52 + master's tutorial): both tiers swept again (DECISIONS D-53)
 
 Dev PC (RTX 4060), installed Chrome, headless, vsync on, `tools/perf-wake.mjs --seconds=4` with its

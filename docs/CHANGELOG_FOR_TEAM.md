@@ -6,6 +6,37 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Completion pass: the Performance setting inside its draw budget everywhere, a lock that luck seldom opens (2026-12-13)
+
+Details: DECISIONS D-54. Branch `integration/whole-ship-final`, pushed to origin, with the local
+`feat/whole-ship` moved up to it. Not merged to master, not deployed.
+- **What changed for a player:** on the Performance setting the ship draws far less for the same
+  picture. At a Bypass lock, sparking with the needle nowhere near the green now trips the bus:
+  the bolt falls back and the box needs a couple of seconds (more each time) before it listens
+  again; a near miss is still a slip of one notch. ORION's "Take the seat" no longer hangs over the
+  last shot when an ending is played from its shortcut, and "Click to look around" no longer sits
+  under a caption.
+- **Why:** five views were over the draw budget on the setting meant for school laptops, and the
+  lock could be opened by tapping Spark without looking: in a model of the rules, six to eight
+  tries in ten on door A inside a minute.
+- **Measured:** all 23 views inside both Performance budgets (worst 147 calls of 150, 140k
+  triangles of 150k; they were 187 and 185k). Blind tapping now opens door A in 16 to 26 % of
+  one-minute tries and door B in 9 to 17 %; a player within 0.08 s of the green is not tripped.
+  The scripted run is 4:21 (261.5 s). Every suite passes [sourced: DECISIONS D-54's table].
+- **Rubric line:** technical skill (one draw per material, only what is in view, proved identical
+  pixel for pixel), puzzle design (the lock rewards watching, not tapping), polish.
+- **Still open:** no person has played it and no school laptop has run it; the Performance
+  setting's frame-time target could not be confirmed this pass because another program was using
+  the graphics card; the credits still say "TSA team #___".
+- **To a judge, in two sentences:** "The slow-laptop setting was drawing the whole first room
+  whenever a corner of it showed, so we merged the ship's fixed parts by material and send the
+  graphics card only the triangles in view, with a test that compares 3,000 views pixel for pixel
+  to prove nothing on screen changed. We also modelled our own lock puzzle, found it could be
+  opened by luck, and changed one rule so that it cannot be opened that way most of the time
+  without making it harder for someone who watches the needle."
+
+---
+
 ## One branch: both whole-ship branches and master's tutorial together, tested as one (2026-12-11)
 
 Details: DECISIONS D-53. Branch `integration/whole-ship-final`, not pushed, not merged to master,
