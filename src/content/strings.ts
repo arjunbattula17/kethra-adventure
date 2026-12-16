@@ -371,6 +371,8 @@ export const STRINGS = {
   'controls.word.fire': 'Fire',
   'controls.word.assist': 'Aim assist',
   'controls.word.mute': 'Sound on · off',
+  'controls.word.choose': 'Choose · fire',
+  'controls.word.back': 'Pause · back · leave',
 
   // The two prompts a new game opens with, one at a time in the middle of the screen
   // (src/ui/Tutorial.ts). Each stays until the player has done it.

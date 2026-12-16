@@ -166,7 +166,8 @@ export class ShipInteriorScene implements GameScene {
    */
   static preload(): Promise<unknown> {
     loadPbr('metal_plate_02');
-    return Promise.all([preloadKit([...WALL_KIT_PIECES, ...SHIP_KIT_PIECES]), pbrTexturesReady()]);
+    // OFF-WATCH's cabinet is its own small chunk (DECISIONS D-55): fetched here, not in the first download.
+    return Promise.all([preloadKit([...WALL_KIT_PIECES, ...SHIP_KIT_PIECES]), pbrTexturesReady(), import('./zones/arcadeCabinet')]);
   }
 
   private buildContext(): InteriorCtx {

@@ -3,9 +3,7 @@ import type { ShipInteriorScene } from '../ship/ShipInteriorScene';
 import type { ArcadeCabinet } from '../ship/zones/arcadeCabinet';
 import { InputManager } from '../core/InputManager';
 import { AudioSystem } from '../audio/AudioSystem';
-import { paintAttract } from './attract';
-import { ArcadeScores } from './scores';
-import { clear } from './draw';
+import { ControlsPanel } from '../ui/ControlsPanel';
 import type { ArcadeSession } from './session/ArcadeSession';
 
 /** The attract mode is repainted at most this often (DECISIONS D-55, performance). */
@@ -24,6 +22,7 @@ const _to = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 
 type SessionModule = typeof import('./session/ArcadeSession');
+type AttractKit = typeof import('./attractKit');
 
 /**
  * The OFF-WATCH cabinet aboard (DECISIONS D-55): what is always loaded. It powers the cabinet on with
@@ -41,6 +40,8 @@ export class ArcadeHost {
   private readonly hold: (on: boolean) => void;
   private readonly g: CanvasRenderingContext2D;
   private loading: Promise<SessionModule> | null = null;
+  /** The attract mode's painter, loaded while the ship is built. */
+  private kit: AttractKit | null = null;
   private power = 0;
   private bootAt = -1;
   private attractTime = 0;
@@ -55,8 +56,8 @@ export class ArcadeHost {
     this.hold = opts.hold;
     this.g = this.cab.canvas.getContext('2d')!;
     this.g.imageSmoothingEnabled = false;
-    clear(this.g, '#000');
-    this.cab.texture.needsUpdate = true;
+    this.blank();
+    void import('./attractKit').then((kit) => (this.kit = kit));
     this.cab.setPower(0);
     this.unhook = scene.addFrameHook((_elapsed, dt) => this.update(dt));
   }
@@ -76,8 +77,7 @@ export class ArcadeHost {
       this.bootAt = -1;
       this.power = 0;
       this.cab.setPower(0);
-      clear(this.g, '#000');
-      this.cab.texture.needsUpdate = true;
+      this.blank();
     }
     if (this.bootAt >= 0 && this.power < 1) {
       this.bootAt += dt;
@@ -85,12 +85,18 @@ export class ArcadeHost {
       this.cab.setPower(this.power);
     }
     this.updateHum();
-    if (this.active || this.bootAt < 0) return;
+    if (this.active || this.bootAt < 0 || !this.kit) return;
     this.attractTime += dt;
     if (this.attractTime - this.lastPaint < 1 / ATTRACT_HZ - 1e-4 && this.lastPaint >= 0) return;
     if (!this.inView()) return;
     this.lastPaint = this.attractTime;
-    paintAttract(this.g, this.attractTime, ArcadeScores.get(), this.bootAt);
+    this.kit.paintAttract(this.g, this.attractTime, this.kit.ArcadeScores.get(), this.bootAt);
+    this.cab.texture.needsUpdate = true;
+  }
+
+  private blank(): void {
+    this.g.fillStyle = '#000';
+    this.g.fillRect(0, 0, this.cab.canvas.width, this.cab.canvas.height);
     this.cab.texture.needsUpdate = true;
   }
 
@@ -154,6 +160,8 @@ export class ArcadeHost {
     this.scene.player.enabled = false;
     this.scene.interaction.release();
     InputManager.enterArcade((e) => this.session?.key(e));
+    // The controls list shows the arcade's keys (it is out of sight under the screen while that is up).
+    const restoreControls = ControlsPanel.show('arcade');
     void this.load()
       .then(async ({ ArcadeSession }) => {
         this.session = new ArcadeSession({ scene: this.scene, cabinet: this.cab });
@@ -161,6 +169,7 @@ export class ArcadeHost {
       })
       .catch((err) => console.error('[arcade] could not run', err))
       .finally(() => {
+        restoreControls();
         this.session = null;
         InputManager.leaveArcade();
         this.scene.player.enabled = true;

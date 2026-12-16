@@ -182,6 +182,11 @@ export class HullGame {
     const b = this.ball;
     b.px = b.x;
     b.py = b.y;
+    if (this.status === 'playing' && this.remaining() === 0) {
+      this.status = this.stage + 1 >= this.stages.length ? 'won' : 'stageClear';
+      this.emit('clear', b.x, b.y);
+      return;
+    }
     if (this.status !== 'playing' || b.stuck) return;
     // In sub-steps of at most 2 px, so a fast probe cannot pass through a plate.
     const dist = Math.hypot(b.vx, b.vy) * dt;

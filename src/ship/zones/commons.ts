@@ -8,7 +8,6 @@ import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { motion } from '../../motion';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
-import { buildArcadeCabinet } from './arcadeCabinet';
 import type { ArcadeCabinet } from './arcadeCabinet';
 
 /**
@@ -135,6 +134,8 @@ export async function buildCommons(z: ZoneBuild): Promise<{ column: StatusColumn
   noticeCorner(z, loose);
   signs(z);
   overhead(z);
+  // In a chunk of its own, fetched here behind the ship's loading cover: not part of the first download.
+  const { buildArcadeCabinet } = await import('./arcadeCabinet');
   const arcade = buildArcadeCabinet(z);
   return { column, arcade };
 }

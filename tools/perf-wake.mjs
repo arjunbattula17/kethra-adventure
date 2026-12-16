@@ -32,6 +32,9 @@ const VIEWS = {
   'commons-entry': ['pilot', -3.2, 13.5, 135],
   'commons-middle': ['pilot', -13.2, 30, 0],
   'commons-aft': ['pilot', -15.2, 14, 180],
+  // OFF-WATCH in attract mode, from in front of it and from the mess tables (DECISIONS D-55).
+  'commons-arcade': ['pilot', -4.2, 28.2, 270],
+  'commons-mess': ['pilot', -9.5, 26.5, 250],
   'fore-spine': ['pilot', -15.2, 8, 0],
   'fore-corridor': ['pilot', -15.2, 2, 90],
   'fore-corridor-port': ['pilot', -29.2, 2, 270],

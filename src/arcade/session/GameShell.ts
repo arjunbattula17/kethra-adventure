@@ -66,6 +66,8 @@ export class GameShell implements Screen {
   /** Seconds since the run ended, before the result comes up. */
   private ending = -1;
   private mark = -1;
+  /** When the result came up: keys held through the end of a run do not press its buttons. */
+  private resultAt = 0;
   private readonly titleButtons: Buttons;
   private readonly pauseButtons: Buttons;
   private readonly resultButtons: Buttons;
@@ -173,12 +175,14 @@ export class GameShell implements Screen {
   private finish(): void {
     const { score } = this.core;
     this.phase = 'result';
+    this.resultAt = this.app.time;
     this.resultButtons.focus = 0;
     if (ArcadeScores.rank(this.game, score) < 0) return;
     const info = gameInfo(this.game);
     this.app.open(
       new Initials(ArcadeScores.get().initials, info.title, `SCORE ${score.toLocaleString('en-US')}`, (initials) => {
         this.mark = ArcadeScores.record(this.game, score, initials);
+        this.resultAt = this.app.time;
         this.app.open(this, -1);
       }),
       1,
@@ -248,7 +252,7 @@ export class GameShell implements Screen {
     if (this.phase === 'title') this.titleButtons.key(code, down);
     else if (this.phase === 'paused') this.pauseButtons.key(code, down);
     else if (this.phase === 'result') {
-      if (this.ending >= 0 && this.ending < 1.7) return;
+      if (this.app.time - this.resultAt < 0.4) return;
       this.resultButtons.key(code, down);
     } else this.core.key(code, down, repeat);
   }
