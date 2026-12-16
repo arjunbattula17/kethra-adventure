@@ -117,6 +117,17 @@ check('from 2.6 m the cabinet is not offered', (await promptText(page)) === null
 await standAtScreen(page, 1.25, 0.15);
 check('within 1.8 m, looking at it: "E · Play OFF-WATCH"', (await promptText(page))?.includes('Play OFF-WATCH'), String(await promptText(page)));
 await shot(page, 'cabinet-powered');
+// The ship upgrades its lights' shaders in the background for a while after loading (Engine's
+// upgradeQuickLights): wait for the program count to settle, so a program the visit itself compiled
+// would show.
+const programs = () => arcade(page, () => window.__DEBUG__.engine.renderer.info.programs.length);
+let settled = await programs();
+for (let i = 0; i < 40; i++) {
+  await page.waitForTimeout(3000);
+  const now = await programs();
+  if (now === settled) break;
+  settled = now;
+}
 const before = await camera(page);
 await startFrames(page);
 await page.keyboard.press('KeyE');
@@ -156,7 +167,7 @@ await key(page, 'ArrowLeft', 2);
 check('↑ ← back to the first game', (await focus()) === 0);
 // The menu by mouse.
 const toPage = (x, y) => [fit.rect.left + (x / 480) * fit.rect.width, fit.rect.top + (y / 300) * fit.rect.height];
-await page.mouse.move(...toPage(318, 130));
+await page.mouse.move(...toPage(396, 130));
 await page.waitForTimeout(150);
 check('hovering a card highlights it', (await focus()) === 2);
 await page.mouse.click(...toPage(fit.rect.left > 20 ? -20 : 2, 150).map((v, i) => (i === 0 ? Math.max(2, fit.rect.left - 30) : v)));
@@ -396,6 +407,8 @@ for (const [i, ms] of [[1, 120], [2, 350], [3, 450]]) {
 await page.waitForFunction(() => !window.__DEBUG__.flow.director.arcade.active, undefined, { timeout: 120000 });
 const exitFrames = await stopFrames(page);
 const after = await camera(page);
+const programsAfter = await programs();
+check('the whole visit compiled no shader program (the cabinet\'s were compiled with the ship)', programsAfter === settled, `${settled} before, ${programsAfter} after`);
 const diff = Math.max(...before.m.map((v, i) => Math.abs(v - after.m[i])), ...before.local.map((v, i) => Math.abs(v - after.local[i])), ...before.rig.map((v, i) => Math.abs(v - after.rig[i])));
 check('the camera is back exactly where it was: position, rotation, field of view', diff < 1e-9 && before.fov === after.fov && before.near === after.near, `largest difference ${diff}`);
 const restored = await arcade(page, () => ({

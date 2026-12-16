@@ -1,6 +1,7 @@
 import { SCREEN_W, SCREEN_H, INK } from './screenSpec';
 import { drawText, textWidth } from './pixelFont';
 import type { ScoreEntry } from './scoreRules';
+import { grouped, RANKS } from './text';
 
 /**
  * The cabinet screen's drawing kit (DECISIONS D-55): whole-pixel lines and frames in the cyan neon
@@ -109,13 +110,15 @@ export function scoreTable(g: CanvasRenderingContext2D, title: string, entries: 
     const ry = top + i * 20;
     const on = i === mark && Math.floor(t * 3) % 2 === 0;
     const ink = on ? INK.white : i === 0 ? INK.frame : INK.text;
-    drawText(g, `${i + 1}.`, x + 8, ry, INK.dim, 2);
+    drawText(g, RANKS[i], x + 8, ry, INK.dim, 2);
     if (!e) {
       drawText(g, '---', x + 44, ry, INK.frameDim, 2);
       continue;
     }
     drawText(g, e.initials, x + 44, ry, ink, 2);
-    drawText(g, `${e.score.toLocaleString('en-US')}${unit}`, x + w - 112, ry, ink, 2, 'right');
+    const right = x + w - 112;
+    drawText(g, grouped(e.score), unit ? right - textWidth(unit, 2) : right, ry, ink, 2, 'right');
+    if (unit) drawText(g, unit, right, ry, ink, 2, 'right');
     drawText(g, e.when, x + w - 8, ry + 4, on ? INK.white : INK.dim, 1, 'right');
   }
   rect(g, x, top + 5 * 20 - 2, w, 1, INK.frameDim);

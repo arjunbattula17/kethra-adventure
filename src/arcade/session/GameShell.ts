@@ -10,6 +10,7 @@ import type { TuneId } from './chip';
 import { Buttons } from './ui';
 import type { App, PointerKind, Screen } from './ui';
 import { Initials } from './Initials';
+import { grouped, memo } from '../text';
 import { CargoShift } from './games/cargoShift/CargoShift';
 import { HullBreaker } from './games/hullBreaker/HullBreaker';
 import { Perimeter } from './games/perimeter/Perimeter';
@@ -68,6 +69,10 @@ export class GameShell implements Screen {
   private mark = -1;
   /** When the result came up: keys held through the end of a run do not press its buttons. */
   private resultAt = 0;
+  /** The result card's lines, made when the result comes up. */
+  private resultLines: string[] = [];
+  private markLine = '';
+  private readonly topLine = memo((s: string) => s);
   private readonly titleButtons: Buttons;
   private readonly pauseButtons: Buttons;
   private readonly resultButtons: Buttons;
@@ -177,16 +182,24 @@ export class GameShell implements Screen {
     this.phase = 'result';
     this.resultAt = this.app.time;
     this.resultButtons.focus = 0;
+    this.makeResult();
     if (ArcadeScores.rank(this.game, score) < 0) return;
     const info = gameInfo(this.game);
     this.app.open(
       new Initials(ArcadeScores.get().initials, info.title, `SCORE ${score.toLocaleString('en-US')}`, (initials) => {
         this.mark = ArcadeScores.record(this.game, score, initials);
         this.resultAt = this.app.time;
+        this.makeResult();
         this.app.open(this, -1);
       }),
       1,
     );
+  }
+
+  private makeResult(): void {
+    const table = ArcadeScores.get().tables[this.game];
+    this.resultLines = [...this.core.resultLines(), `SCORE  ${grouped(this.core.score)}`, `BEST   ${grouped(best(table))}`];
+    this.markLine = this.mark >= 0 ? `NEW HIGH SCORE · RANK ${this.mark + 1}` : '';
   }
 
   /** CARGO SHIFT's stars, recorded as they rise: initials the first time they make the table. */
@@ -221,10 +234,9 @@ export class GameShell implements Screen {
       dim(g);
       panel(g, 100, 50, 280, 196, INK.frame, INK.panel, 6);
       drawText(g, this.core.resultTitle(), SCREEN_W / 2, 64, this.core.status === 'won' ? INK.green : INK.red, 3, 'center');
-      const table = ArcadeScores.get().tables[this.game];
-      const lines = [...this.core.resultLines(), `SCORE  ${this.core.score.toLocaleString('en-US')}`, `BEST   ${best(table).toLocaleString('en-US')}`];
-      lines.forEach((line, i) => drawText(g, line, SCREEN_W / 2, 100 + i * 16, INK.text, 1, 'center'));
-      if (this.mark >= 0 && Math.floor(t * 3) % 2 === 0) drawText(g, `NEW HIGH SCORE · RANK ${this.mark + 1}`, SCREEN_W / 2, 100 + lines.length * 16 + 4, INK.amber, 1, 'center');
+      const lines = this.resultLines;
+      for (let i = 0; i < lines.length; i++) drawText(g, lines[i], SCREEN_W / 2, 100 + i * 16, INK.text, 1, 'center');
+      if (this.markLine && Math.floor(t * 3) % 2 === 0) drawText(g, this.markLine, SCREEN_W / 2, 100 + lines.length * 16 + 4, INK.amber, 1, 'center');
       this.resultButtons.draw(g, t);
     }
   }
@@ -244,7 +256,7 @@ export class GameShell implements Screen {
     });
     const data = ArcadeScores.get();
     const top = data.tables[this.game][0];
-    if (top) drawText(g, `TOP  ${top.initials}  ${top.score.toLocaleString('en-US')}${info.unit}`, 240, 200, INK.dim, 1);
+    if (top) drawText(g, this.topLine(`TOP  ${top.initials}  ${grouped(top.score)}${info.unit}`), 240, 200, INK.dim, 1);
     this.titleButtons.draw(g, t);
   }
 

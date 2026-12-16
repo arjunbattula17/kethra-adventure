@@ -73,6 +73,8 @@ export class ArcadeSession {
     cam.updateMatrixWorld(true);
     this.stored = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov, near: cam.near, world: cam.matrixWorld.clone() };
     this.machine = new Machine(() => this.requestExit());
+    // Reduced motion: no line opening into a picture, the screen simply comes up.
+    if (motion.reduced) this.power = null;
   }
 
   /** Keys from InputManager's arcade context: every press and release while the cabinet is in use. */
@@ -296,10 +298,13 @@ export class ArcadeSession {
   /** The canvas over the screen, cross-faded in, with the tube's faint flare; then the 3D view rests. */
   private async showOverlay(): Promise<void> {
     this.measure();
+    // The tube's flare as it takes the view: a brief brightening, never under reduced motion and only
+    // when the game's flash guard allows one (motion/index.ts, three a second at most).
+    const flare = !motion.reduced && motion.requestFlash();
     const fade = this.wrap.animate(
       [
-        { opacity: 0, filter: 'brightness(1.5)' },
-        { opacity: 1, filter: 'brightness(1)' },
+        { opacity: 0, filter: flare ? 'brightness(1.5)' : 'none' },
+        { opacity: 1, filter: 'none' },
       ],
       { duration: HANDOFF * 1000, easing: 'ease-out', fill: 'forwards' },
     );
@@ -339,7 +344,7 @@ export class ArcadeSession {
     this.machine.stop();
     await this.hideOverlay();
     Chip.crtOff();
-    this.power = { on: false, k: 0, dur: POWER_OFF };
+    if (!motion.reduced) this.power = { on: false, k: 0, dur: POWER_OFF };
     await this.moveOut();
     this.cleanup();
   }

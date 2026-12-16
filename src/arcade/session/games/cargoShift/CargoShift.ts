@@ -9,6 +9,7 @@ import type { GameCore } from '../../GameShell';
 import { CargoBoard, DX, DY, starsFor } from './rules';
 import type { Dir } from './rules';
 import { CARGO_LEVELS, cargoStars } from './levels';
+import { int, memo, STARS } from '../../../text';
 
 const CELL = 26;
 /** Crates slide this many cells a second on screen (the rules move them at once). */
@@ -72,6 +73,15 @@ export class CargoShift implements GameCore {
   private wasBest: number | null = null;
   private readonly pick: Buttons;
   private readonly after: Buttons;
+  /** The arrow tabs beside the chosen crate: at most four, kept and refilled. */
+  private readonly tabList = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, w: 0, h: 0, dir: 0 as Dir }));
+  private tabCount = 0;
+  private readonly selectLine = memo((n: number) => `CHOOSE A HOLD · ★ ${n} / ${CARGO_LEVELS.length * 3}`);
+  private readonly holdLine = memo((i: number) => `HOLD ${i + 1} · ${CARGO_LEVELS[i].name}`);
+  private readonly bestLine = memo((n: number) => `YOUR BEST ${n}`);
+  private readonly totalLine = memo((n: number) => `TOTAL ★ ${n}`);
+  private youLine = '';
+  private readonly shortNames = CARGO_LEVELS.map((l) => (l.name.length > 12 ? l.name.slice(0, 12) : l.name));
 
   constructor() {
     this.pick = new Buttons(
@@ -124,17 +134,23 @@ export class CargoShift implements GameCore {
     this.history = [];
     this.anim = null;
     this.cursor = this.board.crates[0];
+    this.place();
     this.mode = 'level';
   }
 
-  private origin(): [number, number] {
+  /** The board's top-left corner on the screen (set by place()). */
+  private ox = 0;
+  private oy = 0;
+
+  private place(): void {
     const b = this.board!;
-    return [Math.round(BOARD.cx - (b.w * CELL) / 2), Math.round(BOARD.cy - (b.h * CELL) / 2)];
+    this.ox = Math.round(BOARD.cx - (b.w * CELL) / 2);
+    this.oy = Math.round(BOARD.cy - (b.h * CELL) / 2);
   }
 
   private cellAt(x: number, y: number): number {
     const b = this.board!;
-    const [ox, oy] = this.origin();
+    const { ox, oy } = this;
     const cx = Math.floor((x - ox) / CELL);
     const cy = Math.floor((y - oy) / CELL);
     return cx < 0 || cy < 0 || cx >= b.w || cy >= b.h ? -1 : cy * b.w + cx;
@@ -182,6 +198,7 @@ export class CargoShift implements GameCore {
     data.cargoBest[this.level] = this.wasBest === null ? this.moves : Math.min(this.wasBest, this.moves);
     ArcadeScores.save();
     this.lastStars = starsFor(this.moves, min);
+    this.youLine = `YOU: ${this.moves} · BEST: ${min}`;
     const before = this.score;
     this.score = cargoStars(data.cargoBest);
     this.mode = 'solved';
@@ -247,9 +264,10 @@ export class CargoShift implements GameCore {
       return;
     }
     if (kind !== 'down') return;
-    const tab = this.tabs().find((t) => inside(t, x, y));
-    if (tab) {
-      this.slide(tab.dir);
+    this.fillTabs();
+    for (let i = 0; i < this.tabCount; i++) {
+      if (!inside(this.tabList[i], x, y)) continue;
+      this.slide(this.tabList[i].dir);
       return;
     }
     const cell = this.cellAt(x, y);
@@ -260,20 +278,25 @@ export class CargoShift implements GameCore {
     if (c >= 0) Chip.tick();
   }
 
-  /** The arrow tabs beside the chosen crate, one for each way it can slide. */
-  private tabs(): { x: number; y: number; w: number; h: number; dir: Dir }[] {
+  /** The arrow tabs beside the chosen crate, one for each way it can slide, into tabList. */
+  private fillTabs(): void {
+    this.tabCount = 0;
     const b = this.board;
-    if (!b || this.selected < 0 || this.anim) return [];
-    const [ox, oy] = this.origin();
+    if (!b || this.selected < 0 || this.anim) return;
+    const ox = Math.round(BOARD.cx - (b.w * CELL) / 2);
+    const oy = Math.round(BOARD.cy - (b.h * CELL) / 2);
     const at = b.crates[this.selected];
     const cx = ox + (at % b.w) * CELL;
     const cy = oy + Math.floor(at / b.w) * CELL;
-    const out: { x: number; y: number; w: number; h: number; dir: Dir }[] = [];
     for (let d = 0 as Dir; d < 4; d = (d + 1) as Dir) {
       if (b.target(this.selected, d) < 0) continue;
-      out.push({ x: cx + DX[d] * CELL + 3, y: cy + DY[d] * CELL + 3, w: CELL - 6, h: CELL - 6, dir: d });
+      const t = this.tabList[this.tabCount++];
+      t.x = cx + DX[d] * CELL + 3;
+      t.y = cy + DY[d] * CELL + 3;
+      t.w = CELL - 6;
+      t.h = CELL - 6;
+      t.dir = d;
     }
-    return out;
   }
 
   draw(g: CanvasRenderingContext2D, _alpha: number, t: number): void {
@@ -286,19 +309,18 @@ export class CargoShift implements GameCore {
 
   private drawSelect(g: CanvasRenderingContext2D, t: number): void {
     drawText(g, 'CARGO SHIFT', SCREEN_W / 2, 16, INK.amber, 3, 'center');
-    drawText(g, `CHOOSE A HOLD · ★ ${this.score} / ${CARGO_LEVELS.length * 3}`, SCREEN_W / 2, 50, INK.dim, 1, 'center');
+    drawText(g, this.selectLine(this.score), SCREEN_W / 2, 50, INK.dim, 1, 'center');
     const best = ArcadeScores.get().cargoBest;
     this.pick.items.forEach((b, i) => {
       const on = i === this.pick.focus;
       const open = this.unlocked(i);
       panel(g, b.x, b.y, b.w, b.h, on ? INK.frame : open ? INK.frameDim : INK.frameFaint, on ? '#0c3540' : INK.panel, 5);
-      drawText(g, `${i + 1}`, b.x + b.w / 2, b.y + 8, open ? (on ? INK.white : INK.text) : INK.frameDim, 3, 'center');
-      const name = CARGO_LEVELS[i].name;
-      drawText(g, name.length > 12 ? name.slice(0, 12) : name, b.x + b.w / 2, b.y + 36, open ? INK.dim : INK.frameDim, 1, 'center');
+      drawText(g, int(i + 1), b.x + b.w / 2, b.y + 8, open ? (on ? INK.white : INK.text) : INK.frameDim, 3, 'center');
+      drawText(g, this.shortNames[i], b.x + b.w / 2, b.y + 36, open ? INK.dim : INK.frameDim, 1, 'center');
       if (!open) drawText(g, 'LOCKED', b.x + b.w / 2, b.y + 50, INK.frameDim, 1, 'center');
       else {
         const s = best[i] === null ? 0 : starsFor(best[i]!, CARGO_LEVELS[i].best);
-        drawText(g, '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s), b.x + b.w / 2, b.y + 50, s ? INK.amber : INK.frameDim, 1, 'center');
+        drawText(g, STARS[s], b.x + b.w / 2, b.y + 50, s ? INK.amber : INK.frameDim, 1, 'center');
       }
     });
     if (Math.floor(t * 2) % 2 === 0) drawText(g, 'ARROWS CHOOSE · ENTER OPENS', SCREEN_W / 2, 256, INK.frameDim, 1, 'center');
@@ -306,14 +328,13 @@ export class CargoShift implements GameCore {
 
   private drawLevel(g: CanvasRenderingContext2D, t: number): void {
     const b = this.board!;
-    const lv = CARGO_LEVELS[this.level];
     // The side panel: which hold, the moves, the record, the keys.
     drawText(g, 'CARGO SHIFT', 16, 16, INK.amber, 2);
-    drawText(g, `HOLD ${this.level + 1} · ${lv.name}`, 16, 38, INK.text, 1);
+    drawText(g, this.holdLine(this.level), 16, 38, INK.text, 1);
     drawText(g, 'MOVES', 16, 62, INK.dim, 1);
-    drawText(g, `${this.moves}`, 16, 74, INK.white, 3);
+    drawText(g, int(this.moves), 16, 74, INK.white, 3);
     const best = ArcadeScores.get().cargoBest[this.level];
-    if (best !== null) drawText(g, `YOUR BEST ${best}`, 16, 104, INK.dim, 1);
+    if (best !== null) drawText(g, this.bestLine(best), 16, 104, INK.dim, 1);
     micro(g, 'PRIORITY', 16, 130, INK.amber);
     rect(g, 16, 138, 12, 12, '#d9952b');
     drawText(g, '→ LIFT', 34, 141, INK.text, 1);
@@ -321,7 +342,7 @@ export class CargoShift implements GameCore {
     drawText(g, 'R RESET', 16, 248, INK.frameDim, 1);
     drawText(g, 'ESC PAUSE', 16, 260, INK.frameDim, 1);
 
-    const [ox, oy] = this.origin();
+    const { ox, oy } = this;
     for (let y = 0; y < b.h; y++) {
       for (let x = 0; x < b.w; x++) {
         const i = y * b.w + x;
@@ -390,7 +411,9 @@ export class CargoShift implements GameCore {
     });
 
     // The arrow tabs and the keyboard cursor.
-    for (const tab of this.tabs()) {
+    this.fillTabs();
+    for (let i = 0; i < this.tabCount; i++) {
+      const tab = this.tabList[i];
       panel(g, tab.x, tab.y, tab.w, tab.h, INK.frame, '#0c3540', 3);
       drawText(g, '↑→↓←'[tab.dir], tab.x + tab.w / 2, tab.y + 6, INK.white, 1, 'center');
     }
@@ -406,12 +429,10 @@ export class CargoShift implements GameCore {
     g.fillRect(150, 60, 330, 200);
     panel(g, 152, 76, 244, 166, INK.frame, INK.panel, 6);
     drawText(g, 'LOADED', 274, 90, INK.green, 3, 'center');
-    const min = CARGO_LEVELS[this.level].best;
-    drawText(g, `YOU: ${this.moves} · BEST: ${min}`, 274, 128, INK.white, 1, 'center');
-    const s = this.lastStars;
-    drawText(g, '★★★'.slice(0, s) + '☆☆☆'.slice(0, 3 - s), 274, 146, INK.amber, 3, 'center');
+    drawText(g, this.youLine, 274, 128, INK.white, 1, 'center');
+    drawText(g, STARS[this.lastStars], 274, 146, INK.amber, 3, 'center');
     if (this.wasBest !== null && this.moves < this.wasBest && Math.floor(t * 3) % 2 === 0) drawText(g, 'NEW PERSONAL BEST', 274, 180, INK.amber, 1, 'center');
-    drawText(g, `TOTAL ★ ${this.score}`, 274, 194, INK.dim, 1, 'center');
+    drawText(g, this.totalLine(this.score), 274, 194, INK.dim, 1, 'center');
     this.after.draw(g, t);
   }
 

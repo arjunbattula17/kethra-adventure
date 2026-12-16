@@ -8,6 +8,7 @@ import { Chip } from './chip';
 import { Buttons, wrap } from './ui';
 import type { App, PointerKind, Screen } from './ui';
 import { HighScores } from './HighScores';
+import { grouped, memo } from '../text';
 import { cargoStars, CARGO_MAX_STARS } from './games/cargoShift/levels';
 
 const CARD = { y: 52, w: 148, h: 182, gap: 8 } as const;
@@ -23,6 +24,10 @@ export class Menu implements Screen {
   readonly name = 'menu';
   private readonly buttons: Buttons;
   private readonly scores: HighScores;
+  /** Each card's description, wrapped once. */
+  private readonly lines = GAMES.map((game) => wrap(game.line, 23));
+  private readonly bestText = GAMES.map(() => memo((n: number) => `BEST ${grouped(n)}`));
+  private readonly starsText = memo((n: number) => `★ ${n} / ${CARGO_MAX_STARS}`);
 
   private readonly app: App;
 
@@ -66,8 +71,9 @@ export class Menu implements Screen {
       drawText(g, game.title, x + CARD.w / 2, CARD.y + 8, on ? INK.amber : INK.text, 2, 'center', 1);
       frame(g, x + 6, CARD.y + 26, CARD.w - 12, 80, on ? INK.frameDim : INK.frameFaint, 3, null);
       game.preview(g, x + 8, CARD.y + 28, CARD.w - 16, 76, on ? t : 0.6 + i);
-      wrap(game.line, 23).forEach((line, li) => drawText(g, line, x + CARD.w / 2, CARD.y + 114 + li * 10, INK.dim, 1, 'center'));
-      const record = game.id === 'cargoShift' ? `★ ${cargoStars(data.cargoBest)} / ${CARGO_MAX_STARS}` : `BEST ${best(data.tables[game.id]).toLocaleString('en-US')}`;
+      const lines = this.lines[i];
+      for (let li = 0; li < lines.length; li++) drawText(g, lines[li], x + CARD.w / 2, CARD.y + 114 + li * 10, INK.dim, 1, 'center');
+      const record = game.id === 'cargoShift' ? this.starsText(cargoStars(data.cargoBest)) : this.bestText[i](best(data.tables[game.id]));
       drawText(g, record, x + CARD.w / 2, CARD.y + 142, INK.text, 1, 'center');
       const by = CARD.y + CARD.h - 26;
       panel(g, x + 24, by, CARD.w - 48, 18, on ? INK.frame : INK.frameDim, on ? '#0c3540' : INK.panel, 4);

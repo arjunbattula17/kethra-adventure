@@ -7,8 +7,12 @@ import type { PointerKind } from '../../ui';
 import type { GameCore } from '../../GameShell';
 import { FIELD, GRID, HullGame, Plate, SLED, PROBE } from './rules';
 import { HULL_STAGES } from './stages';
+import { grouped, memo } from '../../../text';
 
 const TRAIL = 6;
+const TRAIL_INK = Array.from({ length: TRAIL }, (_, k) => `rgba(47,230,255,${((k / TRAIL) * 0.35).toFixed(3)})`);
+const stageLine = memo((i: number) => `${i + 1}/5 ${HULL_STAGES[i].name}`);
+const nextLine = memo((i: number) => `NEXT · ${HULL_STAGES[i].name}`);
 const SPARKS = 96;
 /** Seconds the "section clear" card holds before the next section. */
 const CLEAR_HOLD = 1.8;
@@ -218,7 +222,7 @@ export class HullBreaker implements GameCore {
     for (let k = 1; k < TRAIL; k++) {
       const p = this.trail[(this.trailAt + k) % TRAIL];
       if (b.stuck) break;
-      g.fillStyle = `rgba(47,230,255,${(k / TRAIL) * 0.35})`;
+      g.fillStyle = TRAIL_INK[k];
       g.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2);
     }
     const bx = Math.round(b.px + (b.x - b.px) * alpha);
@@ -232,10 +236,10 @@ export class HullBreaker implements GameCore {
     rect(g, 0, 0, SCREEN_W, FIELD.y0 - 4, '#03080c');
     if (game.score !== this.shownScore) {
       this.shownScore = game.score;
-      this.scoreText = game.score.toLocaleString('en-US');
+      this.scoreText = grouped(game.score);
     }
     drawText(g, 'HULL BREAKER', 8, 8, INK.amber, 1);
-    drawText(g, `${game.stage + 1}/5 ${HULL_STAGES[game.stage].name}`, SCREEN_W / 2, 8, INK.dim, 1, 'center');
+    drawText(g, stageLine(game.stage), SCREEN_W / 2, 8, INK.dim, 1, 'center');
     drawText(g, this.scoreText, SCREEN_W - 8, 4, INK.white, 2, 'right');
     for (let i = 0; i < game.probes; i++) rect(g, 92 + i * 9, 8, 5, 5, INK.frame);
 
@@ -243,7 +247,7 @@ export class HullBreaker implements GameCore {
     if (game.status === 'stageClear') {
       rect(g, 120, 120, 240, 50, '#03080cdd');
       drawText(g, 'SECTION CLEAN', SCREEN_W / 2, 128, INK.green, 2, 'center');
-      drawText(g, `NEXT · ${HULL_STAGES[game.stage + 1].name}`, SCREEN_W / 2, 152, INK.text, 1, 'center');
+      drawText(g, nextLine(game.stage + 1), SCREEN_W / 2, 152, INK.text, 1, 'center');
     }
   }
 

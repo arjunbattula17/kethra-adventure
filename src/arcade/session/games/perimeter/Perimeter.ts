@@ -8,6 +8,9 @@ import type { PointerKind } from '../../ui';
 import type { GameCore } from '../../GameShell';
 import { ARENA, LOSE_AT, PerimeterGame, SEGMENTS, SEGMENT_HP, WAVE_SECONDS } from './rules';
 import type { Debris } from './rules';
+import { grouped, int, memo } from '../../../text';
+
+const breachLine = memo((n: number) => `BREACHES ${n}/${LOSE_AT}`);
 
 const TAU = Math.PI * 2;
 const FLASHES = 48;
@@ -107,7 +110,13 @@ export class Perimeter implements GameCore {
   }
 
   private flash(x: number, y: number, color: string, big: boolean): void {
-    const f = this.flashes.find((q) => q.life <= 0);
+    let f = null;
+    for (const q of this.flashes) {
+      if (q.life <= 0) {
+        f = q;
+        break;
+      }
+    }
     if (!f) return;
     f.x = x;
     f.y = y;
@@ -219,13 +228,13 @@ export class Perimeter implements GameCore {
     g.stroke();
     if (game.score !== this.shownScore) {
       this.shownScore = game.score;
-      this.scoreText = game.score.toLocaleString('en-US');
+      this.scoreText = grouped(game.score);
     }
     drawText(g, 'PERIMETER', 10, 10, INK.amber, 1);
     drawText(g, 'SCORE', 10, 30, INK.dim, 1);
     drawText(g, this.scoreText, 10, 42, INK.white, 2);
     drawText(g, 'WAVE', 10, 70, INK.dim, 1);
-    drawText(g, `${game.wave}`, 10, 82, INK.white, 2);
+    drawText(g, int(game.wave), 10, 82, INK.white, 2);
     const into = (game.time % WAVE_SECONDS) / WAVE_SECONDS;
     frame(g, 10, 102, 80, 6, INK.frameDim, 1, null);
     rect(g, 11, 103, Math.round(78 * into), 4, INK.frame);
@@ -235,7 +244,7 @@ export class Perimeter implements GameCore {
       rect(g, SCREEN_W - 94 + (s % 6) * 14, 28 + Math.floor(s / 6) * 14, 10, 10, hp === SEGMENT_HP ? INK.frame : hp === 1 ? INK.amber : INK.red);
     }
     const broken = game.broken();
-    drawText(g, `BREACHES ${broken}/${LOSE_AT}`, SCREEN_W - 10, 64, broken >= LOSE_AT - 1 ? INK.red : INK.text, 1, 'right');
+    drawText(g, breachLine(broken), SCREEN_W - 10, 64, broken >= LOSE_AT - 1 ? INK.red : INK.text, 1, 'right');
     if (game.time < 3) drawText(g, 'HOLD THE RING', cx, cy + 34, INK.text, 1, 'center');
   }
 
