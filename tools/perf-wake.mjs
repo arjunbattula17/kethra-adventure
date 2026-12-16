@@ -5,7 +5,7 @@
 // the turn is what a budget is held to: the worst way to face from that spot.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/perf-wake.mjs [--tiers=low,medium,high] [--cpu-low=6] [--seconds=6] [--views=cabin-dark,...]
+//   node tools/perf-wake.mjs [--tiers=low,medium,high] [--cpu-low=6] [--seconds=6] [--sweep=24] [--views=cabin-dark,...]
 //
 // Views: every zone of the ship from a spot that sees the most of its neighbours, with all three
 // locked doors open (the most there is to draw), the Watch Room and the Commons in the blackout as
@@ -22,6 +22,10 @@ const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 const TIERS = opt('tiers', 'low,high').split(',');
 const CPU_LOW = Number(opt('cpu-low', 6));
 const SECONDS = Number(opt('seconds', 6));
+// --sweep=N: instead of turning for --seconds, face N bearings in turn and count one drawn frame at
+// each. The counts then do not depend on how fast the machine draws (on a software renderer a
+// timed turn draws only a frame or two); frame times are still printed but mean little there.
+const SWEEP = Number(opt('sweep', 0));
 
 /** name: [beat, x, z, starting yaw in degrees, what to do first]. */
 const VIEWS = {
@@ -109,7 +113,7 @@ for (const tier of TIERS) {
     await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 600000, polling: 500 }).catch(() => {});
     await page.waitForTimeout(1500);
     const turns = !first;
-    const r = await page.evaluate(async ({ seconds, turns }) => {
+    const r = await page.evaluate(async ({ seconds, turns, sweep }) => {
       const engine = window.__DEBUG__.engine;
       const scene = engine.getCurrentScene();
       const info = engine.renderer.info;
@@ -124,7 +128,26 @@ for (const tier of TIERS) {
       const deltas = [];
       let last = null;
       const start = performance.now();
-      for (;;) {
+      for (let i = 0; ; i++) {
+        if (sweep > 0) {
+          if (i >= sweep) break;
+          if (turns && scene.player) scene.player.yaw = from + (i / sweep) * Math.PI * 2;
+          // One frame to take the new bearing, then the one counted.
+          await new Promise((res) => requestAnimationFrame(res));
+          info.reset();
+          await new Promise((res) => requestAnimationFrame(res));
+          const now = performance.now();
+          if (info.render.calls === 0) continue;
+          if (last !== null) deltas.push(now - last);
+          last = now;
+          drawn++;
+          calls += info.render.calls;
+          tris += info.render.triangles;
+          maxCalls = Math.max(maxCalls, info.render.calls);
+          maxTris = Math.max(maxTris, info.render.triangles);
+          info.reset();
+          continue;
+        }
         await new Promise((res) => requestAnimationFrame(res));
         const now = performance.now();
         const k = (now - start) / (seconds * 1000);
@@ -146,7 +169,7 @@ for (const tier of TIERS) {
       const q = (p) => deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * p))] ?? 0;
       const pacing = engine.getPacingState();
       return { calls: calls / drawn, tris: tris / drawn, maxCalls, maxTris, p50: q(0.5), p95: q(0.95), frames: drawn, programs: info.programs?.length ?? 0, scale: pacing.renderScale, capped: pacing.capped };
-    }, { seconds: SECONDS, turns });
+    }, { seconds: SECONDS, turns, sweep: SWEEP });
     await page.close();
     const [callBudget, triBudget] = BUDGET[tier][name === 'outro' ? 'space' : 'ship'];
     const target = tier === 'low' ? 33.4 : 17.4;

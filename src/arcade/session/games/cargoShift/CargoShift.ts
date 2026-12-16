@@ -425,8 +425,8 @@ export class CargoShift implements GameCore {
   }
 
   private drawSolved(g: CanvasRenderingContext2D, t: number): void {
-    g.fillStyle = 'rgba(0,4,8,0.6)';
-    g.fillRect(150, 60, 330, 200);
+    g.fillStyle = 'rgba(0,4,8,0.55)';
+    g.fillRect(0, 0, SCREEN_W, 300);
     panel(g, 152, 76, 244, 166, INK.frame, INK.panel, 6);
     drawText(g, 'LOADED', 274, 90, INK.green, 3, 'center');
     drawText(g, this.youLine, 274, 128, INK.white, 1, 'center');
