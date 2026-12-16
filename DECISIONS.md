@@ -1757,25 +1757,105 @@ commit adds only documents and the test repair above).
 
 ---
 
-### D-55 · ADD · OFF-WATCH: the crew's arcade cabinet in the Commons' cafeteria, with three original games — *In progress on branch claude/wonderful-heisenberg-vtqgwd*
+### D-55 · ADD · OFF-WATCH: the crew's arcade cabinet in the Commons' cafeteria, with three original games — *Done 2026-12-16 on branch claude/wonderful-heisenberg-vtqgwd (committed; the push was refused for lack of GitHub access, see below); not merged, not deployed, reversible*
 
-The brief (`KETHRA_ARCADE_PROMPT.md`, given in chat) asks for one optional arcade cabinet aboard,
-a first-person move into its screen, a menu, three original games and a high-score table that
-carries a quiet clue. The plan, in the brief's order of work:
+The brief (`KETHRA_ARCADE_PROMPT.md`, given in chat, its images "references you may use or not")
+asked for one optional arcade cabinet aboard, a first-person move into its screen, a menu, three
+original games and a high-score table carrying a quiet clue. Asked in chat while it was being
+built: "the arcade should be placed somewhere in the cafeteria".
 
-1. **Where.** The cafeteria half of the Commons (asked for in chat: "somewhere in the cafeteria"),
-   on the starboard wall between the Survey door and the water station, facing the mess tables:
-   off every walking line, 2 m of open deck in front of it. The fire extinguisher that hung there
-   moves 3.8 m aft along the same wall, between the water station and the galley counter.
-2. **Cabinet** (`src/ship/zones/arcadeCabinet.ts`): built with the Commons from the zones' own
-   materials, batched with it; its new materials (cyan strips, screen, glass, marquee, buttons)
-   are compiled with the ship. Dark in the blackout, powers on once the ship has full power.
-3. **Interaction and input** (`src/arcade/ArcadeHost.ts`, `InputManager`'s arcade context):
-   registered by the wake director with every other interaction, so it obeys the same "nothing
-   during a cinematic or the blackout" rule.
-4. **The move** (`src/arcade/session/move.ts`): one canvas, used as the screen's texture during the
-   move and shown as a page element over the screen's own rectangle once the screen fills the view.
-5. **Menu, games, scores, sound**: all in `src/arcade/session/`, loaded by `import()` on first use
-   (prefetched once the ship has power), so the first load is unchanged.
-6. **Branch.** This session's environment pushes only to `claude/wonderful-heisenberg-vtqgwd`, so
-   the work is there rather than on `feat/off-watch-arcade`.
+**Where it stands.** The Commons' cafeteria half, on the starboard wall between the Survey door and
+the water station, facing the mess tables (`ARCADE` in `shipLayout.ts`: x −1.75, z 28.2). The brief
+asked for "near the galley"; every stretch of wall touching the galley is either the galley's own
+counters or the open ends of its serving aisle, so this is the nearest wall that blocks nothing: 2 m
+of open deck in front, off the routes every level walks (the nearest, Watch Room passage to
+Electrical, passes 12 m away). The fire extinguisher that hung there moved 3.8 m aft along the same
+wall (z 28.4 to 32.2), between the water station and the galley counter.
+
+**The cabinet** (`src/ship/zones/arcadeCabinet.ts`). 1.96 m tall on a bolted plinth, 0.75 m wide,
+0.84 m deep at the control deck, screen middle 1.45 m off the deck, set in a niche of two pilasters
+and a header with a conduit into it. The body is one extrusion of an arcade side profile in the
+zones' own dark steel (it batches with the Commons'), the side panels kit plate with screw heads, a
+hazard-striped kick plate, an ARK LTD · UNIT 7 stencil, a worn deck plate (paint gone where hands
+rest), a red-ball stick, four buttons and a 1P start, a CREW ID reader with a status lamp in place of
+a coin slot, and the marquee: OFF-WATCH / CREW RECREATION. New materials: the cyan strips, the
+screen (a live 480 × 300 canvas), its glass, the marquee and the buttons' plastic. No light was
+added; the strips glow by emissive and the glow pass. Dark and silent in the blackout (no prompt, E
+does nothing); when the ship reaches full power the strips come up over 0.7 s and the tube opens
+from a line into the attract mode.
+
+**Decisions to check.**
+- **Screen 16:10, 480 × 300 logical pixels**, drawn in whole pixels with smoothing off and scaled
+  nearest-neighbour (the brief's example was 960 × 600; half of it keeps a 5 × 7 pixel font readable
+  across the room and makes the canvas upload trivial).
+- **The tube's power-on line is drawn on the screen at the start of the move**, where a player can see
+  the machine wake, and the hand-off itself is a 150 ms cross-fade with a faint flare (only if the
+  flash guard allows one; none under reduced motion). Leaving: the picture collapses to a line, then a
+  dot, as the camera backs away.
+- **The camera stops 30 cm from the glass at 62° and any 16:9 window**: `fitDistance` in
+  `session/fit.ts`, d = max(h / (2 tan(fov/2)), w / (2 tan(fov/2) · aspect)) × 1.03, which leaves 3 %
+  of bezel on the limiting side. On windows wider than 16:10 the cabinet's own bezel shows either side
+  (pillarboxed); the page element is put exactly over the screen's projected rectangle.
+- **Esc during the move in** is remembered and the visit turns straight round once the screen is up.
+- **Initials are asked for whenever a score makes a top five.** HULL BREAKER's and CARGO SHIFT's
+  tables have room (three and two crew scores), so any finished run makes them. CARGO SHIFT keeps one
+  entry for the player, raised in place as stars are earned; the initials are asked for only the
+  first time.
+- **A player's score is stamped "D24 · hh:mm"** (Day 24, the day after the event, at the clock's time).
+- **The scores are the machine's, not the playthrough's**: saved under their own key
+  (`kethra_arcade_v1`, through `SaveSystem.readArcade`/`writeArcade`, safe when storage is blocked),
+  so a new game keeps them.
+- **The clue.** SVL is the survey lead (the player, LORE.md). SVL's PERIMETER run at 02:09 on Day 23,
+  five minutes before the doors were locked, is first in the table and on the attract mode twice a
+  round. Nothing explains it.
+- **CARGO SHIFT's lift catches only the PRIORITY crate**; plain crates slide over it as over deck.
+  Holds unlock in order; stars are 3 at the fewest moves, 2 within three more, 1 otherwise.
+- **The eight holds were laid out by hand from layouts a solver-guided search turned up**
+  (random layouts improved one change at a time towards a longer shortest solution), then chosen for
+  a steady climb: 3, 4, 6, 7, 9, 11, 13 and 15 moves, each re-solved by the unit test.
+- **PERIMETER: debris reaching a broken segment damages the nearest whole one beside it** (the brief
+  leaves it open), so a breach spreads rather than being safe. Holding fire keeps firing at the
+  0.18 s rate. Kits come every 38 to 52 s after the first at 35 s.
+- **HULL BREAKER**: the bounce leaves the sled at up to 62° from straight up at its very end; the
+  probe starts at 170 px/s and gains 2.2 px/s a plate to 330; a conduit's chain breaks armoured
+  neighbours outright.
+- **Mouse in PERIMETER aims the emitter at the pointer**; the keys turn it and take over until the
+  mouse moves again.
+
+**Input** (`InputManager`): an arcade context. While it is on, a capture-phase listener on the window
+takes every key first and gives it to the arcade alone (Ctrl/⌘ shortcuts and F5, F11, F12 still reach
+the browser); mouse buttons and movement do not reach the game; the mouse is never captured. The pause
+menu refuses to open in it. Clicks land on a full-window layer over the game and act only inside the
+screen. Losing window focus pauses a running game. Leaving restores the context, clears held keys and
+owed mouse movement.
+
+**Loading.** The arcade itself (menu, games, sound, the move) is a 53 kB chunk loaded on first E, or
+quietly 8 s after the ship has power. The cabinet's builder and the attract mode are their own chunks
+too, fetched while the title waits and the ship builds behind its cover. The first download grows by
+7.0 kB (the host, the input context, the strings): 1,444.6 kB to 1,451.6 kB, measured from the build
+manifest.
+
+**Tests** (all run on this sandbox's software renderer):
+| Check | Result |
+|---|---|
+| `node tools/test-arcade-rules.mjs` (new) | 91 passed: the three games' rules, the eight holds solved with their fewest moves, the score tables and the clue, the screen fill at four window shapes |
+| `node tools/test-arcade.mjs` (new) | see the summary in this entry's last table; screenshots in `docs/screens/arcade/` |
+| `npx tsc --noEmit -p .`, `npm run build` | clean |
+| `test-bypass`, `test-relink`, `test-clearance`, `test-endings`, `test-hidden` | all passed |
+
+**Performance.** No real-time light was added. The attract mode is painted at most ten times a second
+and only while the Commons is drawn, within 26 m and inside the view. While a game is up the 3D view
+is paused (its last frame stays); the arcade's drawing allocates nothing per frame. Every program
+the cabinet needs is compiled with the ship: a whole visit compiles none (the test waits for the
+ship's own background upgrade of its lights' shaders to settle, then counts). Draw calls and
+triangles for the Commons views with the cabinet are in `docs/PERF_LOG.md` (2026-12-16) against the
+same views on the commit before it. Frame times could not be judged here: the software renderer
+takes 0.5 to 2 s a frame for the ship with or without the arcade, so "no frame over 50 ms entering or
+exiting" needs a real laptop.
+
+**Remaining.**
+- The push to GitHub was refused (`403`: this session's GitHub access to the repository is not
+  connected). The commits are on the local branch only.
+- No frame-time measurement on real hardware (above), and no person has played the games.
+- **To undo:** revert the D-55 commits; the cabinet alone is `5e50af9` (and the extinguisher's move
+  with it).

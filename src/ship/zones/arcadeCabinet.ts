@@ -166,9 +166,14 @@ function paintDeck(g: CanvasRenderingContext2D, w: number, h: number): void {
     g.lineTo(x + (rnd() - 0.5) * 30, y + (rnd() - 0.5) * 8);
     g.stroke();
   }
-  // A thin cyan line along the deck's back edge, printed, not lit.
+  // A thin cyan line along the deck's back edge, printed, not lit, and 1P beside the start button.
   g.fillStyle = '#2a7f8f';
   g.fillRect(0, 4, w, 3);
+  g.fillStyle = 'rgba(214,208,196,0.75)';
+  g.font = 'bold 22px Rajdhani, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('1P', w * 0.885, h * 0.36);
 }
 
 function colouredCylinder(r: number, h: number, colour: number, sides = 16): THREE.BufferGeometry {
@@ -214,12 +219,9 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
   // alone (ownLight) and the cabinet powers on by setPower.
   const cyan = new THREE.MeshStandardMaterial({ color: 0x0b1d22, emissive: 0x2fe6ff, emissiveIntensity: 0, roughness: 0.4, metalness: 0.1 });
   const plastic = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.05 });
-  const led = new THREE.MeshStandardMaterial({ color: 0x0c1a10, emissive: 0x5cff8a, emissiveIntensity: 0, roughness: 0.4, metalness: 0 });
   const glass = new THREE.MeshStandardMaterial({ color: 0xbfe9ff, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.07, depthWrite: false });
-  for (const mat of [cyan, led]) {
-    kit.animated.add(mat);
-    kit.ownLight.add(mat);
-  }
+  kit.animated.add(cyan);
+  kit.ownLight.add(cyan);
 
   // The plinth, bolted to the deck.
   block(cab, metricBox(0.92, 0.06, 0.96, [1, 1]), m.rail, 0, 0.03, 0.02);
@@ -239,16 +241,12 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
       strip.castShadow = false;
     }
   }
-  // Screw heads round each side panel's edge.
-  const screws = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 8).rotateZ(Math.PI / 2), m.rail, 2 * 10);
-  const sm = new THREE.Matrix4();
-  let si = 0;
+  // Screw heads round each side panel's edge, in the rail steel (they batch with it: no draw of their own).
   for (const side of [-1, 1]) {
     for (const [zz, y] of [[-0.36, 0.12], [0.16, 0.12], [-0.36, 0.9], [0.16, 0.88], [-0.36, 1.9], [0.15, 1.9], [0.38, 1.02], [-0.36, 1.4], [0.04, 1.5], [-0.12, 0.5]]) {
-      screws.setMatrixAt(si++, sm.makeTranslation(side * (WIDTH / 2 + 0.006), y, zz));
+      block(cab, new THREE.CylinderGeometry(0.008, 0.008, 0.006, 8).rotateZ(Math.PI / 2), m.rail, side * (WIDTH / 2 + 0.006), y, zz).castShadow = false;
     }
   }
-  cab.add(screws);
 
   // The kick plate: dark steel with hazard stripes, scuffed by boots.
   block(cab, metricBox(WIDTH - 0.06, 0.16, 0.012, [1, 1]), m.recess, 0, 0.15, 0.206);
@@ -262,7 +260,8 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
   block(cab, new THREE.BoxGeometry(0.03, 0.06, 0.012), m.rail, 0.1, 0.55, 0.212);
   block(cab, metricBox(0.15, 0.22, 0.03, [1, 1]), m.rail, 0.235, 0.62, 0.215);
   block(cab, new THREE.BoxGeometry(0.11, 0.008, 0.006), dark, 0.235, 0.66, 0.232);
-  const lamp = block(cab, new THREE.BoxGeometry(0.018, 0.018, 0.008), led, 0.235, 0.7, 0.232);
+  // The reader's status lamp: lit with the strips, in their cyan.
+  const lamp = block(cab, new THREE.BoxGeometry(0.018, 0.018, 0.008), cyan, 0.235, 0.7, 0.232);
   lamp.castShadow = false;
   const idLabel = stencil(cab, t('arcade.cardReader'), 0.13, 0.235, 0.555, 0.2315, 0, 0.9);
   idLabel.castShadow = false;
@@ -309,9 +308,6 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
   buttonMesh.castShadow = true;
   cab.add(buttonMesh);
   kit.noMerge.add(buttonMesh);
-  const start = stencil(cab, '1P', 0.06, 0.27, 0, 0, 0, 0.9);
-  start.position.copy(onDeck(0.27, 0.09, 0.002));
-  start.rotation.set(-Math.PI / 2 + DECK_SLOPE, 0, 0);
 
   // The screen: its bezel, the strip round it, the picture and the glass in front.
   const bez = (w: number, h: number, x: number, s: number) => {
@@ -441,7 +437,6 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
       shown = p;
       cyan.emissiveIntensity = 1.9 * p;
       marqueeMat.emissiveIntensity = 0.85 * p;
-      led.emissiveIntensity = 2 * p;
       screenMat.color.setScalar(0.92 * p);
     },
   };
