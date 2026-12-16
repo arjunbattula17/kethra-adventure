@@ -179,6 +179,12 @@ export const STRINGS = {
   'prompt.aft.portEngine': 'Check the port engine',
   'prompt.aft.stbdEngine': 'Check the starboard engine',
   'prompt.aft.driveCore': 'Check the drive core',
+  // OFF-WATCH, the crew's arcade cabinet in the Commons (src/arcade, DECISIONS D-55).
+  'prompt.arcade': 'Play OFF-WATCH',
+  'arcade.marquee': 'OFF-WATCH',
+  'arcade.marquee.sub': 'CREW RECREATION',
+  'arcade.cardReader': 'CREW ID',
+  'arcade.maker': 'ARK LTD · UNIT 7',
 
   // ORION, the ship's computer: one caption at a time, twelve words at most. Shown with the
   // speaker's name in front (ui/orion.ts). The story is still to be written: keep these plain.
