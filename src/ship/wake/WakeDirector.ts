@@ -24,6 +24,7 @@ import { coachSeen } from '../../ui/CoachMark';
 import { rate, totalMistakes } from './performance';
 import type { EndingId, PuzzleId } from './performance';
 import { PanelManager } from '../../ui/PanelManager';
+import { ArcadeHost } from '../../arcade/ArcadeHost';
 import { gameState } from '../../core/GameState';
 import { SaveSystem } from '../../core/SaveSystem';
 import { bus } from '../../core/EventBus';
@@ -113,6 +114,8 @@ export class WakeDirector {
   private tutorial: Tutorial | null = null;
   /** The pilot has taken the seat: the music is the finale's from here. */
   private atHelm = false;
+  /** OFF-WATCH, the crew's arcade in the Commons (src/arcade, DECISIONS D-55): optional, never on the way. */
+  readonly arcade: ArcadeHost;
 
   constructor(scene: ShipInteriorScene, opts: { onHelm: () => void }) {
     this.scene = scene;
@@ -131,6 +134,9 @@ export class WakeDirector {
       onComplete: () => void this.hullClear(),
     });
     for (const id of AFT_CHECKS) this.mapChecks.push({ id, zone: id, x: scene.ship.aft[id].x, z: scene.ship.aft[id].z, done: false });
+    // While the arcade has the player, the director holds as it does for a cinematic: no prompts, no
+    // arrow, no idle hints.
+    this.arcade = new ArcadeHost(scene, { hold: (on) => (this.directing = on) });
     this.register();
     this.unhook.push(scene.addFrameHook((_elapsed, dt) => this.update(dt)));
   }
@@ -196,6 +202,16 @@ export class WakeDirector {
         }),
       );
     }
+    // OFF-WATCH: optional, dark until the ship has power, and never during a cinematic or a tutorial prompt.
+    this.unhook.push(
+      scene.interaction.register({
+        object: ship.arcade.target,
+        label: t('prompt.arcade'),
+        range: 1.8,
+        enabled: () => idle() && lit() && this.arcade.ready,
+        onInteract: () => this.arcade.enter(),
+      }),
+    );
     // The aft check: optional, and like the doors nothing answers before the ship has power.
     for (const id of AFT_CHECKS) {
       for (const object of ship.aft[id].targets) {
@@ -1123,6 +1139,7 @@ export class WakeDirector {
     this.bypass.A.dispose();
     this.bypass.B.dispose();
     this.clearance.dispose();
+    this.arcade.dispose();
     this.arrow.dispose();
     this.chevron.dispose();
     this.minimap.dispose();
