@@ -1754,3 +1754,28 @@ commit adds only documents and the test repair above).
 - **To undo:** each part is its own commit (`76afb4d` the merge, `8b1fdde` and `0d4f06e` the
   lock, `cba7558` the two interface fixes). The lock's rule alone: set `BYPASS.NEAR_MISS` to
   `Infinity` in `src/content/tuning.ts`.
+
+---
+
+### D-55 · ADD · OFF-WATCH: the crew's arcade cabinet in the Commons' cafeteria, with three original games — *In progress on branch claude/wonderful-heisenberg-vtqgwd*
+
+The brief (`KETHRA_ARCADE_PROMPT.md`, given in chat) asks for one optional arcade cabinet aboard,
+a first-person move into its screen, a menu, three original games and a high-score table that
+carries a quiet clue. The plan, in the brief's order of work:
+
+1. **Where.** The cafeteria half of the Commons (asked for in chat: "somewhere in the cafeteria"),
+   on the starboard wall between the Survey door and the water station, facing the mess tables:
+   off every walking line, 2 m of open deck in front of it. The fire extinguisher that hung there
+   moves 3.8 m aft along the same wall, between the water station and the galley counter.
+2. **Cabinet** (`src/ship/zones/arcadeCabinet.ts`): built with the Commons from the zones' own
+   materials, batched with it; its new materials (cyan strips, screen, glass, marquee, buttons)
+   are compiled with the ship. Dark in the blackout, powers on once the ship has full power.
+3. **Interaction and input** (`src/arcade/ArcadeHost.ts`, `InputManager`'s arcade context):
+   registered by the wake director with every other interaction, so it obeys the same "nothing
+   during a cinematic or the blackout" rule.
+4. **The move** (`src/arcade/session/move.ts`): one canvas, used as the screen's texture during the
+   move and shown as a page element over the screen's own rectangle once the screen fills the view.
+5. **Menu, games, scores, sound**: all in `src/arcade/session/`, loaded by `import()` on first use
+   (prefetched once the ship has power), so the first load is unchanged.
+6. **Branch.** This session's environment pushes only to `claude/wonderful-heisenberg-vtqgwd`, so
+   the work is there rather than on `feat/off-watch-arcade`.
