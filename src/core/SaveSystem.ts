@@ -6,6 +6,8 @@ import { bus } from './EventBus';
  * kethra_save_v1, which nothing reads any more, so it is ignored rather than migrated.
  */
 const SAVE_KEY = 'kethra_save_v3_ship';
+/** The OFF-WATCH arcade's scores (src/arcade/scores.ts): the machine's, so kept apart from a playthrough's save. */
+const ARCADE_KEY = 'kethra_arcade_v1';
 /** Roughly half a typical 5MB origin quota — a warning, not a limit. */
 const SAVE_WARN_BYTES = 2_000_000;
 
@@ -53,6 +55,25 @@ export const SaveSystem = {
     if (!raw) return false;
     try {
       gameState.loadFrom(raw);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  /** The arcade's own record, or null where there is none or storage is blocked. */
+  readArcade(): string | null {
+    try {
+      return localStorage.getItem(ARCADE_KEY);
+    } catch {
+      return null;
+    }
+  },
+
+  /** Writes the arcade's record; false where storage is blocked or full (the arcade plays on). */
+  writeArcade(json: string): boolean {
+    try {
+      localStorage.setItem(ARCADE_KEY, json);
       return true;
     } catch {
       return false;
