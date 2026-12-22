@@ -1,0 +1,920 @@
+/**
+ * What ORION's walking frame does from one moment to the next: sleep through the blackout, wake
+ * with the lights, come over once, and after that stand about nearby until it is asked for
+ * something. Asked, it can say which way the next thing is, lead the player to it, or walk with
+ * them. It never has to be used: nothing here touches a door, a puzzle or the story.
+ *
+ * It decides; the walk (gait.ts) and the way-finding (nav.ts) do. Each frame it reads what the game
+ * tells it (`Senses`) and gives the walk one command. While the game has the player's attention
+ * (`held`) it comes to rest where it is, offers nothing and says nothing.
+ *
+ * No imports, so tools/test-orion.mjs loads it straight into Node; the numbers come in as the ORION
+ * table (content/tuning.ts). update() allocates nothing.
+ */
+import type { StringKey } from '../../content/strings';
+import type { ORION } from '../../content/tuning';
+import type { GaitCommand, OrionGait } from './gait';
+import type { Known, OrionLines } from './lines';
+import type { NavPath, OrionNav } from './nav';
+
+export type MindConfig = typeof ORION;
+
+/**
+ *   asleep     parked, drawn down, through the blackout
+ *   waking     the lights are back: it stands up
+ *   meeting    walking over to the player, to say something
+ *   idle       standing about nearby
+ *   moving     walking to somewhere to stand
+ *   following  keeping near the player as they walk
+ *   leading    walking ahead of the player to what they are to do next
+ *   showing    turned to something, one slab raised at it
+ */
+export type Mode = 'asleep' | 'waking' | 'meeting' | 'idle' | 'moving' | 'following' | 'leading' | 'showing';
+/** What the player is to do next, as far as the frame cares: nothing, or a kind of thing to walk up to. */
+export type GoalKind = 'none' | 'door' | 'box' | 'seat' | 'board';
+/** What the player can ask of it from its card. */
+export type Ask = 'way' | 'lead' | 'with' | 'stay';
+export type Lamp = 'sleep' | 'idle' | 'talk' | 'lead' | 'wait';
+
+export interface Senses {
+  /** The player on the deck. */
+  px: number;
+  pz: number;
+  /** The ship has its power. */
+  powered: boolean;
+  /** The game has the player's attention: a puzzle, a seat, a cutscene, a coach mark, a change of scene. */
+  held: boolean;
+  /** Something else is being said, or is about to be. */
+  hushed: boolean;
+  /** It is near the camera and in view. */
+  watched: boolean;
+  /** What the player is to do next: where they stand for it (`gx`, `gz`) and where the thing is (`ax`, `az`). */
+  goal: GoalKind;
+  gx: number;
+  gz: number;
+  ax: number;
+  az: number;
+  known: Known;
+}
+
+/** Somewhere worth a remark in passing: the line, the place, and how near the player must come. */
+export interface Sight {
+  key: StringKey;
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** Says a line, with its {n}, {way} and {place} if it has them. Returns how many seconds it stays up. */
+export type Speak = (key: StringKey, n: number, way: StringKey | null, place: StringKey | null) => number;
+
+const WHEN_IDLE: readonly Ask[] = ['way', 'lead', 'with'];
+const WHEN_FOLLOWING: readonly Ask[] = ['way', 'lead', 'stay'];
+const WHEN_LEADING: readonly Ask[] = ['way', 'with', 'stay'];
+
+const TAU = Math.PI * 2;
+
+function wrap(a: number): number {
+  let r = (a + Math.PI) % TAU;
+  if (r < 0) r += TAU;
+  return r - Math.PI;
+}
+
+/** The frame reads the same from either broad face, so a turn is measured to the nearer one. */
+function half(a: number): number {
+  let r = (a + Math.PI / 2) % Math.PI;
+  if (r < 0) r += Math.PI;
+  return r - Math.PI / 2;
+}
+
+export class OrionMind {
+  readonly cfg: MindConfig;
+  readonly gait: OrionGait;
+  readonly nav: OrionNav;
+  readonly lines: OrionLines;
+
+  mode: Mode = 'asleep';
+  /** Whether E may be offered on it. */
+  offering = false;
+  /** Its card is up: it has stopped and turned to the player. */
+  attending = false;
+  lamp: Lamp = 'sleep';
+  /** 0 asleep to 1 awake. */
+  awake = 0;
+  /** Leading, it has stopped for a player who fell behind. */
+  waiting = false;
+  /** The shut door it is stopped beside (a place in nav.portals), or -1. */
+  shutDoor = -1;
+  /** The way it last showed the player, and how many more seconds the map draws it. */
+  readonly shown: NavPath;
+  shownFor = 0;
+
+  private readonly own: NavPath;
+  private readonly sights: readonly Sight[];
+  private readonly speak: Speak;
+  private readonly rand: () => number;
+  private readonly cmd: GaitCommand = { speed: 0, heading: 0, remain: 0, face: NaN, rise: 0 };
+  private readonly at = { x: 0, z: 0 };
+
+  private time = 0;
+  private since = 0;
+  /** The mode to go back to after walking somewhere or showing something. */
+  private after: Mode = 'idle';
+  /** How fast it walks an errand of its own, or over to the player. */
+  private pace = 0;
+
+  private hasWay = false;
+  private leg = 1;
+  private stale = false;
+  private plannedAt = 0;
+  private planX = 0;
+  private planZ = 0;
+  private bestRest = Infinity;
+  private progressAt = 0;
+  private facing = NaN;
+
+  private tracked = false;
+  private lastX = 0;
+  private lastZ = 0;
+  private pvx = 0;
+  private pvz = 0;
+  private walked = 0;
+
+  private nearFor = 0;
+  private farFor = 0;
+  private checkAt = 0;
+  private parkAt = 0;
+  private yieldAt = 0;
+  private fidgetAt = 0;
+  /** Following, where the player stood when it last stepped out of their way: it stays put till they move on. */
+  private asideX = NaN;
+  private asideZ = NaN;
+  /** Following, which side of the player's way it keeps to, and whether its way ends there. */
+  private side = 1;
+  private flanking = false;
+  private flanked = false;
+
+  private goalKind: GoalKind = 'none';
+  private goalX = 0;
+  private goalZ = 0;
+  private waitSince = 0;
+  private waitSaid = false;
+  private aheadAt = 0;
+  private playerAhead = false;
+  private showYaw = 0;
+  private showLine: StringKey | null = null;
+  private pointed = false;
+
+  private attendUntil = 0;
+  /** It holds where it is, turned to the player, until then: the start of an answer. */
+  private holdUntil = 0;
+  private hails = 0;
+  /** Something to say on reaching the player, and until when it is worth saying. */
+  private greet: StringKey | null = null;
+  private greetUntil = Infinity;
+  /** An answer waiting for quiet. */
+  private reply: StringKey | null = null;
+  private replyN = 0;
+  private replyWay: StringKey | null = null;
+  private replyPlace: StringKey | null = null;
+  private replyUntil = 0;
+  private talkUntil = 0;
+  private quietUntil = 0;
+  private remarkAt = 0;
+  private waitLineAt = 0;
+  private doorSaid = -1;
+
+  private lostX = NaN;
+  private lostZ = NaN;
+  private lostBest = Infinity;
+  private lostWalked = 0;
+  private lostAt = 0;
+  private lostOffered = false;
+
+  constructor(cfg: MindConfig, gait: OrionGait, nav: OrionNav, lines: OrionLines, own: NavPath, shown: NavPath, sights: readonly Sight[], speak: Speak, rand: () => number) {
+    this.cfg = cfg;
+    this.gait = gait;
+    this.nav = nav;
+    this.lines = lines;
+    this.own = own;
+    this.shown = shown;
+    this.sights = sights;
+    this.speak = speak;
+    this.rand = rand;
+  }
+
+  /**
+   * Stands it somewhere to begin with: asleep; or up, and on its way over to a player it has not
+   * met; or up and standing about.
+   */
+  place(x: number, z: number, yaw: number, awake: boolean, met: boolean): void {
+    const c = this.cfg;
+    this.gait.place(x, z, yaw);
+    this.mode = !awake ? 'asleep' : met ? 'idle' : 'meeting';
+    this.awake = awake ? 1 : 0;
+    this.since = this.time;
+    this.pace = c.SPEED_MEET;
+    this.attending = false;
+    this.waiting = false;
+    this.shutDoor = -1;
+    this.hasWay = false;
+    this.facing = NaN;
+    this.tracked = false;
+    this.walked = 0;
+    this.asideX = NaN;
+    this.lostX = NaN;
+    if (met) this.lines.said.add('orion.body.wake');
+    this.greet = awake && !met ? 'orion.body.wake' : null;
+    this.greetUntil = Infinity;
+    this.reply = null;
+    this.shownFor = 0;
+    this.holdUntil = 0;
+    this.fidgetAt = this.time + c.FIDGET_MIN;
+    this.remarkAt = this.time + this.lines.spacing(c.REMARK_GAP) / 2;
+  }
+
+  /** What its card offers just now. */
+  options(): readonly Ask[] {
+    return this.mode === 'following' ? WHEN_FOLLOWING : this.mode === 'leading' ? WHEN_LEADING : WHEN_IDLE;
+  }
+
+  /** The deck or a door has changed: any way it has may be out of date. */
+  changed(): void {
+    this.stale = true;
+  }
+
+  /** The player has pressed E on it. False, and nothing done, when it is not to be spoken to. */
+  hail(s: Senses): boolean {
+    if (!this.offering) return false;
+    this.attending = true;
+    this.attendUntil = this.time + this.cfg.ATTEND_SECONDS;
+    this.hails++;
+    // What it was coming over to say; or what the room is for, the first time it is asked there;
+    // or, to someone who keeps asking, a word about itself.
+    const zone = this.nav.roomAt(s.px, s.pz);
+    const room = zone < 0 ? null : this.lines.room(this.nav.zones[zone].id, s.known);
+    if (this.greet !== null) {
+      const key = this.greet === 'orion.body.wake' ? this.lines.once(this.greet, s.known) : this.greet;
+      this.greet = null;
+      if (key !== null) this.answer(key);
+      if (this.mode === 'meeting') this.rest();
+    } else if (room !== null) this.answer(this.lines.use(room));
+    else if (this.hails >= 3 && this.lines.due('orion.note.self', s.known)) this.answer(this.lines.use('orion.note.self'));
+    return true;
+  }
+
+  /** Its card has been put away without a choice. */
+  leave(): void {
+    this.attending = false;
+  }
+
+  /** The player's choice from its card. */
+  ask(what: Ask, s: Senses): void {
+    if (!this.attending) return;
+    const c = this.cfg;
+    const g = this.gait;
+    this.attending = false;
+    if (what === 'with') {
+      this.mode = 'following';
+      this.hasWay = false;
+      this.asideX = NaN;
+      this.holdUntil = this.time + c.HOLD_SECONDS;
+      this.answer(this.lines.next('withGo'));
+    } else if (what === 'stay') {
+      this.answer(this.lines.next('stay'));
+      this.rest();
+      if (this.spot(g.x, g.z, 0, c.STAY_FAR, c.STAY_WANT, s)) this.go(this.at.x, this.at.z);
+    } else if (s.goal === 'none') {
+      this.answer('orion.way.none');
+    } else if (what === 'lead') {
+      this.mode = 'leading';
+      this.goalKind = 'none';
+      this.hasWay = false;
+      this.waiting = false;
+      this.aheadAt = 0;
+      this.holdUntil = this.time + c.HOLD_SECONDS;
+      this.answer(this.lines.next('leadGo'));
+    } else {
+      this.direct(s);
+    }
+  }
+
+  update(dt: number, s: Senses): void {
+    const c = this.cfg;
+    const g = this.gait;
+    const cmd = this.cmd;
+    this.time += dt;
+    this.track(dt, s);
+    cmd.speed = 0;
+    cmd.remain = 0;
+    cmd.face = NaN;
+    cmd.rise = 0;
+    this.shownFor = Math.max(0, this.shownFor - dt);
+    const dx = s.px - g.x;
+    const dz = s.pz - g.z;
+    const dp = Math.hypot(dx, dz);
+    const toPlayer = Math.atan2(-dx, -dz);
+
+    if (this.mode === 'asleep' || this.mode === 'waking') this.rouse(dt, s);
+    else if (s.held) this.attending = false;
+    else {
+      if (this.attending && (this.time > this.attendUntil || dp > c.ATTEND_RANGE)) this.attending = false;
+      if (this.attending || this.time < this.holdUntil) {
+        cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
+        cmd.rise = c.TALK_RISE;
+      } else if (this.mode === 'meeting') this.meet(s, dp, toPlayer);
+      else if (this.mode === 'idle') this.idle(dt, s, dp, toPlayer);
+      else if (this.mode === 'moving') this.move();
+      else if (this.mode === 'following') this.follow(dt, s, dp, toPlayer);
+      else if (this.mode === 'leading') this.lead(s, dp, toPlayer);
+      else if (this.mode === 'showing') this.show();
+      this.voice(s, dp);
+      // Speaking, and not walking: it stands a little taller, turned to the player.
+      if (this.time < this.talkUntil && cmd.speed === 0) {
+        cmd.rise = Math.max(cmd.rise, c.TALK_RISE);
+        if (Number.isNaN(cmd.face)) cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
+      }
+    }
+    g.step(dt, cmd);
+
+    this.offering = this.awake >= 1 && !s.held && !s.hushed;
+    this.lamp =
+      this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil ? 'talk' : this.waiting || this.shutDoor >= 0 ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
+  }
+
+  /** The player's speed, from where they were a frame ago; a jump too far to have been walked is a new start. */
+  private track(dt: number, s: Senses): void {
+    if (this.tracked && dt > 0) {
+      const mx = s.px - this.lastX;
+      const mz = s.pz - this.lastZ;
+      const m = Math.hypot(mx, mz);
+      if (m < 12 * dt + 0.5) {
+        const k = 1 - Math.exp(-8 * dt);
+        this.pvx += (mx / dt - this.pvx) * k;
+        this.pvz += (mz / dt - this.pvz) * k;
+        this.walked += m;
+      } else {
+        this.pvx = this.pvz = 0;
+        this.stale = true;
+      }
+    }
+    this.lastX = s.px;
+    this.lastZ = s.pz;
+    this.tracked = true;
+  }
+
+  private rouse(dt: number, s: Senses): void {
+    const c = this.cfg;
+    if (this.mode === 'asleep') {
+      this.cmd.rise = -c.CROUCH;
+      if (s.powered && !s.held) this.mode = 'waking';
+      return;
+    }
+    if (!s.held) this.awake = Math.min(1, this.awake + dt / c.WAKE_SECONDS);
+    // The lamps come up first, then it stands.
+    const up = Math.min(1, Math.max(0, (this.awake - 0.35) / 0.65));
+    this.cmd.rise = -c.CROUCH * (1 - up * up * (3 - 2 * up));
+    if (this.awake < 1) return;
+    this.mode = 'meeting';
+    this.since = this.time;
+    this.pace = c.SPEED_MEET;
+    this.greet = 'orion.body.wake';
+    this.greetUntil = Infinity;
+  }
+
+  /** Back to standing about. */
+  private rest(): void {
+    this.mode = 'idle';
+    this.hasWay = false;
+    this.waiting = false;
+    this.shutDoor = -1;
+    this.nearFor = 0;
+    this.farFor = 0;
+  }
+
+  /** A yaw to stand facing: the one asked for once it is more than `slack` off the one held. */
+  private settle(yaw: number, slack: number): number {
+    if (Number.isNaN(this.facing) || Math.abs(half(yaw - this.facing)) > slack) this.facing = yaw;
+    return this.facing;
+  }
+
+  private plan(x: number, z: number): boolean {
+    this.hasWay = this.nav.route(this.gait.x, this.gait.z, x, z, this.own);
+    this.leg = 1;
+    this.stale = false;
+    this.plannedAt = this.time;
+    this.planX = x;
+    this.planZ = z;
+    this.bestRest = Infinity;
+    this.progressAt = this.time;
+    this.shutDoor = -1;
+    return this.hasWay;
+  }
+
+  /** Whether a way to the player wants finding again: the deck changed, or they have moved on since. */
+  private outdated(s: Senses): boolean {
+    if (this.stale || !this.hasWay) return true;
+    return this.time - this.plannedAt > this.cfg.REPLAN && Math.hypot(s.px - this.planX, s.pz - this.planZ) > 0.6;
+  }
+
+  /** How sharply the way turns at one of its corners. */
+  private bend(k: number): number {
+    const p = this.own.points;
+    const a = Math.atan2(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]);
+    const b = Math.atan2(p[2 * k + 2] - p[2 * k], p[2 * k + 3] - p[2 * k + 1]);
+    return Math.abs(wrap(b - a));
+  }
+
+  /**
+   * Walks its way, stopping `short` of the end. A sharp corner it walks up to, stops at and turns
+   * on; a gentle one it takes on the move, cutting across once the way over is clear. With `round`,
+   * a player standing in the way is gone round where there is room and waited for where there is
+   * not. True once it stands at the end.
+   */
+  private walk(speed: number, short: number, round: boolean): boolean {
+    const c = this.cfg;
+    const g = this.gait;
+    const nav = this.nav;
+    const cmd = this.cmd;
+    const p = this.own.points;
+    const n = this.own.count;
+    if (!this.hasWay || n < 2) return g.still;
+    this.facing = NaN;
+    for (;;) {
+      const last = this.leg >= n - 1;
+      const tx = p[2 * this.leg];
+      const tz = p[2 * this.leg + 1];
+      const d = Math.hypot(tx - g.x, tz - g.z);
+      const sharp = last || this.bend(this.leg) > c.CORNER;
+      if (!last) {
+        const over = sharp ? g.still && d < c.CORNER_AT : d < c.CORNER_AT || (d < c.CORNER_REACH && nav.clearLine(g.x, g.z, p[2 * this.leg + 2], p[2 * this.leg + 3], c.CLEAR_TIGHT));
+        if (over) {
+          this.leg++;
+          continue;
+        }
+      }
+      // How far to the next place it must stop, and to the end of the way.
+      let run = d;
+      let rest = d;
+      let stop = sharp;
+      for (let k = this.leg; k < n - 1; k++) {
+        const seg = Math.hypot(p[2 * k + 2] - p[2 * k], p[2 * k + 3] - p[2 * k + 1]);
+        rest += seg;
+        if (stop) continue;
+        run += seg;
+        stop = k + 1 === n - 1 || this.bend(k + 1) > c.CORNER;
+      }
+      if (rest - short <= c.ARRIVE_BAND) return g.still;
+      let limit = Math.min(run, rest - short);
+      let hx = tx;
+      let hz = tz;
+      if (round && d > 0.05) {
+        // The player, as far ahead and as far to one side of the way it is walking.
+        const ux = (tx - g.x) / d;
+        const uz = (tz - g.z) / d;
+        const ax = this.lastX - g.x;
+        const az = this.lastZ - g.z;
+        const along = ax * ux + az * uz;
+        const across = az * ux - ax * uz;
+        if (along > 0 && along < Math.min(d + c.PASS, c.GIVE_WAY_AHEAD) && Math.abs(across) < c.PASS) {
+          let found = false;
+          for (let turn = 0; turn < 2 && !found; turn++) {
+            const side = (across > 0 ? -1 : 1) * (turn === 0 ? 1 : -1);
+            const qx = this.lastX - uz * side * c.PASS;
+            const qz = this.lastZ + ux * side * c.PASS;
+            if (nav.gapAt(qx, qz) < c.CLEAR_TIGHT || !nav.clearLine(g.x, g.z, qx, qz, c.CLEAR_TIGHT) || !nav.clearLine(qx, qz, tx, tz, c.CLEAR_TIGHT)) continue;
+            found = true;
+            hx = qx;
+            hz = qz;
+          }
+          if (!found) limit = Math.min(limit, Math.max(0, along - c.GIVE_WAY));
+        }
+      }
+      if (Math.hypot(hx - g.x, hz - g.z) > 0.05) cmd.heading = Math.atan2(-(hx - g.x), -(hz - g.z));
+      cmd.speed = nav.gapAt(g.x, g.z) < c.CLEAR - 0.06 ? Math.min(speed, c.SPEED_TIGHT) : speed;
+      cmd.remain = limit;
+      if (rest < this.bestRest - 0.3) {
+        this.bestRest = rest;
+        this.progressAt = this.time;
+      } else if (this.time - this.progressAt > c.STUCK_SECONDS) {
+        this.stale = true;
+        this.progressAt = this.time;
+      }
+      return false;
+    }
+  }
+
+  /**
+   * A place to stand near a point: clear of doorways, of the player, and of the line the player is
+   * walking. Leaves it in `at`.
+   */
+  private spot(x: number, z: number, near: number, far: number, want: number, s: Senses, ahead: number = this.cfg.YIELD_AHEAD): boolean {
+    return this.nav.spot(x, z, near, far, want, s.px, s.pz, s.px + this.pvx * ahead, s.pz + this.pvz * ahead, this.cfg.YIELD_TO, this.at);
+  }
+
+  /**
+   * The quickest place to be out of the way of a player walking at it at `v`. It walks only the
+   * way it faces, so of the ways it could turn it takes the one that has it clear of their line
+   * soonest. Leaves the place in `at`.
+   */
+  private sidestep(s: Senses, v: number): boolean {
+    const c = this.cfg;
+    const g = this.gait;
+    const ux = this.pvx / v;
+    const uz = this.pvz / v;
+    const beside = (g.x - s.px) * uz - (g.z - s.pz) * ux;
+    let best = Infinity;
+    for (let k = 0; k < 16; k++) {
+      // Eight ways round from the way it faces, each walked with either face leading.
+      const turn = ((k >> 1) - 4) * (Math.PI / 8);
+      const yaw = g.yaw + turn + (k & 1) * Math.PI;
+      const hx = -Math.sin(yaw);
+      const hz = -Math.cos(yaw);
+      // How fast walking that way takes it off their line, and how far it is to be clear of it:
+      // well across their way, not along it, and not over their line to the other side.
+      const rate = hx * uz - hz * ux;
+      if (Math.abs(rate) < 0.6 || (Math.abs(beside) > 0.15 && rate * beside < 0)) continue;
+      const far = ((rate > 0 ? c.YIELD_TO : -c.YIELD_TO) - beside) / rate;
+      const x = g.x + hx * far;
+      const z = g.z + hz * far;
+      if (far > 3.5 || !this.nav.parkable(x, z) || !this.nav.clearLine(g.x, g.z, x, z, c.CLEAR_TIGHT)) continue;
+      const cost = (Math.abs(turn) > c.PIVOT_FIRST ? Math.abs(turn) / c.PIVOT_RATE + 0.15 : 0) + Math.sqrt((2 * far) / c.ACCEL);
+      if (cost >= best) continue;
+      best = cost;
+      this.at.x = x;
+      this.at.z = z;
+    }
+    return best < Infinity;
+  }
+
+  /**
+   * Sets off on an errand of its own to a place, at `pace` or else at a stroll (a long way, at the
+   * leading pace); afterwards it carries on as it was. False when it is there already, or there is
+   * no way.
+   */
+  private go(x: number, z: number, pace = 0): boolean {
+    const c = this.cfg;
+    if (Math.hypot(x - this.gait.x, z - this.gait.z) < 0.3) return false;
+    const from = this.mode;
+    if (!this.plan(x, z)) return false;
+    if (from !== 'moving') this.after = from === 'following' ? 'following' : 'idle';
+    this.mode = 'moving';
+    this.pace = pace > 0 ? pace : this.own.length > c.STROLL_WITHIN ? c.SPEED_LEAD : c.SPEED_STROLL;
+    return true;
+  }
+
+  private move(): void {
+    if (this.stale && !this.plan(this.planX, this.planZ)) {
+      this.mode = this.after;
+      return;
+    }
+    if (!this.walk(this.pace, 0, true)) return;
+    this.mode = this.after;
+    this.hasWay = false;
+  }
+
+  private meet(s: Senses, dp: number, toPlayer: number): void {
+    const c = this.cfg;
+    const g = this.gait;
+    const near = dp < c.MEET + 0.8 && this.nav.clearLine(g.x, g.z, s.px, s.pz, 0.1);
+    if (near || this.time - this.since > c.MEET_SECONDS) {
+      this.cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
+      if (g.still) this.rest();
+      return;
+    }
+    if (this.outdated(s)) this.plan(s.px, s.pz);
+    if (this.walk(this.pace, c.MEET, false)) this.rest();
+  }
+
+  /**
+   * Standing where it is, minding the player: out of doorways, out of their way, turned to them
+   * when they stop nearby. False when it is not standing still, or has had to move off.
+   */
+  private stand(dt: number, s: Senses, dp: number, toPlayer: number): boolean {
+    const c = this.cfg;
+    const g = this.gait;
+    if (!g.still) return false;
+    if (this.time >= this.parkAt && !this.nav.parkable(g.x, g.z)) {
+      this.parkAt = this.time + c.CHECK_EVERY;
+      if (this.nav.refuge(g.x, g.z, c.STAY_FAR, this.at) && this.go(this.at.x, this.at.z)) return false;
+    }
+    // A player walking at it: how far off along their line, and how far to one side of it.
+    const v = Math.hypot(this.pvx, this.pvz);
+    if (v > c.YIELD_SPEED && this.time >= this.yieldAt) {
+      const ahead = ((g.x - s.px) * this.pvx + (g.z - s.pz) * this.pvz) / v;
+      const beside = Math.abs((g.x - s.px) * this.pvz - (g.z - s.pz) * this.pvx) / v;
+      if (ahead > 0 && ahead < c.YIELD + v * c.YIELD_LEAD && beside < c.YIELD_SIDE) {
+        this.yieldAt = this.time + c.YIELD_AGAIN;
+        if ((this.sidestep(s, v) || this.spot(g.x, g.z, 0.9, 4, 1.5, s, (ahead + 3) / v)) && this.go(this.at.x, this.at.z, c.SPEED_MEET)) return false;
+      }
+    }
+    if (dp < c.GLANCE && v < c.GLANCE_SLOW) {
+      this.nearFor += dt;
+      if (this.nearFor > c.GLANCE_AFTER) this.settle(toPlayer, c.GLANCE_ANGLE);
+    } else this.nearFor = 0;
+    this.cmd.face = this.facing;
+    if (s.watched && this.time >= this.fidgetAt && this.time >= this.talkUntil) {
+      // Now and then a small adjustment: a slight turn and back, or a slab eased up and set down.
+      this.fidgetAt = this.time + c.FIDGET_MIN + this.rand() * (c.FIDGET_MAX - c.FIDGET_MIN);
+      const r = this.rand();
+      if (r < 0.5) g.sway((r < 0.25 ? -1 : 1) * c.FIDGET_SWAY, c.FIDGET_SECONDS);
+      else g.raise(Math.min(3, Math.floor((r - 0.5) * 8)), (this.rand() < 0.5 ? -1 : 1) * c.FIDGET_PITCH, c.FIDGET_SHORTEN, c.FIDGET_SECONDS);
+    }
+    return true;
+  }
+
+  private idle(dt: number, s: Senses, dp: number, toPlayer: number): void {
+    const c = this.cfg;
+    const g = this.gait;
+    if (!this.stand(dt, s, dp, toPlayer) || this.time < this.checkAt) return;
+    this.checkAt = this.time + c.CHECK_EVERY;
+    // After the player, once they have been a long way off for a while.
+    const far = dp > c.TAG_FAR * 0.6 && this.nav.distance(g.x, g.z, s.px, s.pz) > c.TAG_FAR;
+    this.farFor = far ? this.farFor + c.CHECK_EVERY : 0;
+    if (this.farFor >= c.TAG_SECONDS) {
+      this.farFor = 0;
+      if (this.spot(s.px, s.pz, c.TAG_NEAR, c.TAG_NEAR + 6, c.TAG_NEAR + 2, s) && this.go(this.at.x, this.at.z)) return;
+    }
+    this.lost(s);
+  }
+
+  /**
+   * Whether the player looks lost: a long walk that has brought them no nearer what they are to do
+   * next than they had already been. Then it comes over, once for each thing, and offers to lead.
+   */
+  private lost(s: Senses): void {
+    const c = this.cfg;
+    const walked = this.walked;
+    this.walked = 0;
+    if (s.goal === 'none') return;
+    const d = this.nav.distance(s.px, s.pz, s.gx, s.gz);
+    if (!(d < Infinity)) return;
+    if (!(Math.hypot(s.gx - this.lostX, s.gz - this.lostZ) < 0.5)) {
+      this.lostX = s.gx;
+      this.lostZ = s.gz;
+      this.lostBest = d;
+      this.lostWalked = 0;
+      this.lostOffered = false;
+      return;
+    }
+    if (d < this.lostBest - 1) {
+      this.lostBest = d;
+      this.lostWalked = 0;
+      return;
+    }
+    this.lostWalked += walked;
+    if (this.lostWalked < c.LOST_WALK || this.lostOffered || this.time < this.lostAt) return;
+    this.lostOffered = true;
+    this.lostAt = this.time + c.LOST_COOLDOWN;
+    this.lostWalked = 0;
+    this.greet = this.lines.next('lost');
+    this.greetUntil = this.time + c.MEET_SECONDS + 10;
+    this.mode = 'meeting';
+    this.since = this.time;
+    this.pace = c.SPEED_FOLLOW;
+    this.hasWay = false;
+  }
+
+  private follow(dt: number, s: Senses, dp: number, toPlayer: number): void {
+    const c = this.cfg;
+    const g = this.gait;
+    if (!Number.isNaN(this.asideX) && Math.hypot(s.px - this.asideX, s.pz - this.asideZ) > c.FOLLOW_FAR - c.FOLLOW_NEAR) this.asideX = NaN;
+    const go = Number.isNaN(this.asideX) && (g.still ? dp > c.FOLLOW_FAR : dp > c.FOLLOW_NEAR);
+    if (go) {
+      // Behind a player who is walking; beside one who has stopped.
+      const v = Math.hypot(this.pvx, this.pvz);
+      const stopped = v < 1;
+      if (this.outdated(s) || stopped !== this.flanking) {
+        this.flanking = stopped;
+        this.flanked = this.plan(s.px, s.pz) && stopped && this.own.shut < 0 && this.flank();
+      }
+      const speed = Math.min(c.SPEED_FOLLOW, Math.max(c.SPEED_STROLL, v + (dp - c.FOLLOW_NEAR) * 0.9));
+      // A way that ends beside the player, or beside a shut door, it walks to the end of.
+      if (this.walk(speed, this.flanked || this.own.shut >= 0 ? 0 : c.FOLLOW_NEAR, false) && this.own.shut >= 0) this.blocked(toPlayer);
+      return;
+    }
+    if (!g.still) return;
+    this.shutDoor = -1;
+    if (!this.stand(dt, s, dp, toPlayer) && this.mode === 'moving') {
+      this.asideX = s.px;
+      this.asideZ = s.pz;
+    }
+  }
+
+  /**
+   * Ends its way to the player beside them and not behind: `FOLLOW_NEAR` short, and off to one side
+   * of the way they came, so that turning back they pass it. False where there is no room to, or
+   * where it is on the move and would have to stop and turn to get there.
+   */
+  private flank(): boolean {
+    const c = this.cfg;
+    const g = this.gait;
+    const p = this.own.points;
+    const o = 2 * this.own.count - 4;
+    const dx = p[o + 2] - p[o];
+    const dz = p[o + 3] - p[o + 1];
+    const run = Math.hypot(dx, dz);
+    const back = Math.min(run, c.FOLLOW_NEAR);
+    if (back < c.FOLLOW_NEAR / 2) return false;
+    for (let turn = 0; turn < 2; turn++) {
+      const side = turn === 0 ? this.side : -this.side;
+      const x = p[o + 2] - (dx / run) * back - (dz / run) * side * c.FOLLOW_SIDE;
+      const z = p[o + 3] - (dz / run) * back + (dx / run) * side * c.FOLLOW_SIDE;
+      if (!this.nav.parkable(x, z) || !this.nav.clearLine(p[o], p[o + 1], x, z, c.CLEAR_TIGHT)) continue;
+      if (this.own.count === 2 && !g.still && Math.abs(wrap(Math.atan2(-(x - g.x), -(z - g.z)) - g.way)) > c.CORNER) continue;
+      this.side = side;
+      this.own.length += Math.hypot(x - p[o], z - p[o + 1]) - run;
+      p[o + 2] = x;
+      p[o + 3] = z;
+      return true;
+    }
+    return false;
+  }
+
+  /** Stopped beside a shut door: it waits there, turned to the player, and says so once for each door. */
+  private blocked(toPlayer: number): void {
+    this.shutDoor = this.own.shut;
+    this.cmd.face = this.settle(toPlayer, this.cfg.ATTEND_ANGLE);
+    if (this.doorSaid === this.shutDoor || this.reply !== null) return;
+    this.doorSaid = this.shutDoor;
+    this.answer('orion.door.wait');
+  }
+
+  private lead(s: Senses, dp: number, toPlayer: number): void {
+    const c = this.cfg;
+    const g = this.gait;
+    // What it was asked to lead to is done with, or is something else now: that was all it was asked.
+    if (s.goal === 'none' || (this.goalKind !== 'none' && (s.goal !== this.goalKind || Math.hypot(s.gx - this.goalX, s.gz - this.goalZ) > 0.5))) {
+      this.rest();
+      return;
+    }
+    if (this.goalKind === 'none' || this.stale || !this.hasWay) {
+      this.goalKind = s.goal;
+      this.goalX = s.gx;
+      this.goalZ = s.gz;
+      // Beside where the player will stand, off the line between them and the thing.
+      const beside = this.nav.spot(s.gx, s.gz, c.STOP_NEAR, c.STOP_FAR, c.STOP_WANT, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at) || this.nav.refuge(s.gx, s.gz, c.STOP_FAR, this.at);
+      if (!beside || !this.plan(this.at.x, this.at.z)) {
+        this.answer('orion.way.shut');
+        this.rest();
+        return;
+      }
+    }
+    // Whether the player is coming along behind, or has gone on ahead (by the way there, not as the
+    // crow flies): looked at again every so often.
+    if (this.time >= this.aheadAt) {
+      this.aheadAt = this.time + c.CHECK_EVERY;
+      this.playerAhead = this.nav.distance(s.px, s.pz, s.gx, s.gz) < this.nav.distance(g.x, g.z, s.gx, s.gz) - 1;
+    }
+    // A player who has fallen behind it stops for, somewhere out of the way, and turns to look.
+    const there = this.playerAhead || Math.hypot(s.px - s.gx, s.pz - s.gz) < c.LEASH_NEAR;
+    if (this.waiting) {
+      if (dp < c.LEASH_NEAR || there) this.waiting = false;
+      else if (this.time - this.waitSince > c.LEAD_PATIENCE) {
+        this.rest();
+        return;
+      } else {
+        this.cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
+        if (g.still && !this.waitSaid && this.time >= this.waitLineAt) {
+          this.waitSaid = true;
+          this.waitLineAt = this.time + c.WAIT_LINE_GAP;
+          this.answer(this.lines.next('leadWait'));
+        }
+        return;
+      }
+    } else if (dp > c.LEASH_FAR && !there && this.nav.parkable(g.x, g.z)) {
+      this.waiting = true;
+      this.waitSince = this.time;
+      this.waitSaid = false;
+      return;
+    }
+    // It keeps its distance ahead of a player who is coming along, at their pace.
+    const pace = there ? c.SPEED_LEAD : Math.min(c.SPEED_LEAD, Math.max(c.SPEED_STROLL, Math.hypot(this.pvx, this.pvz) + (c.LEAD_GAP - dp) * 0.9));
+    if (!this.walk(pace, 0, true)) return;
+    if (this.own.shut >= 0) {
+      this.blocked(toPlayer);
+      return;
+    }
+    this.after = 'idle';
+    this.point(s.ax, s.az, this.lines.arrival(s.goal, s.known));
+  }
+
+  /** Turns to a point and raises a slab at it, with a line if there is one to go with it. */
+  private point(x: number, z: number, line: StringKey | null): void {
+    const g = this.gait;
+    this.mode = 'showing';
+    this.since = this.time;
+    this.showYaw = Math.atan2(-(x - g.x), -(z - g.z));
+    this.showLine = line;
+    this.pointed = false;
+    this.hasWay = false;
+    this.waiting = false;
+  }
+
+  private show(): void {
+    const c = this.cfg;
+    const g = this.gait;
+    this.cmd.face = this.showYaw;
+    if (!this.pointed && g.still && Math.abs(half(this.showYaw - g.yaw)) < 0.12) {
+      // The outer slab on the side facing the thing swings out toward it.
+      const front = Math.abs(wrap(this.showYaw - g.yaw)) < Math.PI / 2;
+      this.pointed = g.raise(front ? 3 : 0, (front ? 1 : -1) * c.SHOW_PITCH, c.SHOW_SHORTEN, c.SHOW_SECONDS);
+      if (this.pointed) {
+        this.since = this.time;
+        if (this.showLine !== null) this.answer(this.showLine);
+      }
+    }
+    if (this.time - this.since > (this.pointed ? c.SHOW_SECONDS + 0.3 : c.SHOW_PATIENCE)) {
+      this.mode = this.after;
+      this.facing = this.showYaw;
+    }
+  }
+
+  /** Asked the way: how far, which way by the ship, drawn on the map, and a slab raised along it. */
+  private direct(s: Senses): void {
+    const c = this.cfg;
+    const nav = this.nav;
+    const way = this.shown;
+    if (Math.hypot(s.gx - s.px, s.gz - s.pz) < c.WAY_HERE) {
+      this.answer('orion.way.here');
+      return;
+    }
+    if (!nav.route(s.px, s.pz, s.gx, s.gz, way) || way.shut >= 0 || way.count < 2) {
+      way.count = 0;
+      this.shownFor = 0;
+      this.answer('orion.way.shut');
+      return;
+    }
+    this.shownFor = c.SHOWN_SECONDS;
+    // Which way it sets off, by the ship: the bow is toward -z and port toward -x.
+    const p = way.points;
+    let k = 1;
+    while (k < way.count - 1 && Math.hypot(p[2 * k] - p[0], p[2 * k + 1] - p[1]) < c.WAY_HERE) k++;
+    const lx = p[2 * k] - p[0];
+    const lz = p[2 * k + 1] - p[1];
+    const dir: StringKey = Math.abs(lz) >= Math.abs(lx) ? (lz < 0 ? 'orion.dir.fore' : 'orion.dir.aft') : lx < 0 ? 'orion.dir.port' : 'orion.dir.stbd';
+    const n = Math.max(1, Math.round(way.length));
+    // A room on the way is named only if it is one to walk through and the player has seen it.
+    let place: StringKey | null = null;
+    if (way.doorCount >= 2) {
+      const q = nav.portals[way.doors[0]];
+      const from = nav.roomAt(p[0], p[1]);
+      const next = from >= 0 && q.low === nav.zones[from].id ? q.high : q.low;
+      if (next !== null) place = this.lines.place(next, s.known);
+    }
+    const key: StringKey = way.doorCount === 0 ? 'orion.way.near' : place !== null ? 'orion.way.far' : 'orion.way.room';
+    this.after = this.mode === 'following' || this.mode === 'leading' ? this.mode : 'idle';
+    this.point(p[2 * k], p[2 * k + 1], null);
+    this.answer(key, n, dir, place);
+  }
+
+  /** Something to say in answer to the player: as soon as nothing else is being said, or not at all. */
+  private answer(key: StringKey, n = 0, way: StringKey | null = null, place: StringKey | null = null): void {
+    this.reply = key;
+    this.replyN = n;
+    this.replyWay = way;
+    this.replyPlace = place;
+    this.replyUntil = this.time + this.cfg.REPLY_PATIENCE;
+  }
+
+  private say(key: StringKey, n: number, way: StringKey | null, place: StringKey | null): void {
+    const seconds = this.speak(key, n, way, place);
+    this.talkUntil = this.time + seconds;
+    this.quietUntil = this.talkUntil + this.cfg.SPEAK_GAP;
+  }
+
+  private voice(s: Senses, dp: number): void {
+    const c = this.cfg;
+    if (this.reply !== null && this.time > this.replyUntil) this.reply = null;
+    if (this.greet !== null && this.time > this.greetUntil) this.greet = null;
+    if (s.hushed) return;
+    if (this.reply !== null) {
+      const key = this.reply;
+      this.reply = null;
+      this.say(key, this.replyN, this.replyWay, this.replyPlace);
+      return;
+    }
+    // Nobody asked: only standing, to a player close by, with a pause since it last spoke.
+    if (this.attending || this.waiting || this.shutDoor >= 0 || !this.gait.still || this.time < this.quietUntil || dp > c.REMARK_RANGE) return;
+    if (this.mode === 'meeting' || this.mode === 'moving' || this.mode === 'showing') return;
+    if (this.greet !== null) {
+      if (dp > c.MEET + 1.5) return;
+      const key = this.greet === 'orion.body.wake' ? this.lines.once(this.greet, s.known) : this.greet;
+      this.greet = null;
+      if (key !== null) this.say(key, 0, null, null);
+      this.remarkAt = this.time + this.lines.spacing(c.REMARK_GAP);
+      return;
+    }
+    // A word about the room, or something in it, now and then.
+    if (this.time < this.remarkAt) return;
+    const zone = this.nav.roomAt(s.px, s.pz);
+    let key = zone < 0 ? null : this.lines.room(this.nav.zones[zone].id, s.known);
+    for (let i = 0; key === null && i < this.sights.length; i++) {
+      const sight = this.sights[i];
+      if (Math.hypot(s.px - sight.x, s.pz - sight.z) < sight.r && this.lines.due(sight.key, s.known)) key = sight.key;
+    }
+    if (key === null) return;
+    this.remarkAt = this.time + this.lines.spacing(c.REMARK_GAP);
+    this.say(this.lines.use(key), 0, null, null);
+  }
+}

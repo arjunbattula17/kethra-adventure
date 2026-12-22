@@ -179,6 +179,7 @@ export const STRINGS = {
   'prompt.aft.portEngine': 'Check the port engine',
   'prompt.aft.stbdEngine': 'Check the starboard engine',
   'prompt.aft.driveCore': 'Check the drive core',
+  'prompt.orion': 'Talk to ORION',
 
   // ORION, the ship's computer: one caption at a time, twelve words at most. Shown with the
   // speaker's name in front (ui/orion.ts). The story is still to be written: keep these plain.
@@ -224,6 +225,71 @@ export const STRINGS = {
   'orion.outro.noHints': 'Helm accepted. I have no hints left. You fly.',
   'orion.strike': 'Asteroid strike. Engine is out. We are adrift.',
   'orion.name': 'ORION',
+  // ORION's walking frame (src/ship/orion): the same ORION, in the four-slab frame that walks the
+  // decks once the power is back. The same rule: one caption at a time, twelve words at most, with
+  // any {name} filled in. It names nothing the player has not found (ship/orion/lines.ts gates each line).
+  'orion.body.wake': 'Most of me is in the walls. This part walks.',
+  // Asked the way: how far, which way by the ship, and through which room if the player knows it.
+  'orion.way.far': '{n} metres, {way} through {place}. Marked on your map.',
+  'orion.way.room': '{n} metres {way}. Marked on your map.',
+  'orion.way.near': 'It is {n} metres {way}. No doors in between.',
+  'orion.way.here': 'You are standing at it.',
+  'orion.way.none': 'Nothing needs you this minute. Enjoy it.',
+  'orion.way.shut': 'That way is locked. I cannot open it either.',
+  'orion.dir.fore': 'forward',
+  'orion.dir.aft': 'aft',
+  'orion.dir.port': 'to port',
+  'orion.dir.stbd': 'to starboard',
+  'orion.place.watch': 'the watch room',
+  'orion.place.commons': 'the commons',
+  'orion.place.electrical': 'Electrical',
+  'orion.place.turret': 'the turret bay',
+  'orion.place.bridge': 'the bridge',
+  'orion.place.cargo': 'the hold',
+  'orion.place.portEngine': 'the port engine',
+  'orion.place.stbdEngine': 'the starboard engine',
+  'orion.place.driveCore': 'the drive core',
+  'orion.place.hall': 'the passage',
+  // Leading the player somewhere, waiting for them, and what it says on getting there.
+  'orion.lead.go.1': 'This way. I will set the pace.',
+  'orion.lead.go.2': 'With me. I know every plate of this deck.',
+  'orion.lead.go.3': 'This way. It is not far. I measured.',
+  'orion.lead.wait.1': 'I will wait. It is most of what I do.',
+  'orion.lead.wait.2': 'Still here. Take your time.',
+  'orion.lead.wait.3': 'You stopped. So did I.',
+  'orion.lead.door': 'This is the door. Doors are your department.',
+  'orion.lead.box': 'That box on the wall. I do not do locks. No hands.',
+  'orion.lead.seat': 'That seat. I would take it, but look at me.',
+  'orion.lead.here': 'Here. The rest is yours.',
+  'orion.with.go.1': 'I will walk with you. Not too close.',
+  'orion.with.go.2': 'With you. I will stay off your heels.',
+  'orion.stay.1': 'I will be nearby. I am hard to lose.',
+  'orion.stay.2': 'Standing by. I am good at it.',
+  'orion.door.wait': 'That door is shut. I will wait beside it.',
+  // Offered, once in a long while, to a player who has walked a long way and got no nearer.
+  'orion.lost.1': 'Going in circles? I can lead. Ask me.',
+  'orion.lost.2': 'I can walk you there. Say the word.',
+  // What each room is for, said once.
+  'orion.room.watch': 'The watch room. Someone is always awake here. Usually.',
+  'orion.room.commons': 'The commons. Everyone eats here. Nobody returns the mugs.',
+  'orion.room.electrical': 'Electrical. Every wire aboard ends here. You have met the bus.',
+  'orion.room.turret': 'The turret bay. One debris laser. It is for rocks only.',
+  'orion.room.bridge': 'The bridge. The best chair aboard is at the front.',
+  'orion.room.cargo': 'The hold. ARK Ltd counts every case. So do I.',
+  'orion.room.portEngine': 'The port engine. Half of everything that moves us.',
+  'orion.room.stbdEngine': 'The starboard engine. The other half.',
+  'orion.room.driveCore': 'The drive core. Stay behind the rail. It is not decorative.',
+  'orion.room.hall': 'A passage. It goes places. That is the whole brief.',
+  // Things it remarks on in passing, once each.
+  'orion.note.sealed': 'Sealed doors stay sealed. I have asked them nicely.',
+  'orion.note.column': 'That column reads the whole ship. Green is the one we like.',
+  'orion.note.aft': 'My sensors stop at that bulkhead. Back here I am guessing.',
+  'orion.note.self': 'Four slabs, one axle. Simpler than you. No offence.',
+  // Its card, on E (ui/OrionCard.ts): what the player can ask of it.
+  'orion.card.way': 'Where do I go?',
+  'orion.card.lead': 'Lead me there',
+  'orion.card.with': 'Walk with me',
+  'orion.card.stay': 'Stay here',
 
   // Relink, the ship's power bus on the wall panel in Electrical (src/ship/relink). The header and
   // the hardware's stencils are drawn in capitals.
@@ -420,6 +486,7 @@ export const STRINGS = {
   'settings.controlsPanel': 'Show controls panel',
   'settings.minimap': 'Show minimap',
   'settings.minimapNorth': 'Minimap: bow stays up',
+  'settings.orionMarker': 'Minimap: show ORION',
   // The ending shortcuts (src/debug/endings.ts).
   'debug.idle.short': 'Idle timer: {n} seconds',
   'debug.idle.normal': 'Idle timer: {n} minutes',

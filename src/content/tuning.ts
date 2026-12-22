@@ -339,6 +339,183 @@ export const CLEARANCE = {
 } as const;
 
 /**
+ * ORION's walking frame (src/ship/orion): four slabs on one axle. Lengths are metres, angles radians,
+ * times seconds of game time. The leaf modules there take this table as an argument, so
+ * tools/test-orion.mjs runs them in Node on these same numbers.
+ */
+export const ORION = {
+  /** The body at rest: four slabs side by side, each `SLAB_W` wide with `SLAB_GAP` between, `SLAB_D` deep and `HEIGHT` tall. */
+  HEIGHT: 1.56,
+  SLAB_W: 0.2,
+  SLAB_D: 0.26,
+  SLAB_GAP: 0.012,
+  /** The shared axle's height over the deck with every leg at its rest length. */
+  AXLE: 1.26,
+  /** How much shorter and longer than `AXLE` a leg can telescope. */
+  LEG_IN: 0.19,
+  LEG_OUT: 0.24,
+  /** A pad's side play under its leg, and how far its turntable turns either way. */
+  PAD_FLOAT: 0.04,
+  PAD_TURN: 1.05,
+
+  /** Walking. Half a stride is `STRIDE_BASE + STRIDE_PER_SPEED * speed`, kept between the two limits. */
+  STRIDE_BASE: 0.25,
+  STRIDE_PER_SPEED: 0.22,
+  STRIDE_MIN: 0.25,
+  STRIDE_MAX: 0.64,
+  /** The share of the pendulum's rise and fall the axle keeps; the legs telescope for the rest. */
+  VAULT: 0.5,
+  /** A swinging pad's height at mid-swing: this, plus this much for each metre of stride. */
+  LIFT: 0.045,
+  LIFT_PER_STRIDE: 0.03,
+  /** The share of a step, at each end, with both pairs on the deck. */
+  DOUBLE_SUPPORT: 0.1,
+  ACCEL: 3,
+  DECEL: 3.6,
+  /** The speed it never drops under while a step is unfinished, so a stride always completes. */
+  CREEP: 0.1,
+  /** Told to stop in mid-step, the least pace it finishes that step at. */
+  STEP_PACE: 0.9,
+  /** Closer than this to where it was told to stop counts as there. */
+  ARRIVE: 0.04,
+  /** Turning on the move: the rate, and the side play it may spend doing it. */
+  TURN_RATE: 3.2,
+  TURN_GAIN: 6,
+  WALK_FLOAT: 0.034,
+  /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, the rate, the least time one twist takes, and the lift. */
+  PIVOT_FLOAT: 0.03,
+  PIVOT_MAX: 0.7,
+  PIVOT_RATE: 2.6,
+  PIVOT_SECONDS: 0.24,
+  PIVOT_LIFT: 0.035,
+  /** It turns on the spot before setting off when it faces more than this far off its way, and stops to do so when a turn on the move falls this far behind. */
+  PIVOT_FIRST: 0.42,
+  PIVOT_STOP: 0.85,
+  /** The small bounce as it comes to rest. */
+  SETTLE: { omega: 17, zeta: 0.42 },
+  SETTLE_KICK: 0.05,
+  /** Standing taller or shorter (speaking, parked): how fast the axle follows. */
+  RISE_RATE: 7,
+
+  /** Finding its way (nav.ts). The deck is read in squares this far across. */
+  CELL: 0.25,
+  /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.44. */
+  CLEAR: 0.8,
+  CLEAR_TIGHT: 0.56,
+  /** What it can step over, and how much more than its own height it wants overhead. */
+  STEP_OVER: 0.05,
+  HEADROOM: 0.14,
+  /** How far out from a doorway, on its centre line, it lines up to go through; how far along the wall from a shut door's edge it waits. */
+  DOOR_LINEUP: 0.9,
+  DOOR_BESIDE: 0.9,
+  /** Where it will not stand about: this far out from any doorway and this far to each side of it, and this close to the straight line between two of a room's doorways. */
+  MOUTH: 2.2,
+  MOUTH_SIDE: 0.5,
+  LANE: 0.9,
+  /** Choosing a place to stand: what a place against a wall is worth, and what one off the doorway-to-doorway lines is, in metres of extra distance. */
+  SPOT_WALL: 1.5,
+  SPOT_LANE: 2.5,
+
+  /** What it does (mind.ts). How fast it walks at most: leading, catching the player up, coming over to meet them or getting out of their way, on its own errands, and where the deck is tight. */
+  SPEED_LEAD: 4.4,
+  SPEED_FOLLOW: 5,
+  SPEED_MEET: 2.6,
+  SPEED_STROLL: 1.7,
+  SPEED_TIGHT: 2.4,
+  /** An errand longer than this is walked at the leading pace. */
+  STROLL_WITHIN: 9,
+  /** A corner sharper than this it stops at and turns on; a gentler one it takes on the move, from this far short of it if the way across is clear. */
+  CORNER: 0.5,
+  CORNER_REACH: 0.6,
+  /** Standing this close to a corner, or to the end of its way, counts as at it. */
+  CORNER_AT: 0.25,
+  ARRIVE_BAND: 0.1,
+  /** A player in its way, looked for this far ahead, it goes round this far to one side of; where there is no room to, it stops this far short of them. */
+  GIVE_WAY_AHEAD: 3,
+  PASS: 1,
+  GIVE_WAY: 1.3,
+  /** Seconds between looking again for the way to a player who keeps moving, and without getting nearer before it looks for another way. */
+  REPLAN: 0.6,
+  STUCK_SECONDS: 3,
+  /** Asleep it sits this much lower; waking takes this long. */
+  CROUCH: 0.16,
+  WAKE_SECONDS: 2.6,
+  /** Coming over to the player it stops this far off, and gives up after this long. */
+  MEET: 2.4,
+  MEET_SECONDS: 40,
+  /** Its card stays up this long and while the player is this near; with it up, or speaking, it stands this much taller. */
+  ATTEND_SECONDS: 14,
+  ATTEND_RANGE: 4.5,
+  ATTEND_ANGLE: 0.25,
+  TALK_RISE: 0.03,
+  /** Asked to lead or to come along, it stays turned to the player this long, for the start of its answer, before it sets off. */
+  HOLD_SECONDS: 0.9,
+  /** Following: it sets off when the player is farther than `FOLLOW_FAR` and stops `FOLLOW_NEAR` short of them, `FOLLOW_SIDE` to one side of the way they came where there is room, so that turning back they pass it. */
+  FOLLOW_NEAR: 2.1,
+  FOLLOW_FAR: 3.4,
+  FOLLOW_SIDE: 0.9,
+  /** Leading: it keeps about `LEAD_GAP` ahead of a player who is coming along, stops and turns to look when they drop `LEASH_FAR` back, and goes on once they are within `LEASH_NEAR`. */
+  LEAD_GAP: 4,
+  LEASH_FAR: 7.5,
+  LEASH_NEAR: 4.5,
+  /** It waits this long for a player who has stopped following, and then stands down. */
+  LEAD_PATIENCE: 60,
+  /** Where it stops on bringing the player to something: this far from where they will stand, and this far off the line from there to the thing. */
+  STOP_NEAR: 1.2,
+  STOP_FAR: 3.2,
+  STOP_WANT: 1.8,
+  STOP_OFF: 0.8,
+  /** Pointing something out: how far the raised slab swings and shortens, for how long, and how long it tries to get turned first. */
+  SHOW_PITCH: 0.5,
+  SHOW_SHORTEN: 0.1,
+  SHOW_SECONDS: 2.2,
+  SHOW_PATIENCE: 4,
+  /** Asked the way: nearer than this it is already there; the map shows the way for this long. */
+  WAY_HERE: 2.5,
+  SHOWN_SECONDS: 45,
+  /** Told to stay, it finds a place within this of where it is, for choice this far off. */
+  STAY_FAR: 5,
+  STAY_WANT: 2.5,
+  /** It steps aside for a player walking faster than `YIELD_SPEED` whose line passes within `YIELD_SIDE` of it, once they are `YIELD` metres off plus `YIELD_LEAD` seconds of their walking. */
+  YIELD: 1.7,
+  YIELD_LEAD: 1.4,
+  YIELD_SPEED: 0.8,
+  YIELD_SIDE: 0.8,
+  /** Having stepped aside it does not again for this long, so a player walking up to it gets there. */
+  YIELD_AGAIN: 4,
+  /** Where it steps to, and anywhere else it chooses to stand: this far clear of the player's line as far ahead as they walk in `YIELD_AHEAD` seconds. */
+  YIELD_AHEAD: 1.2,
+  YIELD_TO: 1.1,
+  /** It turns to a player who has been within `GLANCE`, and slower than `GLANCE_SLOW`, for `GLANCE_AFTER` seconds; and again once they are `GLANCE_ANGLE` off the way it faces. */
+  GLANCE: 5,
+  GLANCE_AFTER: 0.8,
+  GLANCE_SLOW: 1.2,
+  GLANCE_ANGLE: 0.6,
+  /** Standing about, a small adjustment every so many seconds: a slight turn and back, or a slab eased up and set down. */
+  FIDGET_MIN: 7,
+  FIDGET_MAX: 16,
+  FIDGET_SWAY: 0.1,
+  FIDGET_PITCH: 0.16,
+  FIDGET_SHORTEN: 0.05,
+  FIDGET_SECONDS: 1.4,
+  /** How often, standing about, it takes stock of where the player is. */
+  CHECK_EVERY: 1,
+  /** Left this far behind (metres of walking) for this long, it moves to a place about `TAG_NEAR` from the player. */
+  TAG_FAR: 18,
+  TAG_SECONDS: 12,
+  TAG_NEAR: 3.5,
+  /** A player who has walked this far and got no nearer what they are to do next is offered a lead: once for each thing, and no more often than `LOST_COOLDOWN`. */
+  LOST_WALK: 150,
+  LOST_COOLDOWN: 180,
+  /** Speaking. An answer waits this long for quiet; a pause after each line; unasked remarks this far apart, to a player this near; told again that it is waiting no more often than this. */
+  REPLY_PATIENCE: 4,
+  SPEAK_GAP: 1.5,
+  REMARK_GAP: 75,
+  REMARK_RANGE: 9,
+  WAIT_LINE_GAP: 25,
+} as const;
+
+/**
  * Navigation figures for the planets the title screen shows (galaxy/planetData.ts). Orbits are in
  * millions of km (Mkm) and match planetData's orbitRadius values.
  */
