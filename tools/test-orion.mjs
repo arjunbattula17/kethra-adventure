@@ -4,15 +4,15 @@
 // through a door that is shut; a frame that waits at such a door, keeps its distance following,
 // stops for a player who falls behind when leading, steps out of the way, stands nowhere it would
 // block, and goes quiet whenever the game has the player's attention; and lines that name nothing
-// the player has not found. The ids in brackets are the rows of the §10.5 checklist in the pull
-// request. Loads the TypeScript modules straight into Node (type stripping, Node 23.6+); no
+// the player has not found. The ids in brackets are the rows of docs/ORION_CHECKLIST.md, which the
+// last check here holds to these two files. Loads the TypeScript modules straight into Node (type stripping, Node 23.6+); no
 // browser. The frame in the real ship, with the real colliders, interaction system and story, is
 // played by tools/test-orion-flow.mjs.
 //
 //   node tools/test-orion.mjs
 //   node tools/test-orion.mjs --table candidate.json    the same checks with ORION keys replaced
 //                                                       from a JSON file, for tuning
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { OrionGait, hipX, OUTER, INNER } from '../src/ship/orion/gait.ts';
 import { PIECES, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, posePieces } from '../src/ship/orion/rig.ts';
 import { OrionNav, navPath } from '../src/ship/orion/nav.ts';
@@ -244,6 +244,13 @@ function drive(dt, seconds, command) {
   );
   check('[S2.9e] every pad stays on its ankle, within the joint\'s side play', worst((r) => r.watch.loose) <= ORION.PAD_FLOAT + 1e-9, `most ${worst((r) => r.watch.loose).toFixed(4)} of ${ORION.PAD_FLOAT} m`);
   check('[S2.1] every piece only turns and shifts: nothing is stretched or sheared to fake a step', worst((r) => r.watch.warped) < 1e-9);
+  const across = 4 * ORION.SLAB_W + 3 * ORION.SLAB_GAP;
+  check('[S1.1] the body stands tall: higher than it is wide, and wider than it is deep', ORION.HEIGHT > across && across > ORION.SLAB_D, `${ORION.HEIGHT} m tall, ${across.toFixed(2)} m wide, ${ORION.SLAB_D} m deep`);
+  check(
+    '[S1.2] it is four long slabs close together on one axle, each a sleeve, a leg and a pad',
+    new Set([0, 1, 2, 3].map((i) => hipX(ORION, i).toFixed(4))).size === 4 && ORION.HEIGHT >= 4 * ORION.SLAB_W && ORION.SLAB_GAP > 0 && ORION.SLAB_GAP < ORION.SLAB_W / 4 && PIECES === 1 + 4 * 3,
+    `each ${ORION.SLAB_W} m wide and ${ORION.HEIGHT} m tall, ${ORION.SLAB_GAP * 1000} mm apart; ${PIECES} pieces`,
+  );
 
   const walking = all.filter((r) => r.name !== 'a turn on the spot');
   check('[A2] walking, the outer pair and the inner pair swing in turn', walking.every((r) => r.watch.lifts.length >= 4 && r.watch.lifts.every((pair, i) => i === 0 || pair !== r.watch.lifts[i - 1])), `${Math.min(...walking.map((r) => r.watch.lifts.length))} to ${Math.max(...walking.map((r) => r.watch.lifts.length))} steps a walk`);
@@ -889,7 +896,7 @@ const trails = (sim, dt) => {
   sim.mind.hail(sim.s);
   check('[S5.1] E on it brings up its card and stops it where it is', sim.mind.attending);
   sim.run(2);
-  check('[A6b] with its card up it turns to the player', sim.facesPlayer < 0.3 && sim.gait.still, `off by ${deg(sim.facesPlayer)}`);
+  check('[A6] with its card up it turns to the player', sim.facesPlayer < 0.3 && sim.gait.still, `off by ${deg(sim.facesPlayer)}`);
   sim.s.px = -4;
   sim.run(0.5);
   check('[S5.2] walking away from the card puts it away', !sim.mind.attending && sim.mind.mode === 'idle');
@@ -951,7 +958,7 @@ const trails = (sim, dt) => {
   far.run(1);
   far.ask('way');
   far.run(0.2);
-  check('[S3.3a] a room the player has seen, and must walk through, is named', far.said[far.said.length - 1].key === 'orion.way.far' && /through the passage/.test(far.said[far.said.length - 1].text), `"${far.said[far.said.length - 1].text}"`);
+  check('[S3.3] a room the player has seen, and must walk through, is named', far.said[far.said.length - 1].key === 'orion.way.far' && /through the passage/.test(far.said[far.said.length - 1].text), `"${far.said[far.said.length - 1].text}"`);
 
   const locked = new Sim({ open: [], at: [-12, 30, 0], player: [-12, 27] });
   locked.aim(GOALS.helmSeat());
@@ -1221,7 +1228,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   const gestures = sim.watch.gestures;
   sim.run(90);
   const fidgets = sim.watch.gestures - gestures;
-  check('[A1b] standing idle it makes a small adjustment now and then, on the spot', fidgets >= 90 / ORION.FIDGET_MAX - 1 && fidgets <= 90 / ORION.FIDGET_MIN + 1 && sim.parkedFor >= 90 && clean(sim) && sim.mind.mode === 'idle', `${fidgets} in 90 s`);
+  check('[A1] standing idle it makes a small adjustment now and then, on the spot', fidgets >= 90 / ORION.FIDGET_MAX - 1 && fidgets <= 90 / ORION.FIDGET_MIN + 1 && sim.parkedFor >= 90 && clean(sim) && sim.mind.mode === 'idle', `${fidgets} in 90 s`);
   sim.s.watched = false;
   const unseen = sim.watch.gestures;
   sim.run(60);
@@ -1284,8 +1291,8 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   const gaps = unasked.slice(1).map((l, i) => l.at - unasked[i].at);
   check(`[S4.2] in company for ${minutes.toFixed(0)} minutes round the whole ship it speaks unasked only now and then`, unasked.length >= 3 && unasked.length <= minutes * 1.2 && Math.min(...gaps) >= ORION.REMARK_GAP * 0.7, `${unasked.length} lines, never less than ${Math.min(...gaps).toFixed(0)} s apart`);
   check('[S4.3] and says none of them twice', new Set(unasked.map((l) => l.key)).size === unasked.length);
-  check('[S3.3a] among them, what a room is for, in the room', unasked.some((l) => Object.values(ROOM_LINES).includes(l.key)), unasked.map((l) => `"${l.text}"`).slice(0, 3).join(' '));
-  check('[A6a] each said standing still', unasked.every((l) => l.mode !== 'moving' && l.mode !== 'meeting'));
+  check('[S3.3] among them, what a room is for, in the room', unasked.some((l) => Object.values(ROOM_LINES).includes(l.key)), unasked.map((l) => `"${l.text}"`).slice(0, 3).join(' '));
+  check('[A6] each said standing still', unasked.every((l) => l.mode !== 'moving' && l.mode !== 'meeting'));
 
   // What it remarks on is what the player is standing by.
   const by = new Sim({ at: [-6, 30, 0], player: [-4, 26.5], seed: 5 });
@@ -1346,9 +1353,30 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     for (const kind of Object.keys(ARRIVAL_LINES)) if (!allowed(lines.arrival(kind, known), known) && known.reached('doorA')) roomLeaks.push(`arriving at a ${kind} at ${beat}`);
   }
   check('[S4.6a] a room is neither explained nor named in directions before the player has seen it', roomLeaks.length === 0, roomLeaks.slice(0, 4).join('; '));
-  check('[S3.3a] every room and passage has a line for what it is for, in the game\'s own name for it', ZONE_IDS.every((id) => ROOM_LINES[id] && PLACE_NAMES[id] && (ZONES[id].kind !== 'room' || t(ROOM_LINES[id]).toLowerCase().includes(t(PLACE_NAMES[id]).toLowerCase().replace(/^the /, '')))));
+  check('[S3.3] every room and passage has a line for what it is for, in the game\'s own name for it', ZONE_IDS.every((id) => ROOM_LINES[id] && PLACE_NAMES[id] && (ZONES[id].kind !== 'room' || t(ROOM_LINES[id]).toLowerCase().includes(t(PLACE_NAMES[id]).toLowerCase().replace(/^the /, '')))));
   const once = new OrionLines(stream(4));
   check('[S4.3] a line said once is not offered again', once.once('orion.note.sealed', everything) === 'orion.note.sealed' && once.once('orion.note.sealed', everything) === null && once.room('commons', everything) === 'orion.room.commons' && once.use('orion.room.commons') && once.room('commons', everything) === null);
+}
+
+// ------------------------------------------------- the checklist and the checks, held together
+{
+  const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+  const cited = (file) => new Set([...read(file).matchAll(/check\(\s*[`'"]\[([A-Za-z0-9.]+)\]/g)].map((m) => m[1]));
+  const tests = { N: cited('./test-orion.mjs'), B: cited('./test-orion-flow.mjs') };
+  const rows = new Map(read('../docs/ORION_CHECKLIST.md').split('\n').map((line) => line.split('|').map((cell) => cell.trim())).filter((cells) => cells.length === 6 && /^[A-Z][A-Za-z0-9.]*\d[a-z]?$/.test(cells[1])).map((cells) => [cells[1], cells[4]]));
+  const wrong = [];
+  for (const kind of ['N', 'B']) for (const id of tests[kind]) if (!rows.has(id)) wrong.push(`[${id}] is on a check and is no row`);
+  for (const [id, shown] of rows) {
+    if (!shown) wrong.push(`${id} is shown by nothing`);
+    for (const how of shown.split(';').map((part) => part.trim()).filter(Boolean)) {
+      const test = /^([NB])(?: as (.+))?$/.exec(how);
+      const seen = /^S (.+)$/.exec(how);
+      if (test) for (const of of (test[2] ?? id).split(',').map((part) => part.trim())) tests[test[1]].has(of) || wrong.push(`${id}: no check is marked [${of}] in the ${test[1] === 'N' ? 'Node' : 'browser'} test`);
+      else if (seen) for (const name of seen[1].split(',').map((part) => part.trim())) existsSync(new URL(`../docs/screens/orion/${name}`, import.meta.url)) || wrong.push(`${id}: no picture ${name}`);
+      else if (!/^(P|R|H|rows)$/.test(how)) wrong.push(`${id}: "${how}" is no way of showing anything`);
+    }
+  }
+  check('every check here and in the browser test is marked with a row of docs/ORION_CHECKLIST.md, and every test and picture a row names is there', rows.size > 100 && wrong.length === 0, wrong.length ? wrong.slice(0, 6).join('; ') : `${rows.size} rows, ${tests.N.size} ids on Node checks, ${tests.B.size} on browser checks`);
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

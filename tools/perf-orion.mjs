@@ -10,7 +10,7 @@
 //     school laptop, as in perf-wake), on Quality without.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort        (this build)
-//   node tools/perf-orion.mjs [--before=<a build without it>] [--after=<this build>] [--only=counts|cost] [--software-gl]
+//   node tools/perf-orion.mjs [--before=<a build without it>] [--after=<this build>] [--only=counts|cost] [--tier=low|high] [--software-gl]
 //
 // The counts are the renderer's own and are the same on any GPU. Frame times are not taken here:
 // in a browser with no real GPU they say nothing of one, and with one they are perf-wake's to take.
@@ -22,6 +22,7 @@ const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('='
 const BEFORE = opt('before', '');
 const AFTER = opt('after', process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/');
 const ONLY = opt('only', '');
+const TIER = opt('tier', '');
 const SOFTWARE_GL = args.includes('--software-gl');
 const STEPS = 36;
 const SHIP = () => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true;
@@ -160,7 +161,8 @@ const lightsIn = (page) =>
     });
     return n;
   });
-for (const tier of ONLY === 'cost' ? [] : Object.keys(TIERS)) {
+const tiers = Object.keys(TIERS).filter((tier) => !TIER || tier === TIER);
+for (const tier of ONLY === 'cost' ? [] : tiers) {
   const budget = TIERS[tier];
   // One page at a time: two drawing at once only slow each other.
   const without = {};
@@ -218,7 +220,7 @@ for (const tier of ONLY === 'cost' ? [] : Object.keys(TIERS)) {
 if (ONLY !== 'counts') console.log('\n--- 2. its whole update, each frame, following a player who walks about');
 const cp = portal('commonsPort');
 const LOOP = [[-20, cp.centre + 3], [cp.at + 1.5, cp.centre], [cp.at - 2.5, cp.centre], [-31, cp.centre], [cp.at - 2.5, cp.centre], [cp.at + 1.5, cp.centre], [-20, cp.centre], [-12, 18], [-10.4, 25.6], [-9, 28.4], [-14, 31], [-20, 30]];
-for (const tier of ONLY === 'counts' ? [] : Object.keys(TIERS)) {
+for (const tier of ONLY === 'counts' ? [] : tiers) {
   const { context, page } = await aboard(AFTER, tier, TIERS[tier].cpu);
   const out = await page.evaluate(
     ({ loop }) =>

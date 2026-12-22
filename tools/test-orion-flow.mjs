@@ -16,7 +16,7 @@
 // tools/test-wake-flow.mjs does. The player is stood where a check needs them, and walked along
 // behind the frame where it leads. Every frame the game draws, the page looks at the body as it is
 // drawn: the mesh's own vertices against the player's colliders, and the pads that are down.
-// The ids in brackets are the rows of the §10.5 checklist in the pull request.
+// The ids in brackets are the rows of docs/ORION_CHECKLIST.md.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/test-orion-flow.mjs [--only=1,4] [--software-gl]
@@ -130,6 +130,22 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
       return play.apply(this, args);
     };
   }
+  // Each time the game poses its body: whether as a far one, and how far from the eye it then was.
+  T.lod = { far: 0, near: 0, nearestFar: Infinity, farthestNear: 0 };
+  const eye = scene.camera.position.clone();
+  const posed = o.body.update;
+  o.body.update = function (dt, pose, lamp, far) {
+    scene.camera.getWorldPosition(eye);
+    const d = Math.hypot(pose.x - eye.x, pose.z - eye.z);
+    if (far) {
+      T.lod.far++;
+      T.lod.nearestFar = Math.min(T.lod.nearestFar, d);
+    } else {
+      T.lod.near++;
+      T.lod.farthestNear = Math.max(T.lod.farthestNear, d);
+    }
+    posed.call(this, dt, pose, lamp, far);
+  };
   const update = o.update;
   o.update = function (dt) {
     const t0 = performance.now();
@@ -143,6 +159,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   let prev = null;
   let drawn = null;
   let writes = -1;
+  let written = o.body.writes;
   let stillFor = 0;
   let noted = false;
   const serial = [0, 0];
@@ -153,7 +170,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   let clock = 0;
   let otherAt = -Infinity;
   T.reset = () => {
-    T.m = { frames: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
+    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
     prev = null;
     drawn = null;
     stillFor = 0;
@@ -344,6 +361,14 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
       noted = true;
       m.parked.push([p.x, p.z, o.mind.mode, o.mind.shutDoor]);
     }
+
+    // Out of sight: whether it is walking, and whether anything of its body was written.
+    if (!mesh.visible) {
+      m.unseen++;
+      if (!g.still) m.unseenWalk++;
+      if (o.body.writes !== written) m.unseenWrites++;
+    }
+    written = o.body.writes;
 
     // The body as it is drawn.
     if (mesh.visible) {
@@ -1030,6 +1055,28 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[A4] near them, not on them', by > 1 && by < ORION.FOLLOW_FAR + 0.6 && zoneAt(s.x, s.z) !== null, `${by.toFixed(1)} m away, in ${zoneAt(s.x, s.z)}`);
   check('[G3] and not in the doorway they came through', inDoorway(s.x, s.z) === null, `${inDoorway(s.x, s.z) ?? 'clear'} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
   const cost = await page.evaluate(() => window.__orionTest.cost);
+  // Its body's own update, called as the game calls it 144 times in a second: far off and near,
+  // on a copy of the pose it stands in with one slab swinging, and then with nothing moving.
+  const rate = await page.evaluate(() => {
+    const o = window.__DEBUG__.flow.orion;
+    const body = o.body;
+    const pose = Object.getPrototypeOf(body).update;
+    const real = o.gait.pose;
+    const swung = { ...real, pitch: Float64Array.from(real.pitch) };
+    const second = (far, swinging) => {
+      const from = body.writes;
+      for (let k = 1; k <= 144; k++) {
+        if (swinging) swung.pitch[0] = real.pitch[0] + 0.001 * k;
+        pose.call(body, 1 / 144, swung, o.mind.lamp, far);
+      }
+      return body.writes - from;
+    };
+    const out = { far: second(true, true), near: second(false, true), still: second(false, false) };
+    pose.call(body, 0, real, o.mind.lamp, false);
+    return out;
+  });
+  check('[S7.9] far from the eye its body is posed no oftener than twenty times a second, and near, every frame', rate.near === 144 && rate.far <= Math.ceil(1 / ORION.LOD_SECONDS) && rate.far >= 0.5 / ORION.LOD_SECONDS, `${rate.far} times in a second of 144 frames far off, ${rate.near} near`);
+  check('[S7.1] and a body that has not moved is not written again', rate.still === 0, `${rate.still} times in 144 frames`);
   check('[S7.8] following costs the game little: its whole update is under a millisecond a frame on average', cost.n > 100 && cost.sum / cost.n < 1, `${(cost.sum / cost.n).toFixed(3)} ms on average, ${cost.max.toFixed(2)} ms at most, over ${cost.n} frames`);
 
   // The player turns round and walks back past it: out through the doorway, across the Commons, and
@@ -1048,6 +1095,17 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   by = Math.hypot(s.x - s.px, s.z - s.pz);
   check('[A4] and is standing by them again soon after they stop', s.time - stopped <= 10 && by > 1, `${(s.time - stopped).toFixed(1)} s after, ${by.toFixed(1)} m away`);
   walkedWell(m, 'coming up to the player between the furniture');
+  // In sight and far from the eye: the player is stood across the Commons from it for a moment,
+  // looking back at it, then where they were. What it was posed as is every call the game has
+  // made to pose its body since the page was loaded.
+  await stand(page, -22, 16, s.x, 1, s.z);
+  await gameSeconds(page, 1.5);
+  const afar = await snap(page);
+  await stand(page, back[5][0], back[5][1], s.x, 1, s.z);
+  await until(page, 'it to come back to rest by the player', (v) => v.still && Math.hypot(v.x - v.px, v.z - v.pz) <= ORION.FOLLOW_FAR + 0.6, 60);
+  const lod = await page.evaluate(() => window.__orionTest.lod);
+  check('[S7.9] in sight across the Commons it is posed as a far body, and close to as a near one: never the other way about', afar.visible && lod.far > 0 && lod.near > 0 && lod.nearestFar > lod.farthestNear, `far ${lod.far} times, from ${lod.nearestFar.toFixed(1)} m; near ${lod.near} times, to ${lod.farthestNear.toFixed(1)} m`);
+  await take(page);
   // Back into the passage, the frame after them, for what follows.
   await page.evaluate(({ to }) => window.__orionTest.walkTo(to, 3.2), { to: [[-10.4, 25.6], [-12, 18], [-20, cp.centre], [cp.at + 1.5, cp.centre], [cp.at - 2.5, cp.centre], [-31, cp.centre]] });
   await until(page, 'the player to be back in the passage', (v) => Math.hypot(v.px + 31, v.pz - cp.centre) < 0.1, 120);
@@ -1091,6 +1149,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[A7] with a locked door between it and the player it goes to that door and waits', shutDoor?.kind === 'locked' && zoneAt(s.x, s.z) !== 'turret' && s.still, `${shutDoor?.id}, standing in ${zoneAt(s.x, s.z)}`);
   check('[A7] beside the door, not in front of it', shutDoor && Math.abs((shutDoor.axis === 'z' ? s.x : s.z) - shutDoor.centre) >= shutDoor.width / 2 + 0.25 && Math.abs((shutDoor.axis === 'z' ? s.z : s.x) - shutDoor.at) < 3, `at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
   check('[A7] it says so once, and once it has, its lamps show it is waiting', said.filter((l) => l.key === 'orion.door.wait').length === 1 && s.lamp === 'wait', `${JSON.stringify(said.map((l) => l.key))}, lamp ${s.lamp}`);
+  check('[S7.1] walking where the player cannot see it, it is walked but nothing of its body is written', m.unseenWalk > 20 && m.unseenWrites === 0, `${m.unseen} frames out of sight, walking in ${m.unseenWalk} of them, written in ${m.unseenWrites}`);
   check('[S3.10a] it never went through: not one frame inside the bay', m.parked.every(([x, z]) => zoneAt(x, z) !== 'turret') && m.clip < 0.02, m.clipAt ? JSON.stringify(m.clipAt) : '');
 
   // The story opens that door: the box, the puzzle, and the bolts drawn.
