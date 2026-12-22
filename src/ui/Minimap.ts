@@ -288,15 +288,17 @@ export class Minimap {
       g.lineCap = 'butt';
     }
 
-    // ORION's walking frame: four bars side by side, as it stands.
+    // ORION's walking frame: four bars side by side, as it stands, on whole pixels so they stay four.
     if (view.orion && SettingsPanel.hud('orionMarker')) {
       const zone = zoneAt(view.orion.x, view.orion.z);
       const [cx, cy] = at(view.orion.x, view.orion.z);
-      if (zone !== null && view.seen.has(zone) && Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2)) < size / 2 - 6) {
+      if (zone !== null && view.seen.has(zone) && Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2)) < size / 2 - 8) {
+        const mx = Math.round(cx);
+        const my = Math.round(cy);
         g.fillStyle = '#07080a';
-        g.fillRect(cx - 5.5, cy - 4.5, 11, 9);
+        g.fillRect(mx - 7, my - 5, 13, 9);
         g.fillStyle = COLORS.orion;
-        for (let bar = 0; bar < 4; bar++) g.fillRect(cx - 4.5 + bar * 2.5, cy - 3.5, 1.5, 7);
+        for (let bar = 0; bar < 4; bar++) g.fillRect(mx - 6 + bar * 3, my - 4, 2, 7);
       }
     }
 

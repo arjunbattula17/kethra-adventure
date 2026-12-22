@@ -6,6 +6,7 @@ import type { StringKey } from '../../content/strings';
 import { ORION } from '../../content/tuning';
 import { gameState } from '../../core/GameState';
 import { InputManager } from '../../core/InputManager';
+import { SaveSystem } from '../../core/SaveSystem';
 import { RAYCAST_ONLY_LAYER } from '../../player/InteractionSystem';
 import { coachShowing } from '../../ui/CoachMark';
 import type { LevelCard } from '../../ui/LevelCard';
@@ -49,6 +50,12 @@ const PARK = (() => {
   const out = portalApproach(door, 1, ORION.PARK_OUT);
   return { x: out.x, z: out.z + door.width / 2 + ORION.PARK_BESIDE, yaw: -Math.PI / 2 };
 })();
+
+/** Where the player stands to work the box beside a locked door. */
+function boxStand(id: (typeof LOCKED_IDS)[number]): { x: number; z: number } {
+  const box = boxPoint(portal(id));
+  return { x: box.x + box.nx * ORION.BOX_STAND, z: box.z + box.nz * ORION.BOX_STAND };
+}
 
 const _eye = new THREE.Vector3();
 const _look = new THREE.Vector3();
@@ -103,6 +110,10 @@ export class Orion {
     const keep: number[] = [];
     for (const p of scene.interaction.anchorPositions()) keep.push(p.x, p.z, ORION.KEEP_OFF);
     for (const seat of [SEATS.turret, SEATS.helm]) keep.push(seat.stand.x, seat.stand.z, ORION.KEEP_OFF);
+    for (const id of LOCKED_IDS) {
+      const stand = boxStand(id);
+      keep.push(stand.x, stand.z, ORION.KEEP_OFF);
+    }
     keep.push(RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, ORION.KEEP_OFF);
     this.keepOff = new Float32Array(keep);
     this.nav.build(scene.player.colliders, this.keepOff);
@@ -205,13 +216,12 @@ export class Orion {
       if (target === low || target === high) {
         const side = target === high ? 1 : -1;
         goal = 'door';
-        stand = portalApproach(p, side, 1.5);
+        stand = portalApproach(p, side, ORION.DOOR_STAND);
         thing = portalApproach(p, side, 0.2);
       } else if (target === ship.boxes[id].anchor) {
-        const box = boxPoint(p);
         goal = 'box';
-        stand = { x: box.x + box.nx * 1.2, z: box.z + box.nz * 1.2 };
-        thing = box;
+        stand = boxStand(id);
+        thing = boxPoint(p);
       }
     }
     if (target === ship.turret.seat.anchor || target === ship.bridge.seat.anchor) {
@@ -239,7 +249,10 @@ export class Orion {
     const seconds = orionSays(key, this.vars);
     this.ownCaption = UIManager.captionEl.firstChild;
     this.sounds.chirp();
-    if (this.lines.said.has(key)) gameState.setFlag(SAID + key);
+    if (this.lines.said.has(key) && !gameState.hasFlag(SAID + key)) {
+      gameState.setFlag(SAID + key);
+      SaveSystem.save();
+    }
     return seconds;
   }
 

@@ -414,8 +414,9 @@ export const ORION = {
   WAIT_BLINK_HZ: 0.8,
   WAIT_BLINK_LOW: 0.25,
   TALK_STEP_HZ: 4,
-  /** Farther from the eye than this, its body is posed on every third frame only. */
+  /** Farther from the eye than this, its body is stood and posed only this often (seconds), all of it at once. */
   LOD_FAR: 14,
+  LOD_SECONDS: 0.05,
 
   /**
    * Its sounds (audio/orionSounds.ts), all quieter than the player's own footstep (0.06). How loud
@@ -437,6 +438,9 @@ export const ORION = {
   BOARD_WANT: 3.5,
   /** It does not stand about within this of anything the player walks up to and uses. */
   KEEP_OFF: 1.3,
+  /** Where the player stands to use a locked door, and the box beside it: this far out from each. */
+  DOOR_STAND: 1.5,
+  BOX_STAND: 1.2,
   /** E is offered on it from this far, on a box this much bigger all round than the body. */
   TALK_RANGE: 3.2,
   TALK_PAD: 0.08,

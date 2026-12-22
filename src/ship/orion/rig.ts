@@ -19,6 +19,10 @@ export const AXLE_PIECE = 0;
 export const SLEEVE_PIECE = 1;
 export const LEG_PIECE = 5;
 export const PAD_PIECE = 9;
+/** A sleeve hangs this far below the axle. */
+export const SLEEVE_REACH = 0.86;
+/** A leg stands this far up its slab from the pad's underside, so that much less than the walk's length of it is its top below the axle. */
+export const LEG_REACH = 0.8;
 
 function put(out: Float64Array, piece: number, xx: number, xy: number, xz: number, tx: number, yx: number, yy: number, yz: number, ty: number, zx: number, zy: number, zz: number, tz: number): void {
   const o = piece * 12;

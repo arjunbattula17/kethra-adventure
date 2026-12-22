@@ -14,6 +14,7 @@
 //                                                       from a JSON file, for tuning
 import { readFileSync } from 'node:fs';
 import { OrionGait, hipX, OUTER, INNER } from '../src/ship/orion/gait.ts';
+import { PIECES, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, posePieces } from '../src/ship/orion/rig.ts';
 import { OrionNav, navPath } from '../src/ship/orion/nav.ts';
 import { OrionMind } from '../src/ship/orion/mind.ts';
 import { OrionLines, ORION_LINES, ROOM_LINES, PLACE_NAMES, ARRIVAL_LINES, allowed, everyLine } from '../src/ship/orion/lines.ts';
@@ -21,6 +22,7 @@ import { ORION as SHIPPED } from '../src/content/tuning.ts';
 import { STRINGS, t, wordCount } from '../src/content/strings.ts';
 import { ZONES, ZONE_IDS, PORTALS, SEATS, STATUS_COLUMN, zoneAt, portal, portalApproach, boxPoint } from '../src/ship/interior/shipLayout.ts';
 import { BEAT_ORDER, reached } from '../src/ship/wake/beats.ts';
+import { SECRETS, NEVER } from './lib/orion-secrets.mjs';
 
 const tableArg = process.argv.indexOf('--table');
 const ORION = tableArg > 0 ? { ...SHIPPED, ...JSON.parse(readFileSync(process.argv[tableArg + 1], 'utf8')) } : SHIPPED;
@@ -61,6 +63,23 @@ function pad(p, i) {
 }
 const pairOf = (slab) => (slab === 0 || slab === 3 ? OUTER : INNER);
 
+const HIPS = [0, 1, 2, 3].map((i) => hipX(ORION, i));
+const pieces = new Float64Array(PIECES * 12);
+/**
+ * A point of one piece of the body where the mesh draws it (rig.ts gives each piece its turn and
+ * shift in the frame; body.ts then stands the frame at the pose's place, turned to its heading).
+ */
+function drawn(p, piece, x, y, z) {
+  const o = piece * 12;
+  const fx = pieces[o] * x + pieces[o + 1] * y + pieces[o + 2] * z + pieces[o + 3];
+  const fy = pieces[o + 4] * x + pieces[o + 5] * y + pieces[o + 6] * z + pieces[o + 7];
+  const fz = pieces[o + 8] * x + pieces[o + 9] * y + pieces[o + 10] * z + pieces[o + 11];
+  return [p.x + Math.cos(p.yaw) * fx + Math.sin(p.yaw) * fz, fy, p.z - Math.sin(p.yaw) * fx + Math.cos(p.yaw) * fz];
+}
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** Two points of a pad's underside, the middle and a corner: if neither moves, it has neither slid nor scrubbed round. */
+const SOLE = [[0, 0, 0], [0.09, 0, -0.12]];
+
 /**
  * Watches a walk frame by frame for what the eye would catch: a planted pad that moved, a leg past
  * its travel, a body that jumped. `note()` after every step of the gait.
@@ -86,6 +105,14 @@ class Watch {
     this.gestures = 0;
     this.stops = 0;
     this.stoppedFrom = 0;
+    this.scrub = 0;
+    this.sunk = 0;
+    this.tipped = 0;
+    this.bent = 0;
+    this.sheathed = Infinity;
+    this.headway = Infinity;
+    this.loose = 0;
+    this.warped = 0;
     this.prev = null;
   }
 
@@ -118,6 +145,32 @@ class Watch {
       this.ankle = Math.max(this.ankle, Math.abs(p.padYaw[i]));
       if (this.prev) this.swing = Math.max(this.swing, Math.abs(p.pitch[i] - this.prev.pitch[i]) / dt);
     }
+    // The same, on the body as it is drawn.
+    posePieces(p, HIPS, pieces);
+    const soles = [0, 1, 2, 3].map((i) => SOLE.map(([x, y, z]) => drawn(p, PAD_PIECE + i, x, y, z)));
+    for (let i = 0; i < 4; i++) {
+      if (p.planted[i]) {
+        for (const at of soles[i]) this.sunk = Math.max(this.sunk, Math.abs(at[1]));
+        const up = drawn(p, PAD_PIECE + i, 0, 1, 0);
+        this.tipped = Math.max(this.tipped, Math.hypot(up[0] - soles[i][0][0], up[1] - soles[i][0][1] - 1, up[2] - soles[i][0][2]));
+        if (this.prev && this.prev.planted[i] && !stepped[pairOf(i)]) for (let k = 0; k < SOLE.length; k++) this.scrub = Math.max(this.scrub, apart(soles[i][k], this.prev.soles[i][k]));
+      }
+      // The top of the leg, measured down its sleeve from the axle and off the sleeve's own line.
+      const hip = drawn(p, SLEEVE_PIECE + i, 0, 0, 0);
+      const below = drawn(p, SLEEVE_PIECE + i, 0, -1, 0);
+      const top = drawn(p, LEG_PIECE + i, 0, LEG_REACH, 0);
+      const down = (top[0] - hip[0]) * (below[0] - hip[0]) + (top[1] - hip[1]) * (below[1] - hip[1]) + (top[2] - hip[2]) * (below[2] - hip[2]);
+      this.bent = Math.max(this.bent, apart(top, [0, 1, 2].map((k) => hip[k] + down * (below[k] - hip[k]))));
+      this.sheathed = Math.min(this.sheathed, SLEEVE_REACH - down);
+      this.headway = Math.min(this.headway, down);
+      this.loose = Math.max(this.loose, apart(soles[i][0], drawn(p, LEG_PIECE + i, 0, 0, 0)));
+    }
+    for (let o = 0; o < PIECES * 12; o += 12) {
+      for (let a = 0; a < 3; a++) for (let b = a; b < 3; b++) {
+        const dot = pieces[o + 4 * a] * pieces[o + 4 * b] + pieces[o + 4 * a + 1] * pieces[o + 4 * b + 1] + pieces[o + 4 * a + 2] * pieces[o + 4 * b + 2];
+        this.warped = Math.max(this.warped, Math.abs(dot - (a === b ? 1 : 0)));
+      }
+    }
     if (!((p.planted[0] && p.planted[3]) || (p.planted[1] && p.planted[2]))) this.airborne++;
     if (this.prev) {
       this.jump = Math.max(this.jump, Math.hypot(p.x - this.prev.x, p.z - this.prev.z) / dt);
@@ -126,7 +179,7 @@ class Watch {
       if (!stopped) this.brake = Math.max(this.brake, (this.prev.speed - g.speed) / dt);
     }
     this.fastest = Math.max(this.fastest, g.speed);
-    this.prev = { pads: now, planted: Array.from(p.planted), pitch: Array.from(p.pitch), x: p.x, z: p.z, yaw: p.yaw, speed: g.speed };
+    this.prev = { pads: now, soles, planted: Array.from(p.planted), pitch: Array.from(p.pitch), x: p.x, z: p.z, yaw: p.yaw, speed: g.speed };
   }
 }
 
@@ -172,6 +225,14 @@ function drive(dt, seconds, command) {
   );
   check('[S2.9e] no pad leaves its leg: side play and ankle turn within the joint', worst((r) => r.watch.sideways) <= ORION.PAD_FLOAT + 1e-9 && worst((r) => r.watch.ankle) <= ORION.PAD_TURN + 1e-9, `side ${worst((r) => r.watch.sideways).toFixed(4)} of ${ORION.PAD_FLOAT} m, turn ${deg(worst((r) => r.watch.ankle))} of ${deg(ORION.PAD_TURN)}`);
   check('[S1.8] it is never off the deck: one pair of slabs is always planted', worst((r) => r.watch.airborne) === 0);
+  check('[S2.9d] as the body is drawn, a planted pad lies flat on the deck and neither slides nor scrubs round', worst((r) => r.watch.scrub) < 1e-6 && worst((r) => r.watch.sunk) < 1e-6 && worst((r) => r.watch.tipped) < 1e-6, `moved ${worst((r) => r.watch.scrub).toExponential(1)} m, off the deck ${worst((r) => r.watch.sunk).toExponential(1)} m`);
+  check(
+    '[S2.9e] every leg runs straight in its sleeve, a hand of it always inside and its top clear of the axle',
+    worst((r) => r.watch.bent) < 1e-9 && least((r) => r.watch.sheathed) >= 0.1 && least((r) => r.watch.headway) >= 0.1,
+    `at least ${least((r) => r.watch.sheathed).toFixed(3)} m inside, top at least ${least((r) => r.watch.headway).toFixed(3)} m under the axle`,
+  );
+  check('[S2.9e] every pad stays on its ankle, within the joint\'s side play', worst((r) => r.watch.loose) <= ORION.PAD_FLOAT + 1e-9, `most ${worst((r) => r.watch.loose).toFixed(4)} of ${ORION.PAD_FLOAT} m`);
+  check('[S2.1] every piece only turns and shifts: nothing is stretched or sheared to fake a step', worst((r) => r.watch.warped) < 1e-9);
 
   const walking = all.filter((r) => r.name !== 'a turn on the spot');
   check('[A2] walking, the outer pair and the inner pair swing in turn', walking.every((r) => r.watch.lifts.length >= 4 && r.watch.lifts.every((pair, i) => i === 0 || pair !== r.watch.lifts[i - 1])), `${Math.min(...walking.map((r) => r.watch.lifts.length))} to ${Math.max(...walking.map((r) => r.watch.lifts.length))} steps a walk`);
@@ -413,6 +474,44 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   check('[S3.5c] and never in a doorway, nor on a seat it was told to keep clear', bad.length === 0, bad.join(', '));
   const halls = ZONE_IDS.filter((id) => ZONES[id].kind !== 'room');
   check('[S3.5c] from any passage there is somewhere out of the way to go', halls.every((id) => open.refuge(...centre(id), 5, at) && open.parkable(at.x, at.z)));
+
+  // [G1] Whether it can be hailed from where the player stands: in the same room, or through an
+  // open doorway in a straight line, and never through a wall or a door that is shut.
+  const elec = portal('commonsElec');
+  const lock = portal('turretPort');
+  const closed = ship([]);
+  check('[G1] it can be hailed across a room', closed.sees(...centre('commons'), elec.at + 2, elec.centre));
+  check('[G1] and through an open doorway, looking straight through it', closed.sees(elec.at + 2, elec.centre, elec.at - 3, elec.centre));
+  check('[G1] not through the wall beside that doorway', !closed.sees(elec.at + 2, elec.centre + elec.width / 2 + 1.5, elec.at - 3, elec.centre + elec.width / 2 + 1.5));
+  check('[G1] not through a door that is shut', !closed.sees(lock.centre, lock.at - 2, lock.centre, lock.at + 2) && ship(['turretPort']).sees(lock.centre, lock.at - 2, lock.centre, lock.at + 2));
+  check('[G1] not from two rooms away, nor from outside the ship', !closed.sees(...centre('watch'), ...centre('commons')) && !closed.sees(...centre('commons'), 200, 200));
+  {
+    // Any two points of the ship, in every state of the doors: seen means the same room, or a
+    // straight line through the opening of a doorway that joins the two rooms and is not shut.
+    const rand = stream(0x5e35);
+    const wrong = [];
+    let pairs = 0;
+    let across = 0;
+    for (const doors of everyDoorState) {
+      const nav = ship(doors);
+      for (let k = 0; k < 4000; k++) {
+        const [ax, az, bx, bz] = [-39 + rand() * 48, -12 + rand() * 92, 0, 0];
+        const [cx, cz] = [ax + (rand() - 0.5) * 12, az + (rand() - 0.5) * 12];
+        if (!nav.sees(ax, az, cx, cz)) continue;
+        pairs++;
+        const [ra, rb] = [zoneAt(ax, az), zoneAt(cx, cz)];
+        if (ra === rb && ra !== null) continue;
+        across++;
+        const joins = PORTALS.filter((q) => q.kind !== 'sealed' && (q.kind !== 'locked' || doors.includes(q.id)) && ((q.low === ra && q.high === rb) || (q.low === rb && q.high === ra)));
+        const straight = joins.some((q) => {
+          const [a0, a1, b0, b1] = q.axis === 'z' ? [az, ax, cz, cx] : [ax, az, cx, cz];
+          return (a0 - q.at) * (b0 - q.at) < 0 && Math.abs(a1 + ((b1 - a1) * (q.at - a0)) / (b0 - a0) - q.centre) <= q.width / 2 + 1e-9;
+        });
+        if (ra === null || rb === null || !straight) wrong.push(`${ra} (${ax.toFixed(1)}, ${az.toFixed(1)}) to ${rb} (${cx.toFixed(1)}, ${cz.toFixed(1)}) with [${doors}] open`);
+      }
+    }
+    check(`[G1] of ${pairs} pairs of points it says can see each other, the ${across} in different rooms all look through an open doorway between them`, wrong.length === 0 && across > 200, wrong.slice(0, 3).join('; '));
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1056,18 +1155,6 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   // Every state the story can be in: each beat, with every set of rooms a player could have seen by then.
   const SEEN = [[], ['watch'], ['watch', 'watchPass', 'commons'], ['watch', 'watchPass', 'commons', 'electrical'], ['watch', 'watchPass', 'commons', 'electrical', 'aftSpine'], ['watch', 'watchPass', 'commons', 'electrical', 'aftSpine', 'cargo', 'portEngine', 'stbdEngine', 'driveCore', 'portLink', 'stbdLink'], ['watch', 'watchPass', 'commons', 'electrical', 'portPassage', 'foreSpine', 'foreCorridor'], ['watch', 'watchPass', 'commons', 'electrical', 'portPassage', 'foreSpine', 'foreCorridor', 'turret'], [...ZONE_IDS]];
   const states = BEAT_ORDER.flatMap((beat) => SEEN.map((rooms) => ({ beat, known: { reached: (other) => reached(beat, other), seen: new Set(rooms) } })));
-  // What a line's words give away, and what the player must have found before it may be said
-  // (docs/DIALOGUE_SCRIPT.md's rule for ORION: it never gets ahead of the player).
-  const SECRETS = [
-    ['a lock or a sealed door, before the lights', /lock|sealed|shut/i, (k) => k.reached('doorA')],
-    ['the box that works a lock, before a door has been tried', /\bbox\b|bypass|hands/i, (k) => k.reached('bypassA')],
-    ['the gunner\'s seat, before the bay is open', /\bseat\b/i, (k) => k.reached('gunner')],
-    ['the laser and its rocks, before the Turret Bay', /laser|rock|debris|asteroid/i, (k) => k.reached('gunner') && k.seen.has('turret')],
-    ['the bridge\'s chair, before the bridge', /chair|helm|pilot/i, (k) => k.reached('pilot') && k.seen.has('bridge')],
-    ['the aft rooms, before they are seen', /sensors|bulkhead/i, (k) => k.seen.has('aftSpine')],
-    ['the status column, before the Commons', /column/i, (k) => k.seen.has('commons')],
-  ];
-  const NEVER = /choir|kethra|sleeper|berth|strike|ending|timer|crystal|who cut|answer|solution/i;
   const leaks = [];
   let early = 0;
   for (const { beat, known } of states) {

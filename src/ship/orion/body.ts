@@ -7,7 +7,7 @@ import { motion } from '../../motion';
 import { hipX } from './gait';
 import type { GaitPose } from './gait';
 import type { Lamp } from './mind';
-import { AXLE_PIECE, LEG_PIECE, PAD_PIECE, PIECES, SLEEVE_PIECE, posePieces } from './rig';
+import { AXLE_PIECE, LEG_PIECE, LEG_REACH, PAD_PIECE, PIECES, SLEEVE_PIECE, SLEEVE_REACH, posePieces } from './rig';
 
 /**
  * ORION's body: four tall slabs of dark painted steel side by side on one axle. Each slab is a
@@ -18,15 +18,14 @@ import { AXLE_PIECE, LEG_PIECE, PAD_PIECE, PIECES, SLEEVE_PIECE, posePieces } fr
  * It is one mesh with one material, so one draw call on every tier. Its thirteen rigid pieces
  * (rig.ts) share that mesh: each frame the pose of the walk gives every piece its place, and the
  * vertices are written there. Nothing is written while it stands still or is out of sight, and
- * only every third frame when it is far off.
+ * only twenty times a second when it is far off.
  *
  * The lamps are not lights. Their faces read a second set of texture coordinates into a strip of
  * eight texels, one a lamp, and lighting a lamp is writing its texel. The ship's power stages
  * (interior/power.ts) do not know this material; the caller says which state the lamps are in.
  */
 
-/** A sleeve reaches this far below the axle; the rest of the slab's height is above it. */
-const SLEEVE = 0.86;
+/** How much of a slab stands above the axle; SLEEVE_REACH of it hangs below. */
 const HEAD = ORION.HEIGHT - ORION.AXLE;
 /** The upright edges of a sleeve are cut back this far. */
 const CUT = 0.012;
@@ -40,7 +39,6 @@ const BAND_DEPTH = 0.006;
 const ANKLE = 0.018;
 const SHIN_FOOT = 0.09;
 const SHIN_TAPER = 0.14;
-const SHIN_TOP = 0.8;
 const SHIN_W = 0.088;
 const SHIN_D = 0.116;
 const SHIN_TOE = 0.066;
@@ -147,7 +145,7 @@ class Shell {
 
 const within = (p: Patch, s: number, v: number): readonly [number, number] => [p[0] + s * (p[2] - p[0]), p[1] + v * (p[3] - p[1])];
 /** How far up a sleeve a height from the axle is, 0 at its lower end to 1 at its top. */
-const up = (y: number): number => (y + SLEEVE) / (SLEEVE + HEAD);
+const up = (y: number): number => (y + SLEEVE_REACH) / (SLEEVE_REACH + HEAD);
 
 /**
  * A length of a sleeve between two heights: the slab's section with its upright edges cut, `inset`
@@ -218,7 +216,7 @@ function buildShell(): Shell {
 
   for (let slab = 0; slab < 4; slab++) {
     // The sleeve: three lengths with a band let in between each.
-    let from = -SLEEVE;
+    let from = -SLEEVE_REACH;
     for (const [lo, hi] of [...BANDS].sort((a, b) => a[0] - b[0])) {
       sleeveLength(shell, slab, from, lo, 0, true);
       sleeveLength(shell, slab, lo, hi, BAND_DEPTH, false);
@@ -228,17 +226,17 @@ function buildShell(): Shell {
 
     // The leg: a plain box that tapers fore and aft at its lower end, and the ankle under it.
     const leg = LEG_PIECE + slab;
-    const shin = (p: Point, across: number) => within(SHIN, across, (p[1] - SHIN_FOOT) / (SHIN_TOP - SHIN_FOOT));
+    const shin = (p: Point, across: number) => within(SHIN, across, (p[1] - SHIN_FOOT) / (LEG_REACH - SHIN_FOOT));
     for (const side of [-1, 1]) {
       const z = side * SHIN_D;
       const toe = side * SHIN_TOE;
       const broad = (p: Point) => shin(p, 0.5 + p[0] / (2 * SHIN_W));
-      shell.face(leg, [[-SHIN_W, SHIN_TAPER, z], [SHIN_W, SHIN_TAPER, z], [SHIN_W, SHIN_TOP, z], [-SHIN_W, SHIN_TOP, z]], [0, 0, side], broad);
+      shell.face(leg, [[-SHIN_W, SHIN_TAPER, z], [SHIN_W, SHIN_TAPER, z], [SHIN_W, LEG_REACH, z], [-SHIN_W, LEG_REACH, z]], [0, 0, side], broad);
       shell.face(leg, [[-SHIN_W, SHIN_FOOT, toe], [SHIN_W, SHIN_FOOT, toe], [SHIN_W, SHIN_TAPER, z], [-SHIN_W, SHIN_TAPER, z]], [0, -0.5, side], broad);
       const x = side * SHIN_W;
       shell.face(
         leg,
-        [[x, SHIN_TOP, -SHIN_D], [x, SHIN_TOP, SHIN_D], [x, SHIN_TAPER, SHIN_D], [x, SHIN_FOOT, SHIN_TOE], [x, SHIN_FOOT, -SHIN_TOE], [x, SHIN_TAPER, -SHIN_D]],
+        [[x, LEG_REACH, -SHIN_D], [x, LEG_REACH, SHIN_D], [x, SHIN_TAPER, SHIN_D], [x, SHIN_FOOT, SHIN_TOE], [x, SHIN_FOOT, -SHIN_TOE], [x, SHIN_TAPER, -SHIN_D]],
         [side, 0, 0],
         (p) => shin(p, 0.5 + p[2] / (2 * SHIN_D)),
       );
@@ -388,12 +386,12 @@ function paintSkin(): THREE.CanvasTexture {
   g.fillStyle = PAINT.panel;
   g.fillRect(0, 0, SKIN, SKIN);
   /** A height from the axle as a row of a sleeve's picture. */
-  const row = (y: number) => 12 + ((HEAD - y) / (SLEEVE + HEAD)) * FACE_H;
+  const row = (y: number) => 12 + ((HEAD - y) / (SLEEVE_REACH + HEAD)) * FACE_H;
   /** A sleeve's three painted lengths, top to bottom: the head, the long middle, the skirt. */
   const lengths: [number, number][] = [
     [HEAD, BANDS[0][1]],
     [BANDS[0][0], BANDS[1][1]],
-    [BANDS[1][0], -SLEEVE],
+    [BANDS[1][0], -SLEEVE_REACH],
   ];
 
   for (let face = 0; face < 4; face++) {
@@ -407,7 +405,7 @@ function paintSkin(): THREE.CanvasTexture {
       fastener(g, x + fx, row(BANDS[0][0]) + 22);
       fastener(g, x + fx, row(BANDS[1][1]) - 22);
       fastener(g, x + fx, row(BANDS[1][0]) + 22);
-      fastener(g, x + fx, row(-SLEEVE) - 26);
+      fastener(g, x + fx, row(-SLEEVE_REACH) - 26);
     }
     // A seam across the long middle panel, at its own height on each slab.
     seam(g, x + 7, row(-0.29 - 0.04 * ((face * 2) % 3)), FACE_W - 14, 3);
@@ -417,8 +415,8 @@ function paintSkin(): THREE.CanvasTexture {
     for (let k = 0; k <= face; k++) g.fillRect(x + FACE_W - 44 - k * 9, row(HEAD) + 40, 4, 16);
     // Amber at the foot of the skirt, as the deck's keep-clear paint is.
     g.fillStyle = PAINT.amber;
-    g.fillRect(x + 14, row(-SLEEVE) - 14, 30, 5);
-    g.fillRect(x + FACE_W - 44, row(-SLEEVE) - 14, 30, 5);
+    g.fillRect(x + 14, row(-SLEEVE_REACH) - 14, 30, 5);
+    g.fillRect(x + FACE_W - 44, row(-SLEEVE_REACH) - 14, 30, 5);
     g.globalAlpha = 1;
   }
   // The two outer faces: a plate in the long panel and a grille in the skirt.
@@ -560,9 +558,9 @@ export class OrionBody {
   private readonly levels = new Float32Array(LAMP_TEXELS);
   private readonly amber = new THREE.Color(ORION.LAMP_AMBER);
   private readonly cool = new THREE.Color(ORION.LAMP_COOL);
-  /** The pose the vertices were last written for, and a count of frames for the far-off rate. */
+  /** The pose the vertices were last written for, and how long ago the body was last stood. */
   private readonly posed = new Float64Array(21).fill(NaN);
-  private frame = 0;
+  private waited = Infinity;
   private clock = 0;
   /** How many times the vertices have been written: the tools read it. */
   writes = 0;
@@ -601,13 +599,16 @@ export class OrionBody {
 
   /**
    * Stands the body as the walk has it and lights its lamps for `lamp`. `far` is true when it is a
-   * long way from the eye. Call it only while the body is drawn.
+   * long way from the eye: then it is stood and posed less often, the whole of it together, so a
+   * planted pad stays where it is drawn. Call it only while the body is drawn.
    */
   update(dt: number, pose: GaitPose, lamp: Lamp, far: boolean): void {
+    this.light(dt, lamp);
+    this.waited += dt;
+    if (far && this.waited < ORION.LOD_SECONDS) return;
+    this.waited = 0;
     this.mesh.position.set(pose.x, 0, pose.z);
     this.mesh.rotation.y = pose.yaw;
-    this.light(dt, lamp);
-    if (far && this.frame++ % 3 !== 0) return;
     if (!this.moved(pose)) return;
     posePieces(pose, this.hips, this.pieces);
     const m = this.pieces;
