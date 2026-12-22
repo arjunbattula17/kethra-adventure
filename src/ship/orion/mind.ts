@@ -400,6 +400,7 @@ export class OrionMind {
 
   private plan(x: number, z: number): boolean {
     this.hasWay = this.nav.route(this.gait.x, this.gait.z, x, z, this.own);
+    if (this.hasWay) this.nav.ease(this.own);
     this.leg = 1;
     this.stale = false;
     this.plannedAt = this.time;
@@ -414,7 +415,16 @@ export class OrionMind {
   /** Whether a way to the player wants finding again: the deck changed, or they have moved on since. */
   private outdated(s: Senses): boolean {
     if (this.stale || !this.hasWay) return true;
+    if (this.rounding()) return false;
     return this.time - this.plannedAt > this.cfg.REPLAN && Math.hypot(s.px - this.planX, s.pz - this.planZ) > 0.6;
+  }
+
+  /** Whether it is on a corner it is rounding, or about to be: a new way found now would have it stop there. */
+  private rounding(): boolean {
+    const o = this.own;
+    const k = this.leg;
+    if (k >= o.count || o.eased[k] === 0) return false;
+    return o.eased[k - 1] === 1 || Math.hypot(o.points[2 * k] - this.gait.x, o.points[2 * k + 1] - this.gait.z) < this.cfg.ROLL_SPARE;
   }
 
   /** How sharply the way turns at one of its corners. */
@@ -426,12 +436,12 @@ export class OrionMind {
   }
 
   /**
-   * Walks its way, stopping `short` of the end. A sharp corner it walks up to, stops at and turns
-   * on; a gentle one it takes on the move, cutting across once the way over is clear. With `round`,
-   * a player standing in the way is gone round where there is room and waited for where there is
-   * not. True once it stands at the end.
+   * Walks its way, stopping `short` of the end, or of a point `beyond` the end the way it runs
+   * out. A sharp corner it walks up to, stops at and turns on; a gentle one it takes on the move,
+   * cutting across once the way over is clear. With `round`, a player standing in the way is gone
+   * round where there is room and waited for where there is not. True once it stands at the end.
    */
-  private walk(speed: number, short: number, round: boolean): boolean {
+  private walk(speed: number, short: number, round: boolean, beyond = 0): boolean {
     const c = this.cfg;
     const g = this.gait;
     const nav = this.nav;
@@ -457,13 +467,18 @@ export class OrionMind {
       let run = d;
       let rest = d;
       let stop = sharp;
+      const eased = this.own.eased;
+      let ease = eased[this.leg] === 1 ? d : Infinity;
       for (let k = this.leg; k < n - 1; k++) {
         const seg = Math.hypot(p[2 * k + 2] - p[2 * k], p[2 * k + 3] - p[2 * k + 1]);
         rest += seg;
         if (stop) continue;
         run += seg;
+        if (ease === Infinity && eased[k + 1] === 1) ease = run;
         stop = k + 1 === n - 1 || this.bend(k + 1) > c.CORNER;
       }
+      if (!stop || run === rest) run += beyond;
+      rest += beyond;
       if (rest - short <= c.ARRIVE_BAND) return g.still;
       let limit = Math.min(run, rest - short);
       let hx = tx;
@@ -491,7 +506,11 @@ export class OrionMind {
         }
       }
       if (Math.hypot(hx - g.x, hz - g.z) > 0.05) cmd.heading = Math.atan2(-(hx - g.x), -(hz - g.z));
-      cmd.speed = nav.gapAt(g.x, g.z) < c.CLEAR - 0.06 ? Math.min(speed, c.SPEED_TIGHT) : speed;
+      // Into a rounded corner, through it, and until it is round it: no faster than it can turn.
+      let pace = speed;
+      if (ease < Infinity) pace = Math.min(pace, Math.sqrt(c.SPEED_ROLL * c.SPEED_ROLL + 2 * c.ROLL_BRAKE * ease));
+      else if (eased[this.leg - 1] === 1 && Math.abs(wrap(cmd.heading - g.way)) > c.ROLL_OFF) pace = Math.min(pace, c.SPEED_ROLL);
+      cmd.speed = nav.gapAt(g.x, g.z) < c.CLEAR - 0.06 ? Math.min(pace, c.SPEED_TIGHT) : pace;
       cmd.remain = limit;
       if (rest < this.bestRest - 0.3) {
         this.bestRest = rest;
@@ -513,9 +532,10 @@ export class OrionMind {
   }
 
   /**
-   * The quickest place to be out of the way of a player walking at it at `v`. It walks only the
-   * way it faces, so of the ways it could turn it takes the one that has it clear of their line
-   * soonest. Leaves the place in `at`.
+   * The place to be out of the way of a player walking at it at `v`. It walks only the way it
+   * faces, so of the ways it could turn it takes the one that has it clear of their line with most
+   * time in hand: a way that also takes it on ahead of them gains the time they take to come level
+   * with it, and one that takes it back towards them loses as much. Leaves the place in `at`.
    */
   private sidestep(s: Senses, v: number): boolean {
     const c = this.cfg;
@@ -538,7 +558,7 @@ export class OrionMind {
       const x = g.x + hx * far;
       const z = g.z + hz * far;
       if (far > 3.5 || !this.nav.parkable(x, z) || !this.nav.clearLine(g.x, g.z, x, z, c.CLEAR_TIGHT)) continue;
-      const cost = (Math.abs(turn) > c.PIVOT_FIRST ? Math.abs(turn) / c.PIVOT_RATE + 0.15 : 0) + Math.sqrt((2 * far) / c.ACCEL);
+      const cost = (Math.abs(turn) > c.PIVOT_FIRST ? Math.abs(turn) / c.PIVOT_RATE + 0.15 : 0) + Math.sqrt((2 * far) / c.ACCEL) - ((hx * ux + hz * uz) * far) / v;
       if (cost >= best) continue;
       best = cost;
       this.at.x = x;
@@ -586,6 +606,16 @@ export class OrionMind {
     if (this.walk(this.pace, c.MEET, false)) this.rest();
   }
 
+  /** Whether the player, walking at `v`, is walking at it: it is not far ahead of them, nor far to one side of their line. */
+  private oncoming(s: Senses, v: number): boolean {
+    const c = this.cfg;
+    const g = this.gait;
+    if (!(v > c.YIELD_SPEED)) return false;
+    const ahead = ((g.x - s.px) * this.pvx + (g.z - s.pz) * this.pvz) / v;
+    const beside = Math.abs((g.x - s.px) * this.pvz - (g.z - s.pz) * this.pvx) / v;
+    return ahead > 0 && ahead < c.YIELD + v * c.YIELD_LEAD && beside < c.YIELD_SIDE;
+  }
+
   /**
    * Standing where it is, minding the player: out of doorways, out of their way, turned to them
    * when they stop nearby. False when it is not standing still, or has had to move off.
@@ -598,15 +628,11 @@ export class OrionMind {
       this.parkAt = this.time + c.CHECK_EVERY;
       if (this.nav.refuge(g.x, g.z, c.STAY_FAR, this.at) && this.go(this.at.x, this.at.z)) return false;
     }
-    // A player walking at it: how far off along their line, and how far to one side of it.
     const v = Math.hypot(this.pvx, this.pvz);
-    if (v > c.YIELD_SPEED && this.time >= this.yieldAt) {
+    if (this.time >= this.yieldAt && this.oncoming(s, v)) {
+      this.yieldAt = this.time + c.YIELD_AGAIN;
       const ahead = ((g.x - s.px) * this.pvx + (g.z - s.pz) * this.pvz) / v;
-      const beside = Math.abs((g.x - s.px) * this.pvz - (g.z - s.pz) * this.pvx) / v;
-      if (ahead > 0 && ahead < c.YIELD + v * c.YIELD_LEAD && beside < c.YIELD_SIDE) {
-        this.yieldAt = this.time + c.YIELD_AGAIN;
-        if ((this.sidestep(s, v) || this.spot(g.x, g.z, 0.9, 4, 1.5, s, (ahead + 3) / v)) && this.go(this.at.x, this.at.z, c.SPEED_MEET)) return false;
-      }
+      if ((this.sidestep(s, v) || this.spot(g.x, g.z, 0.9, 4, 1.5, s, (ahead + 3) / v)) && this.go(this.at.x, this.at.z, c.SPEED_MEET)) return false;
     }
     if (dp < c.GLANCE && v < c.GLANCE_SLOW) {
       this.nearFor += dt;
@@ -679,18 +705,21 @@ export class OrionMind {
     const c = this.cfg;
     const g = this.gait;
     if (!Number.isNaN(this.asideX) && Math.hypot(s.px - this.asideX, s.pz - this.asideZ) > c.FOLLOW_FAR - c.FOLLOW_NEAR) this.asideX = NaN;
-    const go = Number.isNaN(this.asideX) && (g.still ? dp > c.FOLLOW_FAR : dp > c.FOLLOW_NEAR);
-    if (go) {
+    const v = Math.hypot(this.pvx, this.pvz);
+    // How fast the player is leaving it behind; walking at it, they are not followed but made way for.
+    const off = v > 0 ? ((s.px - g.x) * this.pvx + (s.pz - g.z) * this.pvz) / Math.max(dp, 1e-6) : 0;
+    const from = g.still && off < 1 ? c.FOLLOW_FAR : c.FOLLOW_NEAR;
+    if (Number.isNaN(this.asideX) && dp > from && !this.oncoming(s, v)) {
       // Behind a player who is walking; beside one who has stopped.
-      const v = Math.hypot(this.pvx, this.pvz);
       const stopped = v < 1;
-      if (this.outdated(s) || stopped !== this.flanking) {
+      if (this.outdated(s) || (stopped !== this.flanking && !this.rounding())) {
         this.flanking = stopped;
         this.flanked = this.plan(s.px, s.pz) && stopped && this.own.shut < 0 && this.flank();
       }
       const speed = Math.min(c.SPEED_FOLLOW, Math.max(c.SPEED_STROLL, v + (dp - c.FOLLOW_NEAR) * 0.9));
-      // A way that ends beside the player, or beside a shut door, it walks to the end of.
-      if (this.walk(speed, this.flanked || this.own.shut >= 0 ? 0 : c.FOLLOW_NEAR, false) && this.own.shut >= 0) this.blocked(toPlayer);
+      const whole = this.flanked || this.own.shut >= 0;
+      // A way that ends beside the player, or beside a shut door, it walks to the end of. The player it walks behind has gone on since the way was found.
+      if (this.walk(speed, whole ? 0 : c.FOLLOW_NEAR, false, whole ? 0 : this.gone(s)) && this.own.shut >= 0) this.blocked(toPlayer);
       return;
     }
     if (!g.still) return;
@@ -699,6 +728,17 @@ export class OrionMind {
       this.asideX = s.px;
       this.asideZ = s.pz;
     }
+  }
+
+  /** How far the player has gone on, the way its way to them runs out, since it was found. */
+  private gone(s: Senses): number {
+    const p = this.own.points;
+    const o = 2 * this.own.count - 4;
+    if (!this.hasWay || o < 0) return 0;
+    const dx = p[o + 2] - p[o];
+    const dz = p[o + 3] - p[o + 1];
+    const run = Math.hypot(dx, dz);
+    return run > 1e-6 ? Math.max(0, ((s.px - this.planX) * dx + (s.pz - this.planZ) * dz) / run) : 0;
   }
 
   /**

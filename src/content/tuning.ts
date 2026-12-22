@@ -378,10 +378,15 @@ export const ORION = {
   STEP_PACE: 0.9,
   /** Closer than this to where it was told to stop counts as there. */
   ARRIVE: 0.04,
-  /** Turning on the move: the rate, and the side play it may spend doing it. */
+  /** Turning on the move, round the pair that carries it: the rate at most, and the sideways pull (m/s²) a turn may ask of it at speed; the side play a pad may spend, and how far one pad of a pair may sit ahead of the other. */
   TURN_RATE: 3.2,
   TURN_GAIN: 6,
+  TURN_ACCEL: 6,
   WALK_FLOAT: 0.034,
+  WALK_SKEW: 0.13,
+  /** A step begun `TURN_STEP_AT` or more off its way is this share of its usual length. */
+  TURN_STEP: 0.7,
+  TURN_STEP_AT: 0.5,
   /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, the rate, the least time one twist takes, and the lift. */
   PIVOT_FLOAT: 0.03,
   PIVOT_MAX: 0.7,
@@ -475,6 +480,13 @@ export const ORION = {
   /** A corner sharper than this it stops at and turns on; a gentler one it takes on the move, from this far short of it if the way across is clear. */
   CORNER: 0.5,
   CORNER_REACH: 0.6,
+  /** A corner up to this sharp is rounded where there is room: it leaves one leg `ROLL_LEAD` short of the corner and joins the other as far past it, given `ROLL_SPARE` more of straight way at each end. It slows to `SPEED_ROLL` for that, braking this hard (m/s²), and keeps to it until it faces within `ROLL_OFF` of its way. */
+  CORNER_ROLL: 0.95,
+  ROLL_LEAD: 1,
+  ROLL_SPARE: 0.3,
+  SPEED_ROLL: 2.4,
+  ROLL_BRAKE: 3,
+  ROLL_OFF: 0.25,
   /** Standing this close to a corner, or to the end of its way, counts as at it. */
   CORNER_AT: 0.25,
   ARRIVE_BAND: 0.1,

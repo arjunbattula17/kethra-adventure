@@ -35,6 +35,9 @@ function check(name, ok, detail = '') {
 
 const DT = 1 / 60;
 const RATES = [1 / 240, 1 / 60, 1 / 30, 0.1];
+/** A bend in a walk, and when in the walk it comes. */
+const BEND = 0.7;
+const BEND_AT = 3;
 const TAU = Math.PI * 2;
 const wrap = (a) => a - TAU * Math.round(a / TAU);
 /** The frame reads the same from either broad face. */
@@ -97,7 +100,7 @@ class Watch {
     this.fastest = 0;
     this.surge = 0;
     this.brake = 0;
-    this.jump = 0;
+    this.leap = 0;
     this.spin = 0;
     this.swing = 0;
     this.lifts = [];
@@ -173,8 +176,10 @@ class Watch {
     }
     if (!((p.planted[0] && p.planted[3]) || (p.planted[1] && p.planted[2]))) this.airborne++;
     if (this.prev) {
-      this.jump = Math.max(this.jump, Math.hypot(p.x - this.prev.x, p.z - this.prev.z) / dt);
-      this.spin = Math.max(this.spin, Math.abs(wrap(p.yaw - this.prev.yaw)) / dt);
+      // What its walking does not account for, nor its turning over the pads that carry it (never more than a stride's half from under it).
+      const turned = Math.abs(wrap(p.yaw - this.prev.yaw));
+      this.leap = Math.max(this.leap, Math.hypot(p.x - this.prev.x, p.z - this.prev.z) / dt - Math.max(g.speed, this.prev.speed) * 1.05 - (turned / dt) * ORION.STRIDE_MAX);
+      this.spin = Math.max(this.spin, turned / dt);
       this.surge = Math.max(this.surge, (g.speed - this.prev.speed) / dt);
       if (!stopped) this.brake = Math.max(this.brake, (this.prev.speed - g.speed) / dt);
     }
@@ -182,6 +187,9 @@ class Watch {
     this.prev = { pads: now, soles, planted: Array.from(p.planted), pitch: Array.from(p.pitch), x: p.x, z: p.z, yaw: p.yaw, speed: g.speed };
   }
 }
+
+/** Every joint within its range: the legs' travel, the pads' side play, the ankles' turn. */
+const inJoint = (w) => w.shortest >= ORION.AXLE - ORION.LEG_IN - 1e-9 && w.longest <= ORION.AXLE + ORION.LEG_OUT + 1e-9 && w.sideways <= ORION.PAD_FLOAT + 1e-9 && w.ankle <= ORION.PAD_TURN + 1e-9;
 
 /** Walks the bare gait for `seconds` under a command that `command(t, gait, cmd)` keeps up to date. */
 function drive(dt, seconds, command) {
@@ -209,6 +217,9 @@ function drive(dt, seconds, command) {
     'a turn on the spot': { seconds: 6, to: [0, 0], command: (time, g, c) => Object.assign(c, { speed: 0, face: 2.356 }) },
     'a halt from full pace': { seconds: 8, to: null, command: (time, g, c) => Object.assign(c, { speed: time < 2 ? 3.9 : 0, heading: 0, remain: Infinity }) },
     'a weave': { seconds: 14, to: null, command: (time, g, c) => Object.assign(c, { speed: time < 10 ? 2.2 : 0, heading: 0.5 * Math.sin(time * 0.8), remain: Infinity }) },
+    'a bend of forty degrees, striding': { seconds: 12, to: null, command: (time, g, c) => Object.assign(c, { speed: time < 8 ? ORION.SPEED_ROLL : 0, heading: time < BEND_AT ? 0 : BEND, remain: Infinity }) },
+    'round in a circle at a walk': { seconds: 14, to: null, command: (time, g, c) => Object.assign(c, { speed: time < 10 ? ORION.SPEED_ROLL : 0, heading: time < 2 ? 0 : g.way + 0.6, remain: Infinity }) },
+    'round in a circle catching up': { seconds: 14, to: null, command: (time, g, c) => Object.assign(c, { speed: time < 10 ? 4.4 : 0, heading: time < 3 ? 0 : g.way - 0.6, remain: Infinity }) },
   };
   const all = [];
   for (const dt of RATES) for (const [name, w] of Object.entries(WALKS)) all.push({ name, dt, w, ...drive(dt, w.seconds, w.command) });
@@ -239,7 +250,7 @@ function drive(dt, seconds, command) {
   check('[S2.4] it gains speed no faster than its limit', worst((r) => r.watch.surge) <= ORION.ACCEL * 1.02 + 1e-6, `most ${worst((r) => r.watch.surge).toFixed(2)} of ${ORION.ACCEL} m/s²`);
   check('[S2.4] and loses it no faster than its limit', worst((r) => r.watch.brake) <= ORION.DECEL * 1.02 + 1e-6, `most ${worst((r) => r.watch.brake).toFixed(2)} of ${ORION.DECEL} m/s²`);
   check('[S2.4] it is down to a crawl before its last pads come down', worst((r) => r.watch.stoppedFrom) <= 0.15, `the fastest it stopped from was ${worst((r) => r.watch.stoppedFrom).toFixed(2)} m/s`);
-  check('[S2.9b] the body never jumps: it moves no faster than it is walking', all.every((r) => r.watch.jump <= r.watch.fastest * 1.05 + 0.05), `fastest ${worst((r) => r.watch.jump).toFixed(2)} m/s`);
+  check('[S2.9b] the body never jumps: it moves no faster than its walking, and its turning over the pads that carry it, account for', worst((r) => r.watch.leap) <= 0.05, `over by ${worst((r) => r.watch.leap).toFixed(3)} m/s at most`);
   check('[S2.9c] it never snaps round: turning stays under its rate', worst((r) => r.watch.spin) <= Math.max(ORION.TURN_RATE, ORION.PIVOT_RATE * 2) + 1e-6, `fastest ${worst((r) => r.watch.spin).toFixed(2)} rad/s`);
   const smooth = all.filter((r) => r.dt <= 1 / 60);
   check('[S2.9a] no slab whips: under 14 rad/s at 60 frames a second and above', Math.max(...smooth.map((r) => r.watch.swing)) < 14, `fastest ${Math.max(...smooth.map((r) => r.watch.swing)).toFixed(1)} rad/s`);
@@ -281,6 +292,52 @@ function drive(dt, seconds, command) {
   check('[A3] it turns on the spot in separate twists, one pair planted and one coming round', turns.every((r) => r.watch.pivots >= 2 && r.watch.airborne === 0), `${Math.min(...turns.map((r) => r.watch.pivots))} to ${Math.max(...turns.map((r) => r.watch.pivots))} twists for 135 degrees`);
   check('[A3] and ends square to where it was told to face, on the nearer broad face', turns.every((r) => Math.abs(half(r.gait.pose.yaw - 2.356)) < 0.06), `off by ${deg(Math.max(...turns.map((r) => Math.abs(half(r.gait.pose.yaw - 2.356)))))}`);
   check('[S2.5] a quarter turn before walking is made standing, not skated', all.filter((r) => r.name === 'a quarter turn, then six metres').every((r) => r.watch.pivots >= 1 && r.watch.slip < 1e-6));
+
+  // A bend taken on the move: how long it is in coming round, and what it slows to meanwhile.
+  const bends = RATES.map((dt) => {
+    let round = Infinity;
+    let slowest = Infinity;
+    let modes = '';
+    const r = drive(dt, 8, (time, g, c) => {
+      WALKS['a bend of forty degrees, striding'].command(time, g, c);
+      if (time < BEND_AT) return;
+      if (round === Infinity) {
+        slowest = Math.min(slowest, g.speed);
+        if (g.mode !== 'walk' && !modes.includes(g.mode)) modes += g.mode;
+        if (Math.abs(wrap(g.way - BEND)) < 0.05) round = time - BEND_AT;
+      }
+    });
+    return { dt, round, slowest, modes, off: Math.abs(wrap(r.gait.way - BEND)) };
+  });
+  check(
+    '[S2.5] a bend of forty degrees is taken striding: it neither stops nor twists on the spot, and is round within two seconds',
+    bends.every((b) => b.round <= 2 && b.slowest >= ORION.SPEED_ROLL * 0.8 && b.modes === ''),
+    bends.map((b) => `${Math.round(1 / b.dt)} fps: round in ${b.round.toFixed(2)} s, never under ${b.slowest.toFixed(2)} m/s${b.modes ? `, ${b.modes}` : ''}`).join('; '),
+  );
+  const circles = all.filter((r) => r.name.startsWith('round in a circle'));
+  check('[S2.5] turning as hard as it can for eight seconds, no pad slides and no leg or ankle is asked for more than it has', circles.every((r) => r.watch.slip < 1e-6 && inJoint(r.watch) && r.watch.airborne === 0), `legs ${Math.min(...circles.map((r) => r.watch.shortest)).toFixed(3)} to ${Math.max(...circles.map((r) => r.watch.longest)).toFixed(3)} m, side play ${Math.max(...circles.map((r) => r.watch.sideways)).toFixed(4)} m`);
+
+  // Sent off in the middle of turning to face someone, the way its back will be facing: either broad face may lead, so it does not come half round first.
+  const sent = RATES.map((dt) => {
+    let turned = 0;
+    let was = 0;
+    let off = Infinity;
+    let twisting = false;
+    drive(dt, 6, (time, g, c) => {
+      if (time < 0.4) Object.assign(c, { speed: 0, face: 1.2 });
+      else {
+        if (off === Infinity && turned === 0) twisting = g.mode === 'pivot';
+        Object.assign(c, { speed: 2.5, heading: -2.1, remain: Infinity, face: NaN });
+        if (off === Infinity) {
+          turned += Math.abs(wrap(g.pose.yaw - was));
+          if (g.mode === 'walk') off = time - 0.4;
+        }
+      }
+      was = g.pose.yaw;
+    });
+    return { dt, turned, off, twisting };
+  });
+  check('[A3] sent off in the middle of a turn, the way its back will face, it leads with that face: under a quarter turn more, and away within two seconds', sent.every((r) => r.twisting && r.turned <= Math.PI / 2 + 1e-6 && r.off <= 2), sent.map((r) => `${Math.round(1 / r.dt)} fps: ${deg(r.turned)} more, walking ${r.off.toFixed(2)} s after`).join('; '));
 
   // A gesture standing still: one slab swings up and comes back to its own mark.
   {
@@ -349,10 +406,17 @@ function walls() {
 }
 const WALLS = walls();
 
-function ship(open = [], clear = []) {
+/**
+ * Three long tables for this test to walk it round, laid as a mess deck's are: side by side in the
+ * Commons, their ends two and a half metres from the column. (They are this test's own, not the
+ * ship's furniture.)
+ */
+const TABLES = [[17.1, 18.9], [20, 21.8], [22.9, 24.7]].map(([z0, z1]) => ({ box: { min: { x: -9.45, y: 0, z: z0 }, max: { x: -3.85, y: 1, z: z1 } } }));
+
+function ship(open = [], clear = [], furniture = []) {
   const nav = new OrionNav(ORION, zones, PORTALS, zoneAt);
   for (const id of open) nav.setOpen(id, true);
-  nav.build(WALLS, clear);
+  nav.build([...WALLS, ...furniture], clear);
   return nav;
 }
 const shut = (nav) => PORTALS.map((p, i) => i).filter((i) => !nav.isOpen(i));
@@ -437,6 +501,58 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   check('[A7] where a locked door is in the way, its way ends beside that door, on the near side, clear of the opening', waits.length === 0, waits.slice(0, 3).join('; '));
   check('[S2.6] every way keeps its middle clear of the walls by more than its own half-width', tight >= ORION.CLEAR_TIGHT - 0.02, `least ${tight.toFixed(2)} m, half-width ${(hipX(ORION, 3) + ORION.SLAB_W / 2).toFixed(2)} m`);
   check('[S7.4] finding a way is light work', ms / routes < 2 && longest < 25, `${(ms / routes).toFixed(2)} ms on average, ${longest.toFixed(1)} ms at most`);
+
+  // Corners rounded so that they can be taken striding: over the bare ship, and with tables to go round.
+  const rand = stream(31);
+  const bendAt = (q, k) => Math.abs(wrap(Math.atan2(q[2 * k + 2] - q[2 * k], q[2 * k + 3] - q[2 * k + 1]) - Math.atan2(q[2 * k] - q[2 * k - 2], q[2 * k + 1] - q[2 * k - 1])));
+  let rounded = 0;
+  let ways = 0;
+  let steep = 0;
+  let narrow = Infinity;
+  const wrong = [];
+  for (const nav of [ship(LOCKED), ship(LOCKED, [], TABLES)]) {
+    const somewhere = () => {
+      for (;;) {
+        const r = ZONES[rand() < 0.6 ? 'commons' : ZONE_IDS[Math.floor(rand() * ZONE_IDS.length)]];
+        const x = r.x0 + rand() * (r.x1 - r.x0);
+        const z = r.z0 + rand() * (r.z1 - r.z0);
+        if (nav.gapAt(x, z) >= ORION.CLEAR) return [x, z];
+      }
+    };
+    for (let n = 0; n < 300; n++) {
+      const [sx, sz] = somewhere();
+      const [gx, gz] = somewhere();
+      if (!nav.route(sx, sz, gx, gz, path) || path.count < 3) continue;
+      const was = Array.from(path.points.subarray(0, 2 * path.count));
+      const length = path.length;
+      nav.ease(path);
+      ways++;
+      const q = path.points;
+      const name = `${sx.toFixed(1)}, ${sz.toFixed(1)} to ${gx.toFixed(1)}, ${gz.toFixed(1)}`;
+      if (q[0] !== was[0] || q[1] !== was[1] || q[2 * path.count - 2] !== was[was.length - 2] || q[2 * path.count - 1] !== was[was.length - 1]) wrong.push(`${name}: its ends moved`);
+      if (path.length > length + 1e-6) wrong.push(`${name}: it is longer for it`);
+      for (let k = 1; k < path.count; k++) {
+        if (through(nav, q[2 * k - 2], q[2 * k - 1], q[2 * k], q[2 * k + 1])) wrong.push(`${name}: through a shut door`);
+        const steps = Math.ceil(Math.hypot(q[2 * k] - q[2 * k - 2], q[2 * k + 1] - q[2 * k - 1]) / 0.1);
+        for (let i = 0; i <= steps; i++) narrow = Math.min(narrow, nav.gapAt(q[2 * k - 2] + ((q[2 * k] - q[2 * k - 2]) * i) / steps, q[2 * k - 1] + ((q[2 * k + 1] - q[2 * k - 1]) * i) / steps));
+      }
+      for (let k = 1; k < path.count - 1; k++) {
+        if (path.eased[k] === 0) continue;
+        rounded++;
+        steep = Math.max(steep, bendAt(q, k));
+      }
+      // A corner too sharp to round is where it was, to be stopped at and turned on.
+      for (let k = 1; k < was.length / 2 - 1; k++) {
+        if (bendAt(was, k) <= ORION.CORNER_ROLL) continue;
+        let kept = false;
+        for (let j = 1; j < path.count - 1; j++) if (path.eased[j] === 0 && q[2 * j] === was[2 * k] && q[2 * j + 1] === was[2 * k + 1]) kept = true;
+        if (!kept) wrong.push(`${name}: a corner of ${deg(bendAt(was, k))} was rounded`);
+      }
+    }
+  }
+  check(`[S2.5] a way's corners of up to ${deg(ORION.CORNER_ROLL)} are rounded where there is room, into bends it can take striding: ${rounded / 3} corners in ${ways} ways`, rounded >= 60 && steep <= ORION.CORNER + 1e-6, `the sharpest bend left in one is ${deg(steep)}`);
+  check('[S2.6] a rounded way still ends where it did, is no longer, crosses no shut door, and leaves sharper corners be', wrong.length === 0, wrong.slice(0, 3).join('; '));
+  check('[S2.6] and keeps its middle clear of everything by more than its own half-width', narrow >= ORION.CLEAR_TIGHT - 0.02, `least ${narrow.toFixed(2)} m`);
 
   // [S3.9b] A door opening is seen at once, and a door closing again shuts the way.
   const nav = ship([]);
@@ -543,8 +659,9 @@ const GOALS = {
 };
 
 class Sim {
-  constructor({ open = LOCKED, at = [-12, 30, 0], awake = true, met = true, player = [-12, 26], seed = 7, known = everything, powered = true } = {}) {
-    this.nav = ship(open);
+  constructor({ open = LOCKED, at = [-12, 30, 0], awake = true, met = true, player = [-12, 26], seed = 7, known = everything, powered = true, furniture = [], twisted = false } = {}) {
+    this.nav = ship(open, [], furniture);
+    this.furniture = furniture;
     this.open = [...open];
     this.gait = new OrionGait(ORION);
     this.watch = new Watch(this.gait);
@@ -553,6 +670,12 @@ class Sim {
     this.time = 0;
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
     this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, known };
+    if (twisted) {
+      // One twist where it stands first, so that the pair it last stood on is the other one.
+      this.gait.place(at[0], at[1], at[2] - 0.3);
+      const turn = { speed: 0, heading: 0, remain: Infinity, face: at[2], rise: 0 };
+      for (let i = 0; i < 240 && (i < 2 || !this.gait.still); i++) this.gait.step(DT, turn);
+    }
     this.mind.place(at[0], at[1], at[2], awake, met);
     this.walkPath = navPath();
     this.walkLeg = 0;
@@ -612,7 +735,7 @@ class Sim {
   unlock(id) {
     this.nav.setOpen(id, true);
     this.open.push(id);
-    this.nav.build(WALLS, []);
+    this.nav.build([...WALLS, ...this.furniture], []);
     this.mind.changed();
   }
 
@@ -681,7 +804,6 @@ const keys = (sim) => sim.said.map((l) => l.key);
 const HALT = ORION.SPEED_FOLLOW / ORION.DECEL + 1;
 /** The frame's far corner from its middle: nearer a wall than this and a slab is in it. */
 const GIRTH = Math.hypot(hipX(ORION, 3) + ORION.SLAB_W / 2, ORION.SLAB_D / 2);
-const inJoint = (w) => w.shortest >= ORION.AXLE - ORION.LEG_IN - 1e-9 && w.longest <= ORION.AXLE + ORION.LEG_OUT + 1e-9 && w.sideways <= ORION.PAD_FLOAT + 1e-9 && w.ankle <= ORION.PAD_TURN + 1e-9;
 /** A walk with nothing wrong in it: no pad slid, no joint past its range, never off the deck, no wall touched, no shut door crossed. */
 const clean = (sim) => sim.watch.slip < 1e-6 && inJoint(sim.watch) && sim.watch.airborne === 0 && sim.crossed.length === 0 && sim.tightest >= GIRTH && sim.padTightest > 0.1;
 const cleanly = (sim) =>
@@ -924,7 +1046,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[A4] on the move it never treads on their heels', sim.heels >= 1.2, `closest ${sim.heels.toFixed(1)} m`);
   check('[S3.5c] wherever it stops for more than a moment is somewhere it may stand: no doorway, no seat', sim.badPark === 0, `${(sim.badPark * DT).toFixed(1)} s badly parked`);
   check('[DoD4] round the whole ship without a pad sliding, a joint over-reaching, a wall touched or a shut door crossed', clean(sim), cleanly(sim));
-  check('[S2.9a] and nothing whips or jumps on the way', sim.watch.swing < 14 && sim.watch.jump <= sim.watch.fastest * 1.05 + 0.05 && sim.watch.fastest <= ORION.SPEED_FOLLOW + 1e-6, `slabs under ${sim.watch.swing.toFixed(1)} rad/s, top speed ${sim.watch.fastest.toFixed(2)} m/s`);
+  check('[S2.9a] and nothing whips or jumps on the way', sim.watch.swing < 14 && sim.watch.leap <= 0.05 && sim.watch.fastest <= ORION.SPEED_FOLLOW + 1e-6, `slabs under ${sim.watch.swing.toFixed(1)} rad/s, top speed ${sim.watch.fastest.toFixed(2)} m/s`);
 
   // Down a straight passage, where nothing but its own pace is in question: the Commons to the Hold.
   const straight = new Sim({ at: [-15.2, 15, 0], player: [-15.2, 17.5] });
@@ -938,6 +1060,48 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     if (straight.time > 4 && straight.time < 6) early = Math.max(early, straight.toPlayer);
     if (straight.time > 12) late = Math.max(late, straight.toPlayer);
   });
+  // Round furniture. The player hears its answer out, then walks round the end of the tables and off across the deck; its own way after them has two bends in it.
+  const ANSWERED = ORION.HOLD_SECONDS + 0.6;
+  const stroll = (sim, points) => {
+    sim.walkPath.points.set([sim.s.px, sim.s.pz, ...points.flat()]);
+    sim.walkPath.count = points.length + 1;
+    sim.walkLeg = 1;
+  };
+  const trailed = (sim, points, speed) => {
+    const gaps = [];
+    let halts = 0;
+    let going = false;
+    stroll(sim, points);
+    sim.run(60, (dt) => {
+      sim.walking(dt, speed);
+      going ||= sim.gait.speed > 1;
+      if (going && sim.gait.mode !== 'walk') halts++;
+      if (going) gaps.push(sim.toPlayer);
+    }, () => sim.walkLeg >= sim.walkPath.count);
+    gaps.sort((a, b) => a - b);
+    const from = sim.time;
+    const joined = sim.run(30, () => {}, () => sim.parkedFor > 0.5 && sim.toPlayer <= ORION.FOLLOW_FAR + 0.5);
+    return { middle: gaps[gaps.length >> 1], most: gaps[gaps.length - 1], halts, joined, after: sim.time - from };
+  };
+  {
+    const sim = new Sim({ at: [-5.2, 29.2, 0], player: [-7, 28], furniture: TABLES });
+    sim.run(1);
+    sim.ask('with');
+    sim.run(ANSWERED);
+    const o = trailed(sim, [[-10.7, 25.5], [-11, 20], [-17, 15], [-23, 14]], 3.2);
+    check('[A4] following round the end of a table, it takes the bends in its way striding: once it is going it does not stand till the player does', o.halts === 0 && o.joined && clean(sim), `${(o.halts * DT).toFixed(1)} s stopped or turning on the spot; ${cleanly(sim)}`);
+    check('[A4] and is never left behind there: a few metres off, and beside them soon after they stop', o.middle <= 6.5 && o.most <= 9 && o.after <= 6 && sim.heels >= 1.2, `${o.middle.toFixed(1)} m in the middle of the walk, ${o.most.toFixed(1)} m at most, standing by them ${o.after.toFixed(1)} s after they stop`);
+  }
+  {
+    // Right round the tables and back up past the column: a hairpin, which it must stop and turn for.
+    const sim = new Sim({ at: [-3, 28, 0], player: [-3, 26], furniture: TABLES });
+    sim.run(1);
+    sim.ask('with');
+    sim.run(ANSWERED);
+    const o = trailed(sim, [[-2.6, 16], [-8, 14.5], [-11, 19], [-10.7, 27], [-18, 30]], 3.8);
+    check('[A4] round a hairpin it has to stop and turn for, at the player’s full walk, it is still in touch: a few metres off for most of it, and soon beside them', o.middle <= 6.5 && o.most <= 12 && o.joined && o.after <= 8 && sim.heels >= 1.2 && clean(sim), `${o.middle.toFixed(1)} m in the middle of the walk, ${o.most.toFixed(1)} m at most, standing by them ${o.after.toFixed(1)} s after they stop; ${cleanly(sim)}`);
+  }
+
   check('[A4] down a straight passage it keeps up with a walking player, a few steps behind and not dropping back', early <= 8 && late <= Math.min(early + 0.5, 6.5) && straight.heels >= 1.2 && clean(straight), `${early.toFixed(1)} m behind once it is going, ${late.toFixed(1)} m forty metres on; ${cleanly(straight)}`);
 }
 
@@ -962,35 +1126,39 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 
 // Out of the player's way.
 {
-  // Two seconds' warning is what a machine that turns before it walks can use: a player at a walk, from that far off.
+  // Two seconds' warning is what a machine that turns before it walks can use: a player at a walk,
+  // from that far off, from eight ways round and from dead ahead and dead behind, whichever pair
+  // of slabs it last stood on, at a good frame rate and at poor ones.
   const warning = 2 * 3.8;
-  let tried = 0;
-  let stepped = 0;
-  let least = Infinity;
   const spots = [['commons', -8, 28], ['cargo', -15.2, 60], ['electrical', -29, 22], ['bridge', -15.2, -5], ['driveCore', -15.2, 74]];
-  for (const [room, x, z] of spots) {
-    for (let from = 0; from < 8; from++) {
-      const sim = new Sim({ at: [x, z, 0], player: [x, z + 3] });
-      const angle = (from * Math.PI) / 4 + 0.2;
-      if (!sim.nav.clearLine(x, z, x + Math.sin(angle) * warning, z + Math.cos(angle) * warning, 0.4) || !sim.nav.clearLine(x, z, x - Math.sin(angle) * 2, z - Math.cos(angle) * 2, 0.4)) continue;
-      tried++;
-      sim.s.px = x + Math.sin(angle) * warning;
-      sim.s.pz = z + Math.cos(angle) * warning;
-      sim.run(1.5);
-      // Straight at it and on through.
-      let passing = Infinity;
-      sim.run((warning + 2) / 3.8, (dt) => {
-        sim.s.px -= Math.sin(angle) * 3.8 * dt;
-        sim.s.pz -= Math.cos(angle) * 3.8 * dt;
-        passing = Math.min(passing, sim.toPlayer);
-      });
-      if (passing >= 0.75) stepped++;
-      least = Math.min(least, passing);
-      sim.run(6);
-      if (!clean(sim) || !sim.nav.parkable(sim.gait.pose.x, sim.gait.pose.z)) check(`[S3.5c] stepping aside in ${room} is clean, and ends somewhere it may stand`, false, cleanly(sim));
+  for (const fps of [60, 30, 10]) {
+    let tried = 0;
+    let stepped = 0;
+    let least = Infinity;
+    for (const [room, x, z] of spots) {
+      for (let from = 0; from < 32; from++) {
+        const sim = new Sim({ at: [x, z, 0], player: [x, z + 3], twisted: from >= 16 });
+        const angle = ((from >> 1) * Math.PI) / 4 + (from & 1) * 0.2;
+        if (!sim.nav.clearLine(x, z, x + Math.sin(angle) * warning, z + Math.cos(angle) * warning, 0.4) || !sim.nav.clearLine(x, z, x - Math.sin(angle) * 2, z - Math.cos(angle) * 2, 0.4)) continue;
+        tried++;
+        sim.s.px = x + Math.sin(angle) * warning;
+        sim.s.pz = z + Math.cos(angle) * warning;
+        sim.run(1.5, undefined, undefined, 1 / fps);
+        // Straight at it and on through.
+        let passing = Infinity;
+        sim.run((warning + 2) / 3.8, (dt) => {
+          sim.s.px -= Math.sin(angle) * 3.8 * dt;
+          sim.s.pz -= Math.cos(angle) * 3.8 * dt;
+          passing = Math.min(passing, sim.toPlayer);
+        }, undefined, 1 / fps);
+        if (passing >= 0.75) stepped++;
+        least = Math.min(least, passing);
+        sim.run(6, undefined, undefined, 1 / fps);
+        if (!clean(sim) || !sim.nav.parkable(sim.gait.pose.x, sim.gait.pose.z)) check(`[S3.5c] stepping aside in ${room} at ${fps} frames a second is clean, and ends somewhere it may stand`, false, cleanly(sim));
+      }
     }
+    check(`[S3.5c] a player walking straight at it finds it has stepped out of their way, at ${fps} frames a second: ${tried} approaches in ${spots.length} rooms`, tried >= 48 && stepped === tried, `${stepped} of ${tried}; the nearest they came to it was ${least.toFixed(2)} m`);
   }
-  check(`[S3.5c] a player walking straight at it finds it has stepped out of their way: ${tried} approaches in ${spots.length} rooms`, tried >= 12 && stepped === tried, `${stepped} of ${tried}; the nearest they came to it was ${least.toFixed(2)} m`);
 
   // In its way, standing still: it goes round, or waits, and never walks through them.
   const sim = new Sim({ at: [-15.2, 40, 0], player: [-15.2, 44] });

@@ -34,10 +34,12 @@ export interface NavPath {
   doorCount: number;
   /** The shut door it stops beside, as a place in that list, or -1 when it goes all the way. */
   shut: number;
+  /** For each corner, whether it is one of the gentle ones a sharper corner was rounded into (`ease`). */
+  eased: Uint8Array;
 }
 
 export function navPath(): NavPath {
-  return { points: new Float32Array(2 * MAX_POINTS), count: 0, length: 0, doors: new Int8Array(MAX_DOORS), doorCount: 0, shut: -1 };
+  return { points: new Float32Array(2 * MAX_POINTS), count: 0, length: 0, doors: new Int8Array(MAX_DOORS), doorCount: 0, shut: -1, eased: new Uint8Array(MAX_POINTS) };
 }
 
 const MAX_POINTS = 96;
@@ -89,6 +91,7 @@ export class OrionNav {
   private readonly chain: Int16Array;
 
   private readonly found = { x: 0, z: 0 };
+  private readonly rounded = new Float32Array(2 * MAX_POINTS);
 
   constructor(cfg: NavConfig, zones: readonly Zone[], portals: readonly Portal[], zoneAt: (x: number, z: number) => string | null) {
     this.cfg = cfg;
@@ -478,6 +481,7 @@ export class OrionNav {
     out.length = 0;
     out.doorCount = 0;
     out.shut = -1;
+    out.eased.fill(0);
     if (!this.nearest(sx, sz, -1, c.CLEAR_TIGHT, 2)) return false;
     let x = this.found.x;
     let z = this.found.z;
@@ -525,6 +529,79 @@ export class OrionNav {
     if (!this.cross(x, z, this.found.x, this.found.z, here, out)) return this.fail(out);
     this.straighten(out);
     return true;
+  }
+
+  /**
+   * Rounds the corners of a way that can be taken without stopping. A corner sharper than `CORNER`
+   * and no sharper than `CORNER_ROLL`, with `ROLL_LEAD` and `ROLL_SPARE` of straight way either
+   * side of it and room inside it, becomes three gentle ones on the arc that leaves one leg
+   * `ROLL_LEAD` short of it and joins the other as far past it. `out.eased` marks them.
+   */
+  ease(out: NavPath): void {
+    const c = this.cfg;
+    const p = out.points;
+    const n = out.count;
+    if (n < 3) return;
+    const q = this.rounded;
+    const lead = c.ROLL_LEAD;
+    let m = 1;
+    let taken = 0;
+    q[0] = p[0];
+    q[1] = p[1];
+    out.eased[0] = 0;
+    for (let k = 1; k < n - 1; k++) {
+      const kx = p[2 * k];
+      const kz = p[2 * k + 1];
+      const ax = kx - p[2 * k - 2];
+      const az = kz - p[2 * k - 1];
+      const bx = p[2 * k + 2] - kx;
+      const bz = p[2 * k + 3] - kz;
+      const la = Math.hypot(ax, az);
+      const lb = Math.hypot(bx, bz);
+      let round = false;
+      if (la - taken >= lead + c.ROLL_SPARE && lb >= lead + c.ROLL_SPARE && m + 2 + n - k <= MAX_POINTS) {
+        const bend = Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb))));
+        if (bend > c.CORNER && bend <= c.CORNER_ROLL) {
+          const sx = kx - (ax / la) * lead;
+          const sz = kz - (az / la) * lead;
+          const ex = kx + (bx / lb) * lead;
+          const ez = kz + (bz / lb) * lead;
+          // The arc's middle: in from the corner, along the line that halves it.
+          const ix = bx / lb - ax / la;
+          const iz = bz / lb - az / la;
+          const inside = (lead * Math.tan(bend / 4)) / Math.hypot(ix, iz);
+          const mx = kx + ix * inside;
+          const mz = kz + iz * inside;
+          if (this.clearLine(sx, sz, mx, mz, c.CLEAR_TIGHT) && this.clearLine(mx, mz, ex, ez, c.CLEAR_TIGHT)) {
+            round = true;
+            q[2 * m] = sx;
+            q[2 * m + 1] = sz;
+            q[2 * m + 2] = mx;
+            q[2 * m + 3] = mz;
+            q[2 * m + 4] = ex;
+            q[2 * m + 5] = ez;
+            out.eased[m] = out.eased[m + 1] = out.eased[m + 2] = 1;
+            m += 3;
+          }
+        }
+      }
+      taken = round ? lead : 0;
+      if (round) continue;
+      q[2 * m] = kx;
+      q[2 * m + 1] = kz;
+      out.eased[m++] = 0;
+    }
+    q[2 * m] = p[2 * n - 2];
+    q[2 * m + 1] = p[2 * n - 1];
+    out.eased[m++] = 0;
+    if (m === n) return;
+    out.length = 0;
+    for (let k = 0; k < m; k++) {
+      p[2 * k] = q[2 * k];
+      p[2 * k + 1] = q[2 * k + 1];
+      if (k > 0) out.length += Math.hypot(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]);
+    }
+    out.count = m;
   }
 
   private fail(out: NavPath): boolean {
@@ -586,11 +663,16 @@ export class OrionNav {
     return true;
   }
 
-  /** Takes out any corner the way does not need: one whose neighbours are in plain sight of each other with room to spare. */
+  /**
+   * Takes out any corner the way does not need: one whose neighbours are in plain sight of each
+   * other with room to spare. From a start in a tight place, room to spare is as much as it has
+   * there: it need not back off before it sets out.
+   */
   private straighten(out: NavPath): void {
     const p = out.points;
+    const from = Math.min(this.cfg.CLEAR, this.gapAt(p[0], p[1]));
     for (let i = 1; i < out.count - 1; ) {
-      if (this.clearLine(p[2 * i - 2], p[2 * i - 1], p[2 * i + 2], p[2 * i + 3], this.cfg.CLEAR)) {
+      if (this.clearLine(p[2 * i - 2], p[2 * i - 1], p[2 * i + 2], p[2 * i + 3], i === 1 ? from : this.cfg.CLEAR)) {
         p.copyWithin(2 * i, 2 * i + 2, 2 * out.count);
         out.count--;
         if (i > 1) i--;

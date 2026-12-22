@@ -79,6 +79,12 @@ const FACE_TOLERANCE = 0.05;
 const SQUARE_ALONG = 0.003;
 const SQUARE_SIDE = 0.006;
 const SQUARE_TURN = 0.05;
+/** Turning on the move never asks a leg for the last of its reach. */
+const LEG_SPARE = 0.02;
+/** A last step may ask it to stop this much shorter than its brakes can, and no more. */
+const STOP_SHORT = 0.003;
+/** Where in a slab's swing its leg is looked at for reach: it is at its longest early on. */
+const SWING_LOOK = [0, 0.05, 0.1, 0.16, 0.24];
 
 export function wrapAngle(a: number): number {
   let r = (a + Math.PI) % TAU;
@@ -254,9 +260,7 @@ export class OrionGait {
     this.speed = 0;
     this.halting = false;
     if (this.going(cmd)) {
-      // Whichever broad face is nearer the way goes first.
-      if (Math.abs(wrapAngle(cmd.heading - this.yaw)) > Math.PI / 2) this.lead = -1;
-      else this.lead = 1;
+      this.pickLead(cmd);
       const off = wrapAngle(cmd.heading - this.way);
       this.stance = this.squarePair();
       if (Math.abs(off) > this.cfg.PIVOT_FIRST) this.beginTwist(off);
@@ -274,6 +278,11 @@ export class OrionGait {
       this.stance = this.squarePair();
       this.beginTwist(0);
     }
+  }
+
+  /** Whichever broad face is nearer the way goes first. */
+  private pickLead(cmd: GaitCommand): void {
+    this.lead = Math.abs(wrapAngle(cmd.heading - this.yaw)) > Math.PI / 2 ? -1 : 1;
   }
 
   /** Carries a standing move through, and hurries it home when there is somewhere to go. */
@@ -349,19 +358,23 @@ export class OrionGait {
     // From the carrying pads to where the axle comes to rest: as far as it was told, and never less
     // than it takes to slow down from this speed.
     const told = this.going(cmd) ? cmd.remain - this.gone : 0;
-    const left = Math.max(told, (this.speed * this.speed) / (2 * c.DECEL)) + from;
+    const brake = (this.speed * this.speed) / (2 * c.DECEL);
+    const left = Math.max(told, brake) + from;
     this.from = from;
     this.lifted = false;
     this.landed = false;
     this.last = false;
-    if (left <= c.ARRIVE) {
+    // Its last step, unless it is going too fast to stop by the end of it: then one short step more.
+    if (left <= c.ARRIVE && brake + from <= STOP_SHORT) {
       this.until = 0;
       this.reach = 0;
       this.last = true;
       if (from >= -1e-6) this.arrive();
       return;
     }
-    const usual = 2 * this.half(Math.max(this.speed, c.CREEP));
+    // Turning, it steps shorter: there is then more leg to spare for the turn.
+    const turning = clamp01(Math.abs(wrapAngle(cmd.heading - this.way)) / c.TURN_STEP_AT);
+    const usual = 2 * this.half(Math.max(this.speed, c.CREEP)) * (1 - (1 - c.TURN_STEP) * turning);
     let length = usual;
     if (left <= Math.min(usual * 1.25, 2 * c.STRIDE_MAX)) length = left;
     else {
@@ -419,20 +432,35 @@ export class OrionGait {
     }
   }
 
-  /** Turns toward the way wanted, by as much as the planted pads' side play allows from where the axle is now. */
+  /**
+   * Turns toward the way wanted, no harder than its speed lets it lean into. The frame swings round
+   * the middle of the pair carrying it, as far as the pads on the deck allow.
+   */
   private steer(dt: number, cmd: GaitCommand): void {
     const c = this.cfg;
     const off = wrapAngle(cmd.heading - this.way);
     if (Math.abs(off) < 1e-4) return;
+    const rate = Math.min(c.TURN_RATE, c.TURN_ACCEL / Math.max(this.speed, c.CREEP));
     let turn = off * c.TURN_GAIN;
-    if (turn > c.TURN_RATE) turn = c.TURN_RATE;
-    else if (turn < -c.TURN_RATE) turn = -c.TURN_RATE;
+    if (turn > rate) turn = rate;
+    else if (turn < -rate) turn = -rate;
     turn *= dt;
     if (Math.abs(turn) > Math.abs(off)) turn = off;
-    const now = this.strain(this.yaw);
+    const [p, q] = PAIRS[this.stance];
+    const mx = (this.padX[p] + this.padX[q]) / 2;
+    const mz = (this.padZ[p] + this.padZ[q]) / 2;
+    const dx = this.x - mx;
+    const dz = this.z - mz;
+    const now = this.strain(this.x, this.z, this.yaw);
     for (let i = 0; i < 3; i++, turn /= 2) {
-      const then = this.strain(this.yaw + turn);
-      if (then <= c.WALK_FLOAT || then < now) {
+      const cos = Math.cos(turn);
+      const sin = Math.sin(turn);
+      const x = mx + dx * cos + dz * sin;
+      const z = mz - dx * sin + dz * cos;
+      const then = this.strain(x, z, this.yaw + turn);
+      if (then <= 1 || then < now) {
+        this.x = x;
+        this.z = z;
         this.yaw = wrapAngle(this.yaw + turn);
         return;
       }
@@ -455,22 +483,73 @@ export class OrionGait {
   }
 
   /**
-   * How far out of place the planted pads would be, walking, with the frame at a yaw: their side
-   * play, or how far one would sit ahead of the middle of its pair (which its leg has to reach),
-   * whichever is more.
+   * How hard the planted pads would be worked, walking, with the axle at a place and the frame at
+   * a yaw, as a share of what each can give: a pad's side play, how far one pad of a pair sits
+   * ahead of the other (the frame turned over them), and the reach of the leg down to it. Over one
+   * is more than there is.
    */
-  private strain(yaw: number): number {
+  private strain(x: number, z: number, yaw: number): number {
+    const c = this.cfg;
     const fx = -Math.sin(yaw);
     const fz = -Math.cos(yaw);
-    let worst = this.play(yaw);
+    const here = this.ahead(this.stance);
+    const span = this.until - this.from;
+    const most = c.AXLE + c.LEG_OUT - LEG_SPARE;
+    const lead = this.lead > 0 ? 1 : -1;
+    const carrying = PAIRS[this.stance];
+    let worst = 0;
+    for (let i = 0; i < 4; i++) {
+      if (!this.down[i]) continue;
+      if (Math.abs(wrapHalf(this.padTurn[i] - yaw)) > c.PAD_TURN) return Infinity;
+      const dx = this.padX[i] - x;
+      const dz = this.padZ[i] - z;
+      const side = Math.abs(dx * -fz + dz * fx - this.hip[i]) / c.WALK_FLOAT;
+      if (side > worst) worst = side;
+      if (i !== carrying[0] && i !== carrying[1]) continue;
+      // A carrying leg is at its longest just after it leaves the deck, in the step after this one.
+      const back = lead * (dx * fx + dz * fz) - Math.max(this.until - here, 0) - c.DOUBLE_SUPPORT * span;
+      for (let k = 0; k < SWING_LOOK.length; k++) {
+        const on = SWING_LOOK[k] * (1 - 2 * c.DOUBLE_SUPPORT) * span;
+        const leg = this.swung(back - on, c.DOUBLE_SUPPORT * span + on - this.reach, -this.reach) / most;
+        if (leg > worst) worst = leg;
+      }
+    }
+    // A slab in the air still reaches back toward where its pad left the deck.
+    if (this.lifted && !this.landed && span > 1e-6) {
+      const swing = PAIRS[1 - this.stance];
+      for (let j = 0; j < 2; j++) {
+        const i = swing[j];
+        const back = lead * ((this.fromX[i] - x) * fx + (this.fromZ[i] - z) * fz);
+        for (let k = 0; k < SWING_LOOK.length; k++) {
+          const on = Math.min(SWING_LOOK[k] * (1 - 2 * c.DOUBLE_SUPPORT) * span, Math.max(this.until - here, 0));
+          const leg = this.swung(back - on, here + on, this.from) / most;
+          if (leg > worst) worst = leg;
+        }
+      }
+    }
     for (let pair = 0; pair < 2; pair++) {
       const p = PAIRS[pair][0];
       const q = PAIRS[pair][1];
       if (!this.down[p]) continue;
-      const skew = Math.abs((this.padX[p] - this.padX[q]) * fx + (this.padZ[p] - this.padZ[q]) * fz) / 2;
+      const skew = Math.abs((this.padX[p] - this.padX[q]) * fx + (this.padZ[p] - this.padZ[q]) * fz) / 2 / c.WALK_SKEW;
       if (skew > worst) worst = skew;
     }
     return worst;
+  }
+
+  /**
+   * How long a slab in the air has its leg, in a step like this one begun with the axle `from`
+   * along from the carrying pair: the axle now `here` along, the slab's pad having left the deck
+   * `back` along from where the axle now is.
+   */
+  private swung(back: number, here: number, from: number): number {
+    const c = this.cfg;
+    const span = this.until - this.from;
+    const air = clamp01((here - from - c.DOUBLE_SUPPORT * span) / ((1 - 2 * c.DOUBLE_SUPPORT) * span));
+    const along = smooth(air);
+    const sin = Math.sin(Math.PI * air);
+    const on = from + span - here + this.reach;
+    return Math.hypot(back * (1 - along) + on * along, this.vault(here) - (c.LIFT + c.LIFT_PER_STRIDE * this.stride) * sin * sin);
   }
 
   /** The next thing in a step: the swinging pair leaves the deck, comes down, or takes the weight. */
@@ -551,6 +630,7 @@ export class OrionGait {
     this.emit('plant', swing, 0);
 
     const moving = this.going(cmd);
+    if (moving) this.pickLead(cmd);
     const off = moving ? wrapAngle(cmd.heading - this.way) : this.faceError(cmd);
     const carried = this.stance;
     this.stance = swing;
