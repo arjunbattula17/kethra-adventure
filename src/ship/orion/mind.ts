@@ -127,6 +127,8 @@ export class OrionMind {
   private leg = 1;
   private stale = false;
   private plannedAt = 0;
+  /** After looking for a way and finding none, when it looks again. */
+  private retryAt = 0;
   private planX = 0;
   private planZ = 0;
   private bestRest = Infinity;
@@ -404,6 +406,7 @@ export class OrionMind {
     this.leg = 1;
     this.stale = false;
     this.plannedAt = this.time;
+    this.retryAt = this.hasWay ? 0 : this.time + this.cfg.REPLAN;
     this.planX = x;
     this.planZ = z;
     this.bestRest = Infinity;
@@ -412,9 +415,10 @@ export class OrionMind {
     return this.hasWay;
   }
 
-  /** Whether a way to the player wants finding again: the deck changed, or they have moved on since. */
+  /** Whether a way to the player wants finding again: the deck changed, or they have moved on since; and with none found, not before `REPLAN` is up. */
   private outdated(s: Senses): boolean {
-    if (this.stale || !this.hasWay) return true;
+    if (this.stale) return true;
+    if (!this.hasWay) return this.time >= this.retryAt;
     if (this.rounding()) return false;
     return this.time - this.plannedAt > this.cfg.REPLAN && Math.hypot(s.px - this.planX, s.pz - this.planZ) > 0.6;
   }
@@ -798,7 +802,7 @@ export class OrionMind {
       // Beside where the player will stand, off the line between them and the thing.
       const beside = this.nav.spot(s.gx, s.gz, c.STOP_NEAR, c.STOP_FAR, c.STOP_WANT, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at) || this.nav.refuge(s.gx, s.gz, c.STOP_FAR, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at);
       if (!beside || !this.plan(this.at.x, this.at.z)) {
-        this.answer('orion.way.shut');
+        this.answer('orion.way.lost');
         this.rest();
         return;
       }
@@ -883,9 +887,10 @@ export class OrionMind {
       return;
     }
     if (!nav.route(s.px, s.pz, s.gx, s.gz, way) || way.shut >= 0 || way.count < 2) {
+      // A shut door in the way it says; no way it can find, it says that and not that anything is locked.
+      this.answer(way.shut >= 0 ? 'orion.way.shut' : 'orion.way.lost');
       way.count = 0;
       this.shownFor = 0;
-      this.answer('orion.way.shut');
       return;
     }
     this.shownFor = c.SHOWN_SECONDS;

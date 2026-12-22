@@ -455,6 +455,9 @@ export const ORION = {
   /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.44. */
   CLEAR: 0.8,
   CLEAR_TIGHT: 0.56,
+  /** A way asked for from where it could not stand itself (a player between the tables) begins with the straight walk, this clear of everything, to the nearest place it could: no farther off than this. */
+  START_WALK: 0.2,
+  START_FAR: 6,
   /** What it can step over, and how much more than its own height it wants overhead. */
   STEP_OVER: 0.05,
   HEADROOM: 0.14,

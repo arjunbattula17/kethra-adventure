@@ -382,8 +382,11 @@ export class OrionNav {
     return c >= 0 && this.room[c] >= 0 && this.gap[c] >= this.cfg.CLEAR_TIGHT && (this.keep[c] & (KEEP_MOUTH | KEEP_POINT)) === 0;
   }
 
-  /** The nearest clear square to a point, in a room (or any, for -1), no farther than `within`. Leaves it in `found`. */
-  private nearest(x: number, z: number, zone: number, need: number, within: number): boolean {
+  /**
+   * The nearest clear square to a point, in a room (or any, for -1), no farther than `within`; with
+   * `walk`, only one the straight line to which keeps that clear of everything. Leaves it in `found`.
+   */
+  private nearest(x: number, z: number, zone: number, need: number, within: number, walk = -1): boolean {
     const ci = Math.floor((x - this.x0) / this.cell);
     const cj = Math.floor((z - this.z0) / this.cell);
     const rings = Math.ceil(within / this.cell);
@@ -397,7 +400,7 @@ export class OrionNav {
           const k = j * this.nx + i;
           if (this.room[k] < 0 || (zone >= 0 && this.room[k] !== zone) || this.gap[k] < need) continue;
           const d = Math.hypot(this.cx(i) - x, this.cz(j) - z);
-          if (d < best) {
+          if (d < best && (walk < 0 || this.clearLine(x, z, this.cx(i), this.cz(j), walk))) {
             best = d;
             this.found.x = this.cx(i);
             this.found.z = this.cz(j);
@@ -489,7 +492,8 @@ export class OrionNav {
   }
 
   /**
-   * Finds the way from one point to another and leaves it in `out`. When a shut door is in the way
+   * Finds the way from one point to another and leaves it in `out`. From a point with no room for
+   * the frame it first walks straight to the nearest place that has. When a shut door is in the way
    * it goes as far as a place beside that door and says which (`out.shut`). False when there is no
    * way at all; `out` is then empty.
    */
@@ -500,7 +504,7 @@ export class OrionNav {
     out.doorCount = 0;
     out.shut = -1;
     out.eased.fill(0);
-    if (!this.nearest(sx, sz, -1, c.CLEAR_TIGHT, 2)) return false;
+    if (!this.nearest(sx, sz, -1, c.CLEAR_TIGHT, c.START_FAR, c.START_WALK)) return false;
     let x = this.found.x;
     let z = this.found.z;
     const from = this.roomAt(x, z);
@@ -528,6 +532,7 @@ export class OrionNav {
       }
     }
 
+    this.push(out, sx, sz);
     this.push(out, x, z);
     let here = from;
     for (let k = 0; k < hops; k++) {

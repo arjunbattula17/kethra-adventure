@@ -988,6 +988,60 @@ const trails = (sim, dt) => {
   locked.run(0.2);
   check('[S3.10a] it gives no directions through a locked door', locked.said[locked.said.length - 1].key === 'orion.way.shut' && locked.mind.shownFor === 0 && locked.mind.shown.count === 0, `"${locked.said[locked.said.length - 1].text}"`);
 
+  // From wherever a player can stand: between the mess tables and hard against a wall, where the frame itself has no room.
+  const furnished = ship(LOCKED, [], TABLES);
+  const to = GOALS.turretDoor().stand;
+  const told = navPath();
+  const none = [];
+  let places = 0;
+  let cramped = 0;
+  for (const id of ZONE_IDS) {
+    const r = ZONES[id];
+    for (let x = r.x0 + 0.35; x < r.x1; x += 0.45) {
+      for (let z = r.z0 + 0.35; z < r.z1; z += 0.45) {
+        if (furnished.gapAt(x, z) < 0.35) continue;
+        places++;
+        if (furnished.gapAt(x, z) < ORION.CLEAR_TIGHT) cramped++;
+        const found = furnished.route(x, z, to.x, to.z, told);
+        const p = told.points;
+        if (!found || told.shut >= 0) none.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): no way`);
+        else if (Math.hypot(p[0] - x, p[1] - z) > 1e-3 || !furnished.clearLine(p[0], p[1], p[2], p[3], ORION.START_WALK)) none.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): the way does not start with a straight walk from there`);
+      }
+    }
+  }
+  check(`[S5.2a] from anywhere a player can stand there is a way to tell, and it starts where they are: ${places} places, ${cramped} of them with no room for the frame`, places > 2000 && cramped > 200 && none.length === 0, none.slice(0, 4).join(' | '));
+  const aisle = new Sim({ at: [-11, 19.4, Math.PI / 2], player: [-6.6, 19.45], furniture: TABLES });
+  aisle.aim(GOALS.turretDoor());
+  aisle.run(1);
+  aisle.ask('way');
+  aisle.run(0.2);
+  const answer = aisle.said[aisle.said.length - 1];
+  check(
+    '[S5.2a] asked the way by a player deep between two mess tables, it tells it: nothing is called locked',
+    aisle.nav.gapAt(-6.6, 19.45) < ORION.CLEAR_TIGHT && /^orion\.way\.(far|room|near)$/.test(answer?.key) && aisle.mind.shown.count >= 2,
+    `"${answer?.text}"`,
+  );
+  // With no way to be found at all, it says so, and does not look again on every frame.
+  const pent = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+  let looked = 0;
+  pent.nav.route = (sx, sz, gx, gz, out) => {
+    looked++;
+    out.count = 0;
+    out.shut = -1;
+    return false;
+  };
+  pent.aim(GOALS.turretDoor());
+  pent.run(1);
+  pent.ask('way');
+  pent.run(0.2);
+  check('[S5.2a] with no way it can find, it says that, and not that anything is locked', pent.said[pent.said.length - 1]?.key === 'orion.way.lost', `"${pent.said[pent.said.length - 1]?.text}"`);
+  pent.run(6);
+  pent.ask('with');
+  pent.s.pz = 18;
+  looked = 0;
+  pent.run(6);
+  check('[S7.8] following with no way to be found, it looks for one now and then, not on every frame', looked >= 2 && looked <= 6 / ORION.REPLAN + 2, `${looked} times in 6 s`);
+
   // Asked to lead there all the same, with the player walking after it.
   const barred = led('commons', GOALS.helmSeat(), trails, 70, []);
   const stoppedAt = barred.mind.shutDoor >= 0 ? PORTALS[barred.mind.shutDoor].id : 'no door';

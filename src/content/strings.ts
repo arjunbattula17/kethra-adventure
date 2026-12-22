@@ -240,6 +240,7 @@ export const STRINGS = {
   'orion.way.here': 'You are standing at it.',
   'orion.way.none': 'Nothing needs you this minute. Enjoy it.',
   'orion.way.shut': 'That way is locked. I cannot open it either.',
+  'orion.way.lost': 'I cannot plot a way from here. Move and ask again.',
   'orion.dir.fore': 'toward the bow',
   'orion.dir.aft': 'aft',
   'orion.dir.port': 'to port',
