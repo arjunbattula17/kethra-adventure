@@ -115,6 +115,21 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     T.spoken.push({ key, text: document.querySelector('#cinematic-caption')?.textContent ?? '', beat: D.flow.director.beat, seen: [...D.flow.director.map.seen], held: o.senses.held, hushed: o.senses.hushed, card: D.flow.levelCard.showing, over, mode: o.mind.mode, at: D.motion.gameTime });
     return seconds;
   };
+  // What the walk did, as it did it, and each sound its frame was asked for, by name.
+  T.chirps = 0;
+  const stepped = g.step;
+  g.step = function (dt, cmd) {
+    stepped.call(this, dt, cmd);
+    if (T.m) for (let e = 0; e < this.eventCount; e++) T.m.events[this.events[e].type] = (T.m.events[this.events[e].type] ?? 0) + 1;
+  };
+  for (const name of ['step', 'lift', 'servo', 'click', 'chirp']) {
+    const play = o.sounds[name];
+    o.sounds[name] = function (...args) {
+      if (T.m) T.m.heard[name] = (T.m.heard[name] ?? 0) + 1;
+      if (name === 'chirp') T.chirps++;
+      return play.apply(this, args);
+    };
+  }
   const update = o.update;
   o.update = function (dt) {
     const t0 = performance.now();
@@ -138,7 +153,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   let clock = 0;
   let otherAt = -Infinity;
   T.reset = () => {
-    T.m = { frames: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [] };
+    T.m = { frames: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
     prev = null;
     drawn = null;
     stillFor = 0;
@@ -631,6 +646,35 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   check('[S5.9] through the blackout it is parked and asleep: drawn down, one dim lamp', s.mode === 'asleep' && s.lamp === 'sleep' && s.still && s.axle < ORION.AXLE - 0.1 && s.awake === 0, `${s.mode}, lamp ${s.lamp}, axle at ${s.axle.toFixed(2)} m`);
   check('[G3] beside Electrical’s doorway, not in it, and not where the player stands to use anything', badPlace(s.x, s.z, anchors) === null && Math.hypot(s.x - elec.at, s.z - elec.centre) < 4 && zoneAt(s.x, s.z) === 'commons', `${badPlace(s.x, s.z, anchors) ?? 'clear'}, at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
   check('[S5.5] it is not on the map before it has woken', !s.onMap);
+  // What it is made of, and what the renderer already holds of it, before it has once been in view.
+  const made = () =>
+    page.evaluate(() => {
+      const D = window.__DEBUG__;
+      const mesh = D.flow.orion.body.mesh;
+      const held = D.engine.renderer.properties.get(mesh.material);
+      // Its meshes that a camera draws (the box the crosshair finds is on a layer of its own), and its lights.
+      const eye = D.engine.getCurrentScene().camera.layers;
+      const count = { drawn: 0, lights: 0 };
+      mesh.traverse((c) => {
+        if (c.isMesh && c.layers.test(eye)) count.drawn++;
+        if (c.isLight) count.lights++;
+      });
+      return {
+        ...count,
+        materials: Array.isArray(mesh.material) ? mesh.material.length : 1,
+        program: held.currentProgram?.id ?? null,
+        programs: held.programs?.size ?? 0,
+        skin: D.engine.renderer.properties.get(mesh.material.map).__webglTexture !== undefined,
+      };
+    });
+  // A few seconds after boarding the engine goes from its quick lighting programs to the full
+  // ones, in the background, for everything in the ship (Engine.upgradeQuickLights): waited out.
+  await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 15000, polling: 100 }).catch(() => {});
+  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 240000, polling: 250 });
+  const cold = await made();
+  check('[S7.7] out of sight in the Commons from where the player wakes, its shader is already compiled with the ship’s, and its skin uploaded', !s.visible && !(await snap(page)).visible && cold.program !== null && cold.skin, JSON.stringify(cold));
+  check('[S7.1] its whole body is one mesh of one material: a single draw', cold.drawn === 1 && cold.materials === 1, JSON.stringify(cold));
+  check('[S6.6] with no light of its own in it', cold.lights === 0);
 
   await faceOrion(page, 2.2);
   await page.waitForTimeout(600);
@@ -691,6 +735,9 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   check('[S4.6a] they give nothing away', leaksOf(said[0].text, known(said[0])).length === 0, leaksOf(said[0].text, known(said[0])).join(', '));
   check('[S6.5b] its lamps change while it speaks, from the amber it stands about with', (m.lamps.talk ?? 0) > 0 && (m.lamps.idle ?? 0) > 0, JSON.stringify(m.lamps));
   check('[S5.5] and now it is on the map', s.onMap);
+  const warm = await made();
+  check('[S7.7] woken, walked and spoken, its lamps changing, it is drawn by that same program: none was compiled for it in play', warm.program === cold.program && warm.programs === cold.programs, `${JSON.stringify(warm)} after ${JSON.stringify(cold)}`);
+  check('[S7.6] and is still one draw with no light in it', warm.lights === 0 && warm.drawn === 1);
   walkedWell(m, 'from its berth through Electrical’s doorway');
   check('[G3] where it stopped is no doorway and nothing the player uses', badPlace(s.x, s.z, anchors) === null, badPlace(s.x, s.z, anchors) ?? '');
   savedState = await save(page);
@@ -816,6 +863,34 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   s = await hail(page);
   check('[S5.2] E on it puts up a card of three things to ask: the way, to be led, to be walked with', JSON.stringify(s.card) === JSON.stringify([['1', t('orion.card.way')], ['2', t('orion.card.lead')], ['3', t('orion.card.with')]]), JSON.stringify(s.card));
   check('[S5.2] the card takes nothing from the player: no panel, the view and the legs still theirs', !s.panel && s.enabled && !s.held && s.free);
+  // In a laptop's browser window, with the mouse free (a headless page cannot capture it, so
+  // "Click to look around" is up) and a caption two lines deep: a copy of the caption's own
+  // element, laid out by the same rules, so that the game's own is not touched.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 1366, height: 657 });
+  const across = await page.evaluate(async (words) => {
+    const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const real = document.querySelector('#cinematic-caption');
+    const copy = real.cloneNode(false);
+    const text = document.createElement('span');
+    text.textContent = words;
+    copy.appendChild(text);
+    copy.classList.add('visible');
+    real.after(copy);
+    await frame();
+    const card = document.querySelector('.orion-card.visible')?.getBoundingClientRect();
+    const lines = Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight));
+    const out = [['the mouse hint', document.querySelector('.look-prompt.visible .look-prompt-inner')], ['the E prompt', document.querySelector('#interact-prompt.visible')], ['the caption', text]].filter(([, el]) => {
+      if (!card || !el || getComputedStyle(el).visibility === 'hidden') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.left < card.right && card.left < r.right && r.top < card.bottom && card.top < r.bottom;
+    });
+    copy.remove();
+    await frame();
+    return { card: !!card, lines, over: out.map(([name]) => name), inside: !!card && card.left >= 0 && card.right <= innerWidth };
+  }, `ORION: ${t('orion.way.far', { n: '128', way: t('orion.dir.stbd'), place: t('orion.place.stbdEngine') })} ${t('orion.way.near', { n: '128', way: t('orion.dir.stbd') })}`);
+  await page.setViewportSize(size);
+  check('[S5.2] in a laptop’s browser window, the mouse free and a caption two lines deep, nothing else on screen is drawn across its card', across.card && across.lines >= 2 && across.over.length === 0 && across.inside, JSON.stringify(across));
   await gameSeconds(page, 2.5);
   s = await snap(page);
   const facing = Math.abs(half(s.yaw - Math.atan2(-(s.px - s.x), -(s.pz - s.z))));
@@ -842,7 +917,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   s = await until(page, 'it to say the way', (v) => v.spoken > 0 && v.caption !== null, 10);
   let said = await spoken(page);
   const told = said[said.length - 1];
-  const parts = /^ORION: (?:It is )?(\d+) metres,? (forward|aft|to port|to starboard)(?: through ([^.]+))?\./.exec(told.text);
+  const parts = /^ORION: (?:It is )?(\d+) metres,? (toward the bow|aft|to port|to starboard)(?: through ([^.]+))?\./.exec(told.text);
   check('[S5.2a] asked the way, it says how far and which way by the ship', parts !== null && ['orion.way.far', 'orion.way.room', 'orion.way.near'].includes(told.key), `"${told.text}"`);
   check('[S5.2a] the distance is the walk as the deck stands, measured here over the same colliders', parts !== null && expected > 0 && Math.abs(Number(parts[1]) - expected) <= 0.15 * expected + 2, `it says ${parts?.[1]} m; the shortest walk is ${expected.toFixed(1)} m`);
   check('[S4.6a] and it names no room the player has not seen', leaksOf(told.text, known(told)).length === 0 && (parts?.[3] === undefined || told.seen.some((id) => t(`orion.place.${id}`) === parts[3] || parts[3] === t('orion.place.hall'))), `"${parts?.[3] ?? ''}" with [${told.seen}] seen`);
@@ -851,8 +926,8 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[S5.2a] the way is put on the map, from the player to where they stand for the next thing', way !== null && way.length >= 4 && Math.hypot(way[0] - before.px, way[1] - before.pz) < 0.6 && Math.hypot(way[way.length - 2] - before.gx, way[way.length - 1] - before.gz) < 0.6, way ? `${way.length / 2} corners, ending at ${way[way.length - 2].toFixed(1)}, ${way[way.length - 1].toFixed(1)}` : 'none');
   if (way) {
     const first = Math.atan2(way[2] - way[0], way[3] - way[1]);
-    const word = Math.abs(Math.cos(first)) >= Math.abs(Math.sin(first)) ? (Math.cos(first) < 0 ? 'forward' : 'aft') : Math.sin(first) < 0 ? 'to port' : 'to starboard';
-    check('[S5.2a] and the way it says is the way that line sets off (the bow is forward, port to the left of it)', parts?.[2] === word, `it says "${parts?.[2]}"; the line sets off ${word}`);
+    const word = Math.abs(Math.cos(first)) >= Math.abs(Math.sin(first)) ? (Math.cos(first) < 0 ? 'toward the bow' : 'aft') : Math.sin(first) < 0 ? 'to port' : 'to starboard';
+    check('[S5.2a] and the way it says is the way that line sets off (the bow is toward -z, port to the left of it)', parts?.[2] === word, `it says "${parts?.[2]}"; the line sets off ${word}`);
     let through = null;
     for (let k = 2; k < way.length; k += 2) {
       for (const p of PORTALS) {
@@ -928,15 +1003,34 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[A4] following a player who walks off at a full walk, it keeps a few metres behind them', ahead < 0 && m.moving > 30 && middle(m.apart) > 1.2 && middle(m.apart) <= 6.5 && m.farthest <= 9 && m.nearest > 0.8, `${middle(m.apart).toFixed(1)} m in the middle of the walk, ${m.farthest.toFixed(1)} m at most, never nearer than ${m.nearest.toFixed(1)} m, over ${m.moving} frames`);
   check('[A4] behind them or beside, not out in front', m.behind / Math.max(1, m.moving) > 0.85, `${((100 * m.behind) / Math.max(1, m.moving)).toFixed(0)}% of the walk`);
   walkedWell(m, 'following through the Commons’ doorway into the port passage');
+  // Its sounds over that walk. (The page's audio runs once a key has been pressed, as it has.)
+  const voices = () =>
+    page.evaluate(() => {
+      const made = window.__DEBUG__.flow.orion.sounds;
+      return { running: window.__DEBUG__.audio.running(), state: made.ctx?.state ?? null, sources: made.sources.length, level: made.level };
+    });
+  const pool = await voices();
+  const n = (count) => count ?? 0;
+  check('[S6.1] every pad that comes down in the walk is heard, and nothing is heard that did not come down', n(m.events.plant) > 10 && n(m.heard.step) === n(m.events.plant), `${n(m.heard.step)} steps heard for ${n(m.events.plant)} pads down`);
+  check('[S6.2] every slab lifted and every turn on the pads has its servo', n(m.events.lift) > 10 && n(m.heard.lift) === n(m.events.lift) && n(m.heard.servo) === n(m.events.pivot), `${n(m.heard.lift)} for ${n(m.events.lift)} lifts, ${n(m.heard.servo)} for ${n(m.events.pivot)} turns`);
+  check('[S7.5] all of it on six voices made once and left running: three of noise, two of tone, the hum', pool.running && pool.state === 'running' && pool.sources === 6, JSON.stringify(pool));
   let stopped = (await snap(page)).time;
   s = await until(page, 'it to come to rest by the player', (v) => v.still && v.mode === 'following' && Math.hypot(v.x - v.px, v.z - v.pz) <= ORION.FOLLOW_FAR + 0.6, 40);
   check('[A4] when they stop it is standing by them within a few seconds', s.time - stopped <= 6, `${(s.time - stopped).toFixed(1)} s after`);
   await gameSeconds(page, 3);
+  m = await take(page);
+  const rests = n(m.events.reach) + n(m.events.settle);
+  check('[S6.3] coming to rest by them it clicks, once for each time it stops', rests >= 1 && n(m.heard.click) === rests, `${n(m.heard.click)} clicks for ${rests} stops`);
+  const near = await voices();
+  check('[S6.1] heard from where it stands, by the player, and no more voices made for it', near.sources === pool.sources && near.level > 0 && near.level <= 1, JSON.stringify(near));
+  const notes = await page.evaluate(() => ({ played: window.__orionTest.chirps, lines: window.__orionTest.spoken.length }));
+  check('[S6.4] every line it has spoken came after its two notes, and they have sounded for nothing else', notes.lines >= 3 && notes.played === notes.lines, `${notes.played} for ${notes.lines} lines`);
   s = await snap(page);
   let by = Math.hypot(s.x - s.px, s.z - s.pz);
   check('[A4] near them, not on them', by > 1 && by < ORION.FOLLOW_FAR + 0.6 && zoneAt(s.x, s.z) !== null, `${by.toFixed(1)} m away, in ${zoneAt(s.x, s.z)}`);
   check('[G3] and not in the doorway they came through', inDoorway(s.x, s.z) === null, `${inDoorway(s.x, s.z) ?? 'clear'} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
-  check('[S7.8] following cost the game little: its whole update, each frame', true, await page.evaluate(() => { const c = window.__orionTest.cost; return `${(c.sum / c.n).toFixed(3)} ms on average, ${c.max.toFixed(2)} ms at most, over ${c.n} frames`; }));
+  const cost = await page.evaluate(() => window.__orionTest.cost);
+  check('[S7.8] following costs the game little: its whole update is under a millisecond a frame on average', cost.n > 100 && cost.sum / cost.n < 1, `${(cost.sum / cost.n).toFixed(3)} ms on average, ${cost.max.toFixed(2)} ms at most, over ${cost.n} frames`);
 
   // The player turns round and walks back past it: out through the doorway, across the Commons, and
   // through the gap between the column and the ends of the tables. It has to turn about, and stop

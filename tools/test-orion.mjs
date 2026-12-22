@@ -497,7 +497,7 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
     }
   }
   check(`[S3.10a] no way it finds goes through a shut door: ${routes} routes, every room to every room, in all ${everyDoorState.length} states of the ${LOCKED.length} locked doors`, crossed.length === 0, crossed.slice(0, 3).join('; '));
-  check('[DoD4] where the layout has a way, it finds one, whole, from the start to the goal', missed.length === 0 && strayed.length === 0, [...missed, ...strayed].slice(0, 3).join('; '));
+  check('[D4] where the layout has a way, it finds one, whole, from the start to the goal', missed.length === 0 && strayed.length === 0, [...missed, ...strayed].slice(0, 3).join('; '));
   check('[A7] where a locked door is in the way, its way ends beside that door, on the near side, clear of the opening', waits.length === 0, waits.slice(0, 3).join('; '));
   check('[S2.6] every way keeps its middle clear of the walls by more than its own half-width', tight >= ORION.CLEAR_TIGHT - 0.02, `least ${tight.toFixed(2)} m, half-width ${(hipX(ORION, 3) + ORION.SLAB_W / 2).toFixed(2)} m`);
   check('[S7.4] finding a way is light work', ms / routes < 2 && longest < 25, `${(ms / routes).toFixed(2)} ms on average, ${longest.toFixed(1)} ms at most`);
@@ -937,8 +937,8 @@ const trails = (sim, dt) => {
   const line = sim.said[sim.said.length - 1];
   const way = sim.mind.shown;
   const metres = Number(/\d+/.exec(line.text)?.[0]);
-  check('[S5.2a] asked the way it answers with a distance and a ship direction', /^orion\.way\.(far|room)$/.test(line.key) && /to port|to starboard|forward|aft/.test(line.text), `"${line.text}"`);
-  check('[S4.1] the distance is the real walk, to the metre', Math.abs(metres - way.length) <= 0.5 && way.count >= 2, `said ${metres}, the way is ${way.length.toFixed(1)} m`);
+  check('[S5.2a] asked the way it answers with a distance and a ship direction', /^orion\.way\.(far|room)$/.test(line.key) && /to port|to starboard|toward the bow|aft/.test(line.text), `"${line.text}"`);
+  check('[S5.2a] the distance is the real walk, to the metre', Math.abs(metres - way.length) <= 0.5 && way.count >= 2, `said ${metres}, the way is ${way.length.toFixed(1)} m`);
   check('[S4.6a] and names no room on the way that the player has not seen', !/passage|turret/.test(line.text), `"${line.text}"`);
   check('[S5.5] the way is drawn on the map for a while, from the player to what they are to do', sim.mind.shownFor > 30 && Math.hypot(way.points[0] - sim.s.px, way.points[1] - sim.s.pz) < 0.01 && Math.hypot(way.points[2 * way.count - 2] - goal.stand.x, way.points[2 * way.count - 1] - goal.stand.z) < 0.01);
   sim.run(ORION.SHOW_SECONDS + 3);
@@ -1045,7 +1045,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[A4] it is never long in coming, however the way there twists', slowest <= 12, `${slowest.toFixed(1)} s at most after the player stopped`);
   check('[A4] on the move it never treads on their heels', sim.heels >= 1.2, `closest ${sim.heels.toFixed(1)} m`);
   check('[S3.5c] wherever it stops for more than a moment is somewhere it may stand: no doorway, no seat', sim.badPark === 0, `${(sim.badPark * DT).toFixed(1)} s badly parked`);
-  check('[DoD4] round the whole ship without a pad sliding, a joint over-reaching, a wall touched or a shut door crossed', clean(sim), cleanly(sim));
+  check('[D4] round the whole ship without a pad sliding, a joint over-reaching, a wall touched or a shut door crossed', clean(sim), cleanly(sim));
   check('[S2.9a] and nothing whips or jumps on the way', sim.watch.swing < 14 && sim.watch.leap <= 0.05 && sim.watch.fastest <= ORION.SPEED_FOLLOW + 1e-6, `slabs under ${sim.watch.swing.toFixed(1)} rad/s, top speed ${sim.watch.fastest.toFixed(2)} m/s`);
 
   // Down a straight passage, where nothing but its own pace is in question: the Commons to the Hold.

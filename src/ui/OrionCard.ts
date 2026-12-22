@@ -4,9 +4,9 @@ import { t } from '../content/strings';
 import type { StringKey } from '../content/strings';
 
 /**
- * What ORION's walking frame (ship/orion) can be asked: up to three lines under the interaction
- * prompt, each with the key that chooses it. It only draws: the frame reads the keys, and the game
- * goes on behind it.
+ * What ORION's walking frame (ship/orion) can be asked: up to three choices in a strip under the
+ * interaction prompt, each with the key that chooses it. It only draws: the frame reads the keys,
+ * and the game goes on behind it.
  */
 export class OrionCard {
   private readonly el = document.createElement('div');
