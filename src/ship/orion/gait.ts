@@ -564,9 +564,10 @@ export class OrionGait {
       const on = this.until - this.ahead(this.stance) + this.reach;
       for (const i of PAIRS[swing]) this.plant(i, on);
       this.emit('plant', swing, this.speed);
-    } else if (this.last && !this.going(cmd)) {
+    } else if (this.last && !this.going(cmd) && (this.speed * this.speed) / (2 * this.cfg.DECEL) <= STOP_SHORT) {
       this.arrive();
     } else {
+      // Still to go; or told to go again in its closing step and then to stop, and too fast to stop here: a step more.
       this.stance = swing;
       this.beginStep(cmd);
     }

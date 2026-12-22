@@ -257,6 +257,27 @@ function drive(dt, seconds, command) {
   check('[S2.4] it gains speed no faster than its limit', worst((r) => r.watch.surge) <= ORION.ACCEL * 1.02 + 1e-6, `most ${worst((r) => r.watch.surge).toFixed(2)} of ${ORION.ACCEL} m/s²`);
   check('[S2.4] and loses it no faster than its limit', worst((r) => r.watch.brake) <= ORION.DECEL * 1.02 + 1e-6, `most ${worst((r) => r.watch.brake).toFixed(2)} of ${ORION.DECEL} m/s²`);
   check('[S2.4] it is down to a crawl before its last pads come down', worst((r) => r.watch.stoppedFrom) <= 0.15, `the fastest it stopped from was ${worst((r) => r.watch.stoppedFrom).toFixed(2)} m/s`);
+  // Told to stop, to go again while its closing step is under way, and to stop once more: at every timing of the three.
+  let dead = 0;
+  let timings = 0;
+  for (const dt of [1 / 60, 1 / 30]) {
+    for (let stopped = 1; stopped <= 90; stopped += 2) {
+      for (let going = 1; going <= 40; going += 2) {
+        const gait = new OrionGait(ORION);
+        const watch = new Watch(gait);
+        const cmd = { speed: 0, heading: 0, remain: Infinity, face: NaN, rise: 0 };
+        for (let time = 0; time < 9; time += dt) {
+          cmd.speed = time < 2 || (time >= 2 + stopped / 60 && time < 2 + (stopped + going) / 60) ? 2.4 : 0;
+          cmd.remain = cmd.speed > 0 ? Infinity : 0;
+          gait.step(dt, cmd);
+          watch.note(dt);
+        }
+        timings++;
+        dead = Math.max(dead, watch.stoppedFrom, gait.still ? 0 : Infinity);
+      }
+    }
+  }
+  check(`[S2.4] told to stop, to go again in its closing step and to stop once more, it is still down to a crawl before it stands: ${timings} timings`, dead <= 0.15, `the fastest it stopped from was ${dead.toFixed(2)} m/s`);
   check('[S2.9b] the body never jumps: it moves no faster than its walking, and its turning over the pads that carry it, account for', worst((r) => r.watch.leap) <= 0.05, `over by ${worst((r) => r.watch.leap).toFixed(3)} m/s at most`);
   check('[S2.9c] it never snaps round: turning stays under its rate', worst((r) => r.watch.spin) <= Math.max(ORION.TURN_RATE, ORION.PIVOT_RATE * 2) + 1e-6, `fastest ${worst((r) => r.watch.spin).toFixed(2)} rad/s`);
   const smooth = all.filter((r) => r.dt <= 1 / 60);
@@ -811,10 +832,10 @@ const keys = (sim) => sim.said.map((l) => l.key);
 const HALT = ORION.SPEED_FOLLOW / ORION.DECEL + 1;
 /** The frame's far corner from its middle: nearer a wall than this and a slab is in it. */
 const GIRTH = Math.hypot(hipX(ORION, 3) + ORION.SLAB_W / 2, ORION.SLAB_D / 2);
-/** A walk with nothing wrong in it: no pad slid, no joint past its range, never off the deck, no wall touched, no shut door crossed. */
-const clean = (sim) => sim.watch.slip < 1e-6 && inJoint(sim.watch) && sim.watch.airborne === 0 && sim.crossed.length === 0 && sim.tightest >= GIRTH && sim.padTightest > 0.1;
+/** A walk with nothing wrong in it: no pad slid, no joint past its range, never off the deck, no wall touched, no shut door crossed, never brought up dead from more than a crawl. */
+const clean = (sim) => sim.watch.slip < 1e-6 && inJoint(sim.watch) && sim.watch.airborne === 0 && sim.crossed.length === 0 && sim.tightest >= GIRTH && sim.padTightest > 0.1 && sim.watch.stoppedFrom <= 0.15;
 const cleanly = (sim) =>
-  `slip ${sim.watch.slip.toExponential(1)} m, legs ${sim.watch.shortest.toFixed(2)} to ${sim.watch.longest.toFixed(2)} m, side play ${sim.watch.sideways.toFixed(3)} m, middle never nearer a wall than ${sim.tightest.toFixed(2)} m, a pad ${sim.padTightest.toFixed(2)} m${sim.watch.airborne ? ', off the deck' : ''}${sim.crossed.length ? `, went through ${sim.crossed[0]}` : ''}`;
+  `slip ${sim.watch.slip.toExponential(1)} m, legs ${sim.watch.shortest.toFixed(2)} to ${sim.watch.longest.toFixed(2)} m, side play ${sim.watch.sideways.toFixed(3)} m, middle never nearer a wall than ${sim.tightest.toFixed(2)} m, a pad ${sim.padTightest.toFixed(2)} m${sim.watch.airborne ? ', off the deck' : ''}${sim.crossed.length ? `, went through ${sim.crossed[0]}` : ''}${sim.watch.stoppedFrom > 0.15 ? `, stopped dead from ${sim.watch.stoppedFrom.toFixed(2)} m/s` : ''}`;
 
 /**
  * A lead from a room to a goal, with ORION in the middle of the room and the player three metres
