@@ -22,6 +22,24 @@ export interface NavBox {
   max: { x: number; y: number; z: number };
 }
 
+/** How far a point is from the line between two others. */
+function offLine(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+  const lx = bx - ax;
+  const lz = bz - az;
+  const along = lx * lx + lz * lz;
+  const t = along > 0 ? Math.min(1, Math.max(0, ((x - ax) * lx + (z - az) * lz) / along)) : 0;
+  return Math.hypot(x - ax - lx * t, z - az - lz * t);
+}
+
+/** Whether the line from a to b crosses the line from c to d. */
+function crossing(ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number): boolean {
+  const c = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+  const d = (bx - ax) * (dz - az) - (bz - az) * (dx - ax);
+  const a = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx);
+  const b = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx);
+  return c * d < 0 && a * b < 0;
+}
+
 /** A way across the deck. */
 export interface NavPath {
   /** Its corners in order, x then z. */
@@ -776,16 +794,16 @@ export class OrionNav {
   /**
    * A place to stand out of the way: clear deck in the room a point is in, between `near` and `far`
    * metres from it, not in a doorway's mouth, not between two doorways, not on a place kept clear,
-   * and not within `off` of the line from (`ax`, `az`) to (`bx`, `bz`). Of those, for choice one
-   * against a wall and about `want` metres away. Leaves it in `out`; false when there is none.
+   * and not within `off` of the line from (`ax`, `az`) to (`bx`, `bz`); nor, from a point that is
+   * itself clear of that line, anywhere the straight way to which comes within `off` of it. Of
+   * those, for choice one against a wall and about `want` metres away. Leaves it in `out`; false
+   * when there is none.
    */
   spot(x: number, z: number, near: number, far: number, want: number, ax: number, az: number, bx: number, bz: number, off: number, out: { x: number; z: number }): boolean {
     const zone = this.roomAt(x, z);
     if (zone < 0) return false;
     const c = this.cfg;
-    const lx = bx - ax;
-    const lz = bz - az;
-    const along = lx * lx + lz * lz;
+    const clear = offLine(x, z, ax, az, bx, bz) >= off;
     const i0 = Math.max(0, Math.floor((x - far - this.x0) / this.cell));
     const i1 = Math.min(this.nx - 1, Math.floor((x + far - this.x0) / this.cell));
     const j0 = Math.max(0, Math.floor((z - far - this.z0) / this.cell));
@@ -799,8 +817,8 @@ export class OrionNav {
         const pz = this.cz(j);
         const d = Math.hypot(px - x, pz - z);
         if (d < near || d > far) continue;
-        const t = along > 0 ? Math.min(1, Math.max(0, ((px - ax) * lx + (pz - az) * lz) / along)) : 0;
-        if (Math.hypot(px - ax - lx * t, pz - az - lz * t) < off) continue;
+        if (offLine(px, pz, ax, az, bx, bz) < off) continue;
+        if (clear && (offLine(ax, az, x, z, px, pz) < off || offLine(bx, bz, x, z, px, pz) < off || crossing(x, z, px, pz, ax, az, bx, bz))) continue;
         let score = -Math.abs(d - want);
         if (this.gap[k] < c.CLEAR + this.cell * 0.9) score += c.SPOT_WALL;
         if ((this.keep[k] & KEEP_LANE) !== 0) score -= c.SPOT_LANE;
@@ -817,10 +835,11 @@ export class OrionNav {
   /**
    * Somewhere to stand out of the way near a point whose own room may have nowhere (a passage that
    * is all doorway): the room's best place within `far`, or else one just through the nearest of
-   * its open doorways. Leaves it in `out`; false when there is none.
+   * its open doorways. Like `spot`, never within `off` of the line from (`ax`, `az`) to (`bx`, `bz`).
+   * Leaves it in `out`; false when there is none.
    */
-  refuge(x: number, z: number, far: number, out: { x: number; z: number }): boolean {
-    if (this.spot(x, z, 0, far, 1.5, x, z, x, z, 0, out)) return true;
+  refuge(x: number, z: number, far: number, ax: number, az: number, bx: number, bz: number, off: number, out: { x: number; z: number }): boolean {
+    if (this.spot(x, z, 0, far, 1.5, ax, az, bx, bz, off, out)) return true;
     const zone = this.roomAt(x, z);
     if (zone < 0) return false;
     let best = Infinity;
@@ -830,7 +849,7 @@ export class OrionNav {
       const lx = this.lineup[o];
       const lz = this.lineup[o + 1];
       const d = Math.hypot(lx - x, lz - z);
-      if (!(d < best) || !this.spot(lx, lz, 0, far, 2.5, lx, lz, lx, lz, 0, this.found)) continue;
+      if (!(d < best) || !this.spot(lx, lz, 0, far, 2.5, ax, az, bx, bz, off, this.found)) continue;
       best = d;
       out.x = this.found.x;
       out.z = this.found.z;

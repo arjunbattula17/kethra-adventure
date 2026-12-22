@@ -492,11 +492,14 @@ export class OrionMind {
         const along = ax * ux + az * uz;
         const across = az * ux - ax * uz;
         if (along > 0 && along < Math.min(d + c.PASS, c.GIVE_WAY_AHEAD) && Math.abs(across) < c.PASS) {
+          // Round them along the line from here that clears them by `PASS`; nearer than that already, straight out to it.
+          const apart = Math.hypot(ax, az);
+          const reach = Math.sqrt(Math.max(0, apart * apart - c.PASS * c.PASS));
           let found = false;
           for (let turn = 0; turn < 2 && !found; turn++) {
             const side = (across > 0 ? -1 : 1) * (turn === 0 ? 1 : -1);
-            const qx = this.lastX - uz * side * c.PASS;
-            const qz = this.lastZ + ux * side * c.PASS;
+            const qx = apart > c.PASS ? g.x + (reach / apart) * ((ax * reach - az * side * c.PASS) / apart) : this.lastX - uz * side * c.PASS;
+            const qz = apart > c.PASS ? g.z + (reach / apart) * ((az * reach + ax * side * c.PASS) / apart) : this.lastZ + ux * side * c.PASS;
             if (nav.gapAt(qx, qz) < c.CLEAR_TIGHT || !nav.clearLine(g.x, g.z, qx, qz, c.CLEAR_TIGHT) || !nav.clearLine(qx, qz, tx, tz, c.CLEAR_TIGHT)) continue;
             found = true;
             hx = qx;
@@ -626,7 +629,7 @@ export class OrionMind {
     if (!g.still) return false;
     if (this.time >= this.parkAt && !this.nav.parkable(g.x, g.z)) {
       this.parkAt = this.time + c.CHECK_EVERY;
-      if (this.nav.refuge(g.x, g.z, c.STAY_FAR, this.at) && this.go(this.at.x, this.at.z)) return false;
+      if (this.nav.refuge(g.x, g.z, c.STAY_FAR, s.px, s.pz, s.px + this.pvx * c.YIELD_AHEAD, s.pz + this.pvz * c.YIELD_AHEAD, c.YIELD_TO, this.at) && this.go(this.at.x, this.at.z)) return false;
     }
     const v = Math.hypot(this.pvx, this.pvz);
     if (this.time >= this.yieldAt && this.oncoming(s, v)) {
@@ -793,7 +796,7 @@ export class OrionMind {
       this.goalX = s.gx;
       this.goalZ = s.gz;
       // Beside where the player will stand, off the line between them and the thing.
-      const beside = this.nav.spot(s.gx, s.gz, c.STOP_NEAR, c.STOP_FAR, c.STOP_WANT, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at) || this.nav.refuge(s.gx, s.gz, c.STOP_FAR, this.at);
+      const beside = this.nav.spot(s.gx, s.gz, c.STOP_NEAR, c.STOP_FAR, c.STOP_WANT, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at) || this.nav.refuge(s.gx, s.gz, c.STOP_FAR, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at);
       if (!beside || !this.plan(this.at.x, this.at.z)) {
         this.answer('orion.way.shut');
         this.rest();

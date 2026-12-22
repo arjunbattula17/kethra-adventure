@@ -596,7 +596,7 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   check(`[S3.5c] a place to stand is found in every one of the ${rooms.length} rooms`, rooms.every((id) => open.spot(...centre(id), 0, 8, 3, ...centre(id), ...centre(id), 0, at)));
   check('[S3.5c] and never in a doorway, nor on a seat it was told to keep clear', bad.length === 0, bad.join(', '));
   const halls = ZONE_IDS.filter((id) => ZONES[id].kind !== 'room');
-  check('[S3.5c] from any passage there is somewhere out of the way to go', halls.every((id) => open.refuge(...centre(id), 5, at) && open.parkable(at.x, at.z)));
+  check('[S3.5c] from any passage there is somewhere out of the way to go', halls.every((id) => open.refuge(...centre(id), 5, ...centre(id), ...centre(id), 0, at) && open.parkable(at.x, at.z)));
 
   // [G1] Whether it can be hailed from where the player stands: in the same room, or through an
   // open doorway in a straight line, and never through a wall or a door that is shut.
@@ -1054,6 +1054,46 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S3.5c] wherever it stops for more than a moment is somewhere it may stand: no doorway, no seat', sim.badPark === 0, `${(sim.badPark * DT).toFixed(1)} s badly parked`);
   check('[D4] round the whole ship without a pad sliding, a joint over-reaching, a wall touched or a shut door crossed', clean(sim), cleanly(sim));
   check('[S2.9a] and nothing whips or jumps on the way', sim.watch.swing < 14 && sim.watch.leap <= 0.05 && sim.watch.fastest <= ORION.SPEED_FOLLOW + 1e-6, `slabs under ${sim.watch.swing.toFixed(1)} rad/s, top speed ${sim.watch.fastest.toFixed(2)} m/s`);
+
+  // Wherever the player stops: on a grid over every room and passage, doorways' mouths and corners included.
+  const lost = [];
+  let stops = 0;
+  for (const id of ZONE_IDS) {
+    const r = ZONES[id];
+    for (let x = r.x0 + 1; x < r.x1; x += 1.5) {
+      for (let z = r.z0 + 1; z < r.z1; z += 1.5) {
+        const to = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+        if (to.nav.gapAt(x, z) < 0.45) continue;
+        to.run(1);
+        to.ask('with');
+        to.send(x, z);
+        if (to.walkLeg === 0) continue;
+        stops++;
+        to.run(90, (dt) => to.walking(dt), () => to.walkLeg >= to.walkPath.count);
+        // They stand there. How near it brings itself, and whether, a quarter of a minute on, it has settled.
+        let own = Infinity;
+        let late = 0;
+        let fromX = to.gait.pose.x;
+        let fromZ = to.gait.pose.z;
+        const from = to.time;
+        to.run(45, () => {}, () => {
+          const step = Math.hypot(to.gait.pose.x - fromX, to.gait.pose.z - fromZ);
+          fromX = to.gait.pose.x;
+          fromZ = to.gait.pose.z;
+          if (step > 1e-9) own = Math.min(own, to.toPlayer);
+          if (to.time - from > 15) late += step;
+          return false;
+        });
+        const why = [];
+        if (own < ORION.PASS - 0.1) why.push(`brought itself within ${own.toFixed(2)} m of them`);
+        if (late > 1) why.push(`went on walking about, ${late.toFixed(1)} m`);
+        if (to.toPlayer > ORION.TAG_FAR) why.push(`left ${to.toPlayer.toFixed(1)} m behind`);
+        if (!clean(to)) why.push(cleanly(to));
+        if (why.length) lost.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): ${why.join('; ')}`);
+      }
+    }
+  }
+  check(`[A4] wherever in the ship the player stops, it comes to rest and never brings itself nearer them than it passes anyone: ${stops} stopping places in ${ZONE_IDS.length} rooms and passages`, stops > 400 && lost.length === 0, lost.slice(0, 6).join(' | '));
 
   // Down a straight passage, where nothing but its own pace is in question: the Commons to the Hold.
   const straight = new Sim({ at: [-15.2, 15, 0], player: [-15.2, 17.5] });

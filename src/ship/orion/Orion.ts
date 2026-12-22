@@ -179,7 +179,7 @@ export class Orion {
     const met = lines.said.has('orion.body.wake');
     const p = scene.player.rig.position;
     const at = this.spot;
-    if (awake && met && (nav.spot(p.x, p.z, ORION.BOARD_NEAR, ORION.BOARD_FAR, ORION.BOARD_WANT, p.x, p.z, p.x, p.z, 0, at) || nav.refuge(p.x, p.z, ORION.BOARD_FAR, at))) {
+    if (awake && met && (nav.spot(p.x, p.z, ORION.BOARD_NEAR, ORION.BOARD_FAR, ORION.BOARD_WANT, p.x, p.z, p.x, p.z, 0, at) || nav.refuge(p.x, p.z, ORION.BOARD_FAR, p.x, p.z, p.x, p.z, ORION.YIELD_TO, at))) {
       mind.place(at.x, at.z, Math.atan2(at.x - p.x, at.z - p.z), true, true);
     } else mind.place(PARK.x, PARK.z, PARK.yaw, awake, met);
     this.placed = true;
