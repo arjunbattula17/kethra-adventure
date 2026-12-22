@@ -179,11 +179,12 @@ export class OrionGait {
     this.place(0, 0, 0);
   }
 
-  /** Stands it somewhere, square and at rest. Not a move: for where it starts. */
-  place(x: number, z: number, yaw: number): void {
+  /** Stands it somewhere, square and at rest, its axle `rise` above its rest height. Not a move: for where it starts. */
+  place(x: number, z: number, yaw: number, rise = 0): void {
     this.x = x;
     this.z = z;
     this.yaw = wrapAngle(yaw);
+    this.rise = rise;
     this.lead = 1;
     this.speed = 0;
     this.mode = 'stand';

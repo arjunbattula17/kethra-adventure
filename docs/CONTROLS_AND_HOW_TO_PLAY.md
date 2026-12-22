@@ -43,6 +43,7 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Hide or show the controls panel | `H` `Click its tab` |
 | Hide or show the minimap | `M` |
 | Sound on or off | `N` `Click the speaker` |
+| ORION: choose from its card | `1` `2` `3` |
 | Power bus: draw a wire | `Mouse drag` |
 | Power bus: move the cursor | `←` `→` `↑` `↓` |
 | Power bus: pick up or put down a wire | `Space` |
@@ -60,6 +61,7 @@ pause menu. While you play, the keys you need right now are also listed on the l
 - **Interact:** When a prompt appears at the centre of the screen.
 - **Hide or show the controls panel:** The tab on the panel’s edge folds it to the screen’s left edge and back.
 - **Sound on or off:** The speaker button is in the top right corner. Volume sliders are in Settings.
+- **ORION: choose from its card:** Look at ORION’s walking frame and press E to ask it something. E again puts the card away. It never has to be used.
 - **Power bus: draw a wire:** Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.
 - **Power bus: pick up or put down a wire:** On a breaker, a system or the end of a wire; the arrow keys then extend it.
 - **Door lock: touch the feed to a wire:** Drag the feed’s copper end onto a wire’s end, or click the wire’s end.
@@ -105,9 +107,7 @@ at each. **Levels** on the title screen starts again from any level you have alr
 6. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the ship's bus) onto the
    wire of the part that needs 12 V; read the rating plates under the parts. Step 2: press
    `Space` when the BUS STABILITY needle is in the green. A good pulse draws the bolt back one
-   notch; a near miss lets it slide back one. A pulse with the needle nowhere near the green trips
-   the bus: the bolt falls right back and the box needs a couple of seconds to settle (longer each
-   time). Three good pulses open the doors.
+   notch; a miss lets it slide back one. Three good pulses open the doors.
 7. **The gunner's seat.** Go in and sit in the turret.
 8. **Clearance (the rocks).** Rocks are drifting around the ship, and it is not safe to leave until
    they are cleared. They come at the front window only. Turn the debris laser with the mouse or the

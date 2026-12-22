@@ -1,0 +1,18 @@
+/* ORION's card (src/ui/OrionCard.ts): what its walking frame can be asked, under the interaction
+   prompt. It takes no clicks and holds nothing up: the game goes on behind it. */
+.orion-card {
+  top: calc(50% + 92px);
+  left: 50%;
+  display: grid;
+  gap: 6px;
+  padding: 9px 16px 10px 10px;
+  font-size: calc(15px * var(--text-scale));
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 140ms var(--ease-decelerate), transform 140ms var(--ease-decelerate);
+}
+.orion-card.visible { opacity: 1; transform: translate(-50%, 0); }
+.orion-card .eyebrow { margin: 0 0 1px 2px; color: var(--accent); }
+.orion-row { display: flex; align-items: center; }

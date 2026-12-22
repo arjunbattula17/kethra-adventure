@@ -9,6 +9,7 @@ import { PACE } from './prepare';
 import { beatFromSave, LEVEL_STARTS, levelOf } from '../ship/wake/beats';
 import type { Beat } from '../ship/wake/beats';
 import { WakeDirector } from '../ship/wake/WakeDirector';
+import { Orion } from '../ship/orion/Orion';
 import type { WakeOutroScene } from '../ship/WakeOutroScene';
 import { EndCard } from '../ui/EndCard';
 import { bus } from './EventBus';
@@ -87,6 +88,8 @@ export class GameFlow {
   /** The levels' title cards and the ship's background sound: made and removed with the director. Public for the tools, like it. */
   levelCard: LevelCard | null = null;
   beds: ZoneBeds | null = null;
+  /** ORION's walking frame (ship/orion): made and removed with the director, and public for the tools like it. */
+  orion: Orion | null = null;
 
   state: FlowState = 'boot';
   private busy = false;
@@ -289,6 +292,7 @@ export class GameFlow {
     // Still behind the cover: the puzzle panels' first draw (WakeDirector.warmPanels).
     await this.director!.warmPanels('wake');
     this.director!.begin('wake');
+    this.orion!.begin();
     await UIManager.fadeFromBlack();
     mark('ship:playable');
   }
@@ -307,12 +311,15 @@ export class GameFlow {
       this.beds = beds;
       scene.addFrameHook((_elapsed, dt) => beds.update(scene.sight.here, scene.power.stage === 'full', dt));
       await this.director.prepare();
+      this.orion = new Orion(scene, this.director, this.levelCard, () => this.state !== 'ship' || this.busy);
     };
     return scene;
   }
 
-  /** What ran with a ship that is going: its director, the level cards, the background sound. */
+  /** What ran with a ship that is going: ORION's walking frame, the director, the level cards, the background sound. */
   private leaveShip(): void {
+    this.orion?.dispose();
+    this.orion = null;
     this.director?.dispose();
     this.director = null;
     this.levelCard?.dispose();
@@ -385,6 +392,7 @@ export class GameFlow {
     this.engine.start();
     await this.director!.warmPanels(beat);
     this.director!.begin(beat);
+    this.orion!.begin();
     await UIManager.fadeFromBlack();
     mark('ship:playable');
     // Boarding where a level starts (Continue, a restart, the title's level select): its title card.

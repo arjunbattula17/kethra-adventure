@@ -180,6 +180,7 @@ export const STRINGS = {
   'prompt.aft.stbdEngine': 'Check the starboard engine',
   'prompt.aft.driveCore': 'Check the drive core',
   'prompt.orion': 'Talk to ORION',
+  'prompt.orion.close': 'Never mind',
 
   // ORION, the ship's computer: one caption at a time, twelve words at most. Shown with the
   // speaker's name in front (ui/orion.ts). The story is still to be written: keep these plain.
@@ -229,6 +230,9 @@ export const STRINGS = {
   // decks once the power is back. The same rule: one caption at a time, twelve words at most, with
   // any {name} filled in. It names nothing the player has not found (ship/orion/lines.ts gates each line).
   'orion.body.wake': 'Most of me is in the walls. This part walks.',
+  // Stencilled on its slabs.
+  'orion.stencil.name': 'ORION',
+  'orion.stencil.frame': 'WALKING FRAME',
   // Asked the way: how far, which way by the ship, and through which room if the player knows it.
   'orion.way.far': '{n} metres, {way} through {place}. Marked on your map.',
   'orion.way.room': '{n} metres {way}. Marked on your map.',

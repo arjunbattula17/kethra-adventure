@@ -32,6 +32,8 @@ export const BINDINGS = {
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
   hideControls: { action: 'Hide or show the controls panel', keys: ['H', 'Click its tab'], codes: ['KeyH'], note: 'The tab on the panel’s edge folds it to the screen’s left edge and back.' },
   minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
+  // ORION's walking frame (src/ship/orion): the card E puts up on it.
+  orionChoose: { action: 'ORION: choose from its card', keys: ['1', '2', '3'], codes: ['Digit1', 'Digit2', 'Digit3'], note: 'Look at ORION’s walking frame and press E to ask it something. E again puts the card away. It never has to be used.' },
   // Relink, the cabin power bus at the navigation console (src/ship/relink).
   relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.' },
   relinkCursor: { action: 'Power bus: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
@@ -89,4 +91,4 @@ export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist'];
+export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'orionChoose', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist'];

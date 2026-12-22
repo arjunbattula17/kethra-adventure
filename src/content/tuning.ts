@@ -397,6 +397,50 @@ export const ORION = {
   /** Standing taller or shorter (speaking, parked): how fast the axle follows. */
   RISE_RATE: 7,
 
+  /** Its lamps (body.ts): their two colours, how bright one at full is (under what blooms), and how fast one changes. */
+  LAMP_AMBER: 0xd9a441,
+  LAMP_COOL: 0xcfe4ff,
+  LAMP_GAIN: 1.5,
+  LAMP_RATE: 5,
+  /** Each lamp's level in each state: the corner lamp, the side markers, the collar bars, the display's three lines, its cursor. */
+  LAMPS: {
+    sleep: [0.2, 0, 0, 0, 0, 0, 0],
+    idle: [0.7, 0, 0.16, 0.3, 0, 0, 0.45],
+    talk: [0.3, 0, 0.7, 0.85, 0.85, 0.85, 0.8],
+    lead: [0.8, 0.7, 0.45, 0.55, 0.55, 0, 0.45],
+    wait: [0.9, 0.7, 0.16, 0.3, 0, 0, 0.45],
+  },
+  /** Waiting, the corner lamp blinks this often, down to this share of its level; talking, the display's lines step this often. */
+  WAIT_BLINK_HZ: 0.8,
+  WAIT_BLINK_LOW: 0.25,
+  TALK_STEP_HZ: 4,
+  /** Farther from the eye than this, its body is posed on every third frame only. */
+  LOD_FAR: 14,
+
+  /**
+   * Its sounds (audio/orionSounds.ts), all quieter than the player's own footstep (0.06). How loud
+   * each is close by: a pad coming down at a walk, a servo, the click as it comes to rest, the two
+   * notes before it speaks, the hum of it standing awake. They fall to half at `HEAR_HALF` metres
+   * and are silent beyond `HEAR_FAR`; `PAN` is how far to one side a sound from that side sits.
+   */
+  SOUND: { STEP: 0.045, SERVO: 0.016, CLICK: 0.04, CHIRP: 0.028, HUM: 0.004, HEAR_HALF: 4.5, HEAR_FAR: 24, PAN: 0.7 },
+
+  /**
+   * In the game (Orion.ts). Through the blackout it is parked in the Commons beside Electrical's
+   * doorway: this far out from the wall, and this far along it from the doorway's edge.
+   */
+  PARK_OUT: 0.8,
+  PARK_BESIDE: 1.3,
+  /** Boarding with the power on, it stands between these distances from the player, for choice this far. */
+  BOARD_NEAR: 2.5,
+  BOARD_FAR: 6,
+  BOARD_WANT: 3.5,
+  /** It does not stand about within this of anything the player walks up to and uses. */
+  KEEP_OFF: 1.3,
+  /** E is offered on it from this far, on a box this much bigger all round than the body. */
+  TALK_RANGE: 3.2,
+  TALK_PAD: 0.08,
+
   /** Finding its way (nav.ts). The deck is read in squares this far across. */
   CELL: 0.25,
   /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.44. */

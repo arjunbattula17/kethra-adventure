@@ -333,6 +333,28 @@ export class OrionNav {
     }
   }
 
+  /**
+   * Whether one place can be seen from another through the ship's walls: both in one room, or in
+   * two rooms with the straight line between them going through an opening that joins the two.
+   */
+  sees(ax: number, az: number, bx: number, bz: number): boolean {
+    const a = this.roomAt(ax, az);
+    const b = this.roomAt(bx, bz);
+    if (a < 0 || b < 0) return false;
+    if (a === b) return true;
+    for (let i = 0; i < this.portals.length; i++) {
+      if (this.open[i] === 0 || !((this.low[i] === a && this.high[i] === b) || (this.low[i] === b && this.high[i] === a))) continue;
+      const q = this.portals[i];
+      const a0 = q.axis === 'z' ? az : ax;
+      const b0 = q.axis === 'z' ? bz : bx;
+      if ((a0 - q.at) * (b0 - q.at) >= 0) continue;
+      const a1 = q.axis === 'z' ? ax : az;
+      const b1 = q.axis === 'z' ? bx : bz;
+      if (Math.abs(a1 + ((b1 - a1) * (q.at - a0)) / (b0 - a0) - q.centre) <= q.width / 2) return true;
+    }
+    return false;
+  }
+
   /** Whether it may stand about at a point: clear deck, not in a doorway, not on a place kept clear. */
   parkable(x: number, z: number): boolean {
     const c = this.at(x, z);

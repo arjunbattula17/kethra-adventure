@@ -209,7 +209,7 @@ export class OrionMind {
    */
   place(x: number, z: number, yaw: number, awake: boolean, met: boolean): void {
     const c = this.cfg;
-    this.gait.place(x, z, yaw);
+    this.gait.place(x, z, yaw, awake ? 0 : -c.CROUCH);
     this.mode = !awake ? 'asleep' : met ? 'idle' : 'meeting';
     this.awake = awake ? 1 : 0;
     this.since = this.time;

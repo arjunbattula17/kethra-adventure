@@ -1,0 +1,325 @@
+import * as THREE from 'three';
+import { OrionSounds } from '../../audio/orionSounds';
+import { BINDINGS } from '../../content/controls';
+import { t } from '../../content/strings';
+import type { StringKey } from '../../content/strings';
+import { ORION } from '../../content/tuning';
+import { gameState } from '../../core/GameState';
+import { InputManager } from '../../core/InputManager';
+import { RAYCAST_ONLY_LAYER } from '../../player/InteractionSystem';
+import { coachShowing } from '../../ui/CoachMark';
+import type { LevelCard } from '../../ui/LevelCard';
+import { orionSays } from '../../ui/orion';
+import { OrionCard } from '../../ui/OrionCard';
+import { PanelManager } from '../../ui/PanelManager';
+import { UIManager } from '../../ui/UIManager';
+import { LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
+import type { ShipInteriorScene } from '../ShipInteriorScene';
+import { reached } from '../wake/beats';
+import type { WakeDirector } from '../wake/WakeDirector';
+import { OrionBody } from './body';
+import { OrionGait } from './gait';
+import { OrionLines, everyLine } from './lines';
+import { OrionMind } from './mind';
+import type { Ask, GoalKind, Senses, Sight } from './mind';
+import { OrionNav, navPath } from './nav';
+
+/**
+ * ORION's walking frame aboard the Wren: the body (body.ts), its walk (gait.ts), its way-finding
+ * (nav.ts), what it does (mind.ts) and what it says (lines.ts), joined to the game. This file is
+ * the only one of them that knows the scene, the director and the HUD.
+ *
+ * It reads the ship as the game has it and keeps no map of its own: the rooms and openings are
+ * shipLayout's, the solid things are the player's colliders, a locked door is open when its own
+ * collider says so, and what the player is to do next is the director's objective.
+ *
+ * It is never needed. It is no obstacle (the player's colliders do not include it; it steps out of
+ * the way), E on it gives way to every other target, and while the game has the player's attention
+ * (a puzzle, a seat, a cinematic, a tutorial prompt or a coach mark, a change of scene) it comes to
+ * rest, offers nothing and says nothing. While another line is up it waits its turn.
+ */
+
+/** A flag in the save for each line it says only once: `orion_said_` and the line's key. */
+const SAID = 'orion_said_';
+const CARD: Record<Ask, StringKey> = { way: 'orion.card.way', lead: 'orion.card.lead', with: 'orion.card.with', stay: 'orion.card.stay' };
+
+/** Where it is parked through the blackout: in the Commons beside Electrical's doorway, its back to the wall. */
+const PARK = (() => {
+  const door = portal('commonsElec');
+  const out = portalApproach(door, 1, ORION.PARK_OUT);
+  return { x: out.x, z: out.z + door.width / 2 + ORION.PARK_BESIDE, yaw: -Math.PI / 2 };
+})();
+
+const _eye = new THREE.Vector3();
+const _look = new THREE.Vector3();
+
+export class Orion {
+  /** Public, like the director, so the tools in tools/ can read them through __DEBUG__. */
+  readonly body = new OrionBody();
+  readonly gait = new OrionGait(ORION);
+  readonly nav = new OrionNav(ORION, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
+  readonly lines = new OrionLines(Math.random);
+  readonly mind: OrionMind;
+  readonly card = new OrionCard();
+  /** What the mind was last told: the tools read it. */
+  readonly senses: Senses;
+
+  private readonly scene: ShipInteriorScene;
+  private readonly director: WakeDirector;
+  private readonly levelCard: LevelCard;
+  private readonly away: () => boolean;
+  private readonly sounds = new OrionSounds();
+  private readonly proxy: THREE.Mesh;
+  private readonly keepOff: Float32Array;
+  private readonly mark = { x: 0, z: 0 };
+  private readonly spot = { x: 0, z: 0 };
+  private readonly vars: Record<string, string> = { n: '', way: '', place: '' };
+  private readonly unhook: (() => void)[] = [];
+  /** The locked doors: each one's collider, which is empty once the way through is clear, and how it last stood. */
+  private readonly doors: { id: string; collider: THREE.Box3; open: boolean }[];
+
+  private clock = 0;
+  private placed = false;
+  /** The objective the goal was last worked out from. */
+  private aimed: THREE.Vector3 | null = null;
+  /** Its own line, while it is the one on screen; and until when someone else's holds it quiet. */
+  private ownCaption: ChildNode | null = null;
+  private hushUntil = 0;
+  /** Whether E may be offered on it this frame: awake, in view, nothing in the way. */
+  private reachable = false;
+  private offered: readonly Ask[] | null = null;
+  private choices: StringKey[] = [];
+
+  /**
+   * @param away whether the game is somewhere else: not aboard, or between two scenes
+   */
+  constructor(scene: ShipInteriorScene, director: WakeDirector, levelCard: LevelCard, away: () => boolean) {
+    this.scene = scene;
+    this.director = director;
+    this.levelCard = levelCard;
+    this.away = away;
+
+    // Where it does not stand about: at anything the player walks up to and uses, and where they stand to use it.
+    const keep: number[] = [];
+    for (const p of scene.interaction.anchorPositions()) keep.push(p.x, p.z, ORION.KEEP_OFF);
+    for (const seat of [SEATS.turret, SEATS.helm]) keep.push(seat.stand.x, seat.stand.z, ORION.KEEP_OFF);
+    keep.push(RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, ORION.KEEP_OFF);
+    this.keepOff = new Float32Array(keep);
+    this.nav.build(scene.player.colliders, this.keepOff);
+    this.doors = LOCKED_IDS.map((id) => ({ id, collider: scene.ship.doors[id].door.collider, open: false }));
+
+    const sights: Sight[] = [
+      { key: 'orion.note.column', x: STATUS_COLUMN.x, z: STATUS_COLUMN.z, r: 5 },
+      { key: 'orion.note.aft', ...portalPoint(portal('aftCargo')), r: 6 },
+    ];
+    for (const p of PORTALS) if (p.kind === 'sealed') sights.push({ key: 'orion.note.sealed', ...portalPoint(p), r: 4 });
+    this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), sights, (key, n, way, place) => this.speak(key, n, way, place), Math.random);
+    this.senses = {
+      px: 0,
+      pz: 0,
+      powered: false,
+      held: true,
+      hushed: false,
+      watched: false,
+      goal: 'none',
+      gx: 0,
+      gz: 0,
+      ax: 0,
+      az: 0,
+      known: { reached: (beat) => reached(director.beat, beat), seen: director.map.seen },
+    };
+    this.mind.place(PARK.x, PARK.z, PARK.yaw, false, false);
+    this.body.update(0, this.gait.pose, 'sleep', false);
+
+    // In the scene from the start, so the room's warm-up compiles its program and uploads its skin.
+    scene.scene.add(this.body.mesh);
+    // What the crosshair finds: a box round the body, which no camera draws.
+    const pad = 2 * ORION.TALK_PAD;
+    this.proxy = new THREE.Mesh(new THREE.BoxGeometry(4 * ORION.SLAB_W + 3 * ORION.SLAB_GAP + pad, ORION.HEIGHT + pad, ORION.SLAB_D + pad), this.body.mesh.material);
+    this.proxy.position.y = ORION.HEIGHT / 2;
+    this.proxy.layers.set(RAYCAST_ONLY_LAYER);
+    this.body.mesh.add(this.proxy);
+    this.unhook.push(
+      scene.interaction.register({
+        object: this.proxy,
+        label: () => t(this.mind.attending ? 'prompt.orion.close' : 'prompt.orion'),
+        range: ORION.TALK_RANGE,
+        onInteract: () => {
+          if (this.mind.attending) this.mind.leave();
+          else this.mind.hail(this.senses);
+        },
+        enabled: () => this.reachable,
+        yields: true,
+      }),
+      scene.addFrameHook((_elapsed, dt) => this.update(dt)),
+    );
+  }
+
+  /**
+   * Stands it where a save at the director's beat finds it: parked and asleep through the blackout;
+   * with the power on, at the same place if it has still to come over and say what it is, and
+   * otherwise standing about near the player. Call it with the director begun and the screen covered.
+   */
+  begin(): void {
+    const { scene, mind, nav, lines } = this;
+    for (const key of everyLine()) if (gameState.hasFlag(SAID + key)) lines.said.add(key);
+    this.readDoors();
+    const awake = reached(this.director.beat, 'doorA');
+    const met = lines.said.has('orion.body.wake');
+    const p = scene.player.rig.position;
+    const at = this.spot;
+    if (awake && met && (nav.spot(p.x, p.z, ORION.BOARD_NEAR, ORION.BOARD_FAR, ORION.BOARD_WANT, p.x, p.z, p.x, p.z, 0, at) || nav.refuge(p.x, p.z, ORION.BOARD_FAR, at))) {
+      mind.place(at.x, at.z, Math.atan2(at.x - p.x, at.z - p.z), true, true);
+    } else mind.place(PARK.x, PARK.z, PARK.yaw, awake, met);
+    this.placed = true;
+  }
+
+  /** The locked doors as they stand: one that has opened, or shut, means the deck is read again. */
+  private readDoors(): void {
+    let changed = false;
+    for (const door of this.doors) {
+      const open = door.collider.isEmpty();
+      if (open === door.open) continue;
+      door.open = open;
+      if (this.nav.setOpen(door.id, open)) changed = true;
+    }
+    if (!changed) return;
+    this.nav.build(this.scene.player.colliders, this.keepOff);
+    this.mind.changed();
+  }
+
+  /**
+   * What the player is to do next, as the frame needs it: the kind of thing, where one stands to
+   * use it and where it is. All from the layout, by which of the ship's anchors the director points at.
+   */
+  private aim(target: THREE.Vector3 | null): void {
+    const { ship } = this.scene;
+    const s = this.senses;
+    this.aimed = target;
+    let goal: GoalKind = 'none';
+    let stand = { x: 0, z: 0 };
+    let thing = stand;
+    for (const id of LOCKED_IDS) {
+      const p = portal(id);
+      const { low, high } = ship.doors[id].anchors;
+      if (target === low || target === high) {
+        const side = target === high ? 1 : -1;
+        goal = 'door';
+        stand = portalApproach(p, side, 1.5);
+        thing = portalApproach(p, side, 0.2);
+      } else if (target === ship.boxes[id].anchor) {
+        const box = boxPoint(p);
+        goal = 'box';
+        stand = { x: box.x + box.nx * 1.2, z: box.z + box.nz * 1.2 };
+        thing = box;
+      }
+    }
+    if (target === ship.turret.seat.anchor || target === ship.bridge.seat.anchor) {
+      const seat = target === ship.turret.seat.anchor ? SEATS.turret : SEATS.helm;
+      goal = 'seat';
+      stand = seat.stand;
+      thing = seat;
+    } else if (target === ship.terminal.anchor) {
+      goal = 'board';
+      stand = { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z };
+      thing = RELINK_TERMINAL;
+    }
+    s.goal = goal;
+    s.gx = stand.x;
+    s.gz = stand.z;
+    s.ax = thing.x;
+    s.az = thing.z;
+  }
+
+  /** Says a line in the game's one caption channel, with the two notes that come before its voice. */
+  private speak(key: StringKey, n: number, way: StringKey | null, place: StringKey | null): number {
+    this.vars.n = String(n);
+    this.vars.way = way ? t(way) : '';
+    this.vars.place = place ? t(place) : '';
+    const seconds = orionSays(key, this.vars);
+    this.ownCaption = UIManager.captionEl.firstChild;
+    this.sounds.chirp();
+    if (this.lines.said.has(key)) gameState.setFlag(SAID + key);
+    return seconds;
+  }
+
+  private update(dt: number): void {
+    if (!this.placed) return;
+    const { scene, director, mind, gait, nav, body } = this;
+    const s = this.senses;
+    this.clock += dt;
+    this.readDoors();
+
+    const p = scene.player.rig.position;
+    s.px = p.x;
+    s.pz = p.z;
+    s.powered = scene.power.stage === 'full';
+    s.held = this.away() || director.cinematic || director.teaching || !director.free || !scene.player.enabled || PanelManager.isOpen || coachShowing();
+    // Someone else's line on screen, or a level's card: it waits, and a moment longer.
+    const caption = UIManager.captionEl;
+    if ((caption.classList.contains('visible') && caption.firstChild !== this.ownCaption) || this.levelCard.showing !== null) this.hushUntil = this.clock + ORION.SPEAK_GAP;
+    s.hushed = this.clock < this.hushUntil;
+    const target = director.objective();
+    if (target !== this.aimed) this.aim(target);
+
+    // Drawn while its room is (ShipInteriorScene.cullBySight, as of the frame before).
+    const room = nav.roomAt(gait.x, gait.z);
+    const shown = scene.showAll || room < 0 || scene.sight.visible.has(nav.zones[room].id);
+    const eye = scene.camera.getWorldPosition(_eye);
+    const dx = gait.x - eye.x;
+    const dz = gait.z - eye.z;
+    const distance = Math.hypot(dx, dz);
+    s.watched = shown && distance < ORION.LOD_FAR;
+
+    if (mind.attending && !s.held) {
+      const options = mind.options();
+      for (let i = 0; i < options.length; i++) {
+        if (!InputManager.wasJustPressed(BINDINGS.orionChoose.codes[i])) continue;
+        mind.ask(options[i], s);
+        break;
+      }
+    }
+    mind.update(dt, s);
+
+    if (mind.attending) {
+      const options = mind.options();
+      if (options !== this.offered) {
+        this.offered = options;
+        this.choices = options.map((ask) => CARD[ask]);
+      }
+      this.card.show(this.choices);
+    } else this.card.show(null);
+    this.reachable = mind.offering && shown && nav.sees(p.x, p.z, gait.x, gait.z);
+
+    // Heard from where it stands: nearer is louder, and to the side it is on.
+    scene.camera.getWorldDirection(_look);
+    const flat = Math.hypot(_look.x, _look.z) * Math.max(distance, 1e-6);
+    this.sounds.place(distance, flat > 1e-6 ? (dx * -_look.z + dz * _look.x) / flat : 0, mind.awake > 0);
+    for (let i = 0; i < gait.eventCount; i++) {
+      const e = gait.events[i];
+      if (e.type === 'plant') this.sounds.step(e.amount);
+      else if (e.type === 'lift') this.sounds.lift();
+      else if (e.type === 'pivot') this.sounds.servo(e.amount);
+      else this.sounds.click();
+    }
+
+    body.mesh.visible = shown;
+    if (shown) body.update(dt, gait.pose, mind.lamp, distance > ORION.LOD_FAR);
+
+    // On the map once it is up, and the way it has told for as long as the mind keeps it.
+    this.mark.x = gait.x;
+    this.mark.z = gait.z;
+    director.map.orion = mind.mode === 'asleep' ? null : this.mark;
+    director.map.way = mind.shownFor > 0 ? mind.shown : null;
+  }
+
+  dispose(): void {
+    for (const off of this.unhook) off();
+    this.director.map.orion = null;
+    this.director.map.way = null;
+    this.card.dispose();
+    this.sounds.dispose();
+    this.proxy.geometry.dispose();
+    this.body.dispose();
+  }
+}
