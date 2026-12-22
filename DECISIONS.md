@@ -1757,7 +1757,7 @@ commit adds only documents and the test repair above).
 
 ---
 
-### D-55 · ADD · OFF-WATCH: the crew's arcade cabinet in the Commons' cafeteria, with three original games — *Done 2026-12-16 on branch claude/wonderful-heisenberg-vtqgwd (committed; the push was refused for lack of GitHub access, see below); not merged, not deployed, reversible*
+### D-55 · ADD · OFF-WATCH: the crew's arcade cabinet in the Commons' cafeteria, with three original games — *Done 2026-12-16 on branch claude/wonderful-heisenberg-vtqgwd; pushed 2026-12-22 and merged into `master` (a fast-forward from `79c6f02`), so Vercel's production site has it; GitHub Pages not redeployed; reversible*
 
 The brief (`KETHRA_ARCADE_PROMPT.md`, given in chat, its images "references you may use or not")
 asked for one optional arcade cabinet aboard, a first-person move into its screen, a menu, three
@@ -1854,8 +1854,8 @@ takes 0.5 to 2 s a frame for the ship with or without the arcade, so "no frame o
 exiting" needs a real laptop.
 
 **Remaining.**
-- The push to GitHub was refused (`403`: this session's GitHub access to the repository is not
-  connected). The commits are on the local branch only.
+- The first pushes were refused (`403`) until the Claude GitHub App could reach the repository;
+  the branch was pushed on 2026-12-22 and fast-forwarded into `master` for Vercel's production build.
 - No frame-time measurement on real hardware (above), and no person has played the games.
 - **To undo:** revert the D-55 commits; the cabinet alone is `5e50af9` (and the extinguisher's move
   with it).
