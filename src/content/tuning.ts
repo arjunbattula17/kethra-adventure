@@ -360,7 +360,7 @@ export const ORION = {
 
   /** Walking. Half a stride is `STRIDE_BASE + STRIDE_PER_SPEED * speed`, kept between the two limits. */
   STRIDE_BASE: 0.25,
-  STRIDE_PER_SPEED: 0.22,
+  STRIDE_PER_SPEED: 0.1,
   STRIDE_MIN: 0.25,
   STRIDE_MAX: 0.64,
   /** The share of the pendulum's rise and fall the axle keeps; the legs telescope for the rest. */
@@ -378,9 +378,10 @@ export const ORION = {
   STEP_PACE: 0.9,
   /** Closer than this to where it was told to stop counts as there. */
   ARRIVE: 0.04,
-  /** Turning on the move, round the pair that carries it: the rate at most, and the sideways pull (m/s²) a turn may ask of it at speed; the side play a pad may spend, and how far one pad of a pair may sit ahead of the other. */
+  /** Turning on the move, round the pair that carries it: the rate at most, how fast that rate may change (rad/s²), and the sideways pull (m/s²) a turn may ask of it at speed; the side play a pad may spend, and how far one pad of a pair may sit ahead of the other. */
   TURN_RATE: 3.2,
   TURN_GAIN: 6,
+  TURN_SLEW: 20,
   TURN_ACCEL: 6,
   WALK_FLOAT: 0.034,
   WALK_SKEW: 0.13,
@@ -483,13 +484,23 @@ export const ORION = {
   /** A corner sharper than this it stops at and turns on; a gentler one it takes on the move, from this far short of it if the way across is clear. */
   CORNER: 0.5,
   CORNER_REACH: 0.6,
-  /** A corner up to this sharp is rounded where there is room: it leaves one leg `ROLL_LEAD` short of the corner and joins the other as far past it, given `ROLL_SPARE` more of straight way at each end. It slows to `SPEED_ROLL` for that, braking this hard (m/s²), and keeps to it until it faces within `ROLL_OFF` of its way. */
+  /** A corner up to this sharp is rounded where there is room, `ROLL_ROOM` more than a way needs, round it and as far again past it: it leaves one leg `ROLL_LEAD` short of the corner and joins the other as far past it, given `ROLL_SPARE` more of straight way at each end. It slows to `SPEED_ROLL` for that, braking this hard (m/s²), and keeps to it until it faces within `ROLL_OFF` of its way. */
   CORNER_ROLL: 0.95,
   ROLL_LEAD: 1,
   ROLL_SPARE: 0.3,
-  SPEED_ROLL: 2.4,
+  ROLL_ROOM: 0.15,
+  SPEED_ROLL: 1.7,
   ROLL_BRAKE: 3,
   ROLL_OFF: 0.25,
+  /** A turn on the move swings it wide of the line it turns onto, on the side it was going: at most `SWING` for each radian turned, and for each m/s it is doing `SWING_LAG` more and `SWING_TURN` more again for each radian. It looks this many seconds' walking down the new line. A turn that swings it under `SWING_FREE` needs no more room than its way has. */
+  SWING: 0.3,
+  SWING_LAG: 0.19,
+  SWING_TURN: 0.5,
+  SWING_SECONDS: 1.3,
+  SWING_FREE: 0.1,
+  /** A way found while it is walking it takes up only if the deck is clear that wide along it, and it can stop for the first sharp corner in it with this to spare. Till then it keeps to the way it has, looking again this often. */
+  JOIN_SPARE: 0.3,
+  JOIN_LOOK: 0.3,
   /** Standing this close to a corner, or to the end of its way, counts as at it. */
   CORNER_AT: 0.25,
   ARRIVE_BAND: 0.1,

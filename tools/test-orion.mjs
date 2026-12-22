@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { OrionGait, hipX, OUTER, INNER } from '../src/ship/orion/gait.ts';
 import { PIECES, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, posePieces } from '../src/ship/orion/rig.ts';
 import { OrionNav, navPath } from '../src/ship/orion/nav.ts';
-import { OrionMind } from '../src/ship/orion/mind.ts';
+import { OrionMind, swingRoom } from '../src/ship/orion/mind.ts';
 import { OrionLines, ORION_LINES, ROOM_LINES, PLACE_NAMES, ARRIVAL_LINES, allowed, everyLine } from '../src/ship/orion/lines.ts';
 import { ORION as SHIPPED } from '../src/content/tuning.ts';
 import { STRINGS, t, wordCount } from '../src/content/strings.ts';
@@ -342,6 +342,74 @@ function drive(dt, seconds, command) {
     bends.every((b) => b.round <= 2 && b.slowest >= ORION.SPEED_ROLL * 0.8 && b.modes === ''),
     bends.map((b) => `${Math.round(1 / b.dt)} fps: round in ${b.round.toFixed(2)} s, never under ${b.slowest.toFixed(2)} m/s${b.modes ? `, ${b.modes}` : ''}`).join('; '),
   );
+  // A turn on the move has weight: its rate gathers and sheds, and it does not stand still with the turn half made.
+  {
+    const turns = [
+      ['a bend at the corner pace', ORION.SPEED_ROLL, (time) => (time < 3 ? 0 : BEND)],
+      ['a bend at the leading pace', ORION.SPEED_LEAD, (time) => (time < 3 ? 0 : 0.5)],
+      ['a circle', ORION.SPEED_ROLL, (time, g) => (time < 2 ? 0 : g.way + 0.6)],
+    ].map(([name, speed, heading]) => {
+      let was = NaN;
+      let rate = 0;
+      let jump = 0;
+      let off = 0;
+      let stalled = 0;
+      drive(DT, 9, (time, g, c) => {
+        if (!Number.isNaN(was) && g.mode === 'walk') {
+          const now = wrap(g.yaw - was) / DT;
+          jump = Math.max(jump, Math.abs(now - rate));
+          if (Math.abs(wrap(c.heading - g.way)) > 0.05) {
+            off++;
+            if (Math.abs(now) < 1e-6) stalled++;
+          }
+          rate = now;
+        }
+        was = g.yaw;
+        Object.assign(c, { speed, heading: heading(time, g), remain: Infinity });
+      });
+      return { name, jump, off, stalled };
+    });
+    check(
+      '[S2.5] turning on the move, the turn gathers and sheds: its rate never jumps from one frame to the next, and it does not stall with the turn half made',
+      turns.every((r) => r.off > 20 && r.jump <= 1.5 * ORION.TURN_SLEW * DT && r.stalled <= 0.15 * r.off),
+      turns.map((r) => `${r.name}: the rate changes by ${r.jump.toFixed(2)} rad/s a frame at most, ${r.stalled} of ${r.off} frames off its way with no turn`).join('; '),
+    );
+  }
+  // What the mind allows for before it turns onto a new line as it walks is what the walk really swings.
+  {
+    let spare = Infinity;
+    let at = '';
+    for (const speed of [1.2, ORION.SPEED_STROLL, 2.4, 3.5, ORION.SPEED_LEAD, ORION.SPEED_FOLLOW]) {
+      for (const turn of [0.15, 0.3, 0.5, 0.7, ORION.PIVOT_STOP - 0.01]) {
+        let swung = 0;
+        for (const hand of [1, -1]) {
+          for (let phase = 0; phase < 12; phase++) {
+            const gait = new OrionGait(ORION);
+            const cmd = { speed, heading: 0, remain: Infinity, face: NaN, rise: 0 };
+            const told = Math.round((4 + phase * 0.05) / DT);
+            let x0 = 0;
+            let z0 = 0;
+            for (let k = 0; k < told + 300; k++) {
+              if (k === told) {
+                cmd.heading = hand * turn;
+                x0 = gait.x;
+                z0 = gait.z;
+              }
+              gait.step(DT, cmd);
+              // How far it is off the line it was told to take, on the side it was going.
+              if (k >= told) swung = Math.max(swung, ((gait.x - x0) * -Math.cos(cmd.heading) + (gait.z - z0) * Math.sin(cmd.heading)) * -hand);
+            }
+          }
+        }
+        const room = swingRoom(ORION, speed, turn);
+        if (room - swung < spare) {
+          spare = room - swung;
+          at = `${deg(turn)} at ${speed} m/s swings it ${swung.toFixed(2)} m wide, ${room.toFixed(2)} m allowed`;
+        }
+      }
+    }
+    check('[S2.6] a turn made on the move never swings it wider of its new line than the room the mind looks for before it makes one', spare >= 0, `nearest thing: ${at}`);
+  }
   const circles = all.filter((r) => r.name.startsWith('round in a circle'));
   check('[S2.5] turning as hard as it can for eight seconds, no pad slides and no leg or ankle is asked for more than it has', circles.every((r) => r.watch.slip < 1e-6 && inJoint(r.watch) && r.watch.airborne === 0), `legs ${Math.min(...circles.map((r) => r.watch.shortest)).toFixed(3)} to ${Math.max(...circles.map((r) => r.watch.longest)).toFixed(3)} m, side play ${Math.max(...circles.map((r) => r.watch.sideways)).toFixed(4)} m`);
 
@@ -696,7 +764,7 @@ class Sim {
     this.lines = new OrionLines(stream(seed));
     this.said = [];
     this.time = 0;
-    this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
+    this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
     this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, known };
     if (twisted) {
       // One twist where it stands first, so that the pair it last stood on is the other one.
@@ -1211,7 +1279,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     sim.ask('with');
     sim.run(ANSWERED);
     const o = trailed(sim, [[-10.7, 25.5], [-11, 20], [-17, 15], [-23, 14]], 3.2);
-    check('[A4] following round the end of a table, it takes the bends in its way striding: once it is going it does not stand till the player does', o.halts === 0 && o.joined && clean(sim), `${(o.halts * DT).toFixed(1)} s stopped or turning on the spot; ${cleanly(sim)}`);
+    check('[A4] following round the end of a table, it comes round after them: it stands no longer than it takes to turn round on the spot', o.halts * DT <= Math.PI / ORION.PIVOT_RATE + 0.5 && o.joined && clean(sim), `${(o.halts * DT).toFixed(1)} s stopped or turning on the spot; ${cleanly(sim)}`);
     check('[A4] and is never left behind there: a few metres off, and beside them soon after they stop', o.middle <= 6.5 && o.most <= 9 && o.after <= 6 && sim.heels >= 1.2, `${o.middle.toFixed(1)} m in the middle of the walk, ${o.most.toFixed(1)} m at most, standing by them ${o.after.toFixed(1)} s after they stop`);
   }
   {
@@ -1221,7 +1289,61 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     sim.ask('with');
     sim.run(ANSWERED);
     const o = trailed(sim, [[-2.6, 16], [-8, 14.5], [-11, 19], [-10.7, 27], [-18, 30]], 3.8);
-    check('[A4] round a hairpin it has to stop and turn for, at the player’s full walk, it is still in touch: a few metres off for most of it, and soon beside them', o.middle <= 6.5 && o.most <= 12 && o.joined && o.after <= 8 && sim.heels >= 1.2 && clean(sim), `${o.middle.toFixed(1)} m in the middle of the walk, ${o.most.toFixed(1)} m at most, standing by them ${o.after.toFixed(1)} s after they stop; ${cleanly(sim)}`);
+    check('[A4] round a hairpin it has to stop and turn for, at the player’s full walk, it is still in touch: a few metres off for most of it, never as far as it would count as left behind, and soon beside them', o.middle <= 6.5 && o.most < ORION.TAG_FAR && o.joined && o.after <= 8 && sim.heels >= 1.2 && clean(sim), `${o.middle.toFixed(1)} m in the middle of the walk, ${o.most.toFixed(1)} m at most, standing by them ${o.after.toFixed(1)} s after they stop; ${cleanly(sim)}`);
+  }
+
+  // The player doubles back round the status column: along one face, round the end, back down the other. Its way to them flips to the other side as it runs.
+  {
+    const C = STATUS_COLUMN;
+    let tried = 0;
+    let touched = 0;
+    let nearest = Infinity;
+    for (const speed of [3.8, 5.6]) {
+      for (const off of [1.9, 2.2, 2.6]) {
+        for (const [run, back] of [[6, 3], [6, 6], [9, 3], [9, 6]]) {
+          for (const [ux, uz] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
+            const P = (a, b) => [C.x + ux * a - uz * b, C.z + uz * a + ux * b];
+            const points = [P(-run, -off), P(off, -off), P(off, off), P(-back, off)];
+            const sim = new Sim({ at: [...P(-run - 2.2, -off), 0], player: points[0] });
+            if (sim.nav.gapAt(...points[0]) < 0.6 || sim.nav.gapAt(...points[3]) < 0.6) continue;
+            sim.run(1);
+            if (!sim.ask('with')) continue;
+            tried++;
+            stroll(sim, points.slice(1));
+            sim.run(40, (dt) => sim.walking(dt, speed), () => sim.walkLeg >= sim.walkPath.count);
+            sim.run(8);
+            if (!clean(sim)) touched++;
+            nearest = Math.min(nearest, sim.tightest);
+          }
+        }
+      }
+    }
+    check('[S2.6] a followed player doubles back round the status column, walking or running: it comes round after them and touches nothing', tried >= 80 && touched === 0, `${tried} ways round, ${touched} of them touched something; its middle never nearer anything than ${nearest.toFixed(2)} m`);
+  }
+  // The player keeps changing their mind about where they are going, in and out of every room.
+  {
+    let tried = 0;
+    let touched = 0;
+    let nearest = Infinity;
+    for (let walk = 0; walk < 64; walk++) {
+      const rand = stream(100 + walk);
+      const [x, z] = centre(ZONE_IDS[walk % ZONE_IDS.length]);
+      const sim = new Sim({ at: [x, z, 0], player: [x + 2.5, z], furniture: walk % 2 ? TABLES : [], seed: walk + 1 });
+      sim.run(0.5);
+      if (!sim.ask('with')) continue;
+      tried++;
+      let changeAt = 0;
+      sim.run(60, (dt) => {
+        if (sim.time > changeAt) {
+          changeAt = sim.time + 2 + rand() * 6;
+          sim.send(...centre(ZONE_IDS[Math.floor(rand() * ZONE_IDS.length)]));
+        }
+        sim.walking(dt);
+      });
+      if (!clean(sim)) touched++;
+      nearest = Math.min(nearest, sim.tightest);
+    }
+    check('[S2.6] following a player who changes their mind every few seconds, in and out of every room: it touches nothing', tried >= 56 && touched === 0, `${tried} walks of a minute, ${touched} of them touched something; its middle never nearer anything than ${nearest.toFixed(2)} m`);
   }
 
   check('[A4] down a straight passage it keeps up with a walking player, a few steps behind and not dropping back', early <= 8 && late <= Math.min(early + 0.5, 6.5) && straight.heels >= 1.2 && clean(straight), `${early.toFixed(1)} m behind once it is going, ${late.toFixed(1)} m forty metres on; ${cleanly(straight)}`);

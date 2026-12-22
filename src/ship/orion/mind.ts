@@ -19,6 +19,11 @@ import type { NavPath, OrionNav } from './nav';
 
 export type MindConfig = typeof ORION;
 
+/** The most a turn of `off` radians made walking at `speed` swings the frame wide of the line it turns onto (tools/test-orion.mjs holds the walk to it). */
+export function swingRoom(cfg: MindConfig, speed: number, off: number): number {
+  return off * (cfg.SWING + speed * (cfg.SWING_LAG + cfg.SWING_TURN * off));
+}
+
 /**
  *   asleep     parked, drawn down, through the blackout
  *   waking     the lights are back: it stands up
@@ -109,7 +114,9 @@ export class OrionMind {
   readonly shown: NavPath;
   shownFor = 0;
 
-  private readonly own: NavPath;
+  private own: NavPath;
+  /** A way found while it walks, till it is known whether it can be turned onto. */
+  private spare: NavPath;
   private readonly sights: readonly Sight[];
   private readonly speak: Speak;
   private readonly rand: () => number;
@@ -125,6 +132,12 @@ export class OrionMind {
 
   private hasWay = false;
   private leg = 1;
+  /** Walking the way it has to its end, having found one since that it cannot turn onto as it goes. */
+  private keeping = false;
+  /** The way it is on, as last measured: how far to its next stop, to its end, and to its next rounded corner. */
+  private toStop = 0;
+  private toEnd = 0;
+  private toEase = 0;
   private stale = false;
   private plannedAt = 0;
   /** After looking for a way and finding none, when it looks again. */
@@ -193,12 +206,13 @@ export class OrionMind {
   private lostAt = 0;
   private lostOffered = false;
 
-  constructor(cfg: MindConfig, gait: OrionGait, nav: OrionNav, lines: OrionLines, own: NavPath, shown: NavPath, sights: readonly Sight[], speak: Speak, rand: () => number) {
+  constructor(cfg: MindConfig, gait: OrionGait, nav: OrionNav, lines: OrionLines, own: NavPath, spare: NavPath, shown: NavPath, sights: readonly Sight[], speak: Speak, rand: () => number) {
     this.cfg = cfg;
     this.gait = gait;
     this.nav = nav;
     this.lines = lines;
     this.own = own;
+    this.spare = spare;
     this.shown = shown;
     this.sights = sights;
     this.speak = speak;
@@ -220,6 +234,7 @@ export class OrionMind {
     this.waiting = false;
     this.shutDoor = -1;
     this.hasWay = false;
+    this.keeping = false;
     this.facing = NaN;
     this.tracked = false;
     this.walked = 0;
@@ -400,24 +415,124 @@ export class OrionMind {
     return this.facing;
   }
 
+  /**
+   * Finds a way to a place. Standing, it takes it up. Walking, it takes it up only if it can be
+   * walked onto at the speed it has (`joins`); if not it keeps the way it is on, the one line it
+   * knows to be clear, walks that to its end, and looks again as it goes and from rest there.
+   * False when there is no way.
+   */
   private plan(x: number, z: number): boolean {
-    this.hasWay = this.nav.route(this.gait.x, this.gait.z, x, z, this.own);
-    if (this.hasWay) this.nav.ease(this.own);
-    this.leg = 1;
+    const walking = this.gait.mode === 'walk';
+    const to = walking ? this.spare : this.own;
+    const found = this.nav.route(this.gait.x, this.gait.z, x, z, to);
+    if (found) this.nav.ease(to);
     this.stale = false;
     this.plannedAt = this.time;
-    this.retryAt = this.hasWay ? 0 : this.time + this.cfg.REPLAN;
     this.planX = x;
     this.planZ = z;
+    if (walking) {
+      this.keeping = !found || !this.joins(to);
+      if (this.keeping) return true;
+      this.spare = this.own;
+      this.own = to;
+    }
+    this.keeping = false;
+    this.hasWay = found;
+    this.leg = 1;
+    this.retryAt = found ? 0 : this.time + this.cfg.REPLAN;
     this.bestRest = Infinity;
     this.progressAt = this.time;
     this.shutDoor = -1;
-    return this.hasWay;
+    return found;
   }
 
-  /** Whether a way to the player wants finding again: the deck changed, or they have moved on since; and with none found, not before `REPLAN` is up. */
+  /** How far wide of a heading it would swing, turning onto it as it walks: nothing, from rest. */
+  private wide(heading: number): number {
+    const g = this.gait;
+    return g.mode === 'walk' ? swingRoom(this.cfg, g.speed, Math.abs(wrap(heading - g.way))) : 0;
+  }
+
+  /**
+   * Whether it could turn onto a heading as it walks. It does not turn on a point: it runs on
+   * between the line it was on and the one it turns onto, and ends as far off the new one as
+   * `SWING` and the rest allow at its speed. All the deck between the two has to be clear.
+   */
+  private swings(heading: number): boolean {
+    const c = this.cfg;
+    const g = this.gait;
+    if (g.mode !== 'walk') return true;
+    const off = Math.abs(wrap(heading - g.way));
+    if (off >= c.PIVOT_STOP) return false;
+    const wide = this.wide(heading);
+    if (wide <= c.SWING_FREE) return true;
+    const ox = -Math.sin(g.way);
+    const oz = -Math.cos(g.way);
+    const hx = -Math.sin(heading);
+    const hz = -Math.cos(heading);
+    // Down the line it is on to where that is `wide` off the new one, then three lines the new way, a quarter of `wide` to spare on each.
+    const along = wide / Math.sin(off);
+    const far = g.speed * c.SWING_SECONDS;
+    const need = c.CLEAR_TIGHT + wide / 4;
+    if (!this.nav.clearLine(g.x, g.z, g.x + ox * along, g.z + oz * along, need)) return false;
+    for (let k = 0; k <= 2; k++) {
+      const x = g.x + (ox * along * k) / 2;
+      const z = g.z + (oz * along * k) / 2;
+      if (!this.nav.clearLine(x, z, x + hx * far, z + hz * far, need)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Whether a way found from where it is can be walked at the speed it has: it sets off near
+   * enough the way it is going, and comes to no sharp corner sooner than it can stop, nor to a
+   * rounded one sooner than it can slow for it.
+   */
+  private joins(o: NavPath): boolean {
+    const c = this.cfg;
+    const g = this.gait;
+    const p = o.points;
+    let k = 1;
+    while (k < o.count - 1 && Math.hypot(p[2 * k] - g.x, p[2 * k + 1] - g.z) < c.CORNER_AT) k++;
+    const d = Math.hypot(p[2 * k] - g.x, p[2 * k + 1] - g.z);
+    if (d > 0.05 && !this.swings(Math.atan2(-(p[2 * k] - g.x), -(p[2 * k + 1] - g.z)))) return false;
+    this.measure(o, k, d);
+    const v2 = g.speed * g.speed;
+    if (this.toStop < this.toEnd && this.toStop < v2 / (2 * c.DECEL) + c.JOIN_SPARE) return false;
+    return v2 <= c.SPEED_ROLL * c.SPEED_ROLL + 2 * c.DECEL * this.toEase;
+  }
+
+  /**
+   * Measures a way on from its corner `k`, which is `d` off: to the next place it must stop (a
+   * sharp corner, or the end), to the end, and to the next corner it must slow for (a rounded
+   * one, or any that turns it more than `ROLL_OFF`).
+   */
+  private measure(o: NavPath, k: number, d: number): void {
+    const c = this.cfg;
+    const p = o.points;
+    const n = o.count;
+    let run = d;
+    let rest = d;
+    let turn = k >= n - 1 ? Infinity : this.bend(o, k);
+    let stop = turn > c.CORNER;
+    let ease = !stop && (o.eased[k] !== 0 || turn > c.ROLL_OFF) ? d : Infinity;
+    for (let i = k; i < n - 1; i++) {
+      const seg = Math.hypot(p[2 * i + 2] - p[2 * i], p[2 * i + 3] - p[2 * i + 1]);
+      rest += seg;
+      if (stop) continue;
+      run += seg;
+      turn = i + 1 === n - 1 ? Infinity : this.bend(o, i + 1);
+      stop = turn > c.CORNER;
+      if (ease === Infinity && !stop && (o.eased[i + 1] !== 0 || turn > c.ROLL_OFF)) ease = run;
+    }
+    this.toStop = run;
+    this.toEnd = rest;
+    this.toEase = ease;
+  }
+
+  /** Whether a way to the player wants finding again: the deck changed, or they have moved on since; with none found, not before `REPLAN` is up; keeping to an old one, every `JOIN_LOOK`. */
   private outdated(s: Senses): boolean {
     if (this.stale) return true;
+    if (this.keeping) return this.time - this.plannedAt > this.cfg.JOIN_LOOK;
     if (!this.hasWay) return this.time >= this.retryAt;
     if (this.rounding()) return false;
     return this.time - this.plannedAt > this.cfg.REPLAN && Math.hypot(s.px - this.planX, s.pz - this.planZ) > 0.6;
@@ -428,12 +543,12 @@ export class OrionMind {
     const o = this.own;
     const k = this.leg;
     if (k >= o.count || o.eased[k] === 0) return false;
-    return o.eased[k - 1] === 1 || Math.hypot(o.points[2 * k] - this.gait.x, o.points[2 * k + 1] - this.gait.z) < this.cfg.ROLL_SPARE;
+    return o.eased[k] === 2 || Math.hypot(o.points[2 * k] - this.gait.x, o.points[2 * k + 1] - this.gait.z) < this.cfg.ROLL_SPARE;
   }
 
-  /** How sharply the way turns at one of its corners. */
-  private bend(k: number): number {
-    const p = this.own.points;
+  /** How sharply a way turns at one of its corners. */
+  private bend(o: NavPath, k: number): number {
+    const p = o.points;
     const a = Math.atan2(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]);
     const b = Math.atan2(p[2 * k + 2] - p[2 * k], p[2 * k + 3] - p[2 * k + 1]);
     return Math.abs(wrap(b - a));
@@ -452,6 +567,16 @@ export class OrionMind {
     const cmd = this.cmd;
     const p = this.own.points;
     const n = this.own.count;
+    if (this.keeping) {
+      // The way it had it walks right to the end, and from rest there looks for the new one.
+      if (g.mode !== 'walk') {
+        this.keeping = false;
+        this.stale = true;
+      }
+      if (g.mode !== 'walk' || !this.hasWay) return false;
+      short = 0;
+      beyond = 0;
+    }
     if (!this.hasWay || n < 2) return g.still;
     this.facing = NaN;
     for (;;) {
@@ -459,7 +584,7 @@ export class OrionMind {
       const tx = p[2 * this.leg];
       const tz = p[2 * this.leg + 1];
       const d = Math.hypot(tx - g.x, tz - g.z);
-      const sharp = last || this.bend(this.leg) > c.CORNER;
+      const sharp = last || this.bend(this.own, this.leg) > c.CORNER;
       if (!last) {
         const over = sharp ? g.still && d < c.CORNER_AT : d < c.CORNER_AT || (d < c.CORNER_REACH && nav.clearLine(g.x, g.z, p[2 * this.leg + 2], p[2 * this.leg + 3], c.CLEAR_TIGHT));
         if (over) {
@@ -468,22 +593,12 @@ export class OrionMind {
         }
       }
       // How far to the next place it must stop, and to the end of the way.
-      let run = d;
-      let rest = d;
-      let stop = sharp;
+      this.measure(this.own, this.leg, d);
       const eased = this.own.eased;
-      let ease = eased[this.leg] === 1 ? d : Infinity;
-      for (let k = this.leg; k < n - 1; k++) {
-        const seg = Math.hypot(p[2 * k + 2] - p[2 * k], p[2 * k + 3] - p[2 * k + 1]);
-        rest += seg;
-        if (stop) continue;
-        run += seg;
-        if (ease === Infinity && eased[k + 1] === 1) ease = run;
-        stop = k + 1 === n - 1 || this.bend(k + 1) > c.CORNER;
-      }
-      if (!stop || run === rest) run += beyond;
-      rest += beyond;
-      if (rest - short <= c.ARRIVE_BAND) return g.still;
+      const ease = this.toEase;
+      const run = this.toStop === this.toEnd ? this.toStop + beyond : this.toStop;
+      const rest = this.toEnd + beyond;
+      if (rest - short <= c.ARRIVE_BAND) return g.still && !this.keeping;
       let limit = Math.min(run, rest - short);
       let hx = tx;
       let hz = tz;
@@ -505,6 +620,8 @@ export class OrionMind {
             const qx = apart > c.PASS ? g.x + (reach / apart) * ((ax * reach - az * side * c.PASS) / apart) : this.lastX - uz * side * c.PASS;
             const qz = apart > c.PASS ? g.z + (reach / apart) * ((az * reach + ax * side * c.PASS) / apart) : this.lastZ + ux * side * c.PASS;
             if (nav.gapAt(qx, qz) < c.CLEAR_TIGHT || !nav.clearLine(g.x, g.z, qx, qz, c.CLEAR_TIGHT) || !nav.clearLine(qx, qz, tx, tz, c.CLEAR_TIGHT)) continue;
+            // It swings toward them as it turns out: it turns out only from a pace at which that is next to nothing.
+            if (this.wide(Math.atan2(-(qx - g.x), -(qz - g.z))) > c.SWING_FREE) continue;
             found = true;
             hx = qx;
             hz = qz;
@@ -513,10 +630,10 @@ export class OrionMind {
         }
       }
       if (Math.hypot(hx - g.x, hz - g.z) > 0.05) cmd.heading = Math.atan2(-(hx - g.x), -(hz - g.z));
-      // Into a rounded corner, through it, and until it is round it: no faster than it can turn.
+      // Into a corner it takes on the move, through a rounded one, and until it is round it: no faster than it can turn.
       let pace = speed;
-      if (ease < Infinity) pace = Math.min(pace, Math.sqrt(c.SPEED_ROLL * c.SPEED_ROLL + 2 * c.ROLL_BRAKE * ease));
-      else if (eased[this.leg - 1] === 1 && Math.abs(wrap(cmd.heading - g.way)) > c.ROLL_OFF) pace = Math.min(pace, c.SPEED_ROLL);
+      if (eased[this.leg] === 2 || Math.abs(wrap(cmd.heading - g.way)) > c.ROLL_OFF) pace = Math.min(pace, c.SPEED_ROLL);
+      else if (ease < Infinity) pace = Math.min(pace, Math.sqrt(c.SPEED_ROLL * c.SPEED_ROLL + 2 * c.ROLL_BRAKE * ease));
       cmd.speed = nav.gapAt(g.x, g.z) < c.CLEAR - 0.06 ? Math.min(pace, c.SPEED_TIGHT) : pace;
       cmd.remain = limit;
       if (rest < this.bestRest - 0.3) {
@@ -586,7 +703,7 @@ export class OrionMind {
     if (!this.plan(x, z)) return false;
     if (from !== 'moving') this.after = from === 'following' ? 'following' : 'idle';
     this.mode = 'moving';
-    this.pace = pace > 0 ? pace : this.own.length > c.STROLL_WITHIN ? c.SPEED_LEAD : c.SPEED_STROLL;
+    this.pace = pace > 0 ? pace : (this.keeping ? this.spare : this.own).length > c.STROLL_WITHIN ? c.SPEED_LEAD : c.SPEED_STROLL;
     return true;
   }
 
@@ -721,7 +838,7 @@ export class OrionMind {
       const stopped = v < 1;
       if (this.outdated(s) || (stopped !== this.flanking && !this.rounding())) {
         this.flanking = stopped;
-        this.flanked = this.plan(s.px, s.pz) && stopped && this.own.shut < 0 && this.flank();
+        this.flanked = this.plan(s.px, s.pz) && !this.keeping && stopped && this.own.shut < 0 && this.flank();
       }
       const speed = Math.min(c.SPEED_FOLLOW, Math.max(c.SPEED_STROLL, v + (dp - c.FOLLOW_NEAR) * 0.9));
       const whole = this.flanked || this.own.shut >= 0;
@@ -768,7 +885,7 @@ export class OrionMind {
       const x = p[o + 2] - (dx / run) * back - (dz / run) * side * c.FOLLOW_SIDE;
       const z = p[o + 3] - (dz / run) * back + (dx / run) * side * c.FOLLOW_SIDE;
       if (!this.nav.parkable(x, z) || !this.nav.clearLine(p[o], p[o + 1], x, z, c.CLEAR_TIGHT)) continue;
-      if (this.own.count === 2 && !g.still && Math.abs(wrap(Math.atan2(-(x - g.x), -(z - g.z)) - g.way)) > c.CORNER) continue;
+      if (this.own.count === 2 && !this.swings(Math.atan2(-(x - g.x), -(z - g.z)))) continue;
       this.side = side;
       this.own.length += Math.hypot(x - p[o], z - p[o + 1]) - run;
       p[o + 2] = x;

@@ -52,7 +52,7 @@ export interface NavPath {
   doorCount: number;
   /** The shut door it stops beside, as a place in that list, or -1 when it goes all the way. */
   shut: number;
-  /** For each corner, whether it is one of the gentle ones a sharper corner was rounded into (`ease`). */
+  /** For each corner, whether it is one of the gentle ones a sharper corner was rounded into (`ease`): 1 where that arc begins, 2 at its middle and its end. */
   eased: Uint8Array;
 }
 
@@ -557,8 +557,8 @@ export class OrionNav {
   /**
    * Rounds the corners of a way that can be taken without stopping. A corner sharper than `CORNER`
    * and no sharper than `CORNER_ROLL`, with `ROLL_LEAD` and `ROLL_SPARE` of straight way either
-   * side of it and room inside it, becomes three gentle ones on the arc that leaves one leg
-   * `ROLL_LEAD` short of it and joins the other as far past it. `out.eased` marks them.
+   * side of it and `ROLL_ROOM` to spare round it, becomes three gentle ones on the arc that leaves
+   * one leg `ROLL_LEAD` short of it and joins the other as far past it. `out.eased` marks them.
    */
   ease(out: NavPath): void {
     const c = this.cfg;
@@ -595,7 +595,10 @@ export class OrionNav {
           const inside = (lead * Math.tan(bend / 4)) / Math.hypot(ix, iz);
           const mx = kx + ix * inside;
           const mz = kz + iz * inside;
-          if (this.clearLine(sx, sz, mx, mz, c.CLEAR_TIGHT) && this.clearLine(mx, mz, ex, ez, c.CLEAR_TIGHT)) {
+          // The walk swings a little wide of an arc, most of all as it comes off it.
+          const need = c.CLEAR_TIGHT + c.ROLL_ROOM;
+          const past = Math.min(lead, lb - lead);
+          if (this.clearLine(sx, sz, mx, mz, need) && this.clearLine(mx, mz, ex, ez, need) && this.clearLine(ex, ez, ex + (bx / lb) * past, ez + (bz / lb) * past, need)) {
             round = true;
             q[2 * m] = sx;
             q[2 * m + 1] = sz;
@@ -603,7 +606,8 @@ export class OrionNav {
             q[2 * m + 3] = mz;
             q[2 * m + 4] = ex;
             q[2 * m + 5] = ez;
-            out.eased[m] = out.eased[m + 1] = out.eased[m + 2] = 1;
+            out.eased[m] = 1;
+            out.eased[m + 1] = out.eased[m + 2] = 2;
             m += 3;
           }
         }

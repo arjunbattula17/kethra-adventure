@@ -55,8 +55,8 @@ is a row here, and every test and picture a row names exists.
 | S2.2 | Uses its joints to change its configuration as it moves | gait.ts `solve`: each slab's swing about the axle, its leg's length, its pad's turn and tilt (`GaitPose`); rig.ts `posePieces` | N as S2.9e; S walk-2.jpg, walk-5.jpg |
 | S2.3 | Believable weight, momentum and mechanical inertia | `ORION.ACCEL`, `DECEL`; the settle after a stop (`OrionGait.settle`, `ORION.SETTLE`); the axle vaulting over the planted pair (`vault`) | N; H |
 | S2.4 | Accelerates and decelerates smoothly | `OrionGait.walk` brings its speed to what is asked at `ACCEL` and `DECEL`; `toRest` | N |
-| S2.5 | Rotates naturally when changing direction | `OrionGait.steer` (turning as it strides), `pivot` and `beginTwist` (on the spot); `OrionNav.ease` rounds a gentle corner | N; S turn-1.jpg, turn-3.jpg |
-| S2.6 | Goes through hallways, doorways and rooms without clipping | `OrionNav.build` (its clearance from the scene's colliders), `route`, `clearLine`; `OrionMind.walk` | N; B |
+| S2.5 | Rotates naturally when changing direction | `OrionGait.steer` (turning as it strides: the turn gathers and sheds no faster than `ORION.TURN_SLEW`, and what the planted pads will give in a step is spent over the step), `pivot` and `beginTwist` (on the spot); `OrionNav.ease` rounds a gentle corner | N; S turn-1.jpg, turn-3.jpg |
+| S2.6 | Goes through hallways, doorways and rooms without clipping | `OrionNav.build` (its clearance from the scene's colliders), `route`, `clearLine`, `ease` (a corner is rounded only with `ORION.ROLL_ROOM` to spare); `OrionMind.walk`; `OrionMind.plan`, `joins`, `swings` and `swingRoom` (a way found while it walks is taken up only if the deck its turn onto it would sweep is clear; otherwise it keeps to the way it is on, stops at the end and turns there) | N; B |
 | S2.7 | Stops and turns toward the player when communicating | `OrionMind.hail`, `settle`; `ORION.ATTEND_ANGLE` | N; B |
 | S2.8 | Upright and stable when stationary | `OrionGait.stand`: every slab hanging straight down at its rest length | N; S body-side.jpg |
 | A1 | Idle: subtle adjustments, occasional joint movements, quiet machinery | `OrionMind.stand`: a `sway` or a slab `raise`d every `ORION.FIDGET_MIN` to `FIDGET_MAX` seconds; the hum (`OrionSounds.place`) | N; H |
@@ -64,7 +64,7 @@ is a row here, and every test and picture a row names exists.
 | A3 | Turning: deliberate mechanical pivoting | `OrionGait.pivot`, `beginTwist`; `ORION.PIVOT_MAX`, `PIVOT_RATE` | N; S turn-2.jpg |
 | A4 | Following: an appropriate distance behind or beside the player | `OrionMind.follow`, `flank`, `gone`; `ORION.FOLLOW_NEAR`, `FOLLOW_FAR` | N; B |
 | A5a | Guiding: moves ahead of the player | `OrionMind.lead` | N; B as S5.3 |
-| A5b | Guiding: periodically checks that the player is following | `OrionMind.lead`, every `ORION.CHECK_EVERY` seconds: for one who has fallen behind it stops, turns and waits | N; B |
+| A5b | Guiding: periodically checks that the player is following | `OrionMind.lead`: when the player drops `ORION.LEASH_FAR` behind, it stops, turns to look and waits until they are within `LEASH_NEAR`, for up to `LEAD_PATIENCE` seconds | N; B |
 | A6 | Communicating: stops moving and turns a little toward the player | `OrionMind.hail`, and `update` while its card is up | N; B |
 | A7 | Restricted movement: at an inaccessible doorway it waits and does not try to pass | `OrionMind.blocked`, `shutDoor`; `OrionNav.besideOf` | N; B; S waiting-at-a-locked-door.jpg |
 | S2.9a | All movement smoothly interpolated | `OrionGait.step` advances by the frame's own time, at any frame rate; `smooth` | N |

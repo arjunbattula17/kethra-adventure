@@ -124,7 +124,7 @@ export class Orion {
       { key: 'orion.note.aft', ...portalPoint(portal('aftCargo')), r: 6 },
     ];
     for (const p of PORTALS) if (p.kind === 'sealed') sights.push({ key: 'orion.note.sealed', ...portalPoint(p), r: 4 });
-    this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), sights, (key, n, way, place) => this.speak(key, n, way, place), Math.random);
+    this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), sights, (key, n, way, place) => this.speak(key, n, way, place), Math.random);
     this.senses = {
       px: 0,
       pz: 0,

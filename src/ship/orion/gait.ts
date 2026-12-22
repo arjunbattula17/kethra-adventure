@@ -81,6 +81,11 @@ const SQUARE_SIDE = 0.006;
 const SQUARE_TURN = 0.05;
 /** Turning on the move never asks a leg for the last of its reach. */
 const LEG_SPARE = 0.02;
+/** A pad just set down gives a turn this share of its side play, and keeps the rest for when it carries. */
+const LANDED_SHARE = 0.5;
+/** Turning on the move: the most turn (rad) it asks the pads about at once, and how many times the even rate it spends what they will give in a step at. */
+const TURN_LOOK = 0.6;
+const TURN_FIRST = 2;
 /** A last step may ask it to stop this much shorter than its brakes can, and no more. */
 const STOP_SHORT = 0.003;
 /** Where in a slab's swing its leg is looked at for reach: it is at its longest early on. */
@@ -165,6 +170,11 @@ export class OrionGait {
 
   /** How far it has come since the command was read: the command's distances are from where the frame began. */
   private gone = 0;
+
+  /** How fast it is turning as it walks, rad/s. */
+  private spin = 0;
+  private swungX = 0;
+  private swungZ = 0;
 
   /** A move made standing: one slab raised and set back (`raised` is its number), or the whole frame swayed a little and back (-2). -1 when there is none. */
   private raised = -1;
@@ -258,6 +268,7 @@ export class OrionGait {
 
   private stand(cmd: GaitCommand): void {
     this.speed = 0;
+    this.spin = 0;
     this.halting = false;
     if (this.going(cmd)) {
       this.pickLead(cmd);
@@ -434,37 +445,64 @@ export class OrionGait {
 
   /**
    * Turns toward the way wanted, no harder than its speed lets it lean into. The frame swings round
-   * the middle of the pair carrying it, as far as the pads on the deck allow.
+   * the middle of the pair carrying it, as far as the pads on the deck allow: what they will give
+   * before this step is out it spends over what is left of the step, most of it first, and it
+   * gathers and sheds the turn no faster than `TURN_SLEW`.
    */
   private steer(dt: number, cmd: GaitCommand): void {
     const c = this.cfg;
     const off = wrapAngle(cmd.heading - this.way);
-    if (Math.abs(off) < 1e-4) return;
-    const rate = Math.min(c.TURN_RATE, c.TURN_ACCEL / Math.max(this.speed, c.CREEP));
-    let turn = off * c.TURN_GAIN;
-    if (turn > rate) turn = rate;
-    else if (turn < -rate) turn = -rate;
-    turn *= dt;
-    if (Math.abs(turn) > Math.abs(off)) turn = off;
+    if (Math.abs(off) < 1e-4 && Math.abs(this.spin) < 1e-3) {
+      this.spin = 0;
+      return;
+    }
+    const side = off < 0 ? -1 : 1;
+    const now = this.strain(this.x, this.z, this.yaw);
+    let give = Math.min(Math.abs(off), TURN_LOOK);
+    if (!this.swing(side * give, now)) {
+      let none = 0;
+      for (let i = 0; i < 5; i++) {
+        const mid = (none + give) / 2;
+        if (this.swing(side * mid, now)) none = mid;
+        else give = mid;
+      }
+      give = none;
+    }
+    const pace = Math.max(this.speed, c.CREEP);
+    const here = this.ahead(this.stance);
+    const left = Math.max((this.until - here) / pace, dt);
+    let most = Math.min(Math.abs(off) * c.TURN_GAIN, c.TURN_RATE, c.TURN_ACCEL / pace, (TURN_FIRST * give) / left);
+    // Four pads on the deck give it next to nothing: it has shed the turn by the time the pair in the air comes down.
+    if (this.lifted && !this.landed) most = Math.min(most, (c.TURN_SLEW * Math.max(this.until - c.DOUBLE_SUPPORT * (this.until - this.from) - here, 0)) / pace);
+    const want = side * most;
+    const slew = c.TURN_SLEW * dt;
+    this.spin += want > this.spin ? Math.min(want - this.spin, slew) : Math.max(want - this.spin, -slew);
+    let turn = this.spin * dt;
+    if (turn * side > Math.abs(off)) turn = off;
+    for (let i = 0; i < 3; i++, turn /= 2) {
+      if (!this.swing(turn, now)) continue;
+      this.x = this.swungX;
+      this.z = this.swungZ;
+      this.yaw = wrapAngle(this.yaw + turn);
+      this.spin = turn / dt;
+      return;
+    }
+    this.spin = 0;
+  }
+
+  /** Whether the pads would bear the frame swung this far round the pair carrying it; where the axle would then be is left in `swungX`, `swungZ`. */
+  private swing(turn: number, now: number): boolean {
     const [p, q] = PAIRS[this.stance];
     const mx = (this.padX[p] + this.padX[q]) / 2;
     const mz = (this.padZ[p] + this.padZ[q]) / 2;
     const dx = this.x - mx;
     const dz = this.z - mz;
-    const now = this.strain(this.x, this.z, this.yaw);
-    for (let i = 0; i < 3; i++, turn /= 2) {
-      const cos = Math.cos(turn);
-      const sin = Math.sin(turn);
-      const x = mx + dx * cos + dz * sin;
-      const z = mz - dx * sin + dz * cos;
-      const then = this.strain(x, z, this.yaw + turn);
-      if (then <= 1 || then < now) {
-        this.x = x;
-        this.z = z;
-        this.yaw = wrapAngle(this.yaw + turn);
-        return;
-      }
-    }
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    this.swungX = mx + dx * cos + dz * sin;
+    this.swungZ = mz - dx * sin + dz * cos;
+    const then = this.strain(this.swungX, this.swungZ, this.yaw + turn);
+    return then <= 1 || then < now;
   }
 
   /** The most side play any planted pad would be using with the frame at a yaw; more than there is, if an ankle would be turned past its stop. */
@@ -503,7 +541,8 @@ export class OrionGait {
       if (Math.abs(wrapHalf(this.padTurn[i] - yaw)) > c.PAD_TURN) return Infinity;
       const dx = this.padX[i] - x;
       const dz = this.padZ[i] - z;
-      const side = Math.abs(dx * -fz + dz * fx - this.hip[i]) / c.WALK_FLOAT;
+      const fresh = this.landed && i !== carrying[0] && i !== carrying[1];
+      const side = Math.abs(dx * -fz + dz * fx - this.hip[i]) / (fresh ? c.WALK_FLOAT * LANDED_SHARE : c.WALK_FLOAT);
       if (side > worst) worst = side;
       if (i !== carrying[0] && i !== carrying[1]) continue;
       // A carrying leg is at its longest just after it leaves the deck, in the step after this one.
