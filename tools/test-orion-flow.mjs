@@ -931,6 +931,29 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   await press(page, 'KeyE');
   s = await snap(page);
   check('[S5.2c] and puts the card away with nothing asked', s.card === null && s.mode === 'idle');
+  // Someone else's line comes up over its card: put there by this test as the game's captions are, a
+  // span in the caption's own element, once the frame's own line has gone.
+  await until(page, 'its own line to be over', (v) => v.caption === null, 30);
+  await hail(page);
+  await page.evaluate(() => {
+    const caption = document.querySelector('#cinematic-caption');
+    const line = document.createElement('span');
+    line.textContent = 'A line that is not the frame’s.';
+    caption.replaceChildren(line);
+    caption.classList.add('visible');
+  });
+  s = await until(page, 'it to hear the other line', (v) => v.hushed, 10);
+  await gameSeconds(page, 0.5);
+  s = await snap(page);
+  check('[S5.2c] with someone else’s line up over its card, the card stays and E still reads "Never mind"', s.hushed && s.card !== null && s.attending && s.prompt === t('prompt.orion.close'), `hushed ${s.hushed}, card ${s.card ? 'up' : 'away'}, prompt "${s.prompt}"`);
+  await press(page, 'KeyE');
+  s = await snap(page);
+  check('[S5.2c] and E still puts it away', s.hushed && s.card === null && !s.attending, `hushed ${s.hushed}, card ${s.card ? 'up' : 'away'}`);
+  await gameSeconds(page, 0.5);
+  s = await snap(page);
+  check('[S5.8] and while that line is up E does not bring the card back', s.hushed && s.prompt === null && !s.offering, `prompt "${s.prompt}"`);
+  await page.evaluate(() => document.querySelector('#cinematic-caption').classList.remove('visible'));
+  await until(page, 'the floor to be free again', (v) => !v.hushed, 20);
   await hail(page);
   await stand(page, -9, 26 - ORION.ATTEND_RANGE - 2, -9, 1, 0);
   s = await until(page, 'the card to go when the player walks off', (v) => v.card === null, 10);

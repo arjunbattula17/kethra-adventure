@@ -103,7 +103,7 @@ export class OrionMind {
   readonly lines: OrionLines;
 
   mode: Mode = 'asleep';
-  /** Whether E may be offered on it. */
+  /** Whether E may be offered on it: to hail it, or to put away its card. */
   offering = false;
   /** Its card is up: it has stopped and turned to the player. */
   attending = false;
@@ -394,7 +394,8 @@ export class OrionMind {
     }
     g.step(dt, cmd);
 
-    this.offering = this.awake >= 1 && !s.held && !s.hushed;
+    // While another line is up E opens no card; one that is up it still puts away.
+    this.offering = this.awake >= 1 && !s.held && (!s.hushed || this.attending);
     this.lamp =
       this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil ? 'talk' : this.waiting || this.shutDoor >= 0 ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
   }

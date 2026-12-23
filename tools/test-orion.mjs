@@ -896,6 +896,14 @@ class Sim {
     return Math.abs(half(Math.atan2(-(this.s.px - this.gait.pose.x), -(this.s.pz - this.gait.pose.z)) - this.gait.pose.yaw));
   }
 
+  /** Press E on it, as the game takes the key (Orion.ts): nothing where E is not offered on it, its card away if that is up, and otherwise hailed. */
+  press() {
+    if (!this.mind.offering) return false;
+    if (this.mind.attending) this.mind.leave();
+    else this.mind.hail(this.s);
+    return true;
+  }
+
   /** Press E on it and choose from its card. */
   ask(what) {
     const taken = this.mind.hail(this.s);
@@ -2023,6 +2031,21 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   hush.s.hushed = false;
   hush.run(3);
   check('[S5.8] what it had to say waits for the quiet', keys(hush).join() === 'orion.body.wake');
+
+  // Somebody else begins to speak while its card is up.
+  const card = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+  card.run(1);
+  card.press();
+  card.run(1);
+  card.s.hushed = true;
+  card.run(ORION.SPEAK_GAP + 1);
+  const up = card.mind.attending;
+  const closed = card.press();
+  card.run(0.5);
+  check('[S5.2c] while another line is up over its card, the card stays and E still puts it away', up && closed && !card.mind.attending && card.mind.mode === 'idle', `its card was ${up ? 'up' : 'away'}; E was ${closed ? 'taken' : 'not offered'}; its card is now ${card.mind.attending ? 'still up' : 'away'}`);
+  const reopened = card.press();
+  card.run(0.5);
+  check('[S5.8] and with the card away, E is not offered on it again until that line is over', !reopened && !card.mind.attending && !card.mind.offering && card.said.every((l) => !l.hushed));
 }
 
 // One line at a time, each for its reading time; and a line it says once is said in full once.
