@@ -26,6 +26,14 @@ const ROOM_BEDS: Partial<Record<ZoneId, BedKind>> = {
   driveCore: 'core',
   bridge: 'bridge',
   turret: 'hall',
+  crewQuarters: 'hall',
+  security: 'hall',
+  survey: 'hall',
+  lifeSupport: 'hall',
+  deflectors: 'electrical',
+  comms: 'bridge',
+  staffRoom: 'commons',
+  medBay: 'hall',
 };
 
 /** The bed heard in `zone`, or null for the Watch Room. */

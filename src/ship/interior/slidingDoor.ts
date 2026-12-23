@@ -66,7 +66,7 @@ export class SlidingDoor {
     }
   }
 
-  /** A sealed door, tried: it gives a short shudder and stays shut. */
+  /** A locked door, tried: it gives a short shudder and stays shut. */
   shudder(): void {
     if (!this.opening) this.shudderLeft = WAKE.DOOR_SHUDDER_SECONDS;
   }

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { LOCKED_IDS, PORTALS, SEALED_IDS, ZONES, ZONE_IDS, portal } from './shipLayout';
-import type { LockedId, SealedId, ZoneId } from './shipLayout';
+import { LOCKED_IDS, PORTALS, ZONES, ZONE_IDS, portal } from './shipLayout';
+import type { LockedId, ZoneId } from './shipLayout';
 import { buildShipKit, batchGroup, finishZone, startZone } from './zoneKit';
-import type { AftCheck, ShipKit, ZoneBuild } from './zoneKit';
+import type { AftCheck, ShipKit, Use, ZoneBuild } from './zoneKit';
 import type { AftCheckId } from '../wake/beats';
 import { SHELL_KIT_PIECES } from './zoneShell';
-import { buildFrame, buildLockedDoor, buildSealedDoor } from './doorway';
+import { buildAutoFrame, buildFrame, buildLockedDoor } from './doorway';
 import type { HotwireBox, ShipDoor } from './doorway';
+import { AutoDoors } from './autoDoor';
 import { buildTurretBay, TURRET_KIT_PIECES } from '../zones/turret';
 import type { TurretBay } from '../zones/turret';
 import { buildBridge, BRIDGE_KIT_PIECES } from '../zones/bridge';
@@ -21,13 +22,22 @@ import type { EngineRoom } from '../zones/engines';
 import { buildDriveCore, CORE_KIT_PIECES } from '../zones/driveCore';
 import type { DriveCore } from '../zones/driveCore';
 import { buildHall, HALL_KIT_PIECES } from '../zones/halls';
+import { buildMedBay, MED_KIT_PIECES } from '../zones/rooms/medBay';
+import type { MedBay } from '../zones/rooms/medBay';
+import { buildSecurity } from '../zones/rooms/security';
+import { buildStaffRoom } from '../zones/rooms/staffRoom';
+import { buildCrewQuarters } from '../zones/rooms/crewQuarters';
+import { buildSurvey } from '../zones/rooms/survey';
+import { buildLifeSupport } from '../zones/rooms/lifeSupport';
+import { buildComms } from '../zones/rooms/comms';
+import { buildDeflectors } from '../zones/rooms/deflectors';
 import { t } from '../../content/strings';
 import type { Pacer } from '../../core/prepare';
 
 /**
  * The ship beyond the Watch Room, built from the layout table (shipLayout.ts): every zone's shell
  * and dressing (ship/zones), a frame in every doorway, the three locked doors with their hotwire
- * boxes and the six sealed ones. Each zone is its own group, batched on its own, so the scene can
+ * boxes and the eight that open by themselves. Each zone is its own group, batched on its own, so the scene can
  * leave out whatever is out of sight (zoneSight.ts).
  */
 export type BuiltZone = Exclude<ZoneId, 'watch'>;
@@ -39,16 +49,19 @@ export interface Ship {
   /** Each locked door's own group: drawn when the zone on either side of it is. */
   doorGroups: Record<LockedId, THREE.Group>;
   boxes: Record<LockedId, HotwireBox>;
-  sealed: Record<SealedId, ShipDoor>;
+  autos: AutoDoors;
   turret: TurretBay;
   bridge: Bridge;
   terminal: RelinkTerminal;
   column: StatusColumn;
   core: DriveCore;
+  medBay: MedBay;
   engines: { port: EngineRoom; stbd: EngineRoom };
   /** The four things aft that can be looked over once the power is back (wake/beats.ts, AFT_CHECKS). */
   aft: Record<AftCheckId, AftCheck>;
-  /** Everything a player cannot walk through, the locked doors' own colliders among them. */
+  /** What E does something with in the rooms nobody has to visit (ship/rooms/RoomActions.ts). */
+  uses: Use[];
+  /** Everything a player cannot walk through, the doors' own colliders among them. */
   colliders: THREE.Box3[];
   floors: THREE.Object3D[];
   /** The engine rooms' ladders. */
@@ -57,7 +70,7 @@ export interface Ship {
 
 /** Every kit piece the ship is built from (fetched early, from the title screen). */
 export const SHIP_KIT_PIECES = [
-  ...new Set([...SHELL_KIT_PIECES, ...TURRET_KIT_PIECES, ...BRIDGE_KIT_PIECES, ...ELECTRICAL_KIT_PIECES, ...COMMONS_KIT_PIECES, ...CARGO_KIT_PIECES, ...ENGINE_KIT_PIECES, ...CORE_KIT_PIECES, ...HALL_KIT_PIECES]),
+  ...new Set([...SHELL_KIT_PIECES, ...TURRET_KIT_PIECES, ...BRIDGE_KIT_PIECES, ...ELECTRICAL_KIT_PIECES, ...COMMONS_KIT_PIECES, ...CARGO_KIT_PIECES, ...ENGINE_KIT_PIECES, ...CORE_KIT_PIECES, ...HALL_KIT_PIECES, ...MED_KIT_PIECES]),
 ];
 
 export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight'>, floorLedMats: THREE.MeshStandardMaterial[], pacer?: Pacer): Promise<Ship> {
@@ -72,6 +85,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   let column!: StatusColumn;
   let core!: DriveCore;
   let hoist!: AftCheck;
+  let medBay!: MedBay;
   const engines = {} as Ship['engines'];
   const builders: Record<BuiltZone, (z: ZoneBuild) => Promise<unknown>> = {
     watchPass: buildHall,
@@ -89,6 +103,14 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     portEngine: async (z) => (engines.port = await buildEngine(z, -1)),
     stbdEngine: async (z) => (engines.stbd = await buildEngine(z, 1)),
     driveCore: async (z) => (core = await buildDriveCore(z)),
+    medBay: async (z) => (medBay = await buildMedBay(z)),
+    security: buildSecurity,
+    staffRoom: buildStaffRoom,
+    crewQuarters: buildCrewQuarters,
+    survey: buildSurvey,
+    lifeSupport: buildLifeSupport,
+    comms: buildComms,
+    deflectors: buildDeflectors,
   };
   const ids = Object.keys(zones) as BuiltZone[];
   for (const id of ids) {
@@ -97,15 +119,16 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   }
 
   // What stands in each opening. A plain frame goes into the zone on its high side (the Watch
-  // Room's own doorway is its aft wall's: aftWall.ts); a sealed door into the one zone it faces.
+  // Room's own doorway is its aft wall's: aftWall.ts); half of an automatic door's into each.
   const colliders: THREE.Box3[] = [];
   const doors = {} as Record<LockedId, ShipDoor>;
   const doorGroups = {} as Record<LockedId, THREE.Group>;
   const boxes = {} as Record<LockedId, HotwireBox>;
-  const sealed = {} as Record<SealedId, ShipDoor>;
   for (const p of PORTALS) {
-    if (p.kind !== 'open' || p.low === 'watch' || p.high === 'watch') continue;
-    buildFrame(zones[(p.high ?? p.low) as BuiltZone], p);
+    if (p.kind === 'auto') {
+      buildAutoFrame(zones[p.low as BuiltZone], p, -1);
+      buildAutoFrame(zones[p.high as BuiltZone], p, 1);
+    } else if (p.kind === 'open' && p.low !== 'watch') buildFrame(zones[p.high as BuiltZone], p);
   }
   for (const id of LOCKED_IDS) {
     const p = portal(id);
@@ -116,10 +139,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     doorGroups[id] = built.group;
     boxes[id] = built.box;
   }
-  for (const id of SEALED_IDS) {
-    const p = portal(id);
-    sealed[id] = buildSealedDoor(zones[(p.low ?? p.high) as BuiltZone], p, `room.${id}`);
-  }
+  const autos = new AutoDoors(kit, colliders);
   await pacer?.tick();
 
   // Batched without regard to shadows: the ship's one shadow-casting light covers the Watch Room
@@ -137,6 +157,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     floors.push(...zones[id].floors);
   }
   const ladders = ids.flatMap((id) => zones[id].ladders);
+  const uses = ids.flatMap((id) => zones[id].uses);
   const aft = { cargo: hoist, portEngine: engines.port.check, stbdEngine: engines.stbd.check, driveCore: core.check };
-  return { kit, zones, doors, doorGroups, boxes, sealed, turret, bridge, terminal, column, core, engines, aft, colliders, floors, ladders };
+  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, core, engines, medBay, aft, uses, colliders, floors, ladders };
 }

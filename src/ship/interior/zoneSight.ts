@@ -10,7 +10,7 @@ import type { Portal, ZoneId } from './shipLayout';
  *
  * Worked in plan: the angles of an opening's two jambs from the eye. A zone is a few merged meshes
  * the size of its whole room, which the renderer cannot cull piece by piece, so this is what keeps
- * a ship of sixteen zones at the cost of the two or three in view.
+ * a ship of two dozen zones at the cost of the two or three in view.
  *
  * Plain arithmetic with no three.js.
  */
@@ -33,7 +33,7 @@ const NEAR = 1.8;
 const MARGIN = 0.12;
 
 const byZone = new Map<ZoneId, Portal[]>();
-for (const id of ZONE_IDS) byZone.set(id, PORTALS.filter((p) => p.kind !== 'sealed' && (p.low === id || p.high === id)));
+for (const id of ZONE_IDS) byZone.set(id, PORTALS.filter((p) => p.low === id || p.high === id));
 
 /** An angle folded into -PI..PI. */
 const fold = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -55,7 +55,7 @@ export class ZoneSight {
    * @param x, z where the eye is: the camera itself, not the player's feet
    * @param yaw the way it faces (PlayerController's: 0 looks down -Z, a positive turn is to the left)
    * @param halfFov half the view's width, in radians; PI or more looks every way at once
-   * @param isOpen whether a locked door passes sight (it has begun to open)
+   * @param isOpen whether a door passes sight (it has begun to open)
    */
   update(x: number, z: number, yaw: number, halfFov: number, isOpen: (id: string) => boolean): Set<ZoneId> {
     this.here = zoneAt(x, z) ?? this.here;
@@ -71,7 +71,7 @@ export class ZoneSight {
     if (depth >= this.reach.depth) return;
     for (const p of byZone.get(zone)!) {
       if (p === through) continue;
-      if (p.kind === 'locked' && !isOpen(p.id)) continue;
+      if ((p.kind === 'locked' || p.kind === 'auto') && !isOpen(p.id)) continue;
       const next = p.low === zone ? p.high : p.low;
       if (!next) continue;
       const half = p.width / 2;

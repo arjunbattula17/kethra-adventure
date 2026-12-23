@@ -1,7 +1,7 @@
 /**
  * The whole ship, in metres (DECISIONS D-50): every room and hallway a player can stand in, every
- * opening between them, and which of those openings is a plain doorway, a locked door or a door
- * that never opens. One table drives the walls (zoneShell.ts), the colliders, what is drawn from
+ * opening between them, and which of those openings is a plain doorway, a locked door or a door that
+ * opens as you walk up to it. One table drives the walls (zoneShell.ts), the colliders, what is drawn from
  * where (zoneSight.ts), the minimap (ui/Minimap.ts), Relink's board and the tools in tools/, so the
  * map, the walls and the checks cannot disagree.
  *
@@ -15,18 +15,19 @@
  * core behind them.
  *
  *                  +-----------+
- *                  |  BRIDGE   |
- *     Comms S======+----L------+=S Deflectors
- *       +----L---+   |fore
- *       | TURRET |   |spine    +---------+
- *       +----L---+   |         |  WATCH  |
- *     S==port====+---+------+--+   ROOM  |
- *       +--------+          |pass--------+
- *       | ELECT.  =  COMMONS |
- *       +--------+          S Survey
- *                +----+-----+
- *        Infirm. S    |aft    S Security
- *                     |spine
+ *   +-------+      |  BRIDGE   |
+ *   | COMMS A======+----L----A-+
+ *   +-------+----L---+   |fore| DEFLECTORS
+ *           | TURRET |   |spine--+  +---------+
+ *   +-------+----L---+   |          |  WATCH  |
+ *   | LIFE  A==port====+-+------+---+   ROOM  |
+ *   |SUPPORT|          |        |pass+-------+
+ *   +-------+ ELECT.   = COMMONS A STAFF     |
+ *           +----------+        +------------+
+ *     | CREW QUARTERS A         A SURVEY     |
+ *     +----------------+--+-----+------------+
+ *           | MED BAY   A |aft   A SECURITY |
+ *           +-----------+ |spine +----------+
  *       +--------+----+-----+--------+
  *       |  PORT  =  CARGO   = STBD   |
  *       | ENGINE |   HOLD   | ENGINE |
@@ -34,6 +35,9 @@
  *             |  | DRIVE    |  |
  *             +--=  CORE    =--+
  *                +----------+
+ *
+ * L is a locked door, A one that opens by itself once the ship has power, = a plain doorway. The
+ * eight rooms behind the A's (DECISIONS D-55) are off the way to the helm: nothing needs them.
  *
  * Plain data with no imports, so the tools load it straight into Node.
  */
@@ -54,7 +58,15 @@ export type ZoneId =
   | 'stbdEngine'
   | 'portLink'
   | 'stbdLink'
-  | 'driveCore';
+  | 'driveCore'
+  | 'medBay'
+  | 'security'
+  | 'staffRoom'
+  | 'crewQuarters'
+  | 'survey'
+  | 'lifeSupport'
+  | 'comms'
+  | 'deflectors';
 
 export interface Zone {
   id: ZoneId;
@@ -97,9 +109,25 @@ export const ZONES: Record<ZoneId, Zone> = {
   portLink: { id: 'portLink', kind: 'hall', name: 'room.hall', x0: -27.2, x1: -23.2, z0: 64, z1: 76, height: HALL_H },
   stbdLink: { id: 'stbdLink', kind: 'hall', name: 'room.hall', x0: -7.2, x1: -3.2, z0: 64, z1: 76, height: HALL_H },
   driveCore: { id: 'driveCore', kind: 'room', name: 'room.driveCore', x0: -23.2, x1: -7.2, z0: 68, z1: 80, height: 10 },
+  medBay: { id: 'medBay', kind: 'room', name: 'room.medBay', x0: -31.2, x1: -17.2, z0: 38, z1: 50, height: 5 },
+  security: { id: 'security', kind: 'room', name: 'room.security', x0: -13.2, x1: -1.2, z0: 40, z1: 48, height: HALL_H },
+  staffRoom: { id: 'staffRoom', kind: 'room', name: 'room.staffRoom', x0: -1.2, x1: 10.8, z0: 12, z1: 22, height: HALL_H },
+  crewQuarters: { id: 'crewQuarters', kind: 'room', name: 'room.crewQuarters', x0: -39.2, x1: -25.2, z0: 28, z1: 36, height: HALL_H },
+  survey: { id: 'survey', kind: 'room', name: 'room.survey', x0: -1.2, x1: 10.8, z0: 22, z1: 32, height: HALL_H },
+  lifeSupport: { id: 'lifeSupport', kind: 'room', name: 'room.lifeSupport', x0: -45.2, x1: -33.2, z0: 12, z1: 20, height: 6 },
+  comms: { id: 'comms', kind: 'room', name: 'room.comms', x0: -41.2, x1: -33.2, z0: -4, z1: 4, height: 5 },
+  deflectors: { id: 'deflectors', kind: 'room', name: 'room.deflectors', x0: -13.2, x1: -6.8, z0: 4, z1: 12, height: 6 },
 };
 
 export const ZONE_IDS = Object.keys(ZONES) as ZoneId[];
+
+/** The whole ship's extent in plan. */
+export const EXTENT = {
+  x0: Math.min(...ZONE_IDS.map((id) => ZONES[id].x0)),
+  x1: Math.max(...ZONE_IDS.map((id) => ZONES[id].x1)),
+  z0: Math.min(...ZONE_IDS.map((id) => ZONES[id].z0)),
+  z1: Math.max(...ZONE_IDS.map((id) => ZONES[id].z1)),
+};
 
 /** The ship's centreline: the spine's middle, which the bridge, the hold and the drive core sit on. */
 export const CENTRELINE_X = -15.2;
@@ -109,12 +137,12 @@ export const CENTRELINE_X = -15.2;
  *   open    a framed doorway with nothing in it
  *   wide    two hallways meeting: no frame at all
  *   locked  a door that opens once its lock is hotwired (Bypass)
- *   sealed  a door that never opens; there is no room behind it
+ *   auto    a door that slides open as a player walks up, once the ship has power (autoDoor.ts)
  */
-export type PortalKind = 'open' | 'wide' | 'locked' | 'sealed';
+export type PortalKind = 'open' | 'wide' | 'locked' | 'auto';
 
-/** The six doors that never open. */
-export type SealedId = 'comms' | 'deflectors' | 'lifeSupport' | 'survey' | 'infirmary' | 'security';
+/** The doors that open by themselves, each called after the room behind it. */
+export type AutoId = 'comms' | 'deflectors' | 'lifeSupport' | 'staffRoom' | 'survey' | 'crewQuarters' | 'medBay' | 'security';
 /** The three that open to Bypass. The two turret doors share one lock circuit. */
 export type LockedId = 'turretFore' | 'turretPort' | 'bridge';
 
@@ -130,7 +158,7 @@ export interface Portal {
   centre: number;
   width: number;
   height: number;
-  /** The zone on the low side of `at`, and the one on the high side. Null: nothing is built there. */
+  /** The zone on the low side of `at`, and the one on the high side. */
   low: ZoneId | null;
   high: ZoneId | null;
   /** A locked door's hotwire box: which side it is on, and which way along the wall from the door. */
@@ -144,7 +172,7 @@ export const DOOR = { width: 2.0, height: 2.6, jamb: 0.1, header: 0.12, leaf: 0.
 export const BOX = { w: 0.5, h: 0.7, d: 0.15, y: 1.3, offset: 1.62 } as const;
 
 const open = (id: string, axis: 'x' | 'z', at: number, centre: number, low: ZoneId, high: ZoneId, width: number = DOORWAY.width, height: number = DOORWAY.height): Portal => ({ id, kind: 'open', axis, at, centre, width, height, low, high });
-const sealed = (id: SealedId, at: number, centre: number, low: ZoneId | null, high: ZoneId | null): Portal => ({ id, kind: 'sealed', axis: 'x', at, centre, width: DOOR.width, height: DOOR.height, low, high });
+const auto = (id: AutoId, axis: 'x' | 'z', at: number, centre: number, low: ZoneId, high: ZoneId): Portal => ({ id, kind: 'auto', axis, at, centre, width: DOOR.width, height: DOOR.height, low, high });
 const locked = (id: LockedId, at: number, centre: number, low: ZoneId, high: ZoneId, box: Portal['box']): Portal => ({ id, kind: 'locked', axis: 'z', at, centre, width: DOOR.width, height: DOOR.height, low, high, box });
 
 export const PORTALS: Portal[] = [
@@ -167,15 +195,17 @@ export const PORTALS: Portal[] = [
   open('portLinkCore', 'x', -23.2, 74, 'portLink', 'driveCore'),
   open('stbdEngineLink', 'z', 64, -5.2, 'stbdEngine', 'stbdLink'),
   open('stbdLinkCore', 'x', -7.2, 74, 'driveCore', 'stbdLink'),
-  sealed('comms', -33.2, 2, null, 'foreCorridor'),
-  sealed('deflectors', -9.2, 2, 'foreCorridor', null),
-  sealed('lifeSupport', -33.2, 14, null, 'portPassage'),
-  sealed('survey', -1.2, 26, 'commons', null),
-  sealed('infirmary', -17.2, 44, null, 'aftSpine'),
-  sealed('security', -13.2, 44, 'aftSpine', null),
+  auto('comms', 'x', -33.2, 2, 'comms', 'foreCorridor'),
+  auto('deflectors', 'z', 4, -11.2, 'foreCorridor', 'deflectors'),
+  auto('lifeSupport', 'x', -33.2, 14, 'lifeSupport', 'portPassage'),
+  auto('staffRoom', 'x', -1.2, 17, 'commons', 'staffRoom'),
+  auto('survey', 'x', -1.2, 26, 'commons', 'survey'),
+  auto('crewQuarters', 'x', -25.2, 30.2, 'crewQuarters', 'commons'),
+  auto('medBay', 'x', -17.2, 44, 'medBay', 'aftSpine'),
+  auto('security', 'x', -13.2, 44, 'aftSpine', 'security'),
 ];
 
-export const SEALED_IDS: SealedId[] = ['comms', 'deflectors', 'lifeSupport', 'survey', 'infirmary', 'security'];
+export const AUTO_IDS: AutoId[] = ['comms', 'deflectors', 'lifeSupport', 'staffRoom', 'survey', 'crewQuarters', 'medBay', 'security'];
 export const LOCKED_IDS: LockedId[] = ['turretFore', 'turretPort', 'bridge'];
 
 export function portal(id: string): Portal {
@@ -218,7 +248,7 @@ export function portalsOf(id: ZoneId): Portal[] {
   return PORTALS.filter((p) => p.low === id || p.high === id);
 }
 
-/** The zone through an opening from `from`, or null (a sealed door). */
+/** The zone through an opening from `from`. */
 export function across(p: Portal, from: ZoneId): ZoneId | null {
   return p.low === from ? p.high : p.low;
 }
@@ -258,6 +288,39 @@ export const BOW = { cut: 4, sill: 1.0, top: 3.3 } as const;
 
 /** Relink's terminal: a wall panel on Electrical's port wall, facing the doorway. */
 export const RELINK_TERMINAL = { x: ZONES.electrical.x0, z: 22, y: 1.6, approachX: ZONES.electrical.x0 + 2.2 } as const;
+
+/** The Med Bay's three cold-sleep capsules, side by side along its port wall: where each one's middle is. The first is the player's own. */
+export const CAPSULES = { x: -29.05, z: [47.1, 44, 40.9] } as const;
+/** The Security desk: the middle of its curve, and where its chair's sitter is. */
+export const SECURITY_DESK = { x: -4.3, z: 44, radius: 2.5 } as const;
+/** The Staff Room's sofa, looking out of its window. */
+export const SOFA = { x: 5.7, z: 17, length: 3.2 } as const;
+/** The three cabins of the Crew Quarters, from the door inward: their middles along the corridor, and the wall between them and it. */
+export const CABINS = { x: [-27.6, -32.2, -36.8], front: 32.1, width: 4.6 } as const;
+/** The Survey Office's chart table. */
+export const CHART_TABLE = { x: 4.2, z: 27, radius: 1.3 } as const;
+/** Life Support's four scrubber tanks, across its port end. */
+export const TANKS = { x: -43.1, z: [13.35, 15.15, 16.95, 18.75], radius: 0.68 } as const;
+/** The radio rack in Comms, against its port wall. */
+export const RADIO_RACK = { x: -40.55, z: 0.6, length: 3.6 } as const;
+/** The deflector field's emitter: a ring standing across the room. */
+export const EMITTER = { x: -10, z: 9.5, radius: 2.05 } as const;
+
+/**
+ * What each of those rooms is known by, as the map draws it: boxes (`w` along X, `d` along Z) and
+ * circles, in metres.
+ */
+export type Mark = { x: number; z: number; w: number; d: number } | { x: number; z: number; r: number };
+export const LANDMARKS: Partial<Record<ZoneId, readonly Mark[]>> = {
+  medBay: CAPSULES.z.map((z) => ({ x: CAPSULES.x, z, w: 2.4, d: 1.1 })),
+  security: [{ x: SECURITY_DESK.x + 1.6, z: SECURITY_DESK.z, w: 0.9, d: 4.2 }],
+  staffRoom: [{ x: SOFA.x, z: SOFA.z, w: 1.1, d: SOFA.length }],
+  crewQuarters: CABINS.x.map((x) => ({ x, z: 34.9, w: 2.1, d: 1 })),
+  survey: [{ x: CHART_TABLE.x, z: CHART_TABLE.z, r: CHART_TABLE.radius }],
+  lifeSupport: TANKS.z.map((z) => ({ x: TANKS.x, z, r: TANKS.radius })),
+  comms: [{ x: RADIO_RACK.x, z: RADIO_RACK.z, w: 0.9, d: RADIO_RACK.length }],
+  deflectors: [{ x: EMITTER.x, z: EMITTER.z, w: EMITTER.radius * 2, d: 0.7 }],
+};
 
 /** The ship status column, in the middle of the Commons. */
 export const STATUS_COLUMN = { x: -13.2, z: 24, radius: 1.1 } as const;

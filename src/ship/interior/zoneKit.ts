@@ -8,6 +8,7 @@ import { buildChevronTexture, buildStencilTextTexture, buildGrungeRoughTexture }
 import { buildPaintedDeckTexture, buildDeckNormalTexture, buildDeckRoughnessTexture, buildTreadPlateTexture, buildTreadNormalTexture, buildTreadRoughnessTexture } from './floorTextures';
 import { batchStaticGeometry } from './batchStaticGeometry';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import type { StringKey } from '../../content/strings';
 import type { Zone, ZoneId } from './shipLayout';
 import { buildFinishes, buildSheets } from './fittings';
 import type { Finishes, Sheets } from './fittings';
@@ -76,6 +77,39 @@ export interface ShipKit {
   withLamps: ((level: number) => void)[];
 }
 
+/** Where the player settles to use something: a seat, or leaning over a table or up to a screen. */
+export interface Settle {
+  x: number;
+  z: number;
+  /** The eye's height, and the way it faces (PlayerController's yaw and pitch) once settled. */
+  eye: number;
+  yaw: number;
+  pitch: number;
+  /** How far to each side the head turns, in radians. */
+  reach: number;
+  /** Where they stand on getting up. */
+  stand: { x: number; z: number };
+}
+
+/**
+ * Something in one of the ship's optional rooms that E does something with, once there is power
+ * (ship/rooms/RoomActions.ts): ORION says a line, the player sits, the thing itself reacts, or all three.
+ */
+export interface Use {
+  id: string;
+  /** What the crosshair finds. */
+  target: THREE.Object3D;
+  prompt: StringKey;
+  range?: number;
+  /** ORION's line for each press: the first, the second, and so on; the last is said from then on. */
+  lines?: StringKey[];
+  /** Said by the third press of any use in the same group, however they were shared out. */
+  third?: { group: string; line: StringKey };
+  settle?: Settle;
+  /** What it does, as it is pressed; for something to sit at, once the player is settled. */
+  press?: () => void;
+}
+
 /** One zone while it is being built, and what the scene keeps of it afterwards. */
 export interface ZoneBuild {
   zone: Zone;
@@ -98,6 +132,8 @@ export interface ZoneBuild {
   detail?: THREE.Group;
   /** Where each piece of furniture stands, as it was set down (furniture.ts): tools/room-density.mjs counts them. */
   props: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }[];
+  /** What E does something with here. */
+  uses: Use[];
 }
 
 export const box3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Box3 =>
@@ -155,7 +191,7 @@ export async function buildShipKit(sets: Pick<ShipKit, 'noMerge' | 'animated' | 
 export function startZone(zone: Zone, kit: ShipKit): ZoneBuild {
   const group = new THREE.Group();
   group.name = `zone-${zone.id}`;
-  return { zone, kit, group, colliders: [], floors: [], ticks: [], ladders: [], props: [] };
+  return { zone, kit, group, colliders: [], floors: [], ticks: [], ladders: [], props: [], uses: [] };
 }
 
 /**

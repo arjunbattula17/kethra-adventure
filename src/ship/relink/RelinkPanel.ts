@@ -6,7 +6,7 @@ import type { MoveResult } from './rules';
 import { ACROSS, DOWN, cellCentre, geometry, paintBreaker, paintJunctionLamps, paintShipLive, paintStatic, paintSystemsLive, paintWire, rgba, setTargetPulse, traceSymbol } from './art';
 import type { Geo, Labels, Live } from './art';
 import { ShipLive } from './shipLive';
-import { SEALED_IDS, ZONES, ZONE_IDS } from '../interior/shipLayout';
+import { ZONES, ZONE_IDS } from '../interior/shipLayout';
 import { HUD, RELINK, THEME_STATS } from '../../content/tuning';
 import { BINDINGS } from '../../content/controls';
 import { t } from '../../content/strings';
@@ -94,7 +94,6 @@ function labels(): Labels {
   }
   const rooms: Record<string, string> = {};
   for (const id of ZONE_IDS) if (ZONES[id].kind === 'room') rooms[id] = t(ZONES[id].name as StringKey);
-  for (const id of SEALED_IDS) rooms[id] = t(`room.${id}` as StringKey);
   return { system, tag, rating, junction: [t('relink.junction.1'), t('relink.junction.2')], rooms };
 }
 

@@ -104,6 +104,11 @@ export class PlayerController {
    * already scaled for the setting. Added to the view after everything else, and to nothing but the view.
    */
   readonly rumble = { x: 0, y: 0, roll: 0 };
+  /**
+   * Set while the player is settled somewhere (a seat, a table leaned over): they look about, up to
+   * `reach` radians either side of `yaw`, and nothing here moves them. Whoever set it places the rig and the eye.
+   */
+  held: { yaw: number; reach: number } | null = null;
   private lastBobHalfCycle = 0;
   private sinceGrounded = 0;
   private jumpBufferedFor = 0;
@@ -138,6 +143,11 @@ export class PlayerController {
   /** Where fallResetY returns the player to. Set once per scene, after the opening teleport. */
   setRespawn(pos: THREE.Vector3, yaw = 0): void {
     this.respawn = { pos: pos.clone(), yaw };
+  }
+
+  /** Whether a key that would walk, jump or crouch has just been pressed: someone settled in a seat wants out of it. */
+  get wantsUp(): boolean {
+    return (['forward', 'back', 'left', 'right', 'jump', 'crouch'] as const).some((id) => pressed(id));
   }
 
   teleport(pos: THREE.Vector3, yaw = 0): void {
@@ -296,9 +306,14 @@ export class PlayerController {
     this.pitch -= delta.y * MOUSE_SENSITIVITY * PlayerController.sensitivity;
     // Looking is the mouse's alone: the arrow keys move, as W, A, S and D do (content/controls.ts).
     this.pitch = THREE.MathUtils.clamp(this.pitch, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
+    if (this.held) {
+      const off = Math.atan2(Math.sin(this.yaw - this.held.yaw), Math.cos(this.yaw - this.held.yaw));
+      this.yaw = this.held.yaw + THREE.MathUtils.clamp(off, -this.held.reach, this.held.reach);
+    }
 
     this.rig.rotation.set(0, this.yaw, 0);
     this.camera.rotation.set(this.pitch, 0, 0);
+    if (this.held) return;
 
     // Force a crouch while there is no headroom to stand (a duct roof, or a ladder top into one).
     const pos = this.rig.position;

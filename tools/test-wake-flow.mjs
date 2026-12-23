@@ -676,14 +676,16 @@ async function playthrough(loop) {
   await tag('dark walk');
   const walkStart = Date.now();
   if (!TIMING) {
-    // The brief's §5: before the power is back nothing but the power board answers. A sealed door on the way.
+    // The brief's §5: before the power is back nothing but the power board answers. A door that opens by
+    // itself, on the way: it runs on the ship's power, so it stays shut.
     const survey = portal('survey');
     await goTo(survey.at - 1.7, survey.centre);
     await aim(survey.at, 1.4, survey.centre);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(500);
     const prompt = await page.locator('#interact-prompt.visible').count();
     await press('KeyE');
-    check('L1: in the blackout a sealed door has no prompt and does not answer', prompt === 0 && (await state()).beat === 'console');
+    const slide = await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().ship.autos.openness('survey'));
+    check('L1: in the blackout a door that opens by itself has no prompt and stays shut', prompt === 0 && slide === 0 && (await state()).beat === 'console', `prompt ${prompt}, open ${slide}`);
   }
   await goTo(RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, 0.5);
   s = await state();
@@ -745,16 +747,13 @@ async function playthrough(loop) {
   await tag('walk to the turret bay');
   let walked = Date.now();
   if (!TIMING) {
-    // The brief's §2: with the power back a sealed door clunks and ORION gives its one line.
+    // With the power back a door off the way opens as the player comes up to it, and changes nothing else.
     const life = portal('lifeSupport');
     await goTo(life.at + 1.7, life.centre);
     await aim(life.at, 1.4, life.centre);
-    await page.waitForTimeout(250);
-    const prompt = await page.locator('#interact-prompt.visible').count();
-    await press('KeyE');
-    await page.waitForTimeout(400);
-    const line = await page.evaluate(() => document.querySelector('#cinematic-caption')?.textContent ?? '');
-    check('L2: a sealed door answers with ORION’s line for it, and stays shut', prompt === 1 && line.endsWith('Life support runs itself. Sealed for safety.') && (await state()).beat === 'doorA', `prompt ${prompt}, "${line}"`);
+    await page.waitForTimeout(800);
+    const slide = await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().ship.autos.openness('lifeSupport'));
+    check('L2: with the power back a door that opens by itself is open for the player, and the beat is the same', slide === 1 && (await state()).beat === 'doorA', `open ${slide}`);
   }
   const atPort = portalApproach(port, side(port), 1.6);
   await goTo(atPort.x, atPort.z);

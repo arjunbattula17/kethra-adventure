@@ -12,6 +12,7 @@ import { getActiveEngine } from '../core/EngineRegistry';
 import { getSharedEnvironment } from '../core/Environment';
 import { loadPbr, pbrTexturesReady } from '../core/TextureLibrary';
 import { AudioSystem } from '../audio/AudioSystem';
+import { ShipSounds } from '../audio/shipSounds';
 import type { InteriorCtx, StatusLight } from './interior/ctx';
 import { ROOM_W, ROOM_D } from './interior/ctx';
 import { buildFloor } from './interior/floor';
@@ -22,7 +23,7 @@ import { buildAftWall } from './interior/aftWall';
 import type { AftWall } from './interior/aftWall';
 import { buildShip, SHIP_KIT_PIECES } from './interior/shipBuild';
 import type { BuiltZone, Ship } from './interior/shipBuild';
-import { LOCKED_IDS, SEALED_IDS } from './interior/shipLayout';
+import { LOCKED_IDS } from './interior/shipLayout';
 import type { ZoneId } from './interior/shipLayout';
 import { REACH, ZoneSight } from './interior/zoneSight';
 import { boxSmallParts } from './interior/lowDetail';
@@ -67,7 +68,7 @@ const LOW_PART_SIZE = 0.04;
 const FOG_WATCH = 0.045;
 const FOG_SHIP = 0.02;
 /** The zones with glass to the outside: the sky is drawn while one of them is. */
-const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons'];
+const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons', 'staffRoom', 'medBay'];
 const _look = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _view = new THREE.Frustum();
@@ -283,6 +284,8 @@ export class ShipInteriorScene implements GameScene {
       if (z.detail) this.scene.add(z.detail);
     }
     for (const id of LOCKED_IDS) this.scene.add(this.ship.doorGroups[id]);
+    this.scene.add(this.ship.autos.mesh);
+    this.ship.autos.onMove = (_door, opening) => ShipSounds.doorSlide(opening);
     this.floorMeshes.push(...this.ship.floors);
     // The turret's aim turns its seat and barrels (zones/turret.ts) and, here, the view: the player
     // sits in it with their own control off, so the camera goes where the turret points.
@@ -378,9 +381,9 @@ export class ShipInteriorScene implements GameScene {
     this.camera.getWorldDirection(_look);
     const flat = Math.hypot(_look.x, _look.z);
     const half = flat < 0.5 ? Math.PI : Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect) / Math.max(0.6, flat);
-    const { doors } = this.ship;
+    const { doors, autos } = this.ship;
     const yaw = Math.atan2(-_look.x, -_look.z);
-    const seen = this.sight.update(p.x, p.z, yaw, half, (id) => doors[id as keyof typeof doors].door.openness > 0);
+    const seen = this.sight.update(p.x, p.z, yaw, half, (id) => (doors[id as keyof typeof doors]?.door ?? { openness: autos.openness(id) }).openness > 0);
     if (this.seatView) {
       seen.clear();
       seen.add('turret');
@@ -404,6 +407,7 @@ export class ShipInteriorScene implements GameScene {
       const { low, high } = doors[id].portal;
       this.ship.doorGroups[id].visible = all || seen.has(low!) || seen.has(high!);
     }
+    autos.show(all ? null : seen);
     if (this.sky) this.sky.group.visible = all || WINDOWED.some((id) => seen.has(id));
     return seen;
   }
@@ -559,8 +563,8 @@ export class ShipInteriorScene implements GameScene {
   update(dt: number, elapsed: number): void {
     this.runEngines(dt);
     this.player.update(dt);
-    // No interaction prompts while a scripted pose has the player disabled.
-    if (this.player.enabled) this.interaction.update(this.camera);
+    // No interaction prompts while a scripted pose has the player disabled, or while they are settled in a seat.
+    if (this.player.enabled && !this.player.held) this.interaction.update(this.camera);
     if (this.starfield) this.starfield.rotation.y += dt * 0.0015;
     if (this.emergencyLight) {
       // A spike in about one in eight 1/6 s slots. Decided per time slot, not per frame, so the
@@ -581,7 +585,7 @@ export class ShipInteriorScene implements GameScene {
     if (flipped) this.ledColours!.needsUpdate = true;
     for (const tick of this.animated) tick(elapsed, dt);
     for (const id of LOCKED_IDS) this.ship.doors[id].door.update(dt);
-    for (const id of SEALED_IDS) this.ship.sealed[id].door.update(dt);
+    this.ship.autos.update(dt, this.player);
     const seen = this.cullBySight();
     for (const z of Object.values(this.ship.zones)) if (z.group.visible) for (const tick of z.ticks) tick(dt, elapsed);
     const eye = this.player.rig.position;

@@ -1,7 +1,7 @@
 import { BOARD } from './board';
 import type { Cell, SystemKind, WireDef, WireId, WireSymbol } from './board';
-import { BOW, CENTRELINE_X, CONSOLE, PORTALS, RELINK_TERMINAL, SEALED_IDS, SEATS, ZONES, ZONE_IDS } from '../interior/shipLayout';
-import type { Portal, SealedId, ZoneId } from '../interior/shipLayout';
+import { BOW, CENTRELINE_X, CONSOLE, PORTALS, RELINK_TERMINAL, SEATS, ZONES, ZONE_IDS } from '../interior/shipLayout';
+import type { Portal, ZoneId } from '../interior/shipLayout';
 import { mulberry32 } from '../../core/rng';
 
 /**
@@ -54,7 +54,7 @@ export interface Labels {
   tag: Record<SystemKind, string>;
   rating: Record<WireId, string>;
   junction: readonly [string, string];
-  /** The rooms' names on the plan, by zone or sealed room. */
+  /** The rooms' names on the plan, by zone. */
   rooms: Record<string, string>;
 }
 
@@ -217,28 +217,8 @@ function zonePath(ctx: CanvasRenderingContext2D, g: Geo, id: ZoneId): void {
   ctx.closePath();
 }
 
-/**
- * The rooms behind the six sealed doors. Nothing is built there, so the drawing gives each a plain
- * dashed box: metres fore and aft of its door, and how deep. Comms and Life Support are sized to
- * hold the cell their system's port is in.
- */
-const SEALED_ROOMS: Record<SealedId, { fore: number; aft: number; depth: number }> = {
-  comms: { fore: 9.5, aft: 2, depth: 6.8 },
-  deflectors: { fore: 2, aft: 2, depth: 3.2 },
-  lifeSupport: { fore: 1.6, aft: 9.5, depth: 6.8 },
-  survey: { fore: 5, aft: 5, depth: 6.8 },
-  infirmary: { fore: 4, aft: 4, depth: 6 },
-  security: { fore: 4, aft: 4, depth: 6 },
-};
-
-/** A sealed room's box in metres: x0, x1, z0, z1. It lies on the side of its door where no zone is. */
-function sealedRoom(id: SealedId): [number, number, number, number] {
-  const p = PORTALS.find((q) => q.id === id)!;
-  const room = SEALED_ROOMS[id];
-  const out = p.low === null ? -1 : 1;
-  const far = p.at + out * room.depth;
-  return [Math.min(p.at, far), Math.max(p.at, far), p.centre - room.fore, p.centre + room.aft];
-}
+/** The rooms whose doors open by themselves. */
+const AUTO: ReadonlySet<string> = new Set(PORTALS.filter((p) => p.kind === 'auto').map((p) => p.id));
 
 /** A door's two ends in pixels: across the opening, on the wall it stands in. */
 function doorLine(g: Geo, p: Portal, at = p.at): [number, number, number, number] {
@@ -341,8 +321,7 @@ function paintBlueprint(ctx: CanvasRenderingContext2D, g: Geo): void {
 
 /**
  * The ship's floor plan from the layout table: every room and hallway filled and walled, a gap at
- * each open doorway, a bar across each door, a dashed box behind each sealed one, and the
- * engineering bus running up the aft spine from the drive core to the junction.
+ * each open doorway, a bar across each door, and the engineering bus running up the aft spine from the drive core to the junction.
  */
 function paintShip(ctx: CanvasRenderingContext2D, g: Geo): void {
   const { c } = g;
@@ -351,22 +330,10 @@ function paintShip(ctx: CanvasRenderingContext2D, g: Geo): void {
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'miter';
 
-  for (const id of SEALED_IDS) {
-    const [x0, x1, z0, z1] = sealedRoom(id);
-    const x = planX(g, x0);
-    const y = planY(g, z0);
-    ctx.fillStyle = `rgba(${BLUE}, 0.05)`;
-    ctx.fillRect(x, y, planX(g, x1) - x, planY(g, z1) - y);
-    ctx.strokeStyle = `rgba(${BLUE}, 0.5)`;
-    ctx.lineWidth = 1;
-    ctx.setLineDash([c * 0.07, c * 0.05]);
-    ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(planX(g, x1) - x), Math.round(planY(g, z1) - y));
-    ctx.setLineDash([]);
-  }
-
   for (const id of ZONE_IDS) {
     zonePath(ctx, g, id);
-    ctx.fillStyle = `rgba(${BLUE}, ${ZONES[id].kind === 'room' ? 0.3 : 0.16})`;
+    // The rooms off the way to the helm are drawn fainter: the ones the levels are about stand out.
+    ctx.fillStyle = `rgba(${BLUE}, ${ZONES[id].kind !== 'room' ? 0.16 : AUTO.has(id) ? 0.1 : 0.3})`;
     ctx.fill();
   }
   ctx.strokeStyle = WALL_INK;
@@ -393,7 +360,7 @@ function paintShip(ctx: CanvasRenderingContext2D, g: Geo): void {
   ctx.strokeStyle = '#d9e6ee';
   ctx.lineWidth = wall + 1.5;
   for (const p of PORTALS) {
-    if (p.kind !== 'locked' && p.kind !== 'sealed') continue;
+    if (p.kind !== 'locked' && p.kind !== 'auto') continue;
     const [ax, ay, bx, by] = doorLine(g, p);
     ctx.beginPath();
     ctx.moveTo(ax, ay);
@@ -718,7 +685,7 @@ export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live)
       }
     } else if (wire.system === 'doors') {
       for (const p of PORTALS) {
-        if (p.kind !== 'locked' && p.kind !== 'sealed') continue;
+        if (p.kind !== 'locked' && p.kind !== 'auto') continue;
         const [ax, ay, bx, by] = doorLine(g, p);
         lamp(ctx, (ax + bx) / 2, (ay + by) / 2, c * 0.042, on ? wire.color : null);
       }
@@ -773,9 +740,9 @@ export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live)
       }
     } else {
       // The radio: its mast on the hull at Comms, and its signal going out to port.
-      const [x0, , z0, z1] = sealedRoom('comms');
-      const x = planX(g, x0);
-      const y = planY(g, (z0 + z1) / 2);
+      const comms = ZONES.comms;
+      const x = planX(g, comms.x0);
+      const y = planY(g, (comms.z0 + comms.z1) / 2);
       rivet(ctx, x, y, Math.max(1.5, c * 0.04));
       ctx.lineWidth = Math.max(1.5, c * 0.026);
       for (let k = 0; k < 3; k++) {

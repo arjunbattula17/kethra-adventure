@@ -178,7 +178,7 @@ export const ShipSounds = {
   },
 
   // ---- doors
-  /** A sealed door, tried: a heavy clunk. `soft` for the second and later tries. */
+  /** A locked door, tried: a heavy clunk. `soft` for the second and later tries. */
   doorClunk(soft = false): void {
     note(62, 0, 0.18, 'sine', soft ? 0.05 : 0.09);
     burst(0.07, { freq: 240, q: 1.2, vol: soft ? 0.03 : 0.06, type: 'lowpass' });
@@ -193,6 +193,13 @@ export const ShipSounds = {
     burst(seconds, { freq: 5200, to: 1400, q: 0.4, vol: 0.04, attack: 0.05, type: 'highpass' });
     sweep(48, 72, seconds, 'triangle', 0.035);
     note(98, seconds - 0.05, 0.14, 'sine', 0.05);
+  },
+
+  /** One of the doors that open by themselves, parting or meeting: a soft breath of air, and a bump as they meet. */
+  doorSlide(opening: boolean): void {
+    burst(0.4, { freq: opening ? 1500 : 2600, to: opening ? 3000 : 1000, q: 0.5, vol: 0.02, attack: 0.04 });
+    sweep(opening ? 60 : 88, opening ? 92 : 58, 0.38, 'triangle', 0.018);
+    if (!opening) note(74, 0.44, 0.12, 'sine', 0.035);
   },
 
   // ---- Relink

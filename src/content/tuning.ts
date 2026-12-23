@@ -96,7 +96,7 @@ export const WAKE = {
   COLUMN_SECONDS: 1.6,
   /** ORION's line that both Turret Bay doors have opened, this long after the lock gives. */
   BOTH_OPEN_AFTER: 1.1,
-  /** A sealed door, tried: how far it shudders and for how long. */
+  /** A locked door, tried: how far it shudders and for how long. */
   DOOR_SHUDDER: 0.02,
   DOOR_SHUDDER_SECONDS: 0.15,
   /** A door sliding open. */
@@ -169,6 +169,16 @@ export const AMBIENCE = {
   DARK_LEVEL: 0.5,
   DARK_CUTOFF: 420,
   LIT_CUTOFF: 9000,
+} as const;
+
+/** The doors that open as a player walks up (src/ship/interior/autoDoor.ts): metres and seconds. */
+export const AUTO_DOOR = {
+  /** They part this far out, which at a sprint is just in time, and close behind someone this far on. */
+  OPEN_WITHIN: 3.3,
+  SHUT_BEYOND: 4.3,
+  /** A metre to one side of the doorway counts as this many metres away from it: walking past along the wall leaves it shut. */
+  ASIDE: 1.6,
+  SECONDS: 0.5,
 } as const;
 
 /**
