@@ -82,10 +82,10 @@ const MEASURED = { topSpeed: TOP_SPEED, lodSeconds: ORION.LOD_SECONDS, padPiece:
 const HALF_WIDTH = hipX(ORION, 3) + ORION.SLAB_W / 2;
 
 /**
- * Installed once aboard. It notes every line the frame says and what its update costs, and after
- * each of the game's frames it looks at the frame as it then stands (`m`, read and cleared by
- * take()). It can also walk the player: along behind the frame (follow), or through a list of
- * points (walk).
+ * Installed once aboard. It notes every line the frame says and what its update costs as it
+ * follows, and after each of the game's frames it looks at the frame as it then stands (`m`, read
+ * and cleared by take()). It can also walk the player: along behind the frame (follow), or through
+ * a list of points (walk).
  */
 function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, quiet, zones }) {
   const D = window.__DEBUG__;
@@ -104,7 +104,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const pairOf = (slab) => (slab === 0 || slab === 3 ? 0 : 1);
 
-  const T = (window.__orionTest = { spoken: [], cost: { n: 0, sum: 0, max: 0 }, m: null, follow: null, walk: null, trail: [], soles: soles.map((s) => s.length) });
+  const T = (window.__orionTest = { spoken: [], m: null, follow: null, walk: null, trail: [], soles: soles.map((s) => s.length) });
   /** Someone else's line on screen (its words), or a level's card ('card'); null when the floor is free. By the page, not by the frame. */
   const others = () => {
     if (D.flow.levelCard.showing !== null) return 'card';
@@ -169,9 +169,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     const t0 = performance.now();
     update.call(this, dt);
     const ms = performance.now() - t0;
-    T.cost.n++;
-    T.cost.sum += ms;
-    if (ms > T.cost.max) T.cost.max = ms;
+    if (T.m && o.mind.mode === 'following' && !o.gait.still) T.m.cost.push(ms);
   };
 
   // Its lamps as they are drawn: each texel of the body's own emissive map that some part of the
@@ -198,6 +196,8 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
       whole += size;
       area[k] = (area[k] ?? 0) + size;
     }
+    return Object.fromEntries(Object.entries(area).map(([k, size]) => [k, size / whole]));
+  };
   /** Pairs of lit places on one broad side that are alike, level, and mirror images about the body's middle, as it is drawn: what would read as eyes. */
   T.eyes = () => {
     const index = mesh.geometry.index.array;
@@ -221,8 +221,6 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     const pair = (a, b) => a.side === b.side && a.x1 < 0 !== b.x1 < 0 && alike(a.x0, -b.x1) && alike(a.x1, -b.x0) && alike(a.y0, b.y0) && alike(a.y1, b.y1);
     return { places: all.length, pairs: all.filter((a, i) => all.slice(i + 1).some((b) => pair(a, b))).length };
   };
-    return Object.fromEntries(Object.entries(area).map(([k, size]) => [k, size / whole]));
-  };
   let lit = '';
 
   let prev = null;
@@ -240,7 +238,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   let clock = 0;
   let otherAt = -Infinity;
   T.reset = () => {
-    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, back: [], rooms: {}, lit: [], parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
+    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenMoving: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, cost: [], back: [], rooms: {}, lit: [], parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
     prev = null;
     drawn = null;
     unseenFor = 0;
@@ -449,7 +447,10 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     // Out of sight: whether it is walking, and whether anything of its body was written.
     if (!mesh.visible) {
       m.unseen++;
-      if (!g.still) m.unseenWalk++;
+      if (!g.still) {
+        m.unseenWalk++;
+        m.unseenMoving += dt;
+      }
       if (o.body.writes !== written) m.unseenWrites++;
     }
     written = o.body.writes;
@@ -871,7 +872,7 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   check('[S6.6] with no light of its own in it', cold.lights === 0);
 
   await faceOrion(page, 2.2);
-  await page.waitForTimeout(600);
+  await gameSeconds(page, 0.3);
   s = await snap(page);
   await press(page, 'KeyE');
   const after = await snap(page);
@@ -884,15 +885,16 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
 
   // The power board, as the story has it.
   await stand(page, RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, RELINK_TERMINAL.x, RELINK_TERMINAL.y, RELINK_TERMINAL.z);
-  await page.waitForTimeout(600);
+  await gameSeconds(page, 0.3);
   await press(page, 'KeyE');
   s = await until(page, 'the power board', (v) => v.panel, 8);
+  const slept = await take(page);
   await page.waitForTimeout(600);
   let seen = await looks(page);
   let m = await take(page);
   s = await snap(page);
   check('[S5.8] the power board opens with ORION’s own line for it, as before', s.panel && s.caption === says('orion.relink.open'), `"${s.caption}"`);
-  check('[S5.7a] with the power board open the frame does nothing: no card, no prompt, no word, no step, whatever is pressed', seen.every((v) => v.panel && v.held && v.mode === 'asleep' && v.spoken === 0) && unstirred(seen) && m.walked === 0, `${seen.length} looks over ${(seen[seen.length - 1].time - seen[0].time).toFixed(1)} s of the game’s clock`);
+  check('[S5.7a] with the power board open the frame does nothing: it is asleep, and the game is paused behind the board: no card, no prompt, no word, no step, whatever is pressed', seen.every((v) => v.panel && v.held && v.mode === 'asleep' && v.spoken === 0) && unstirred(seen) && slept.walked === 0 && m.frames === 0, `${seen.length} looks over ${(seen[seen.length - 1].time - seen[0].time).toFixed(1)} s of the game’s clock`);
   check('the board can be solved', await page.evaluate(() => window.__kethra.solve('wiring')));
 
   // The lights-return shot.
@@ -965,10 +967,10 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   check('[S6.5a] standing about, what is drawn of its lamps is mostly amber, gentle (none at full) and steady', Object.keys(idle.amber).length >= 1 && sum(idle.amber) > sum(idle.cool) && levels(idle).every((v) => v < 0.99) && idle.other.length === 0 && sameLamps(idle, later), `${shown(idle)}; a second on, ${shown(later)}`);
   check('[S6.5b] while it speaks a different light is drawn: cool-white lamps that are dark when it stands about, and still none over full', Object.keys(talk.cool).length > Object.keys(idle.cool).length && sum(talk.cool) > sum(idle.cool) && levels(talk).every((v) => v <= 1.01) && talk.other.length === 0, `${shown(talk)}; standing about, ${shown(idle)}`);
   check('[S5.9] and the one lamp it sleeps with is dimmer than the same lamp when it is up', Object.entries(asleep.amber).every(([k, v]) => v < (idle.amber[k] ?? 0)), `${shown(asleep)} asleep`);
-  check('[S1.6a] its amber lights are small, and of the one amber', share('amber') > 0 && share('amber') < SMALL_LIGHTS && [asleep, idle, talk].every((look) => look.other.length === 0), `${(100 * share('amber')).toFixed(2)}% of its surface`);
-  check('[S1.6b] its cool-white lights are small, and of the one cool white', share('cool') > 0 && share('cool') < SMALL_LIGHTS && (area[0] ?? 0) > 1 - 2 * SMALL_LIGHTS, `${(100 * share('cool')).toFixed(2)}% of its surface; ${(100 * (area[0] ?? 0)).toFixed(2)}% of it is unlit`);
   const eyes = await page.evaluate(() => window.__orionTest.eyes());
   check('[S1.7] none of its lamps are a pair, alike and level on either side of its middle, that would read as eyes', eyes.places >= 10 && eyes.pairs === 0, `${eyes.places} lit places, ${eyes.pairs} pairs`);
+  check('[S1.6a] its amber lights are small, and of the one amber', share('amber') > 0 && share('amber') < SMALL_LIGHTS && [asleep, idle, talk].every((look) => look.other.length === 0), `${(100 * share('amber')).toFixed(2)}% of its surface`);
+  check('[S1.6b] its cool-white lights are small, and of the one cool white', share('cool') > 0 && share('cool') < SMALL_LIGHTS && (area[0] ?? 0) > 1 - 2 * SMALL_LIGHTS, `${(100 * share('cool')).toFixed(2)}% of its surface; ${(100 * (area[0] ?? 0)).toFixed(2)}% of it is unlit`);
   await page.close();
 });
 
@@ -1015,7 +1017,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   const doorPrompt = s.prompt;
   const between = portalApproach(door, side, 0.8);
   await place(page, between.x, between.z, 0);
-  await page.waitForTimeout(500);
+  await gameSeconds(page, 0.3);
   const crossed = await page.evaluate(() => {
     const scene = window.__DEBUG__.engine.getCurrentScene();
     const ray = scene.interaction.raycaster;
@@ -1030,6 +1032,9 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   await press(page, 'KeyE');
   s = await until(page, 'the door to answer', (v) => v.beat === 'bypassA', 8);
   check('[G1] and pressing it moves the story on, not the frame: the door answers, no card', s.beat === 'bypassA' && s.card === null && !s.attending && s.caption === says('orion.door.locked'), `beat ${s.beat}, "${s.caption}"`);
+  // The line is the story's, and ORION's: the frame is seen to say it. (Read here, and held against how it stands about further on.)
+  await gameSeconds(page, 0.3);
+  const telling = await snap(page);
   s = await until(page, 'the frame to move out of the doorway it was stood in', (v) => v.still && Math.hypot(v.x - between.x, v.z - between.z) > 0.8, 30);
   await gameSeconds(page, 3);
   s = await snap(page);
@@ -1057,9 +1062,6 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
     });
     return { hit, prompt: (await snap(page)).prompt };
   };
-  // The line is the story's, and ORION's: the frame is seen to say it. (Read here, and held against how it stands about further on.)
-  await gameSeconds(page, 0.3);
-  const telling = await snap(page);
   let eye = await eyed(box.x + box.nx * 0.85, box.z + box.nz * 0.85);
   check('[G1] the frame stood square between the player and the lock’s box, E is still the box’s', eye.hit && eye.prompt === t('prompt.box'), `the crosshair ${eye.hit ? 'is' : 'is not'} on the frame; prompt "${eye.prompt}"`);
   // Along the wall from the box, on the side away from the door: the crosshair on the frame alone, the box off to one side of the view.
@@ -1069,21 +1071,21 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
 
   // On open deck, nothing else to press.
   await place(page, -9, 26, 0);
-  await page.waitForTimeout(300);
   await faceOrion(page, 2.2);
+  await gameSeconds(page, 0.3);
   s = await until(page, 'E on the frame', (v) => v.prompt !== null, 20);
   check('[S5.1] on open deck with the crosshair on it, the game’s own prompt offers it: E, Talk to ORION', s.prompt === t('prompt.orion') && (await page.evaluate(() => document.querySelector('#interact-prompt.visible .keycap')?.textContent)) === 'E', `"${s.prompt}"`);
   await faceOrion(page, 2.2, 0.7);
-  await page.waitForTimeout(500);
+  await gameSeconds(page, 0.3);
   check('[G1] the crosshair off it, it is not offered: it has no claim on E from nearby', (await snap(page)).prompt === null);
   await faceOrion(page, ORION.TALK_RANGE + 1.3);
-  await page.waitForTimeout(500);
+  await gameSeconds(page, 0.3);
   check('[S5.1] nor from farther off than talking distance', (await snap(page)).prompt === null);
   // Through the wall between Electrical and the Commons.
   const wall = portal('commonsElec');
   await place(page, wall.at + 1, wall.centre + wall.width / 2 + 2.2, Math.PI / 2);
   await stand(page, wall.at - 0.8, wall.centre + wall.width / 2 + 2.2, wall.at + 1, ORION.HEIGHT * 0.55, wall.centre + wall.width / 2 + 2.2);
-  await page.waitForTimeout(600);
+  await gameSeconds(page, 0.3);
   s = await snap(page);
   check('[G1] nor through a wall, from 1.8 m away in the next room', s.prompt === null && Math.hypot(s.x - s.px, s.z - s.pz) < 2, `prompt ${s.prompt}`);
 
@@ -1134,6 +1136,8 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[S5.2c] and puts the card away with nothing asked', s.card === null && s.mode === 'idle');
   // Its lamps as they were drawn with the card up, against how they are drawn standing about.
   const [stood] = await quietLamps(page);
+  const story = lampsOf(telling.lamps);
+  check('[S6.5b] and as drawn while the story told ORION’s line about the door: the frame was seen to say it', telling.caption === says('orion.door.locked') && Object.keys(story.cool).length > Object.keys(stood.cool).length && sum(story.cool) > sum(stood.cool) && story.other.length === 0, `"${telling.caption}", ${shown(story)}`);
   check('[S6.5b] as drawn, with its card up cool-white lamps are lit that are dark when it stands about', Object.keys(asked.cool).length > Object.keys(stood.cool).length && sum(asked.cool) > sum(stood.cool) && asked.other.length === 0 && stood.other.length === 0, `${shown(asked)}; standing about, ${shown(stood)}`);
   // Someone else's line comes up over its card: put there by this test as the game's captions are, a
   // span in the caption's own element, once the frame's own line has gone.
@@ -1161,8 +1165,6 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   await hail(page);
   await stand(page, -9, 26 - ORION.ATTEND_RANGE - 2, -9, 1, 0);
   s = await until(page, 'the card to go when the player walks off', (v) => v.card === null, 10);
-  const story = lampsOf(telling.lamps);
-  check('[S6.5b] and as drawn while the story told ORION’s line about the door: the frame was seen to say it', telling.caption === says('orion.door.locked') && Object.keys(story.cool).length > Object.keys(stood.cool).length && sum(story.cool) > sum(stood.cool) && story.other.length === 0, `"${telling.caption}", ${shown(story)}`);
   check('[S5.2] walked away from, the card goes of itself', s.card === null && !s.attending);
 
   // Where do I go?
@@ -1265,6 +1267,10 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[A4] following a player who walks off at a full walk, it keeps a few metres behind them', ahead < 0 && m.moving > 30 && middle(m.apart) > 1.2 && middle(m.apart) <= 6.5 && m.farthest <= 9 && m.nearest > 0.8, `${middle(m.apart).toFixed(1)} m in the middle of the walk, ${m.farthest.toFixed(1)} m at most, never nearer than ${m.nearest.toFixed(1)} m, over ${m.moving} frames`);
   check('[A4] behind them or beside, not out in front', m.behind / Math.max(1, m.moving) > 0.85, `${((100 * m.behind) / Math.max(1, m.moving)).toFixed(0)}% of the walk`);
   walkedWell(m, 'following through the Commons’ doorway into the port passage');
+  // Its whole update in each frame of that walk, those in which it looked for its way again among them.
+  const mean = m.cost.reduce((a, b) => a + b, 0) / m.cost.length;
+  const worst = Math.max(...m.cost);
+  check('[S7.8] following costs the game no frame: under a millisecond of one on average, and at its worst under half of a sixtieth of a second', m.cost.length > 30 && mean < 1 && worst < 1000 / 60 / 2, `${mean.toFixed(3)} ms on average, ${worst.toFixed(2)} ms at most, over ${m.cost.length} frames of walking after them`);
   // Its sounds over that walk. (The page's audio runs once a key has been pressed, as it has.)
   const voices = () =>
     page.evaluate(() => {
@@ -1302,7 +1308,6 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   let by = Math.hypot(s.x - s.px, s.z - s.pz);
   check('[A4] near them, not on them', by > 1 && by < ORION.FOLLOW_FAR + 0.6 && zoneAt(s.x, s.z) !== null, `${by.toFixed(1)} m away, in ${zoneAt(s.x, s.z)}`);
   check('[G3] and not in the doorway they came through', inDoorway(s.x, s.z) === null, `${inDoorway(s.x, s.z) ?? 'clear'} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
-  const cost = await page.evaluate(() => window.__orionTest.cost);
   // Its body's own update, called as the game calls it 144 times in a second: far off and near,
   // on a copy of the pose it stands in with one slab swinging, and then with nothing moving.
   const rate = await page.evaluate(() => {
@@ -1325,7 +1330,6 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   });
   check('[S7.9] far from the eye its body is posed no oftener than twenty times a second, and near, every frame', rate.near === 144 && rate.far <= Math.ceil(1 / ORION.LOD_SECONDS) && rate.far >= 0.5 / ORION.LOD_SECONDS, `${rate.far} times in a second of 144 frames far off, ${rate.near} near`);
   check('[S7.1] and a body that has not moved is not written again', rate.still === 0, `${rate.still} times in 144 frames`);
-  check('[S7.8] following costs the game little: its whole update is under a millisecond a frame on average', cost.n > 100 && cost.sum / cost.n < 1, `${(cost.sum / cost.n).toFixed(3)} ms on average, ${cost.max.toFixed(2)} ms at most, over ${cost.n} frames`);
 
   // The player turns round and walks back past it: out through the doorway, across the Commons, and
   // through the gap between the column and the ends of the tables. It has to turn about, and stop
@@ -1399,7 +1403,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[A7] with a locked door between it and the player it goes to that door and waits', shutDoor?.kind === 'locked' && zoneAt(s.x, s.z) !== 'turret' && s.still, `${shutDoor?.id}, standing in ${zoneAt(s.x, s.z)}`);
   check('[A7] beside the door, not in front of it', shutDoor && Math.abs((shutDoor.axis === 'z' ? s.x : s.z) - shutDoor.centre) >= shutDoor.width / 2 + 0.25 && Math.abs((shutDoor.axis === 'z' ? s.z : s.x) - shutDoor.at) < 3, `at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
   check('[A7] it says so once, and once it has, its lamps show it is waiting', said.filter((l) => l.key === 'orion.door.wait').length === 1 && s.lamp === 'wait', `${JSON.stringify(said.map((l) => l.key))}, lamp ${s.lamp}`);
-  check('[S7.1] walking where the player cannot see it, it is walked but nothing of its body is written', m.unseenWalk > 20 && m.unseenWrites === 0, `${m.unseen} frames out of sight, walking in ${m.unseenWalk} of them, written in ${m.unseenWrites}`);
+  check('[S7.1] moving on its pads where the player cannot see it, it goes on as it would, but nothing of its body is written', m.unseenMoving >= 1 && m.unseenWrites === 0, `${m.unseen} frames out of sight, moving for ${m.unseenMoving.toFixed(1)} s of them, written in ${m.unseenWrites}`);
   check('[S3.10a] it never went through: not one frame inside the bay', m.parked.every(([x, z]) => zoneAt(x, z) !== 'turret') && m.clip < 0.02, m.clipAt ? JSON.stringify(m.clipAt) : '');
   // Its lamps as it waits there, as drawn. The player cannot see it through the shut door, so for
   // these two blinks the whole ship is drawn: the scene's own switch for photographing it.
@@ -1410,11 +1414,14 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().showAll = false));
   check('[A7] as drawn, the lamps it waits with are not the ones it stands about with, and one of them blinks', waits.length >= 6 && waits.every((look) => !sameLamps(look, stood) && look.other.length === 0) && blinks(waits), `${waits.length} readings over ${(2 / ORION.WAIT_BLINK_HZ).toFixed(1)} s, from ${shown(waits[0])} to ${shown(waits.reduce((low, look) => (sum(look.amber) < sum(low.amber) ? look : low)))}; standing about, ${shown(stood)}`);
 
-  // The story opens that door: the box, the puzzle, and the bolts drawn.
+  // The story opens that door: the box, the puzzle, and the bolts drawn. The frame's card is up as the box is opened.
+  await hail(page);
   await atBox(page, door);
-  await until(page, 'the box’s prompt', (v) => v.prompt !== null && v.prompt !== t('prompt.orion'), 15);
+  await gameSeconds(page, 0.3);
+  const upTo = await until(page, 'the box’s prompt', (v) => v.prompt === t('prompt.box'), 15);
   await press(page, 'KeyE');
-  await until(page, 'the lock’s box to open', (v) => v.panel, 8);
+  s = await until(page, 'the lock’s box to open', (v) => v.panel, 8);
+  check('[S5.7b] its card, up as the lock’s box is opened, is put away by that: keys 1 to 3 are the puzzle’s', upTo.card !== null && upTo.attending && s.card === null && !s.attending, `the card ${upTo.card ? 'up' : 'away'} before, ${s.card ? 'up' : 'away'} once the box is open`);
   await take(page);
   const quietFrom = (await spoken(page)).length;
   await page.waitForTimeout(600);
@@ -1422,7 +1429,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   m = await take(page);
   s = await snap(page);
   check('[S5.7b] with the lock’s box open the frame is held: no card, no prompt, no word of its own, keys 1 to 3 not its', seen.every((v) => v.panel && v.held) && unstirred(seen) && (await spoken(page)).length === quietFrom, `${seen.length} looks, ${seen.filter((v) => v.held).length} held`);
-  check('[S5.7b] and it does not stir while the box is open', unstirred(seen) && m.walked <= 1e-9, `moved ${Math.hypot(seen[seen.length - 1].x - seen[0].x, seen[seen.length - 1].z - seen[0].z).toExponential(1)} m between looks`);
+  check('[S5.7b] and it does not stir while the box is open: the game is paused behind it', unstirred(seen) && m.frames === 0 && m.walked <= 1e-9, `moved ${Math.hypot(seen[seen.length - 1].x - seen[0].x, seen[seen.length - 1].z - seen[0].z).toExponential(1)} m between looks`);
   const built = await page.evaluate(() => {
     const nav = window.__DEBUG__.flow.orion.nav;
     const build = nav.build;
@@ -1436,6 +1443,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   });
   check('the lock can be opened', built);
   s = await until(page, 'the door to open', (v) => v.beat === 'gunner' && v.free && !v.panel, 30);
+  check('[S5.7b] and the puzzle done, its card has not come back and it is with the player as before', s.card === null && !s.attending && s.mode === upTo.mode, `${upTo.mode} before, ${s.mode} after`);
   await stand(page, -27, 8, -27, 1, 0);
   await take(page);
   s = await until(page, 'it to come through the opened door', (v) => zoneAt(v.x, v.z) === 'turret' && v.still, 90);
@@ -1443,7 +1451,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[S3.9b] the door open, it reads the deck again and comes through to the player', zoneAt(s.x, s.z) === 'turret' && Math.hypot(s.x - s.px, s.z - s.pz) < ORION.FOLLOW_FAR + 1, `${Math.hypot(s.x - s.px, s.z - s.pz).toFixed(1)} m from the player`);
   walkedWell(m, 'through the Turret Bay’s two-metre door');
   const rebuilds = await page.evaluate(() => window.__built);
-  check('[S7.4] reading the deck again when a door opens is quick enough to do between two frames', rebuilds.length >= 1 && rebuilds.length <= 3 && Math.max(...rebuilds) < 50, `${rebuilds.length} time(s), ${rebuilds.map((v) => v.toFixed(1)).join(', ')} ms`);
+  check('[S7.4] reading the deck again when a door opens is quick enough to do between two frames', rebuilds.length >= 1 && rebuilds.length <= 3 && Math.max(...rebuilds) < 1000 / 60, `${rebuilds.length} time(s), ${rebuilds.map((v) => v.toFixed(1)).join(', ')} ms`);
   await page.close();
 });
 
@@ -1543,6 +1551,7 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
   };
   /** E on a story thing with the frame standing right there: the prompt must be the thing's. */
   const useIt = async (what) => {
+    await gameSeconds(page, 0.3);
     const s = await until(page, `${what}’s own prompt`, (v) => v.prompt !== null && !v.hushed, 20);
     check(`[G1] ${what}: with the frame standing by, E is ${what}’s`, s.prompt !== t('prompt.orion') && s.prompt !== t('prompt.orion.close'), `"${s.prompt}"`);
     await press(page, 'KeyE');

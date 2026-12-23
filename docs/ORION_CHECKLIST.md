@@ -123,8 +123,8 @@ is a row here, and every test and picture a row names exists.
 | S5.5 | The minimap can show where it is, with a small mark of its own | ui/Minimap.ts (`MapView.orion`); the setting `orionMarker` | N; B; S which-way-minimap.png |
 | S5.6 | Never needed to finish a level or a puzzle | nothing waits on it: section 6 of the browser test plays the story through without touching it | N; B |
 | S5.7 | Does not interfere with the game's own moments: it is held through all of them | `Senses.held` (Orion.ts `update`); `OrionMind.update` | N |
-| S5.7a | Relink | held while `PanelManager.isOpen` | B |
-| S5.7b | Bypass | the same | B |
+| S5.7a | Relink | the board is worked before the power is back, while the frame is asleep, and the game is paused behind it (boot.ts) | B |
+| S5.7b | Bypass | held from the frame in which the box is opened (`PanelManager.isOpen`), which puts its card away, and the game is paused behind it | B |
 | S5.7c | Clearance | held while the player's controls are off, as they are in the seat | B |
 | S5.7d | The coach marks | held while `coachShowing()` or `director.teaching` | B |
 | S5.7e | Cutscenes | held while `director.cinematic`; it wakes only after the lights-return shot (`OrionMind.rouse`) | B |
