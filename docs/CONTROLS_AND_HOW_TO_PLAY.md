@@ -56,6 +56,11 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Debris laser: aim | `Mouse` `W` `A` `S` `D` `←` `→` `↑` `↓` |
 | Debris laser: fire | `Click` `Space` |
 | Debris laser: aim assist on or off | `T` `Click its button` |
+| Arcade: step up to the screen | `E` |
+| Arcade: move the choice, steer, aim | `W` `A` `S` `D` `←` `→` `↑` `↓` `Mouse` |
+| Arcade: choose, fire, launch | `Enter` `Space` `Click` |
+| CARGO SHIFT: undo, reset the hold | `Z` `Backspace` `R` |
+| Arcade: pause, back, leave | `Esc` |
 
 - **Look around:** Click the game first to capture the mouse. Looking is with the mouse only.
 - **Interact:** When a prompt appears at the centre of the screen.
@@ -70,6 +75,8 @@ pause menu. While you play, the keys you need right now are also listed on the l
 - **Debris laser: aim:** The turret does not walk, so the movement keys turn it.
 - **Debris laser: fire:** Hold to keep firing.
 - **Debris laser: aim assist on or off:** With aim assist on the turret turns to the nearest rock by itself. Press Space to fire.
+- **Arcade: step up to the screen:** At the crew’s arcade cabinet in the Commons, once the ship has power. It is optional and never on the way.
+- **Arcade: pause, back, leave:** In a game Esc pauses it; Esc again goes to the arcade’s menu; Esc on the menu steps back from the cabinet.
 
 Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 
@@ -107,9 +114,7 @@ at each. **Levels** on the title screen starts again from any level you have alr
 6. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the ship's bus) onto the
    wire of the part that needs 12 V; read the rating plates under the parts. Step 2: press
    `Space` when the BUS STABILITY needle is in the green. A good pulse draws the bolt back one
-   notch; a near miss lets it slide back one. A pulse with the needle nowhere near the green trips
-   the bus: the bolt falls right back and the box needs a couple of seconds to settle (longer each
-   time). Three good pulses open the doors.
+   notch; a miss lets it slide back one. Three good pulses open the doors.
 7. **The gunner's seat.** Go in and sit in the turret.
 8. **Clearance (the rocks).** Rocks are drifting around the ship, and it is not safe to leave until
    they are cleared. They come at the front window only. Turn the debris laser with the mouse or the

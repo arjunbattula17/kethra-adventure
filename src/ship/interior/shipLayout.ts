@@ -261,3 +261,10 @@ export const RELINK_TERMINAL = { x: ZONES.electrical.x0, z: 22, y: 1.6, approach
 
 /** The ship status column, in the middle of the Commons. */
 export const STATUS_COLUMN = { x: -13.2, z: 24, radius: 1.1 } as const;
+
+/**
+ * OFF-WATCH, the crew's arcade cabinet (DECISIONS D-55): in the Commons' cafeteria, on the starboard
+ * wall between the Survey door and the water station, facing the mess tables (yaw as the zones'
+ * own: 0 faces +Z, -PI/2 faces -X). `x` is the middle of its footprint, 0.45 m out from the wall.
+ */
+export const ARCADE = { x: ZONES.commons.x1 - 0.1 - 0.45, z: 28.2, yaw: -Math.PI / 2 } as const;

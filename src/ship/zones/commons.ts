@@ -8,6 +8,7 @@ import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { motion } from '../../motion';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
+import type { ArcadeCabinet } from './arcadeCabinet';
 
 /**
  * The Commons (DECISIONS D-50): the hub every way through the ship crosses, 24 m square under a
@@ -119,7 +120,7 @@ function poster(parent: THREE.Object3D, w: number, h: number, px: number, paint:
   parent.add(mesh);
 }
 
-export async function buildCommons(z: ZoneBuild): Promise<StatusColumn> {
+export async function buildCommons(z: ZoneBuild): Promise<{ column: StatusColumn; arcade: ArcadeCabinet }> {
   await buildShell(z);
   const loose = {
     ceramic: new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.5, metalness: 0 }),
@@ -133,7 +134,10 @@ export async function buildCommons(z: ZoneBuild): Promise<StatusColumn> {
   noticeCorner(z, loose);
   signs(z);
   overhead(z);
-  return column;
+  // In a chunk of its own, fetched here behind the ship's loading cover: not part of the first download.
+  const { buildArcadeCabinet } = await import('./arcadeCabinet');
+  const arcade = buildArcadeCabinet(z);
+  return { column, arcade };
 }
 
 type Loose = Record<'ceramic' | 'cloth' | 'coffee', THREE.MeshStandardMaterial>;
@@ -424,7 +428,8 @@ function galley(z: ZoneBuild, loose: Loose): void {
   const c0 = wallPoint(w, a - 0.9, 0, 0);
   const c1 = wallPoint(w, a + 0.9, 0, 0.66);
   colliders.push(box3(c0.x, 0, c0.z, c1.x, 2.1, c1.z));
-  extinguisher(z, E, 28.4, -1, 0);
+  // Aft of the water station: OFF-WATCH stands where it hung (DECISIONS D-55).
+  extinguisher(z, E, 32.2, -1, 0);
 }
 
 async function lockers(z: ZoneBuild, loose: Loose): Promise<void> {

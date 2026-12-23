@@ -181,6 +181,12 @@ export const STRINGS = {
   'prompt.aft.driveCore': 'Check the drive core',
   'prompt.orion': 'Talk to ORION',
   'prompt.orion.close': 'Never mind',
+  // OFF-WATCH, the crew's arcade cabinet in the Commons (src/arcade, DECISIONS D-55).
+  'prompt.arcade': 'Play OFF-WATCH',
+  'arcade.marquee': 'OFF-WATCH',
+  'arcade.marquee.sub': 'CREW RECREATION',
+  'arcade.cardReader': 'CREW ID',
+  'arcade.maker': 'ARK LTD · UNIT 7',
 
   // ORION, the ship's computer: one caption at a time, twelve words at most. Shown with the
   // speaker's name in front (ui/orion.ts). The story is still to be written: keep these plain.
@@ -436,6 +442,8 @@ export const STRINGS = {
   'controls.word.fire': 'Fire',
   'controls.word.assist': 'Aim assist',
   'controls.word.mute': 'Sound on · off',
+  'controls.word.choose': 'Choose · fire',
+  'controls.word.back': 'Pause · back · leave',
 
   // The two prompts a new game opens with, one at a time in the middle of the screen
   // (src/ui/Tutorial.ts). Each stays until the player has done it.

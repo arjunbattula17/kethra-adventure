@@ -6,6 +6,40 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## OFF-WATCH: the crew's arcade cabinet in the cafeteria, three original games (2026-12-16)
+
+Details: DECISIONS D-55. Branch `claude/wonderful-heisenberg-vtqgwd`, committed, not pushed (no
+GitHub access from the session that built it), not merged, not deployed.
+- **What changed for a player:** in the Commons' cafeteria, against the starboard wall between the
+  Survey door and the water station, stands OFF-WATCH, the crew's recreation machine. It is dark in
+  the blackout and lights up with the ship. Within reach, E walks the view into its screen until the
+  screen is all you see; the menu offers PERIMETER (hold a ring of hull plating against drifting
+  debris), HULL BREAKER (bounce a probe to knock corroded plates off five sections of hull) and CARGO
+  SHIFT (slide crates in the hold to get the PRIORITY crate onto the lift, eight holds). Each has a
+  title card with its keys, a pause, an end with score and best, and a top-five table. Esc on the
+  menu backs the view out to exactly where you stood. It is optional and never on the way.
+- **The quiet part:** the PERIMETER table's top score is SVL's, set at 02:09 on Day 23, five minutes
+  before the doors were locked. SVL is the survey lead: the player. Nothing on screen says so.
+- **Why:** a believable lived-in ship (the crew had an off-duty life), a moment of play that rewards
+  curiosity, and a clue for the player who reads high-score tables.
+- **Measured:** 91 rule checks pass (each game's rules, all eight holds solved with their fewest moves
+  3 to 15, the tables, the screen fit); the browser test plays every game through, and the camera
+  comes back to within 0 of where it was. The first download grows by 7 kB; the arcade itself loads
+  on first use. Draw calls in the Commons stay inside both budgets [sourced: docs/PERF_LOG.md,
+  2026-12-16].
+- **Rubric line:** game design (three original games with their own rules, art and sound, all made
+  in code), technical skill (one canvas shown in two places for a seamless move into the screen; a
+  solver proves every puzzle), story (an environmental clue).
+- **Still open:** frame times on a real laptop; no person has played the games yet.
+- **To a judge, in two sentences:** "The crew's arcade machine is a real object in the room: when you
+  press E the camera moves into its screen, and the same canvas the machine was displaying becomes
+  your full screen, so there is no menu popping up over the game. The three games are our own
+  designs drawn entirely in code, every CARGO SHIFT puzzle is proved solvable by a solver that also
+  sets its star targets, and the high-score table hides a clue about where the player was the night
+  the ship went dark."
+
+---
+
 ## Completion pass: the Performance setting inside its draw budget everywhere, a lock that luck seldom opens (2026-12-13)
 
 Details: DECISIONS D-54. Branch `integration/whole-ship-final`, pushed to origin, with the local

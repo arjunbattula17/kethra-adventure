@@ -10,6 +10,10 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let sfxBus: GainNode | null = null;
 let musicBus: GainNode | null = null;
+/** Between the music bus and the master: the ship's beds, hums and music, ducked while the arcade plays. */
+let ambienceDuck: GainNode | null = null;
+/** The OFF-WATCH cabinet's chip music (src/arcade): the music slider's level, and not ducked with the ship. */
+let arcadeBus: GainNode | null = null;
 let unlocked = false;
 let muted = false;
 const volumes = { master: 0.8, music: 0.6, sfx: 0.8 };
@@ -31,7 +35,12 @@ function getCtx(): AudioContext | null {
     sfxBus.connect(master);
     musicBus = ctx.createGain();
     musicBus.gain.value = volumes.music;
-    musicBus.connect(master);
+    ambienceDuck = ctx.createGain();
+    musicBus.connect(ambienceDuck);
+    ambienceDuck.connect(master);
+    arcadeBus = ctx.createGain();
+    arcadeBus.gain.value = volumes.music;
+    arcadeBus.connect(master);
   }
   return ctx;
 }
@@ -152,6 +161,7 @@ export const AudioSystem = {
     volumes[bus] = Math.max(0, Math.min(1, v));
     if (bus === 'master' && master) master.gain.value = masterLevel();
     if (bus === 'music' && musicBus) musicBus.gain.value = volumes.music;
+    if (bus === 'music' && arcadeBus) arcadeBus.gain.value = volumes.music;
     if (bus === 'sfx' && sfxBus) sfxBus.gain.value = volumes.sfx;
   },
 
@@ -175,6 +185,28 @@ export const AudioSystem = {
   musicOutput(): { ctx: AudioContext; bus: GainNode } | null {
     const c = getCtx();
     return c && musicBus ? { ctx: c, bus: musicBus } : null;
+  },
+
+  /**
+   * The ship's sound (its beds, hums and music) brought down to `level` of itself over a third of a
+   * second, or back up with 1: the OFF-WATCH cabinet plays over it at 40 % (DECISIONS D-55).
+   */
+  duckAmbience(level: number): void {
+    const c = getCtx();
+    if (!c || !ambienceDuck) return;
+    ambienceDuck.gain.cancelScheduledValues(c.currentTime);
+    ambienceDuck.gain.setTargetAtTime(level, c.currentTime, 0.1);
+  },
+
+  /** How far the ship's sound is ducked now (1 is not at all), for the test tools. */
+  ambienceLevel(): number {
+    return ambienceDuck?.gain.value ?? 1;
+  },
+
+  /** The context and the arcade's music bus; null without Web Audio. */
+  arcadeOutput(): { ctx: AudioContext; music: GainNode; effects: GainNode } | null {
+    const c = getCtx();
+    return c && arcadeBus && sfxBus ? { ctx: c, music: arcadeBus, effects: sfxBus } : null;
   },
 
   setMasterVolume(v: number): void {

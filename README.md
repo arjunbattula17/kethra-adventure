@@ -30,7 +30,7 @@ and on, T in the turret for aim assist. **Levels** on the title starts again fro
 reached; `?level=1`, `2` or `3` in the address does the same for testing.
 
 Once the power is back, ORION's walking frame stands up in the Commons (DESIGN §10.5, DECISIONS
-D-55). Look at it and press E for its card: 1 asks the way to the next thing to do, 2 has it walk
+D-56). Look at it and press E for its card: 1 asks the way to the next thing to do, 2 has it walk
 there ahead of you, 3 has it walk along with you; E again puts the card away. The game never
 needs it. Settings has a switch for its mark on the minimap.
 

@@ -36,7 +36,8 @@ export const PauseMenu = {
   },
 
   request(): void {
-    if (!this.opts?.canPause() || PanelManager.isOpen) return;
+    // At the OFF-WATCH cabinet the arcade has its own pause (src/arcade): the game's never opens there.
+    if (!this.opts?.canPause() || PanelManager.isOpen || InputManager.context !== 'game') return;
     this.open();
   },
 

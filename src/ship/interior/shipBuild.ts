@@ -15,6 +15,7 @@ import { buildElectrical, ELECTRICAL_KIT_PIECES } from '../zones/electrical';
 import type { RelinkTerminal } from '../zones/electrical';
 import { buildCommons, COMMONS_KIT_PIECES } from '../zones/commons';
 import type { StatusColumn } from '../zones/commons';
+import type { ArcadeCabinet } from '../zones/arcadeCabinet';
 import { buildCargo, CARGO_KIT_PIECES } from '../zones/cargo';
 import { buildEngine, ENGINE_KIT_PIECES } from '../zones/engines';
 import { buildDriveCore, CORE_KIT_PIECES } from '../zones/driveCore';
@@ -43,6 +44,8 @@ export interface Ship {
   bridge: Bridge;
   terminal: RelinkTerminal;
   column: StatusColumn;
+  /** OFF-WATCH, the crew's arcade cabinet in the Commons (DECISIONS D-55). */
+  arcade: ArcadeCabinet;
   core: DriveCore;
   /** The four things aft that can be looked over once the power is back (wake/beats.ts, AFT_CHECKS). */
   aft: Record<AftCheckId, AftCheck>;
@@ -66,6 +69,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   let bridge!: Bridge;
   let terminal!: RelinkTerminal;
   let column!: StatusColumn;
+  let arcade!: ArcadeCabinet;
   let core!: DriveCore;
   let hoist!: AftCheck;
   let portHeart!: AftCheck;
@@ -78,7 +82,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     aftSpine: buildHall,
     portLink: buildHall,
     stbdLink: buildHall,
-    commons: async (z) => (column = await buildCommons(z)),
+    commons: async (z) => ({ column, arcade } = await buildCommons(z)),
     bridge: async (z) => (bridge = await buildBridge(z)),
     turret: async (z) => (turret = await buildTurretBay(z)),
     electrical: async (z) => (terminal = await buildElectrical(z)),
@@ -134,5 +138,5 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     floors.push(...zones[id].floors);
   }
   const aft = { cargo: hoist, portEngine: portHeart, stbdEngine: stbdHeart, driveCore: core.check };
-  return { kit, zones, doors, doorGroups, boxes, sealed, turret, bridge, terminal, column, core, aft, colliders, floors };
+  return { kit, zones, doors, doorGroups, boxes, sealed, turret, bridge, terminal, column, arcade, core, aft, colliders, floors };
 }
