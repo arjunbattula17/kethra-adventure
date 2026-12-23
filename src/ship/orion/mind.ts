@@ -176,6 +176,11 @@ export class OrionMind {
   private waitSaid = false;
   private aheadAt = 0;
   private playerAhead = false;
+  /** Walking, the player is in its way and it is stopping short of them. */
+  private barred = false;
+  /** Where the player stood when it last looked for a way round them. */
+  private stoodX = NaN;
+  private stoodZ = NaN;
   private showYaw = 0;
   private showLine: StringKey | null = null;
   private pointed = false;
@@ -416,16 +421,23 @@ export class OrionMind {
   }
 
   /**
-   * Finds a way to a place. Standing, it takes it up. Walking, it takes it up only if it can be
-   * walked onto at the speed it has (`joins`); if not it keeps the way it is on, the one line it
-   * knows to be clear, walks that to its end, and looks again as it goes and from rest there.
+   * Finds a way to a place; with `round`, one that goes round the player if they are standing
+   * still and there is room to. Standing, it takes it up. Walking, it takes it up only if it can
+   * be walked onto at the speed it has (`joins`); if not it keeps the way it is on, the one line
+   * it knows to be clear, walks that to its end, and looks again as it goes and from rest there.
    * False when there is no way.
    */
-  private plan(x: number, z: number): boolean {
+  private plan(x: number, z: number, round = false): boolean {
     const walking = this.gait.mode === 'walk';
     const to = walking ? this.spare : this.own;
-    const found = this.nav.route(this.gait.x, this.gait.z, x, z, to);
-    if (found) this.nav.ease(to);
+    const stood = round && this.stopped();
+    this.stoodX = stood ? this.lastX : NaN;
+    this.stoodZ = stood ? this.lastZ : NaN;
+    let found = stood && this.nav.round(this.gait.x, this.gait.z, x, z, this.lastX, this.lastZ, to);
+    if (!found) {
+      found = this.nav.route(this.gait.x, this.gait.z, x, z, to);
+      if (found) this.nav.ease(to);
+    }
     this.stale = false;
     this.plannedAt = this.time;
     this.planX = x;
@@ -444,6 +456,11 @@ export class OrionMind {
     this.progressAt = this.time;
     this.shutDoor = -1;
     return found;
+  }
+
+  /** Whether the player is standing still, or as good as. */
+  private stopped(): boolean {
+    return Math.hypot(this.pvx, this.pvz) < 1;
   }
 
   /** How far wide of a heading it would swing, turning onto it as it walks: nothing, from rest. */
@@ -557,8 +574,9 @@ export class OrionMind {
   /**
    * Walks its way, stopping `short` of the end, or of a point `beyond` the end the way it runs
    * out. A sharp corner it walks up to, stops at and turns on; a gentle one it takes on the move,
-   * cutting across once the way over is clear. With `round`, a player standing in the way is gone
-   * round where there is room and waited for where there is not. True once it stands at the end.
+   * cutting across once the way over is clear. With `round`, a player in its way it stops short
+   * of (`barred`), and one who has come to stand there it looks for a way round. True once it
+   * stands at the end.
    */
   private walk(speed: number, short: number, round: boolean, beyond = 0): boolean {
     const c = this.cfg;
@@ -567,6 +585,7 @@ export class OrionMind {
     const cmd = this.cmd;
     const p = this.own.points;
     const n = this.own.count;
+    this.barred = false;
     if (this.keeping) {
       // The way it had it walks right to the end, and from rest there looks for the new one.
       if (g.mode !== 'walk') {
@@ -600,36 +619,31 @@ export class OrionMind {
       const rest = this.toEnd + beyond;
       if (rest - short <= c.ARRIVE_BAND) return g.still && !this.keeping;
       let limit = Math.min(run, rest - short);
-      let hx = tx;
-      let hz = tz;
-      if (round && d > 0.05) {
-        // The player, as far ahead and as far to one side of the way it is walking.
-        const ux = (tx - g.x) / d;
-        const uz = (tz - g.z) / d;
-        const ax = this.lastX - g.x;
-        const az = this.lastZ - g.z;
-        const along = ax * ux + az * uz;
-        const across = az * ux - ax * uz;
-        if (along > 0 && along < Math.min(d + c.PASS, c.GIVE_WAY_AHEAD) && Math.abs(across) < c.PASS) {
-          // Round them along the line from here that clears them by `PASS`; nearer than that already, straight out to it.
-          const apart = Math.hypot(ax, az);
-          const reach = Math.sqrt(Math.max(0, apart * apart - c.PASS * c.PASS));
-          let found = false;
-          for (let turn = 0; turn < 2 && !found; turn++) {
-            const side = (across > 0 ? -1 : 1) * (turn === 0 ? 1 : -1);
-            const qx = apart > c.PASS ? g.x + (reach / apart) * ((ax * reach - az * side * c.PASS) / apart) : this.lastX - uz * side * c.PASS;
-            const qz = apart > c.PASS ? g.z + (reach / apart) * ((az * reach + ax * side * c.PASS) / apart) : this.lastZ + ux * side * c.PASS;
-            if (nav.gapAt(qx, qz) < c.CLEAR_TIGHT || !nav.clearLine(g.x, g.z, qx, qz, c.CLEAR_TIGHT) || !nav.clearLine(qx, qz, tx, tz, c.CLEAR_TIGHT)) continue;
-            // It swings toward them as it turns out: it turns out only from a pace at which that is next to nothing.
-            if (this.wide(Math.atan2(-(qx - g.x), -(qz - g.z))) > c.SWING_FREE) continue;
-            found = true;
-            hx = qx;
-            hz = qz;
+      if (round) {
+        // The player in its way: its way comes nearer them than a way round them would, no farther on than it needs to stop short of them at the pace it is doing.
+        const ahead = Math.max(c.GIVE_WAY_AHEAD, (g.speed * g.speed) / (2 * c.DECEL) + c.GIVE_WAY + c.JOIN_SPARE);
+        let fx = g.x;
+        let fz = g.z;
+        let gone = 0;
+        for (let k = this.leg; k < n && gone < ahead; k++) {
+          const ex = p[2 * k] - fx;
+          const ez = p[2 * k + 1] - fz;
+          const len = Math.hypot(ex, ez);
+          const on = len > 1e-6 ? Math.min(len, ((this.lastX - fx) * ex + (this.lastZ - fz) * ez) / len) : 0;
+          // Beside it or behind it as it sets off, they are not in its way.
+          if (on > 0 && gone + on < ahead && Math.hypot(fx + (ex / len) * on - this.lastX, fz + (ez / len) * on - this.lastZ) < c.PASS - c.PASS_SPARE) {
+            this.barred = true;
+            limit = Math.min(limit, Math.max(0, gone + on - c.GIVE_WAY));
+            // Standing where it has not yet looked for a way round them: it looks.
+            if (!this.keeping && this.stopped() && !(Math.hypot(this.lastX - this.stoodX, this.lastZ - this.stoodZ) < c.PASS_SPARE)) this.stale = true;
+            break;
           }
-          if (!found) limit = Math.min(limit, Math.max(0, along - c.GIVE_WAY));
+          gone += len;
+          fx = p[2 * k];
+          fz = p[2 * k + 1];
         }
       }
-      if (Math.hypot(hx - g.x, hz - g.z) > 0.05) cmd.heading = Math.atan2(-(hx - g.x), -(hz - g.z));
+      if (d > 0.05) cmd.heading = Math.atan2(-(tx - g.x), -(tz - g.z));
       // Into a corner it takes on the move, through a rounded one, and until it is round it: no faster than it can turn.
       let pace = speed;
       if (eased[this.leg] === 2 || Math.abs(wrap(cmd.heading - g.way)) > c.ROLL_OFF) pace = Math.min(pace, c.SPEED_ROLL);
@@ -700,7 +714,7 @@ export class OrionMind {
     const c = this.cfg;
     if (Math.hypot(x - this.gait.x, z - this.gait.z) < 0.3) return false;
     const from = this.mode;
-    if (!this.plan(x, z)) return false;
+    if (!this.plan(x, z, true)) return false;
     if (from !== 'moving') this.after = from === 'following' ? 'following' : 'idle';
     this.mode = 'moving';
     this.pace = pace > 0 ? pace : (this.keeping ? this.spare : this.own).length > c.STROLL_WITHIN ? c.SPEED_LEAD : c.SPEED_STROLL;
@@ -708,11 +722,12 @@ export class OrionMind {
   }
 
   private move(): void {
-    if (this.stale && !this.plan(this.planX, this.planZ)) {
+    if (this.stale && !this.plan(this.planX, this.planZ, true)) {
       this.mode = this.after;
       return;
     }
-    if (!this.walk(this.pace, 0, true)) return;
+    // A player standing in the only way there: it stays where it has stopped short of them.
+    if (!this.walk(this.pace, 0, true) && !(this.barred && this.gait.still && this.stopped())) return;
     this.mode = this.after;
     this.hasWay = false;
   }
@@ -912,13 +927,13 @@ export class OrionMind {
       this.rest();
       return;
     }
+    // The player has got there first and is standing by the thing.
+    const by = this.stopped() && Math.hypot(s.px - s.gx, s.pz - s.gz) < c.LEASH_NEAR;
     if (this.goalKind === 'none' || this.stale || !this.hasWay) {
       this.goalKind = s.goal;
       this.goalX = s.gx;
       this.goalZ = s.gz;
-      // Beside where the player will stand, off the line between them and the thing.
-      const beside = this.nav.spot(s.gx, s.gz, c.STOP_NEAR, c.STOP_FAR, c.STOP_WANT, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at) || this.nav.refuge(s.gx, s.gz, c.STOP_FAR, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at);
-      if (!beside || !this.plan(this.at.x, this.at.z)) {
+      if (!this.berth(s, by) || !this.plan(this.at.x, this.at.z, true)) {
         this.answer('orion.way.lost');
         this.rest();
         return;
@@ -929,6 +944,7 @@ export class OrionMind {
     if (this.time >= this.aheadAt) {
       this.aheadAt = this.time + c.CHECK_EVERY;
       this.playerAhead = this.nav.distance(s.px, s.pz, s.gx, s.gz) < this.nav.distance(g.x, g.z, s.gx, s.gz) - 1;
+      if (by && this.berth(s, true) && Math.hypot(this.at.x - this.planX, this.at.z - this.planZ) > c.CORNER_AT) this.plan(this.at.x, this.at.z, true);
     }
     // A player who has fallen behind it stops for, somewhere out of the way, and turns to look.
     const there = this.playerAhead || Math.hypot(s.px - s.gx, s.pz - s.gz) < c.LEASH_NEAR;
@@ -954,13 +970,26 @@ export class OrionMind {
     }
     // It keeps its distance ahead of a player who is coming along, at their pace.
     const pace = there ? c.SPEED_LEAD : Math.min(c.SPEED_LEAD, Math.max(c.SPEED_STROLL, Math.hypot(this.pvx, this.pvz) + (c.LEAD_GAP - dp) * 0.9));
-    if (!this.walk(pace, 0, true)) return;
+    // Stopped short of a player who stands by the thing, with no way round them: it shows them from where it is.
+    if (!this.walk(pace, 0, true) && !(this.barred && g.still && by)) return;
     if (this.own.shut >= 0) {
       this.blocked(toPlayer);
       return;
     }
     this.after = 'idle';
     this.point(s.ax, s.az, this.lines.arrival(s.goal, s.known));
+  }
+
+  /**
+   * Where it stops on bringing the player to the thing: beside where they will stand for it, off
+   * the line from there to the thing; or, with them standing `by` it already, clear of them and of
+   * the line from them to it, if there is such a place. Leaves it in `at`.
+   */
+  private berth(s: Senses, by: boolean): boolean {
+    const c = this.cfg;
+    const nav = this.nav;
+    if (by && nav.spot(s.gx, s.gz, c.STOP_NEAR, c.STOP_FAR, c.STOP_WANT, s.px, s.pz, s.ax, s.az, c.YIELD_TO, this.at)) return true;
+    return nav.spot(s.gx, s.gz, c.STOP_NEAR, c.STOP_FAR, c.STOP_WANT, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at) || nav.refuge(s.gx, s.gz, c.STOP_FAR, s.gx, s.gz, s.ax, s.az, c.STOP_OFF, this.at);
   }
 
   /** Turns to a point and raises a slab at it, with a line if there is one to go with it. */

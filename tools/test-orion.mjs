@@ -18,7 +18,7 @@ import { PIECES, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, po
 import { OrionNav, navPath } from '../src/ship/orion/nav.ts';
 import { OrionMind, swingRoom } from '../src/ship/orion/mind.ts';
 import { OrionLines, ORION_LINES, ROOM_LINES, PLACE_NAMES, ARRIVAL_LINES, allowed, everyLine } from '../src/ship/orion/lines.ts';
-import { ORION as SHIPPED } from '../src/content/tuning.ts';
+import { ORION as SHIPPED, PLAYER } from '../src/content/tuning.ts';
 import { STRINGS, t, wordCount } from '../src/content/strings.ts';
 import { ZONES, ZONE_IDS, PORTALS, SEATS, STATUS_COLUMN, zoneAt, portal, portalApproach, boxPoint } from '../src/ship/interior/shipLayout.ts';
 import { BEAT_ORDER, reached } from '../src/ship/wake/beats.ts';
@@ -1174,6 +1174,50 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   // The player sets off for the goal at once and does not look back.
   const keen = led('driveCore', goal, (sim, dt) => sim.walking(dt));
   check('[A5b] a player who goes on ahead of it is not waited for: it comes on to the end and shows them the thing', keen.arrived && keen.waited === 0 && keen.said.every((l) => !ORION_LINES.leadWait.includes(l.key)) && clean(keen), `${keen.took.toFixed(0)} s; ${cleanly(keen)}`);
+}
+
+// Asked to lead, the player runs on, gets there first and is standing by the thing when it comes up: wherever they stand.
+{
+  const wrong = [];
+  let places = 0;
+  let nearest = Infinity;
+  for (const [name, make] of Object.entries(GOALS)) {
+    const goal = make();
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dz = -3; dz <= 3; dz++) {
+        const [x, z] = centre('commons');
+        const sim = new Sim({ at: [x, z, 0], player: [x, z + 3] });
+        const px = goal.stand.x + dx;
+        const pz = goal.stand.z + dz;
+        if (sim.nav.gapAt(px, pz) < 0.45 || sim.nav.roomAt(px, pz) !== sim.nav.roomAt(goal.stand.x, goal.stand.z)) continue;
+        sim.aim(goal);
+        sim.run(1);
+        sim.ask('lead');
+        sim.send(px, pz);
+        if (sim.walkLeg === 0) continue;
+        places++;
+        // From when they stand there: how near it brings itself to them, and whether it ends by showing them the thing.
+        let there = false;
+        let near = Infinity;
+        const shown = sim.run(90, (dt) => (there = !sim.walking(dt, PLAYER.SPRINT_SPEED)), () => {
+          if (there) near = Math.min(near, sim.toPlayer);
+          return sim.mind.mode === 'idle' && sim.modes.includes('showing');
+        });
+        nearest = Math.min(nearest, near);
+        const why = [];
+        if (!shown) why.push(`never shown the thing: still ${sim.mind.mode}, ${sim.toPlayer.toFixed(2)} m from them`);
+        else if (!sim.said.some((l) => l.mode === 'showing' && Object.values(ARRIVAL_LINES).includes(l.key))) why.push('shown it without a word');
+        if (near < GIRTH + PLAYER.PLAYER_RADIUS) why.push(`walked into them: ${near.toFixed(2)} m between its middle and theirs`);
+        if (!clean(sim)) why.push(cleanly(sim));
+        if (why.length) wrong.push(`${name}, standing at (${dx}, ${dz}) from where one stands for it: ${why.join('; ')}`);
+      }
+    }
+  }
+  check(
+    `[S5.4a] a player who runs on ahead and is standing by the thing when it comes up is not walked into, and is shown the thing all the same: ${places} standing places by ${Object.keys(GOALS).length} things`,
+    places > 100 && wrong.length === 0,
+    wrong.length ? `${wrong.length} wrong: ${wrong.slice(0, 5).join(' | ')}` : `the nearest it came to them was ${nearest.toFixed(2)} m, and touching is ${(GIRTH + PLAYER.PLAYER_RADIUS).toFixed(2)} m`,
+  );
 }
 
 // Following.

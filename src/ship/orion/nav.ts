@@ -110,6 +110,8 @@ export class OrionNav {
 
   private readonly found = { x: 0, z: 0 };
   private readonly rounded = new Float32Array(2 * MAX_POINTS);
+  /** The gaps of the squares about someone stood on the deck for `round`, as they are without them. */
+  private readonly held: Float32Array;
 
   constructor(cfg: NavConfig, zones: readonly Zone[], portals: readonly Portal[], zoneAt: (x: number, z: number) => string | null) {
     this.cfg = cfg;
@@ -140,6 +142,8 @@ export class OrionNav {
     this.heap = new Int32Array(n);
     this.rank = new Float32Array(n);
     this.trail = new Int32Array(n);
+    const across = 2 * Math.ceil((cfg.PASS - cfg.CLEAR_TIGHT + cfg.CLEAR + this.cell) / this.cell) + 2;
+    this.held = new Float32Array(across * across);
 
     const index = new Map<string, number>();
     zones.forEach((r, i) => index.set(r.id, i));
@@ -552,6 +556,34 @@ export class OrionNav {
     if (!this.cross(x, z, this.found.x, this.found.z, here, out)) return this.fail(out);
     this.straighten(out);
     return true;
+  }
+
+  /**
+   * Finds a way as `route` does and rounds it as `ease` does, round someone standing at (`px`,
+   * `pz`): it keeps `PASS` off them where it keeps `CLEAR_TIGHT` off a wall, and more where it
+   * has the room. False when there is no such way; `out` is then empty.
+   */
+  round(sx: number, sz: number, gx: number, gz: number, px: number, pz: number, out: NavPath): boolean {
+    const c = this.cfg;
+    const r = c.PASS - c.CLEAR_TIGHT;
+    const far = r + c.CLEAR + this.cell;
+    const i0 = Math.max(0, Math.floor((px - far - this.x0) / this.cell));
+    const i1 = Math.min(this.nx - 1, Math.floor((px + far - this.x0) / this.cell));
+    const j0 = Math.max(0, Math.floor((pz - far - this.z0) / this.cell));
+    const j1 = Math.min(this.nz - 1, Math.floor((pz + far - this.z0) / this.cell));
+    let n = 0;
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = j * this.nx + i;
+        this.held[n++] = this.gap[k];
+        this.gap[k] = Math.min(this.gap[k], Math.max(0, Math.hypot(this.cx(i) - px, this.cz(j) - pz) - r));
+      }
+    }
+    const found = this.route(sx, sz, gx, gz, out);
+    if (found) this.ease(out);
+    n = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.gap[j * this.nx + i] = this.held[n++];
+    return found;
   }
 
   /**

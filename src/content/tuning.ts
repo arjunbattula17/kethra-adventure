@@ -504,9 +504,10 @@ export const ORION = {
   /** Standing this close to a corner, or to the end of its way, counts as at it. */
   CORNER_AT: 0.25,
   ARRIVE_BAND: 0.1,
-  /** A player in its way, looked for this far ahead, it goes round this far to one side of; where there is no room to, it stops this far short of them. */
+  /** A player is in its way when its way comes within `PASS` less `PASS_SPARE` of them: looked for this far ahead, and farther at a pace it needs more room to stop from. One standing still it finds a way round, `PASS` off them; one walking, or with no room to go round, it stops `GIVE_WAY` short of. */
   GIVE_WAY_AHEAD: 3,
   PASS: 1,
+  PASS_SPARE: 0.1,
   GIVE_WAY: 1.3,
   /** Seconds between looking again for the way to a player who keeps moving, and without getting nearer before it looks for another way. */
   REPLAN: 0.6,
