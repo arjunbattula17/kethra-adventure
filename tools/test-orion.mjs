@@ -3314,6 +3314,7 @@ function goalAt(beat, rooms) {
       else if (!/^(P|R|H|rows)$/.test(how)) wrong.push(`${id}: "${how}" is no way of showing anything`);
     }
   }
+  if ([...rows.values()].some((shown) => /(^|;)\s*P\s*(;|$)/.test(shown)) && !read('../docs/PERF_LOG.md').includes('perf-orion')) wrong.push('rows are shown by P, and docs/PERF_LOG.md has no numbers of tools/perf-orion.mjs');
   check('every check here and in the browser test is marked with a row of docs/ORION_CHECKLIST.md, and every test and picture a row names is there', rows.size > 100 && wrong.length === 0, wrong.length ? wrong.slice(0, 6).join('; ') : `${rows.size} rows, ${tests.N.size} ids on Node checks, ${tests.B.size} on browser checks`);
 }
 

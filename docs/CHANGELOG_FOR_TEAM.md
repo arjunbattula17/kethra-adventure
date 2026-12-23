@@ -22,16 +22,21 @@ production site has it.
   ending is the same if you never touch it.
 - **Why:** the brief asks for a companion that is in the room, not only a voice. A first-time
   player who is lost has someone to ask; one who is not is left alone.
-- **Measured:** the body is one draw call and 800 triangles on every tier. A pad on the deck does
-  not slide: 3.7e-15 m at most over eleven walks at 10 to 240 frames a second. 190 logic checks pass
-  in Node. The browser test plays the story with the frame in seven sections: 202 of its 203 checks
-  pass, and the one that fails is about which of two poses a body exactly 14 m away is given
-  [sourced: DECISIONS D-56, Tests].
+- **Put right in the second part:** told "Stay here", it stays. It no longer takes a player who is
+  about the aft check for a lost one. Its card stays up when you stop it at pace. A choice from the
+  card is answered at once, in the middle of whatever it was saying, and a remark cut short that way
+  is made in full another time. It waits for you in the open, not in a doorway; says nothing about a
+  sealed door before you have tried it; and has one collar lamp, where two could be read as eyes.
+- **Measured:** the body is one draw call and 800 triangles on every tier, and all 19 lit views stay
+  inside both tiers' budgets with it in them [sourced: `docs/PERF_LOG.md`, 2026-12-23]. A pad on the
+  deck does not slide: 3.7e-15 m at most over eleven walks at 10 to 240 frames a second. 259
+  logic checks pass in Node, and 274 in the browser test, which plays the story with the frame
+  in nine sections [sourced: DECISIONS D-56, Tests].
 - **Rubric line:** technical skill (a walk in which a planted foot stays planted, way-finding read
   from the ship's own layout and colliders, one draw call), game design (a guide that is optional
   and neither blocks nor spoils), polish (its own sounds and lamps).
 - **Still open:** how the walk, the sounds and the lines feel to a person; frame times on a real
-  laptop; the review's smaller findings (D-56, Remaining).
+  laptop (D-56, Remaining).
 - **To a judge, in two sentences:** "ORION's body is four slabs on one axle, and it walks by
   planting two of them and carrying itself over them, so a foot on the deck is a fixed place in the
   ship and cannot slide at any frame rate. It finds its own way from the same rooms, doorways and

@@ -1985,15 +1985,30 @@ it began, once a session was a minute old; a choice from its card kept waiting b
 remark; a slab raised in silence and lowered before the words came; a turn that wound up and stopped
 dead as it came to rest. Those are fixed too, and held to checks.
 
-**Tests** (this sandbox, software renderer), on the head of the first merge:
+**Tests** (this sandbox, software renderer):
 | Check | Result |
 |---|---|
-| `node tools/test-orion.mjs` (new) | 190 pass, 0 fail: the walk at four frame rates, the way over the ship's own layout, what it does with a player to mind, what it may say |
-| `tools/test-orion-flow.mjs --software-gl` (new; the real game in a browser, seven sections) | 202 pass, 1 fail: `[S7.9]`, whether a body just at the 14 m mark is posed as far or near (Remaining) |
-| `node tools/test-arcade-rules.mjs`, `tools/test-arcade.mjs` | 91 passed; 67 pass |
-| `tools/smoke.mjs` | all 6 passed |
+| `node tools/test-orion.mjs` (new) | 259 pass, 0 fail: the walk at four frame rates, the way over the ship's own layout, what it does with a player to mind, what it may say, and that this decision's checklist and its checks agree |
+| `tools/test-orion-flow.mjs --software-gl` (new; the real game in a browser, nine sections) | 274 pass, 0 fail |
 | `npx tsc --noEmit -p .`, `npm run build` | clean |
-| `test-relink`, `test-bypass`, `test-clearance`, `test-endings` | all passed |
+| `test-relink`, `test-bypass`, `test-clearance`, `test-endings`, `test-arcade-rules`, `test-hidden` | all passed |
+| `smoke`, `test-arcade`, `collision-check`, `test-resilience`, `test-title` | all passed |
+| `test-wake-flow` (the whole story, opening to end screen, with the frame aboard), `test-aft-check`, `test-opening-skip` | 108, 38 and 14 pass; one check fails in each, "no console warning", on the software renderer's own messages, as it does without the frame |
+| `test-levels` | 37 pass, 1 fail: the Watch Room, meant to have no room hum, has the passage's. The build from before the frame does the same |
+| `test-low-merge` | its half for the ship built for the Performance tier: 22 pass, 2 fail, two views 1 and 14 pixels over its limit at the size it was run (below), the same two by the same number on the build from before the frame. Its other half was not run to the end |
+| `stress_tests` | saves and reduced motion: 58 pass, and the console check as above. The input scene passes its first 8 checks; its fourth page then never gets through loading here, the first three still open and drawing in the same one software renderer. The build from before the frame stops at the same line |
+
+The older browser tests give the game fixed numbers of real seconds, and this machine draws about
+one frame of it a second. Those that need it were run, unchanged, with the page's pixel ratio at a
+quarter or a tenth: the same page and the same game, in fewer pixels. So were six of the new browser
+test's nine sections; the other three, the one that reads the minimap's pixels among them, were run
+at full size.
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-23, against a build of `master` from before it). One
+draw call and at most 800 triangles more in a view, on both tiers, and every one of the 19 lit views
+inside both budgets with it: the nearest to a limit is the Watch Room passage on the Performance
+tier, 148 draw calls of 150, which was 147. Its whole update takes 0.723 ms of a frame on average
+while it follows, on a processor slowed 6 times.
 
 **Remaining.**
 - Nobody has judged by eye or ear how the walk feels, how it sounds or how its lines read, and
