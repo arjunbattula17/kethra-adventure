@@ -66,6 +66,9 @@ const SIGHT_STEP = 0.1;
 const KEEP_MOUTH = 1;
 const KEEP_POINT = 2;
 const KEEP_LANE = 4;
+/** For `nearest`: a square of any piece of clear deck, or of one a doorway can be lined up for from. */
+const ANY = -1;
+const LEADS = -2;
 
 export class OrionNav {
   readonly cfg: NavConfig;
@@ -82,6 +85,13 @@ export class OrionNav {
   private readonly room: Int8Array;
   /** How far each square's middle is from the nearest solid thing, up to a little over `CLEAR`. */
   private readonly gap: Float32Array;
+  /**
+   * The piece of its room's clear deck (`CLEAR_TIGHT`) each square is part of: its squares can all be
+   * walked between, and it goes by the first of them. -1 for a square that is not clear.
+   */
+  private readonly piece: Int32Array;
+  /** For each piece, by its first square, whether an opening's line-up point is on it. */
+  private readonly leads: Uint8Array;
   /** Squares it should not stand about on. */
   private readonly keep: Uint8Array;
   /** Each opening: the rooms either side, whether it can be gone through now, and whether it ever can. */
@@ -92,6 +102,8 @@ export class OrionNav {
   /** Each opening's centre, and on each side where to line up for it and where to wait beside it: x then z, low side then high. */
   private readonly centre: Float32Array;
   private readonly lineup: Float32Array;
+  /** The piece each line-up point is on, low side then high. */
+  private readonly lined: Int32Array;
   private readonly beside: Float32Array;
 
   private readonly cost: Float32Array;
@@ -108,7 +120,9 @@ export class OrionNav {
   private readonly settled: Uint8Array;
   private readonly chain: Int16Array;
 
+  /** The place `nearest` found, and the piece of clear deck it is on. */
   private readonly found = { x: 0, z: 0 };
+  private foundOn = -1;
   private readonly rounded = new Float32Array(2 * MAX_POINTS);
   /** The gaps of the squares about someone stood on the deck for `round`, as they are without them. */
   private readonly held: Float32Array;
@@ -135,6 +149,8 @@ export class OrionNav {
     const n = this.nx * this.nz;
     this.room = new Int8Array(n);
     this.gap = new Float32Array(n);
+    this.piece = new Int32Array(n);
+    this.leads = new Uint8Array(n);
     this.keep = new Uint8Array(n);
     this.cost = new Float32Array(n);
     this.came = new Int32Array(n);
@@ -161,6 +177,7 @@ export class OrionNav {
     this.opens = new Uint8Array(p);
     this.centre = new Float32Array(2 * p);
     this.lineup = new Float32Array(4 * p);
+    this.lined = new Int32Array(2 * p);
     this.beside = new Float32Array(4 * p);
     portals.forEach((q, i) => {
       this.low[i] = q.low === null ? -1 : (index.get(q.low) ?? -1);
@@ -248,6 +265,7 @@ export class OrionNav {
       if (q.axis === 'z') this.solid(q.centre - half, q.centre + half, q.at - 0.05, q.at + 0.05, far);
       else this.solid(q.at - 0.05, q.at + 0.05, q.centre - half, q.centre + half, far);
     });
+    this.pieces();
 
     this.portals.forEach((q, i) => {
       for (let side = 0; side < 2; side++) {
@@ -258,6 +276,7 @@ export class OrionNav {
         const nzm = q.axis === 'z' ? sign : 0;
         this.lineup[o] = this.lineup[o + 1] = NaN;
         this.beside[o] = this.beside[o + 1] = NaN;
+        this.lined[2 * i + side] = -1;
         if (zone < 0) continue;
         // Out from the opening along its centre line until there is room to stand.
         const px = this.centre[2 * i];
@@ -267,9 +286,12 @@ export class OrionNav {
           for (let d = c.DOOR_LINEUP; d <= c.DOOR_LINEUP + 2.5; d += this.cell / 2) {
             const x = px + nxm * d;
             const z = pz + nzm * d;
-            if (this.roomAt(x, z) === zone && this.gapAt(x, z) >= need) {
+            const on = this.pieceAt(x, z, ANY);
+            if (on >= 0 && this.roomAt(x, z) === zone && this.gapAt(x, z) >= need) {
               this.lineup[o] = x;
               this.lineup[o + 1] = z;
+              this.lined[2 * i + side] = on;
+              this.leads[on] = 1;
               break;
             }
           }
@@ -281,7 +303,7 @@ export class OrionNav {
           const way = turn === 0 ? along : -along;
           const bx = px + (q.axis === 'z' ? way * off : nxm * c.DOOR_LINEUP);
           const bz = pz + (q.axis === 'x' ? way * off : nzm * c.DOOR_LINEUP);
-          if (this.nearest(bx, bz, zone, c.CLEAR_TIGHT, 1.5)) {
+          if (this.nearest(bx, bz, zone, c.CLEAR_TIGHT, 1.5, -1, this.lined[2 * i + side])) {
             this.beside[o] = this.found.x;
             this.beside[o + 1] = this.found.z;
           }
@@ -311,6 +333,55 @@ export class OrionNav {
       const r = clear[k + 2];
       this.disc(clear[k], clear[k + 1], r);
     }
+  }
+
+  /** Sorts the clear squares into the pieces that can be walked between, as `search` walks. */
+  private pieces(): void {
+    const need = this.cfg.CLEAR_TIGHT;
+    const queue = this.trail;
+    this.piece.fill(-1);
+    this.leads.fill(0);
+    for (let first = 0; first < this.gap.length; first++) {
+      const zone = this.room[first];
+      if (zone < 0 || this.gap[first] < need || this.piece[first] >= 0) continue;
+      let n = 1;
+      queue[0] = first;
+      this.piece[first] = first;
+      for (let m = 0; m < n; m++) {
+        for (let side = 0; side < 4; side++) {
+          const k = this.next(queue[m], side);
+          if (k < 0 || this.piece[k] >= 0 || this.room[k] !== zone || this.gap[k] < need) continue;
+          this.piece[k] = first;
+          queue[n++] = k;
+        }
+      }
+    }
+  }
+
+  /** The square on one of a square's four sides, or -1 off the edge of the grid. */
+  private next(k: number, side: number): number {
+    if (side === 0) return k % this.nx === 0 ? -1 : k - 1;
+    if (side === 1) return k % this.nx === this.nx - 1 ? -1 : k + 1;
+    if (side === 2) return k - this.nx;
+    return k + this.nx < this.gap.length ? k + this.nx : -1;
+  }
+
+  /** Whether a square is on the clear deck asked for: a piece, `ANY` or `LEADS`. */
+  private among(k: number, piece: number): boolean {
+    const on = this.piece[k];
+    return on >= 0 && (piece === ANY || (piece === LEADS ? this.leads[on] === 1 : on === piece));
+  }
+
+  /** The piece of the clear deck asked for that `search` can set out on from a point, or come to it by: its square's, or that of one on a side of it. -1 for none. */
+  private pieceAt(x: number, z: number, piece: number): number {
+    const c = this.at(x, z);
+    if (c < 0) return -1;
+    if (this.among(c, piece)) return this.piece[c];
+    for (let side = 0; side < 4; side++) {
+      const k = this.next(c, side);
+      if (k >= 0 && this.room[k] === this.room[c] && this.among(k, piece)) return this.piece[k];
+    }
+    return -1;
   }
 
   /** Lowers the gap of every square near a solid rectangle to its distance from it. */
@@ -388,35 +459,40 @@ export class OrionNav {
 
   /**
    * The nearest clear square to a point, in a room (or any, for -1), no farther than `within`; with
-   * `walk`, only one the straight line to which keeps that clear of everything. Leaves it in `found`.
+   * `walk`, only one the straight line to which keeps that clear of everything; with `piece`, only
+   * one on that piece of clear deck, or on one that `LEADS` somewhere. Leaves it in `found`, and the
+   * piece it is on in `foundOn`.
    */
-  private nearest(x: number, z: number, zone: number, need: number, within: number, walk = -1): boolean {
+  private nearest(x: number, z: number, zone: number, need: number, within: number, walk = -1, piece = ANY): boolean {
     const ci = Math.floor((x - this.x0) / this.cell);
     const cj = Math.floor((z - this.z0) / this.cell);
     const rings = Math.ceil(within / this.cell);
     let best = Infinity;
-    for (let ring = 0; ring <= rings && best === Infinity; ring++) {
+    for (let ring = 0; ring <= rings && (ring - 0.5) * this.cell < best; ring++) {
       for (let j = cj - ring; j <= cj + ring; j++) {
         if (j < 0 || j >= this.nz) continue;
         const edge = j === cj - ring || j === cj + ring;
         for (let i = ci - ring; i <= ci + ring; i += edge ? 1 : 2 * ring || 1) {
           if (i < 0 || i >= this.nx) continue;
           const k = j * this.nx + i;
-          if (this.room[k] < 0 || (zone >= 0 && this.room[k] !== zone) || this.gap[k] < need) continue;
+          if (this.room[k] < 0 || (zone >= 0 && this.room[k] !== zone) || this.gap[k] < need || !this.among(k, piece)) continue;
           const d = Math.hypot(this.cx(i) - x, this.cz(j) - z);
           if (d < best && (walk < 0 || this.clearLine(x, z, this.cx(i), this.cz(j), walk))) {
             best = d;
             this.found.x = this.cx(i);
             this.found.z = this.cz(j);
+            this.foundOn = this.piece[k];
           }
         }
       }
     }
     if (best === Infinity) return false;
-    // The point itself, when it already has the room.
-    if (this.gapAt(x, z) >= need && (zone < 0 || this.roomAt(x, z) === zone)) {
+    // The point itself, when it already has the room and can be walked to.
+    const on = this.pieceAt(x, z, piece);
+    if (on >= 0 && this.gapAt(x, z) >= need && (zone < 0 || this.roomAt(x, z) === zone)) {
       this.found.x = x;
       this.found.z = z;
+      this.foundOn = on;
     }
     return true;
   }
@@ -497,7 +573,8 @@ export class OrionNav {
 
   /**
    * Finds the way from one point to another and leaves it in `out`. From a point with no room for
-   * the frame it first walks straight to the nearest place that has. When a shut door is in the way
+   * the frame it first walks straight to the nearest place that has, and to a point with none, or
+   * cut off from the rest of the deck, it goes as near as it can. When a shut door is in the way
    * it goes as far as a place beside that door and says which (`out.shut`). False when there is no
    * way at all; `out` is then empty.
    */
@@ -511,6 +588,14 @@ export class OrionNav {
     if (!this.nearest(sx, sz, -1, c.CLEAR_TIGHT, c.START_FAR, c.START_WALK)) return false;
     let x = this.found.x;
     let z = this.found.z;
+    let on = this.foundOn;
+    // Clear deck that leads nowhere is no place to set out from, unless the goal is on it too.
+    if (this.leads[on] === 0 && !(this.nearest(gx, gz, -1, c.CLEAR_TIGHT, c.START_FAR) && this.foundOn === on)) {
+      if (!this.nearest(sx, sz, -1, c.CLEAR_TIGHT, c.START_FAR, c.START_WALK, LEADS)) return false;
+      x = this.found.x;
+      z = this.found.z;
+      on = this.foundOn;
+    }
     const from = this.roomAt(x, z);
     let to = this.roomAt(gx, gz);
     if (to < 0 && this.nearest(gx, gz, -1, c.CLEAR_TIGHT, 2)) to = this.roomAt(this.found.x, this.found.z);
@@ -551,8 +636,9 @@ export class OrionNav {
       x = this.lineup[far];
       z = this.lineup[far + 1];
       here = into === 0 ? this.low[q] : this.high[q];
+      on = this.lined[2 * q + into];
     }
-    if (!this.nearest(gx, gz, to, c.CLEAR_TIGHT, 3)) return this.fail(out);
+    if (!this.nearest(gx, gz, to, c.CLEAR_TIGHT, c.START_FAR, -1, on)) return this.fail(out);
     if (!this.cross(x, z, this.found.x, this.found.z, here, out)) return this.fail(out);
     this.straighten(out);
     return true;

@@ -682,6 +682,13 @@ const WALLS = walls();
  */
 const TABLES = [[17.1, 18.9], [20, 21.8], [22.9, 24.7]].map(([z0, z1]) => ({ box: { min: { x: -9.45, y: 0, z: z0 }, max: { x: -3.85, y: 1, z: z1 } } }));
 
+/**
+ * And four stacks of cases in the Cargo Hold, the aisles between them a hair wider than the frame
+ * must have, and off the grid's squares: where they cross, three squares are clear enough to stand
+ * on, and no way leads to them. (This test's own too.)
+ */
+const STACKS = [[-22.2, -20.57], [-19.43, -17.6]].flatMap(([x0, x1]) => [[59.9, 62.48], [63.62, 66.2]].map(([z0, z1]) => ({ box: { min: { x: x0, y: 0, z: z0 }, max: { x: x1, y: 2, z: z1 } } })));
+
 function ship(open = [], clear = [], furniture = []) {
   const nav = new OrionNav(ORION, zones, PORTALS, zoneAt);
   for (const id of open) nav.setOpen(id, true);
@@ -770,6 +777,92 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   check('[A7] where a locked door is in the way, its way ends beside that door, on the near side, clear of the opening', waits.length === 0, waits.slice(0, 3).join('; '));
   check('[S2.6] every way keeps its middle clear of the walls by more than its own half-width', tight >= ORION.CLEAR_TIGHT - 0.02, `least ${tight.toFixed(2)} m, half-width ${(hipX(ORION, 3) + ORION.SLAB_W / 2).toFixed(2)} m`);
   check('[S7.4] finding a way is light work', ms / routes < 2 && longest < 25, `${(ms / routes).toFixed(2)} ms on average, ${longest.toFixed(1)} ms at most`);
+
+  // Inside each room, from anywhere the frame can stand to anywhere the player can: a good many in
+  // the corners, and of the goals, a good many where only the player fits. With the locked doors
+  // shut, and with this test's furniture and without.
+  {
+    const rand = stream(0xd4);
+    const lost = [];
+    const off = [];
+    const hit = [];
+    let asked = 0;
+    let least = Infinity;
+    let out = Infinity;
+    let past = 0;
+    for (const nav of [ship(), ship([], [], TABLES), ship([], [], STACKS)]) {
+      for (const id of ZONE_IDS) {
+        const r = ZONES[id];
+        // The room's deck with that much room on it: points an eighth of a metre apart, all joined to one another.
+        const STEP = 0.125;
+        const wide = Math.floor((r.x1 - r.x0) / STEP);
+        const deep = Math.floor((r.z1 - r.z0) / STEP);
+        const spot = (k) => [r.x0 + ((k % wide) + 0.5) * STEP, r.z0 + (Math.floor(k / wide) + 0.5) * STEP];
+        const joined = (need) => {
+          const left = Array.from({ length: wide * deep }, (v, k) => nav.gapAt(...spot(k)) >= need);
+          let most = [];
+          for (let k = 0; k < left.length; k++) {
+            if (!left[k]) continue;
+            const piece = [k];
+            left[k] = false;
+            for (let n = 0; n < piece.length; n++) {
+              const [i, j] = [piece[n] % wide, Math.floor(piece[n] / wide)];
+              for (const [u, v] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) {
+                if (u < 0 || v < 0 || u >= wide || v >= deep || !left[v * wide + u]) continue;
+                left[v * wide + u] = false;
+                piece.push(v * wide + u);
+              }
+            }
+            if (piece.length > most.length) most = piece;
+          }
+          return most.map(spot);
+        };
+        const deck = joined(ORION.CLEAR);
+        const tight = joined(ORION.CLEAR_TIGHT);
+        const from = (points, x, z) => points.reduce((least, [u, v]) => Math.min(least, Math.hypot(u - x, v - z)), Infinity);
+        const point = (need, most = Infinity) => {
+          for (;;) {
+            let x = r.x0 + rand() * (r.x1 - r.x0);
+            let z = r.z0 + rand() * (r.z1 - r.z0);
+            if (rand() < 0.25) {
+              x = rand() < 0.5 ? r.x0 + rand() : r.x1 - rand();
+              z = rand() < 0.5 ? r.z0 + rand() : r.z1 - rand();
+            }
+            if (nav.gapAt(x, z) >= need && nav.gapAt(x, z) < most) return [x, z];
+          }
+        };
+        for (let n = 0; n < 200; n++) {
+          const [sx, sz] = point(ORION.CLEAR_TIGHT);
+          const [gx, gz] = point(PLAYER.PLAYER_RADIUS, n % 4 ? Infinity : ORION.CLEAR_TIGHT);
+          asked++;
+          const name = `${id} ${sx.toFixed(2)}, ${sz.toFixed(2)} to ${gx.toFixed(2)}, ${gz.toFixed(2)}`;
+          if (!nav.route(sx, sz, gx, gz, path) || path.shut >= 0) {
+            lost.push(name);
+            continue;
+          }
+          const p = path.points;
+          for (let k = 1; k < path.count; k++) {
+            const door = through(nav, p[2 * k - 2], p[2 * k - 1], p[2 * k], p[2 * k + 1]);
+            if (door) hit.push(`${name}: ${door}`);
+            const steps = Math.ceil(Math.hypot(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]) / 0.1);
+            let clear = Infinity;
+            for (let i = 0; i <= steps; i++) clear = Math.min(clear, nav.gapAt(p[2 * k - 2] + ((p[2 * k] - p[2 * k - 2]) * i) / steps, p[2 * k - 1] + ((p[2 * k + 1] - p[2 * k - 1]) * i) / steps));
+            // Out of a place cut off from the rest of the deck, it walks straight to where it has the room.
+            if (k === 1 && clear < ORION.CLEAR_TIGHT - 0.02 && from(tight, sx, sz) > STEP) out = Math.min(out, clear);
+            else least = Math.min(least, clear);
+          }
+          // It ends on the goal where that is on such deck, and otherwise as near it as such deck comes, or nearer.
+          const end = Math.hypot(p[2 * path.count - 2] - gx, p[2 * path.count - 1] - gz);
+          const near = nav.gapAt(gx, gz) >= ORION.CLEAR ? 0 : from(deck, gx, gz);
+          past = Math.max(past, end - near);
+          if (end > near + 0.01) off.push(`${name}: ends ${end.toFixed(2)} m off, and deck with room to spare comes within ${near.toFixed(2)} m`);
+        }
+      }
+    }
+    check(`[D4] nor does it miss one inside a room, from anywhere it can stand to anywhere the player can: ${asked} ways, bare rooms and furnished`, lost.length === 0, lost.length ? `${lost.length} not found: ${lost.slice(0, 3).join('; ')}` : '');
+    check('[D4] and each ends on the goal, or where there is no room for it there, as near as the deck with room to spare comes', off.length === 0, off.length ? `${off.length} do not: ${off.slice(0, 3).join('; ')}` : `never more than ${past.toFixed(2)} m farther`);
+    check('[S2.6] and each keeps its middle clear of everything by more than its own half-width, and crosses no shut door', least >= ORION.CLEAR_TIGHT - 0.02 && out >= ORION.START_WALK - 0.02 && hit.length === 0, hit.length ? hit.slice(0, 3).join('; ') : `least ${least.toFixed(2)} m; walking out of a place cut off from the rest, ${out.toFixed(2)} m`);
+  }
 
   // Corners rounded so that they can be taken striding: over the bare ship, and with tables to go round.
   const rand = stream(31);
