@@ -1545,6 +1545,66 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     if (!idle.walking(dt)) idle.send(-15.2 + (n++ % 2 ? 5 : -5), 60);
   });
   check('[S3.7a] with nothing for the player to do, nobody is lost', idle.said.every((l) => !ORION_LINES.lost.includes(l.key)));
+
+  // A walk made in its company is no wandering. The player has stood by the thing, walks a long way
+  // off, and is led back to it: with the walk out, more than it takes to look lost, and no nearer than they began.
+  {
+    const goal = GOALS.turretDoor();
+    const back = new Sim({ at: [goal.stand.x + 3, goal.stand.z + 2, 0], player: [goal.stand.x, goal.stand.z] });
+    back.aim(goal);
+    back.run(3);
+    let walked = 0;
+    const walk = (dt, on) => {
+      const x = back.s.px;
+      const z = back.s.pz;
+      on(dt);
+      walked += Math.hypot(back.s.px - x, back.s.pz - z);
+    };
+    for (const room of ['portEngine', 'driveCore', 'stbdEngine']) {
+      back.send(...centre(room));
+      back.run(90, (dt) => walk(dt, () => back.walking(dt)), () => back.walkLeg >= back.walkPath.count);
+    }
+    back.run(60, () => {}, () => back.mind.mode === 'idle' && back.gait.still && back.toPlayer < ORION.TAG_NEAR + 6);
+    const out = walked;
+    back.ask('lead');
+    back.send(goal.stand.x, goal.stand.z);
+    const shown = back.run(150, (dt) => walk(dt, () => follows(back, dt, true)), () => back.mind.mode === 'idle' && back.modes.includes('showing'));
+    const at = back.said.length;
+    back.run(30);
+    check(
+      '[S3.7a] a walk made in its company is not counted as wandering: a player led back to the thing after a long walk away from it is not then asked if they are lost',
+      shown && out < ORION.LOST_WALK && walked > ORION.LOST_WALK && back.said.slice(at).every((l) => !ORION_LINES.lost.includes(l.key)) && back.mind.mode === 'idle',
+      `${out.toFixed(0)} m out alone and ${(walked - out).toFixed(0)} m back behind it; in the half minute after it showed them the thing it said ${back.said.slice(at).map((l) => `"${l.text}"`).join(' ') || 'nothing'}`,
+    );
+    check('[S3.7b] nor does it come over to them', back.modes.slice(back.modes.lastIndexOf('showing')).join(' ') === 'showing idle', back.modes.slice(back.modes.lastIndexOf('showing')).join(' '));
+  }
+  // Nor is one made following: twice round the rooms aft with it, and then it is told to stay.
+  {
+    const along = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+    along.aim(GOALS.helmSeat());
+    along.run(3);
+    along.ask('with');
+    let walked = 0;
+    for (const room of ['cargo', 'driveCore', 'commons', 'cargo', 'driveCore', 'commons']) {
+      along.send(...centre(room));
+      along.run(90, (dt) => {
+        const x = along.s.px;
+        const z = along.s.pz;
+        along.walking(dt);
+        walked += Math.hypot(along.s.px - x, along.s.pz - z);
+      }, () => along.walkLeg >= along.walkPath.count);
+    }
+    along.run(30, () => {}, () => along.parkedFor > 0.5 && along.toPlayer <= ORION.FOLLOW_FAR + 0.5);
+    const at = along.said.length;
+    along.ask('stay');
+    along.run(30);
+    const since = along.said.slice(at);
+    check(
+      '[S3.7a] told to stay after a long walk in its company, it does not answer that the player looks lost',
+      walked > ORION.LOST_WALK && since.length === 1 && ORION_LINES.stay.includes(since[0].key) && along.mind.mode === 'idle',
+      `${walked.toFixed(0)} m walked with it; then ${since.map((l) => `"${l.text}"`).join(' ')}`,
+    );
+  }
 }
 
 // Left alone it stays nearby without following.
