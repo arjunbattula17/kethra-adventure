@@ -188,6 +188,8 @@ export class OrionMind {
   private playerAhead = false;
   /** Walking, the player is in its way and it is stopping short of them. */
   private barred = false;
+  /** Leading, it has stopped short of them, and there is no way round. */
+  private penned = false;
   /** Where the player stood when it last looked for a way round them. */
   private stoodX = NaN;
   private stoodZ = NaN;
@@ -408,7 +410,7 @@ export class OrionMind {
     // While another line is up E opens no card; one that is up it still puts away.
     this.offering = this.awake >= 1 && !s.held && (!s.hushed || this.attending);
     this.lamp =
-      this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil || (s.speaking && this.awake >= 1) ? 'talk' : this.waiting || this.shutDoor >= 0 ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
+      this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil || (s.speaking && this.awake >= 1) ? 'talk' : this.waits ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
   }
 
   /** The player's speed, from where they were a frame ago; a jump too far to have been walked is a new start. */
@@ -453,6 +455,11 @@ export class OrionMind {
     this.pace = c.SPEED_MEET;
     this.greet = 'orion.body.wake';
     this.greetUntil = Infinity;
+  }
+
+  /** Whether it is stopped and waiting on something: the player to come, or to let it by, or a door to be opened. */
+  private get waits(): boolean {
+    return this.waiting || this.shutDoor >= 0 || (this.mode === 'leading' && this.penned);
   }
 
   /** Back to standing about. */
@@ -1047,8 +1054,23 @@ export class OrionMind {
     }
     // It keeps its distance ahead of a player who is coming along, at their pace.
     const pace = there ? c.SPEED_LEAD : Math.min(c.SPEED_LEAD, Math.max(c.SPEED_STROLL, Math.hypot(this.pvx, this.pvz) + (c.LEAD_GAP - dp) * 0.9));
-    // Stopped short of a player who stands by the thing, with no way round them: it shows them from where it is.
-    if (!this.walk(pace, 0, true) && !(this.barred && g.still && by)) return;
+    const come = this.walk(pace, 0, true);
+    this.penned = !come && this.barred && g.still;
+    if (!come && !this.penned) {
+      this.waitSince = this.time;
+      this.waitSaid = false;
+      return;
+    }
+    // Stopped short of a player it has no way round, it tells them so and waits for them to let it by. By the thing it shows them from where it is.
+    if (this.penned && !by) {
+      if (this.time - this.waitSince > c.LEAD_PATIENCE) this.rest();
+      else if (!this.waitSaid && this.time - this.waitSince > c.PENNED_SECONDS && this.time >= this.waitLineAt) {
+        this.waitSaid = true;
+        this.waitLineAt = this.time + c.WAIT_LINE_GAP;
+        this.answer('orion.lead.barred');
+      }
+      return;
+    }
     if (this.own.shut >= 0) {
       this.blocked(toPlayer);
       return;
@@ -1193,7 +1215,7 @@ export class OrionMind {
       return;
     }
     // Nobody asked: only standing, to a player close by, with a pause since it last spoke.
-    if (this.attending || this.waiting || this.shutDoor >= 0 || !this.gait.still || this.time < this.quietUntil || dp > c.REMARK_RANGE) return;
+    if (this.attending || this.waits || !this.gait.still || this.time < this.quietUntil || dp > c.REMARK_RANGE) return;
     if (this.mode === 'meeting' || this.mode === 'moving' || this.mode === 'showing') return;
     if (this.greet !== null) {
       if (dp > c.MEET + 1.5) return;

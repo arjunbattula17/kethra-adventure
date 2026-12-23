@@ -109,7 +109,7 @@ export function allowed(key: StringKey, known: Known): boolean {
 
 /** Every line the frame can say, for the tests: each is checked against every state of the game. */
 export function everyLine(): StringKey[] {
-  const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.far.nomap', 'orion.way.room', 'orion.way.room.nomap', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.door.wait', 'orion.note.sealed', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
+  const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.far.nomap', 'orion.way.room', 'orion.way.room.nomap', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.lead.barred', 'orion.door.wait', 'orion.note.sealed', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
   for (const group of Object.values(ORION_LINES)) for (const key of group) all.add(key);
   for (const key of Object.values(ROOM_LINES)) all.add(key);
   for (const key of Object.values(ARRIVAL_LINES)) all.add(key);

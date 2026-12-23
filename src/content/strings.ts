@@ -271,6 +271,7 @@ export const STRINGS = {
   'orion.lead.wait.1': 'I will wait. It is most of what I do.',
   'orion.lead.wait.2': 'Still here. Take your time.',
   'orion.lead.wait.3': 'You stopped. So did I.',
+  'orion.lead.barred': 'The way is through you. I can wait.',
   'orion.lead.door': 'This is the door. Doors are your department.',
   'orion.lead.box': 'That box on the wall. I do not do locks. No hands.',
   'orion.lead.seat': 'That seat. I would take it, but look at me.',

@@ -533,8 +533,9 @@ export const ORION = {
   LEAD_GAP: 4,
   LEASH_FAR: 7.5,
   LEASH_NEAR: 4.5,
-  /** It waits this long for a player who has stopped following, and then stands down. */
+  /** It waits this long for a player who has stopped following, or who stands in its only way, and then stands down; the one in its way it tells so after this many seconds. */
   LEAD_PATIENCE: 60,
+  PENNED_SECONDS: 2.5,
   /** Where it stops on bringing the player to something: this far from where they will stand, and this far off the line from there to the thing. */
   STOP_NEAR: 1.2,
   STOP_FAR: 3.2,

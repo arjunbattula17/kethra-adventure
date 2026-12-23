@@ -1431,6 +1431,34 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[A5b] a player who goes on ahead of it is not waited for: it comes on to the end and shows them the thing', keen.arrived && keen.waited === 0 && keen.said.every((l) => !ORION_LINES.leadWait.includes(l.key)) && clean(keen), `${keen.took.toFixed(0)} s; ${cleanly(keen)}`);
 }
 
+// Asked to lead by a player who stands before the very doorway the way goes through, with no room to pass them.
+{
+  const [x, z] = centre('foreSpine');
+  const door = portalApproach(portal('commonsFore'), -1, 1);
+  const goal = GOALS.turretDoor();
+  const held = new Sim({ at: [x, z, 0], player: [door.x, door.z] });
+  held.aim(goal);
+  held.run(1);
+  held.ask('lead');
+  held.run(12);
+  const at = { gap: held.toPlayer, still: held.gait.still, mode: held.mind.mode, lamp: held.mind.lamp, said: keys(held).slice(1).join() };
+  // They step to one side of the passage, and come along once it is by.
+  held.s.px += 1.4;
+  held.send(goal.stand.x, goal.stand.z);
+  const shown = held.run(120, (dt) => follows(held, dt, held.nav.distance(held.gait.pose.x, held.gait.pose.z, goal.stand.x, goal.stand.z) <= held.nav.distance(held.s.px, held.s.pz, goal.stand.x, goal.stand.z) + 1.5), () => held.modes.includes('showing'));
+  check(
+    '[A5b] where its only way is through the place the player stands, it stops short of them, tells them so, once, its lamps saying it waits, and leads on when they step aside',
+    at.still && at.mode === 'leading' && at.lamp === 'wait' && at.gap >= GIRTH + PLAYER.PLAYER_RADIUS && at.said === 'orion.lead.barred' && shown && keys(held).filter((k) => k === 'orion.lead.barred').length === 1 && clean(held),
+    `${at.gap.toFixed(2)} m from them, ${at.mode}, lamp ${at.lamp}, having said ${at.said || 'nothing'}; then ${shown ? 'it brought them to the thing' : `${held.mind.mode}, not at the thing`}`,
+  );
+  const left = new Sim({ at: [x, z, 0], player: [door.x, door.z] });
+  left.aim(goal);
+  left.run(1);
+  left.ask('lead');
+  left.run(ORION.LEAD_PATIENCE + 15);
+  check('[A5b] and stands down if they never do, as it does for one who never comes', left.mind.mode === 'idle' && keys(left).filter((k) => k === 'orion.lead.barred').length === 1, `${left.mind.mode} after ${(ORION.LEAD_PATIENCE + 15).toFixed(0)} s, having said ${keys(left).slice(1).join() || 'nothing'}`);
+}
+
 // Asked to lead, the player runs on, gets there first and is standing by the thing when it comes up: wherever they stand.
 {
   const wrong = [];
