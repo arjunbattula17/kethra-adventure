@@ -41,11 +41,15 @@ export interface EngineRoom {
 }
 
 const _tint = new THREE.Color();
+/** Seconds the pressure stack pours for when it opens. */
+const POUR = 0.55;
 
 export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<EngineRoom> {
   const { zone: r, kit } = z;
-  // Seen from the far side of the hold, and from the other engine, through two doorways: its small parts are not.
-  z.lod = { size: 0.42, within: 12 };
+  // Its parts under a metre are drawn for whoever is in it or in the hold, and not from the other engine
+  // room: from there it is twenty metres off through two doorways, and the Performance tier's budget
+  // will not stretch to two whole drives at once.
+  z.lod = { size: 1, within: 15.5 };
   await buildShell(z, { lamps: false, seams: false });
   const b = new Bay(z, side);
   const drive = buildDrive(b);
@@ -83,6 +87,18 @@ export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<EngineRoo
       });
     }
   };
+  /**
+   * One puff of the big release. The stack's mouth is a metre and a half under the ceiling, so it goes
+   * straight up, strikes, and runs out along it as far as the pistons before it cools and sinks.
+   */
+  const plume = () => {
+    const s = drive.stack;
+    const a = rnd(0, Math.PI * 2);
+    vapour.add({ x: s.x + rnd(-0.12, 0.12), y: s.y, z: s.z + rnd(-0.12, 0.12), vx: Math.cos(a) * rnd(0.4, 2.2), vy: rnd(2.6, 6.2), vz: Math.sin(a) * rnd(0.4, 2.2), life: rnd(1.5, 3), from: 0.34, to: rnd(1.8, 3.2), alpha: 0.6, drag: 1.35, lift: -0.22 });
+  };
+  /** Seconds the stack has left to pour, and what is owed of the next puff. */
+  let pouring = 0;
+  let owed = 0;
   const events: ClockEvents = {
     top: (k) => room.heard.top?.(k),
     land(k) {
@@ -95,11 +111,9 @@ export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<EngineRoo
       room.heard.release?.();
       if (!z.group.visible) return;
       const s = drive.stack;
-      // The plume, then what is left of it, hanging under the ceiling.
-      for (let n = 0; n < 34; n++) {
-        const a = rnd(0, Math.PI * 2);
-        vapour.add({ x: s.x + rnd(-0.1, 0.1), y: s.y, z: s.z + rnd(-0.1, 0.1), vx: Math.cos(a) * rnd(0.6, 2.6), vy: rnd(1.4, 4.4), vz: Math.sin(a) * rnd(0.6, 2.6), life: rnd(1.3, 2.9), from: 0.3, to: rnd(1.6, 2.8), alpha: 0.58, drag: 1.7, lift: 0.4 });
-      }
+      // The stack pours for half a second (follow), then what is left hangs under the ceiling.
+      pouring = POUR;
+      for (let n = 0; n < 14; n++) plume();
       for (let n = 0; n < 12; n++) {
         const a = rnd(0, Math.PI * 2);
         vapour.add({ x: s.x + Math.cos(a) * rnd(0.3, 1.6), y: s.y + rnd(0.2, 0.7), z: s.z + Math.sin(a) * rnd(0.3, 1.6), vx: Math.cos(a) * rnd(0.15, 0.6), vy: 0.12, vz: Math.sin(a) * rnd(0.15, 0.6), life: rnd(4, 6.2), from: 1.4, to: rnd(3, 4.4), alpha: 0.2, drag: 0.5, lift: 0 });
@@ -137,6 +151,11 @@ export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<EngineRoo
       leaking = 0;
       const p = drive.leaks[Math.floor(Math.random() * drive.leaks.length)];
       vapour.add({ x: p.x, y: p.y, z: p.z, vx: rnd(-0.12, 0.12) - side * 0.12, vy: rnd(0.25, 0.6), vz: rnd(-0.12, 0.12), life: rnd(1.1, 2.0), from: 0.06, to: rnd(0.35, 0.7), alpha: 0.24, drag: 0.6, lift: 0.12 });
+    }
+    if (pouring > 0) {
+      owed += Math.min(dt, pouring) * (36 / POUR);
+      pouring -= dt;
+      for (; owed >= 1; owed--) plume();
     }
     if (camera) vapour.update(dt, camera, lightOf, _tint);
   };

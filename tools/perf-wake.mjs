@@ -5,14 +5,19 @@
 // the turn is what a budget is held to: the worst way to face from that spot.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/perf-wake.mjs [--tiers=low,medium,high] [--cpu-low=6] [--seconds=6] [--views=cabin-dark,...]
+//   node tools/perf-wake.mjs [--tiers=low,medium,high] [--cpu-low=6] [--seconds=6] [--views=cabin-dark,...] [--one-page]
+//
+// --one-page takes the views one after another in one page for each beat, instead of a fresh page for
+// every view: the wait for the shaders to compile is then paid once, not thirty times, which on a laptop
+// is half an hour. The counts are the same. The views that need something done first keep their own page.
 //
 // Views: every zone of the ship from a spot that sees the most of its neighbours, with all three
 // locked doors open (the most there is to draw), the Watch Room and the Commons in the blackout as
 // well, the turret with Clearance running, and the last shot outside.
 // Frame time is the interval between frames drawn with vsync on, so it cannot read under 16.7 ms on
 // a 60 Hz display: the targets are p95 at or under 33 ms on Performance and 17 ms on Quality.
-// Programs is how many shader programs the renderer holds once the view has been seen.
+// Programs is how many shader programs the renderer holds once the view has been seen. "Over 50" is how
+// many of the frames took longer than 50 ms, and the longest of them.
 import { chromium } from 'playwright';
 import { SEATS, WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
 
@@ -22,6 +27,7 @@ const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 const TIERS = opt('tiers', 'low,high').split(',');
 const CPU_LOW = Number(opt('cpu-low', 6));
 const SECONDS = Number(opt('seconds', 6));
+const ONE_PAGE = args.includes('--one-page');
 
 /** name: [beat, x, z, starting yaw in degrees, what to do first]. */
 const VIEWS = {
@@ -73,15 +79,25 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
 const rows = [];
+// With --one-page, the page still open and what it is on. One at a time (two would slow each other), so
+// the views go beat by beat, those that need a page of their own last.
+let kept = null;
+let keptAt = null;
+if (ONE_PAGE) WANT.sort((a, b) => (VIEWS[a][4] ? 1 : 0) - (VIEWS[b][4] ? 1 : 0) || VIEWS[a][0].localeCompare(VIEWS[b][0]));
 for (const tier of TIERS) {
   for (const name of WANT) {
     const [beat, x, z, yaw, first] = VIEWS[name];
-    const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
     const cpu = tier === 'low' ? CPU_LOW : 1;
+    const key = ONE_PAGE && !first ? `${tier} ${beat}` : null;
+    const fresh = !key || key !== keptAt;
+    if (fresh && kept) await kept.close();
+    const page = fresh ? await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 }) : kept;
+    kept = key ? page : null;
+    keptAt = key;
     // Slowed from before the page loads, as a slow machine is: the game's start-up benchmark and its
     // runtime governor then settle where they would on one.
-    if (cpu > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: cpu });
-    await page.goto(LEGACY ? `${BASE}?newGame=1&skipIntro=1&tier=${tier}&seed=7` : `${BASE}?beat=${beat}&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
+    if (fresh && cpu > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: cpu });
+    if (fresh) await page.goto(LEGACY ? `${BASE}?newGame=1&skipIntro=1&tier=${tier}&seed=7` : `${BASE}?beat=${beat}&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction((legacy) => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && (legacy || window.__DEBUG__.flow.director?.free), LEGACY, { timeout: 240000, polling: 250 });
     await page.evaluate(({ x, z, yaw }) => {
       const p = window.__DEBUG__.engine.getCurrentScene().player;
@@ -152,15 +168,15 @@ for (const tier of TIERS) {
       deltas.sort((a, b) => a - b);
       const q = (p) => deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * p))] ?? 0;
       const pacing = engine.getPacingState();
-      return { calls: calls / drawn, tris: tris / drawn, maxCalls, maxTris, p50: q(0.5), p95: q(0.95), frames: drawn, programs: info.programs?.length ?? 0, scale: pacing.renderScale, capped: pacing.capped };
+      return { calls: calls / drawn, tris: tris / drawn, maxCalls, maxTris, p50: q(0.5), p95: q(0.95), max: q(1), over50: deltas.filter((d) => d > 50).length, frames: drawn, programs: info.programs?.length ?? 0, scale: pacing.renderScale, capped: pacing.capped };
     }, { seconds: SECONDS, turns });
-    await page.close();
+    if (!key) await page.close();
     const [callBudget, triBudget] = BUDGET[tier][name === 'outro' ? 'space' : 'ship'];
     const target = tier === 'low' ? 33.4 : 17.4;
     rows.push({ tier, name, cpu, ...r, callBudget, triBudget, target });
     console.log(
       `${tier.padEnd(5)} ${name.padEnd(17)} calls ${r.calls.toFixed(0).padStart(4)} (peak ${String(r.maxCalls).padStart(4)}, budget ${callBudget})  tris ${(r.tris / 1000).toFixed(0).padStart(4)}k (peak ${(r.maxTris / 1000).toFixed(0)}k, budget ${triBudget / 1000}k)  ` +
-        `p50 ${r.p50.toFixed(1).padStart(5)} ms  p95 ${r.p95.toFixed(1).padStart(5)} ms (target ${target.toFixed(0)}, cpu x${cpu}${r.capped ? ', capped at 30' : ''}${r.scale < 1 ? `, scale ${r.scale}` : ''})  programs ${r.programs}`,
+        `p50 ${r.p50.toFixed(1).padStart(5)} ms  p95 ${r.p95.toFixed(1).padStart(5)} ms (target ${target.toFixed(0)}, cpu x${cpu}${r.capped ? ', capped at 30' : ''}${r.scale < 1 ? `, scale ${r.scale}` : ''})  over 50 ms ${String(r.over50).padStart(3)}/${r.frames} (max ${r.max.toFixed(0)})  programs ${r.programs}`,
     );
   }
 }

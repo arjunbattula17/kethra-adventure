@@ -60,6 +60,7 @@ function cloudTexture(): THREE.CanvasTexture {
 
 const _right = new THREE.Vector3();
 const _up = new THREE.Vector3();
+const _eye = new THREE.Vector3();
 
 export class Vapour {
   readonly mesh: THREE.Mesh;
@@ -139,16 +140,20 @@ export class Vapour {
     }
     _right.setFromMatrixColumn(camera.matrixWorld, 0);
     _up.setFromMatrixColumn(camera.matrixWorld, 1);
+    _eye.setFromMatrixPosition(camera.matrixWorld);
     const pos = this.position.array as Float32Array;
     const col = this.color.array as Float32Array;
     const uv = this.uv.array as Float32Array;
     puffs.forEach((p, i) => {
       const k = p.age / p.life;
       const half = (p.from + (p.to - p.from) * Math.sqrt(k)) / 2;
+      // A puff about to swallow the eye thins out and is gone: it would only be a grey sheet over the
+      // whole view, and a dozen of those at once is the dearest thing in the room to draw.
+      const clear = Math.min(1, Math.max(0, (Math.hypot(p.x - _eye.x, p.y - _eye.y, p.z - _eye.z) - 0.5) / (0.7 + half)));
       // Quickly there, slowly gone.
-      const alpha = p.alpha * Math.min(1, k / 0.12) * (1 - k) ** 1.4;
-      const c = Math.cos(p.turn) * half;
-      const s = Math.sin(p.turn) * half;
+      const alpha = p.alpha * Math.min(1, k / 0.12) * (1 - k) ** 1.4 * clear;
+      const c = clear === 0 ? 0 : Math.cos(p.turn) * half;
+      const s = clear === 0 ? 0 : Math.sin(p.turn) * half;
       const u0 = (p.tile % 2) * 0.5;
       const v0 = p.tile > 1 ? 0 : 0.5;
       if (p.dust) out.setRGB(0.55, 0.5, 0.42);

@@ -141,9 +141,10 @@ for (const [how, tier] of [['built for the Performance tier', 'low'], ['built fo
           for (const merged of merge.merged) for (const run of merged.runs) if (!run.on) off++;
           for (const thing of merge.loose) if (!thing.on) off++;
           draw(asDrawn);
-          // Every zone in sight seen all round, and a view that holds everything.
+          // Every zone in sight seen all round, and a view that holds everything. From where the eye is:
+          // the small parts of a room meant to be seen from near by (an owner's `within`) go by distance.
           const whole = new Map([...scene.sight.windows.keys()].map((zone) => [zone, [-Math.PI, Math.PI]]));
-          merge.update(whole, 0, 0, 0, { intersectsSphere: () => true });
+          merge.update(whole, x, z, 0, { intersectsSphere: () => true });
           draw(everything);
           let differ = 0;
           for (let p = 0; p < asDrawn.length; p += 4) if (asDrawn[p] !== everything[p] || asDrawn[p + 1] !== everything[p + 1] || asDrawn[p + 2] !== everything[p + 2]) differ++;

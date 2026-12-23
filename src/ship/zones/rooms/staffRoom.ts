@@ -140,8 +140,8 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   const faces = print(s, 'staff:crew', 1.5, 1.04, 330, paintCrew);
   faces.position.z = 0.0515;
   crew.add(faces);
-  // Pinned round it: a ticket, a pressed leaf, a strip of tape.
-  for (const [x, y, w, h, mat, lean] of [[0.62, -0.44, 0.2, 0.1, f.amber, 0.14], [-0.66, 0.44, 0.1, 0.16, f.leafPale, 0.3], [-0.6, -0.46, 0.18, 0.12, f.paper, -0.1]] as const) slab(crew, w, h, 0.004, mat, x, y, 0.055, 0.001).rotation.z = lean;
+  // Pinned in its top corners, clear of the names: a pressed leaf and a ticket.
+  for (const [x, y, w, h, mat, lean] of [[0.63, 0.445, 0.2, 0.1, f.amber, 0.14], [-0.66, 0.44, 0.1, 0.16, f.leafPale, 0.3]] as const) slab(crew, w, h, 0.004, mat, x, y, 0.055, 0.001).rotation.z = lean;
   mount(z, L.n, crew, 8.75, 1.82, { ghost: true, bare: true });
   const picture = stripLamp(kit, 0.9, f.lensWarm);
   mount(z, L.n, picture, 8.75, 2.54, { ghost: true, bare: true });
@@ -569,7 +569,7 @@ function paintCrew(g: CanvasRenderingContext2D, w: number, h: number): void {
     g.fillStyle = rng() > 0.5 ? 'rgba(255,230,180,0.09)' : 'rgba(30,15,0,0.12)';
     g.fillRect(rng() * w, rng() * h, 2, 1.5);
   }
-  g.fillStyle = '#efe6cf';
+  g.fillStyle = '#d3cab3';
   g.font = `700 ${Math.round(h * 0.085)}px Rajdhani, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -585,7 +585,8 @@ function paintCrew(g: CanvasRenderingContext2D, w: number, h: number): void {
     g.rotate([-0.02, 0.014, -0.008][i]);
     g.fillStyle = 'rgba(0,0,0,0.35)';
     g.fillRect(-pw / 2 + 3, -ph / 2 + 4, pw, ph);
-    g.fillStyle = '#efe9da';
+    // Not white: this close under the picture lamp, white paper glares.
+    g.fillStyle = '#b3ab9a';
     g.fillRect(-pw / 2, -ph / 2, pw, ph);
     const sky = g.createLinearGradient(0, -ph / 2, 0, ph / 2);
     sky.addColorStop(0, ['#e0b878', '#8fb4c8', '#c79aa0'][i]);
@@ -633,7 +634,7 @@ function paintCrew(g: CanvasRenderingContext2D, w: number, h: number): void {
       g.fill();
     }
     g.restore();
-    g.fillStyle = '#efe6cf';
+    g.fillStyle = '#d3cab3';
     g.font = `700 ${Math.round(h * 0.07)}px Rajdhani, sans-serif`;
     g.textAlign = 'center';
     g.fillText(t(key), x + pw / 2, h * 0.92);

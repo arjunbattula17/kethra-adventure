@@ -45,7 +45,7 @@ export async function board(context, { beat = 'pilot', tier = 'low', width = 960
  */
 export async function settled(page) {
   await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 6000, polling: 100 }).catch(() => {});
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 120000, polling: 200 });
+  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 300000, polling: 200 });
 }
 
 /** Holds a key until `done` (a function of the player's feet, run in the page) is true, or `ms` have passed. Returns where they are. */
