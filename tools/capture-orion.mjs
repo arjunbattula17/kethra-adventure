@@ -74,7 +74,8 @@ const around = (page, far, round, eye = 1.5, at = 0.8) =>
   }, { far, round, eye, at });
 /**
  * The view with the frame and a thing at (`tx`, `tz`) both in it: from the first clear deck behind
- * the frame and off to one side of it, that sees the frame. Gives where that is, or null.
+ * the frame and off to one side of it, that sees the frame. A slab it has raised is on the near side
+ * if it can be: from the far one the other three hide it. Gives where that is, or null.
  */
 const withThing = (page, tx, tz) =>
   page.evaluate(({ tx, tz }) => {
@@ -84,10 +85,14 @@ const withThing = (page, tx, tz) =>
     const d = Math.hypot(tx - g.x, tz - g.z) || 1;
     const ux = (tx - g.x) / d;
     const uz = (tz - g.z) / d;
-    for (const far of [3.4, 2.8, 4, 2.2]) {
-      for (const turn of [2.5, -2.5, 2.1, -2.1, 2.9, -2.9, Math.PI, 1.7, -1.7]) {
+    const raised = g.pose.planted.indexOf(0);
+    const views = [];
+    for (const far of [3.4, 2.8, 4, 2.2]) for (const turn of [2.5, -2.5, 2.1, -2.1, 2.9, -2.9, Math.PI, 1.7, -1.7, 1.3, -1.3]) views.push([far, turn]);
+    for (const near of raised < 0 ? [false] : [true, false]) {
+      for (const [far, turn] of views) {
         const x = g.x + (ux * Math.cos(turn) - uz * Math.sin(turn)) * far;
         const z = g.z + (ux * Math.sin(turn) + uz * Math.cos(turn)) * far;
+        if (near && ((x - g.x) * Math.cos(g.yaw) - (z - g.z) * Math.sin(g.yaw)) * (raised - 1.5) < 0.5) continue;
         if (o.nav.roomAt(x, z) < 0 || o.nav.gapAt(x, z) < 0.35 || !o.nav.sees(x, z, g.x, g.z)) continue;
         // Looking a third of the way from the frame to the thing.
         const lx = (g.x * 2 + tx) / 3;
@@ -276,8 +281,8 @@ async function door() {
   await until(page, 'it to point at the door', (s) => s.mode === 'showing' && s.raised > RAISED, 180);
   await freeze(page, true);
   const thing = await page.evaluate(() => [window.__DEBUG__.flow.orion.senses.ax, window.__DEBUG__.flow.orion.senses.az]);
-  const eye = await withThing(page, thing[0], thing[1]);
-  if (eye === null) throw new Error('nowhere to see it and the door from');
+  const came = await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().player.rig.position.toArray());
+  if ((await withThing(page, thing[0], thing[1])) === null) throw new Error('nowhere to see it and the door from');
   // The view has been moved with the clock stopped: what E would do from here, not from where the player was.
   await page.evaluate(() => {
     const scene = window.__DEBUG__.engine.getCurrentScene();
@@ -285,14 +290,14 @@ async function door() {
     scene.interaction.update(scene.camera);
   });
   await shot(page, 'led-to-the-door');
-  // Asked to walk with the player, who is then put the far side of that locked door.
+  // Asked to walk with the player, back where they had followed it to, who is then put the far side of that locked door.
   const at = await page.evaluate(() => [window.__DEBUG__.flow.orion.gait.x, window.__DEBUG__.flow.orion.gait.z]);
-  await stand(page, eye[0], eye[1], at[0], ORION.HEIGHT * 0.55, at[1]);
+  await stand(page, came[0], came[2], at[0], ORION.HEIGHT * 0.55, at[1]);
   await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().player.enabled = true));
   await freeze(page, false);
   await until(page, 'it to stand down', (s) => s.mode === 'idle' && s.still, 120);
   const here = await page.evaluate(() => [window.__DEBUG__.flow.orion.gait.x, window.__DEBUG__.flow.orion.gait.z]);
-  await stand(page, eye[0], eye[1], here[0], ORION.HEIGHT * 0.55, here[1]);
+  await stand(page, came[0], came[2], here[0], ORION.HEIGHT * 0.55, here[1]);
   await until(page, 'E to be offered on it', (s) => s.prompt === t('prompt.orion'), 120);
   await page.evaluate(() => {
     const o = window.__DEBUG__.flow.orion;
