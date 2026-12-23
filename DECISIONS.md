@@ -1917,8 +1917,8 @@ it makes once is counted as said when it has had its time, not when it begins; t
 into the save the story next writes, and saying it writes none.
 
 **Sound** (`src/audio/orionSounds.ts`). Synthesized like the rest of the game's: a pad coming down,
-a servo as a slab lifts or the frame turns, a click at rest, two soft notes before it speaks and a
-faint hum awake, on the effects bus and placed where the frame stands.
+a servo as a slab lifts or the frame turns, a click at rest, two soft notes as it is hailed or
+speaks and a faint hum awake, on the effects bus and placed where the frame stands.
 
 **Joined to the game** (`Orion.ts`, the only file of these that knows the scene). The existing
 files it touches, each by a few lines: `InteractionSystem` (a target may now say it `yields`: it is
@@ -1962,15 +1962,24 @@ fault: 51 findings, 49 confirmed, one refuted, one left to judgement (the collar
 gravest were fixed before the first merge: the walk swinging into what stood beside it when its way
 changed at speed; braking straight on into the status column; walking onto a standing player when
 following; a dead stop from walking speed; on/off turning; "That way is locked" said with no door in
-the way; a player standing by the thing it led to being walked into. The rest were fixed after it,
-each with a check seen to fail first: "Stay here" not kept to; a player about the aft check, or
-walking in its company, taken for lost; its card lost when it was hailed at pace; a remark cut off by
-its own answer and never made again; waiting in the mouth of a doorway; a word about sealed doors
-before the player had tried one; the body drawn late on coming back into view; pads passing through
-one another in a turn; a leg asked for more than its travel; places that could be reached and were
-said not to be. A dozen findings were about the tests themselves, which could not fail for what they
-were named for: a puzzle check that watched a paused game, lamp checks that read the name of a state,
-a list of secrets that repeated the rules it was to hold to account.
+the way; a player standing by the thing it led to being walked into.
+
+The rest were fixed after it, each fault in what it does with a check seen to fail first: "Stay
+here" not kept to; a player about the aft check, or walking in its company, taken for lost; its card
+lost when it was hailed at pace; a remark cut off by its own answer and never made again; waiting in
+the mouth of a doorway; a word about sealed doors before the player had tried one; the body drawn
+late on coming back into view; pads passing through one another in a turn; a leg asked for more than
+its travel; places that could be reached and were said not to be. A dozen findings were about the
+tests themselves, which could not fail for what they were named for: a puzzle check that watched a
+paused game, lamp checks that read the name of a state, a list of secrets that repeated the rules it
+was to hold to account.
+
+The fixes, put together, were then reviewed the same way by four more, each with an angle of its own
+(what it does, the walk and the way, its words and the rules, whether the tests tell the truth).
+They found faults the fixes had brought or left: a lead asked for by a player in its way dropped as
+it began, once a session was a minute old; a choice from its card kept waiting behind its own
+remark; a slab raised in silence and lowered before the words came; a turn that wound up and stopped
+dead as it came to rest. Those are fixed too, and held to checks.
 
 **Tests** (this sandbox, software renderer), on the head of the first merge:
 | Check | Result |

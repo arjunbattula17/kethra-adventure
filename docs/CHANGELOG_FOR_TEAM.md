@@ -22,7 +22,7 @@ production site has it.
   ending is the same if you never touch it.
 - **Why:** the brief asks for a companion that is in the room, not only a voice. A first-time
   player who is lost has someone to ask; one who is not is left alone.
-- **Measured:** the body is one draw call and 804 triangles on every tier. A pad on the deck does
+- **Measured:** the body is one draw call and 800 triangles on every tier. A pad on the deck does
   not slide: 3.7e-15 m at most over eleven walks at 10 to 240 frames a second. 190 logic checks pass
   in Node. The browser test plays the story with the frame in seven sections: 202 of its 203 checks
   pass, and the one that fails is about which of two poses a body exactly 14 m away is given

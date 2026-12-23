@@ -57,7 +57,7 @@ node tools/test-levels.mjs      # the level select, the level cards, the sound b
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard at the wake
 node tools/test-aft-check.mjs   # the optional aft check: its four places, its count, its reward
 node tools/test-orion.mjs       # ORION's walking frame, in Node: its walk, its routes over the ship's own layout, what it does and says
-node tools/test-orion-flow.mjs  # the same in the game's own update loop: woken, asked, followed, led from the first locked door to the helm; --only=1..7 runs one section
+node tools/test-orion-flow.mjs  # the same in the game's own update loop: woken, asked, followed, led from the first locked door to the helm, walked with through the rest of the ship; --only=1..9 runs one section
 node tools/collision-check.mjs  # the whole ship: where a player can walk, every doorway's width, each walk's length
 node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole

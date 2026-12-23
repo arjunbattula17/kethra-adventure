@@ -25,7 +25,8 @@ with the remaining fixes; and, once those were done, put them on `master` and Ve
 does and says, its sounds, its card and its mark on the minimap; turned the spec into a checklist
 of 114 rows with a check or a picture against each; wrote a Node test and a browser test; had the
 finished change reviewed by a panel of AI reviewers told to find fault (51 findings), fixed the
-gravest before the first merge and the rest after it, each with a check seen to fail first. No
+gravest before the first merge and the rest after it, each fault in what it does with a check seen
+to fail first; and had the fixes themselves reviewed the same way, which found two more to fix. No
 model, texture, sound or font file was added: the body is built in code, its surface is painted at
 load and its sounds are synthesized.
 

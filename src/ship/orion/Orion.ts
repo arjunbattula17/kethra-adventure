@@ -42,7 +42,7 @@ import { OrionNav, navPath } from './nav';
 
 /**
  * A flag in the game's state for each line it says only once: `orion_said_` and the line's key.
- * Setting one writes no save: it goes into the save when the game next saves, at a checkpoint.
+ * Setting one writes no save: it goes into the save the next time the story writes one.
  */
 const SAID = 'orion_said_';
 const CARD: Record<Ask, StringKey> = { way: 'orion.card.way', lead: 'orion.card.lead', with: 'orion.card.with', stay: 'orion.card.stay' };

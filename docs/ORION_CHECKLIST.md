@@ -151,7 +151,7 @@ is a row here, and every test and picture a row names exists.
 
 | id | DESIGN §10.5 asks | Where | Shown by |
 |---|---|---|---|
-| S7.0 | Fits the budgets (DESIGN §7; the brief calls it §13) | one draw call and 804 triangles | P |
+| S7.0 | Fits the budgets (DESIGN §7; the brief calls it §13) | one draw call and 800 triangles | P |
 | S7.1 | Skeletal animation or efficiently updated articulated meshes | one mesh: `OrionBody.update` writes thirteen rigid pieces' vertices, and nothing while the pose is unchanged or the body out of sight | B; P |
 | S7.2 | Geometry and materials reused | one geometry, one material, one skin painted once; the box the crosshair finds shares the material | B as S7.1; P |
 | S7.3 | No expensive physics simulation | gait.ts is arithmetic on a pose, and the settle a damped spring worked out directly (`OrionGait.settle`); the game has no physics library | R; B as S7.8 |
