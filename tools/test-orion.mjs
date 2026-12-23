@@ -2814,7 +2814,14 @@ function goalAt(beat, rooms) {
   const spoken = all.map((k) => [k, t(k, { n: '128', way: longest(DIRS), place: longest(places) })]);
   const long = spoken.filter(([, text]) => wordCount(text) > 12);
   check('[S4.2] every line is twelve words or fewer, like the rest of ORION, with the longest names filled in', long.length === 0, long.map(([k, text]) => `${k}: ${wordCount(text)}`).join(', '));
-  check('[S1.9] nothing in them is borrowed: no other robot\'s name, no film\'s words', spoken.every(([, text]) => !/\btars\b|\bcase\b.*\brobot|\bkipp\b|cooper|humou?r setting|honesty|self.destruct|plenty of slaves|cue light|interstellar|among us|sus\b/i.test(text)));
+  // Everything it shows or wears as well as what it says: its prompts, its card's choices, its caption's name, and what is lettered on its body, which is painted from the same table.
+  const BORROWED = /\btars\b|\bcase\b.*\brobot|\bkipp\b|cooper|humou?r setting|honesty|self.destruct|plenty of slaves|cue light|interstellar|among us|sus\b/i;
+  const shown = [...spoken, ...Object.entries(STRINGS).filter(([key]) => /orion/i.test(key))];
+  const borrowed = shown.filter(([, text]) => BORROWED.test(text));
+  const lettered = [...readFileSync(new URL('../src/ship/orion/body.ts', import.meta.url), 'utf8').matchAll(/(?:fill|stroke)Text\(([^,]*),/g)].map((m) => m[1]);
+  const worn = lettered.map((what) => /^t\('(orion\.stencil\.\w+)'\)$/.exec(what)?.[1] ?? null);
+  check('[S1.9] nothing in them is borrowed, nor in anything it shows or wears: no other robot\'s name, no film\'s words', borrowed.length === 0 && ['prompt.orion', 'orion.card.way', 'orion.stencil.name', 'orion.stencil.frame'].every((key) => shown.some(([k]) => k === key)), borrowed.length ? borrowed.map(([key, text]) => `${key}: "${text}"`).join(', ') : `${new Set(shown.map(([key]) => key)).size} strings`);
+  check('[S1.9] and what is lettered on its body is its own name and what it is, out of the string table', worn.length > 0 && worn.every((key) => key !== null && typeof STRINGS[key] === 'string') && t('orion.stencil.name') === 'ORION', lettered.map((what, k) => (worn[k] ? `"${STRINGS[worn[k]]}"` : what)).join(', '));
   check('[S4.4] and none is an assistant\'s stock phrase', spoken.every(([, text]) => !/how can i help|happy to help|as an ai|i'm sorry|certainly!|great question/i.test(text)));
 
   // Every state the story can be in with the power back: each beat, with every set of rooms a player could have seen by then.
