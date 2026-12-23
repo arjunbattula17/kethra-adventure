@@ -130,15 +130,42 @@ const PADS = [0, 1, 2, 3].map((slab) => {
       edges.push([0, 1, 2].map((c) => (b[c] - a[c]) / long));
     }
   }
-  return { corners, faces: ways(own.map((v) => SHELL.normal.slice(v * 3, v * 3 + 3))), edges: ways(edges) };
+  // The box it fits in: its middle and half its size each way.
+  const box = [0, 1, 2].map((c) => [Math.min(...corners.map((p) => p[c])), Math.max(...corners.map((p) => p[c]))]).map(([lo, hi]) => [(lo + hi) / 2, (hi - lo) / 2]);
+  return { corners, faces: ways(own.map((v) => SHELL.normal.slice(v * 3, v * 3 + 3))), edges: ways(edges), box };
 });
 const turned = (piece, v) => [0, 4, 8].map((r) => pieces[piece * 12 + r] * v[0] + pieces[piece * 12 + r + 1] * v[1] + pieces[piece * 12 + r + 2] * v[2]);
+/**
+ * Whether the boxes two pads fit in are clear of one another as seen along the line between their
+ * middles or either pad's own sideways line, as they are in nearly every frame of a walk: then so
+ * are the pads, and there is nothing to measure.
+ */
+function boxesApart(i, j) {
+  const [a, b] = [middleOf(i), middleOf(j)];
+  const between = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  return [between, sidewaysOf(i), sidewaysOf(j)].some((way) => Math.abs(between[0] * way[0] + between[1] * way[1] + between[2] * way[2]) > reachOf(i, way) + reachOf(j, way));
+}
+/** The middle of a pad's box where the body draws it, and which way its width runs. */
+const middleOf = (slab) => {
+  const o = (PAD_PIECE + slab) * 12;
+  const [[x], [y], [z]] = PADS[slab].box;
+  return [0, 4, 8].map((r) => pieces[o + r] * x + pieces[o + r + 1] * y + pieces[o + r + 2] * z + pieces[o + r + 3]);
+};
+const sidewaysOf = (slab) => [0, 4, 8].map((r) => pieces[(PAD_PIECE + slab) * 12 + r]);
+/** How far a pad's box reaches from its middle along a way, times the length of that. */
+const reachOf = (slab, [x, y, z]) => {
+  const o = (PAD_PIECE + slab) * 12;
+  let sum = 0;
+  for (let c = 0; c < 3; c++) sum += PADS[slab].box[c][1] * Math.abs(pieces[o + c] * x + pieces[o + 4 + c] * y + pieces[o + 8 + c] * z);
+  return sum;
+};
 /**
  * How far two pads stand in one another where the body draws them (`pieces`): 0 if some way of
  * looking shows a gap between them, and if none does, the least they would have to be moved apart.
  * Each is taken with the hollow round its turntable filled in.
  */
 function clash(i, j) {
+  if (boxesApart(i, j)) return 0;
   const [a, b] = [i, j].map((slab) => PADS[slab].corners.map((c) => turned(PAD_PIECE + slab, c).map((v, r) => v + pieces[(PAD_PIECE + slab) * 12 + r * 4 + 3])));
   let least = Infinity;
   const gap = (x, y, z) => {
@@ -660,7 +687,7 @@ const centre = (id) => BESIDE[id] ?? [(ZONES[id].x0 + ZONES[id].x1) / 2, (ZONES[
  * The ship's walls from the layout alone: each room's four sides with a gap at each doorway that
  * is not sealed, the short tunnel where a doorway runs through a thick wall, and the column in the
  * Commons. No furniture: the game builds that with its scene, and tools/test-orion-flow.mjs walks
- * the frame round it there, in every room and passage but the fore spine, which has bare walls.
+ * the frame round it there, in every room and passage.
  */
 function walls() {
   const out = [];

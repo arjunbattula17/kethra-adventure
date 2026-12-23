@@ -11,7 +11,7 @@
 //   6. the same story played without touching the frame at all;
 //   7. its mark on the minimap, and the setting that leaves it off;
 //   8. the frame coming back into view far from the eye, after walking where it was not seen;
-//   9. the frame walking with the player through the nine rooms and passages the story never
+//   9. the frame walking with the player through the ten rooms and passages the story never
 //      sends them to, from the Drive Core to the Watch Room.
 //
 // Real key presses hail it (E), choose from its card (1 to 3) and work the doors, boxes and seats;
@@ -1859,7 +1859,7 @@ await section(8, 'coming back into view far from the eye, after walking unseen',
 });
 
 // ------------------------------------------- 9. with the player through the rest of the ship
-await section(9, 'walking with the player through the nine rooms and passages no other section has it in', async (context) => {
+await section(9, 'walking with the player through the ten rooms and passages no other section has it in', async (context) => {
   const page = await newPage(context);
   await aboard(page, 'beat=doorA');
   await prepare(page);
@@ -1871,16 +1871,18 @@ await section(9, 'walking with the player through the nine rooms and passages no
   // The player's walk, in legs: each ends where they stop and wait for the frame. Down the aft
   // passage and through the Cargo Hold; out through the port engine room and down the passage
   // beyond it; into the Drive Core and round behind the core; up the starboard passage and
-  // through the starboard engine room; back to the Commons; and forward into the Watch Room. They
-  // look back at the frame all the way, so that it is drawn, and its body measured, in every room.
-  const NINE = ['aftSpine', 'cargo', 'portEngine', 'portLink', 'driveCore', 'stbdLink', 'stbdEngine', 'watchPass', 'watch'];
+  // through the starboard engine room; back to the Commons; forward into the fore passage; and into
+  // the Watch Room. They look back at the frame all the way, so that it is drawn, and its body
+  // measured, in every room.
+  const TEN = ['aftSpine', 'cargo', 'portEngine', 'portLink', 'driveCore', 'stbdLink', 'stbdEngine', 'foreSpine', 'watchPass', 'watch'];
   const LEGS = [
     ['down the aft passage into the Cargo Hold', [[-16.5, 31], [-15.2, 34], [-15.2, 54], [-15.2, 58], [-19, 58]]],
     ['through the port engine room into the passage beyond it', [[-25.2, 58], [-25.2, 63], [-25.2, 70]]],
     ['into the Drive Core and round behind the core', [[-25.2, 74], [-22, 74], [-20.7, 76], [-19.7, 78.2], [-17.5, 79], [-12.9, 79], [-10.7, 78.2], [-9.7, 76]]],
     ['up the starboard passage into the starboard engine room', [[-8.5, 74], [-5.4, 74], [-5.4, 66], [-5.2, 63], [-4.7, 56]]],
     ['back through the Cargo Hold and the aft passage to the Commons', [[-5.2, 58], [-9, 58], [-15.2, 58], [-15.2, 54], [-15.2, 34], [-17.5, 28]]],
-    ['across the Commons and through the short passage into the Watch Room', [[-17.5, 15], [-6, 14], [-3.2, 13.2], [-3.2, 9.5], [-3.1, 6.6], [-2.5, 5], [-1, 1]]],
+    ['across the Commons and up the fore passage', [[-17.5, 15], [-15.2, 13.5], [-15.2, 5.5]]],
+    ['back across the Commons and through the short passage into the Watch Room', [[-15.2, 13.5], [-6, 14], [-3.2, 13.2], [-3.2, 9.5], [-3.1, 6.6], [-2.5, 5], [-1, 1]]],
   ];
   await page.evaluate(() => (window.__orionTest.watching = true));
   const rooms = {};
@@ -1923,9 +1925,9 @@ await section(9, 'walking with the player through the nine rooms and passages no
     check(`[G3] ${name}: where it stops is no doorway`, inDoorway(s.x, s.z) === null, `${inDoorway(s.x, s.z) ?? 'clear'} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
     walkedWell(m, name);
   }
-  const spent = NINE.map((id) => `${id} ${(rooms[id]?.[0] ?? 0).toFixed(1)} s (${(rooms[id]?.[1] ?? 0).toFixed(1)} s drawn)`).join(', ');
-  check('[D4] walking with the player over the ship’s own colliders, it goes into every room and passage the story does not: all nine, aft to the Drive Core and forward to the Watch Room', tight.length === 0 && NINE.every((id) => (rooms[id]?.[0] ?? 0) > 0), tight.length ? `the player’s own walk is blocked: ${tight.join('; ')}` : spent);
-  check('[S2.6] and in each of the nine it was drawn, its body measured there against everything solid: no vertex inside any of it', NINE.every((id) => rooms[id] && rooms[id][1] >= 0.9 * rooms[id][0]) && clip < 0.02, `${clip.toFixed(3)} m at most; ${spent}`);
+  const spent = TEN.map((id) => `${id} ${(rooms[id]?.[0] ?? 0).toFixed(1)} s (${(rooms[id]?.[1] ?? 0).toFixed(1)} s drawn)`).join(', ');
+  check('[D4] walking with the player over the ship’s own colliders, it goes into every room and passage the story does not: all ten, aft to the Drive Core and forward to the Watch Room', tight.length === 0 && TEN.every((id) => (rooms[id]?.[0] ?? 0) > 0), tight.length ? `the player’s own walk is blocked: ${tight.join('; ')}` : spent);
+  check('[S2.6] and in each of the ten it was drawn, its body measured there against everything solid: no vertex inside any of it', TEN.every((id) => rooms[id] && rooms[id][1] >= 0.9 * rooms[id][0]) && clip < 0.02, `${clip.toFixed(3)} m at most; ${spent}`);
   await page.close();
 });
 
