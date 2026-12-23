@@ -104,6 +104,8 @@ export class Orion {
   private reachable = false;
   private offered: readonly Ask[] | null = null;
   private choices: StringKey[] = [];
+  /** How many of the dialogues the mind has begun have had their two notes. */
+  private noted = 0;
 
   /**
    * @param away whether the game is somewhere else: not aboard, or between two scenes
@@ -251,14 +253,13 @@ export class Orion {
     s.az = thing.z;
   }
 
-  /** Says a line in the game's one caption channel, with the two notes that come before its voice. */
+  /** Says a line in the game's one caption channel. */
   private speak(key: StringKey, n: number, way: StringKey | null, place: StringKey | null): number {
     this.vars.n = String(n);
     this.vars.way = way ? t(way) : '';
     this.vars.place = place ? t(place) : '';
     const seconds = orionSays(key, this.vars);
     this.ownCaption = UIManager.captionEl.firstChild;
-    this.sounds.chirp();
     return seconds;
   }
 
@@ -303,6 +304,10 @@ export class Orion {
       }
     }
     mind.update(dt, s);
+    if (mind.notes !== this.noted) {
+      this.noted = mind.notes;
+      this.sounds.chirp();
+    }
 
     if (mind.attending) {
       const options = mind.options();

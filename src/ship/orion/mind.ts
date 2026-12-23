@@ -117,6 +117,8 @@ export class OrionMind {
   /** The way it last showed the player, and how many more seconds the map draws it. */
   readonly shown: NavPath;
   shownFor = 0;
+  /** How many dialogues it has begun, hailed or of its own: its two notes sound for each. */
+  notes = 0;
 
   private own: NavPath;
   /** A way found while it walks, till it is known whether it can be turned onto. */
@@ -192,6 +194,7 @@ export class OrionMind {
   private pointed = false;
 
   private attendUntil = 0;
+  private notedAt = -Infinity;
   /** Where the player stood when they last pressed E on it. */
   private hailX = 0;
   private hailZ = 0;
@@ -288,6 +291,7 @@ export class OrionMind {
   /** The player has pressed E on it. False, and nothing done, when it is not to be spoken to. */
   hail(s: Senses): boolean {
     if (!this.offering) return false;
+    this.note();
     this.attending = true;
     this.attendUntil = this.time + this.cfg.ATTEND_SECONDS;
     this.hailX = s.px;
@@ -1150,7 +1154,15 @@ export class OrionMind {
     return key !== this.saying && this.lines.due(key, known);
   }
 
+  /** A dialogue begins: its two notes, once for a hail and the line that comes with it. */
+  private note(): void {
+    if (this.time - this.notedAt < this.cfg.NOTE_GAP) return;
+    this.notedAt = this.time;
+    this.notes++;
+  }
+
   private say(key: StringKey, n: number, way: StringKey | null, place: StringKey | null, once = false): void {
+    this.note();
     const seconds = this.speak(key, n, way, place);
     this.talkUntil = this.time + seconds;
     this.quietUntil = this.talkUntil + this.cfg.SPEAK_GAP;

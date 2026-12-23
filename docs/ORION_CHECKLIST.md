@@ -141,7 +141,7 @@ is a row here, and every test and picture a row names exists.
 | S6.1 | Quiet joint sounds as it moves | `OrionSounds.step` on each `plant` of the walk (Orion.ts `update`) | B; H |
 | S6.2 | Subtle servo sounds as segments turn or shift | `OrionSounds.lift` and `servo` on each `lift` and `pivot` | B; H |
 | S6.3 | Soft clicks when it stops | `OrionSounds.click` on `reach` and `settle` | N; B; H |
-| S6.4 | A restrained electronic sound when it begins to speak | `OrionSounds.chirp` in `Orion.speak` | B; H |
+| S6.4 | A restrained electronic communication sound when initiating dialogue | `OrionMind.notes`: one for each hail and each line it begins, `ORION.NOTE_GAP` apart at least; `OrionSounds.chirp` (Orion.ts `update`) | N; B; H |
 | S6.5 | Its lights respond to its state | `OrionMind.lamp`; `OrionBody.light` | B |
 | S6.5a | A gentle amber while idle | `ORION.LAMPS.idle` | B as S6.5b |
 | S6.5b | A different, restrained light while it communicates | `ORION.LAMPS.talk`: the display's lines fill in, cool white | B; S card.jpg |

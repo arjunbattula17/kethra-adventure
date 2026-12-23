@@ -3,9 +3,9 @@ import { ORION } from '../content/tuning';
 
 /**
  * The sounds of ORION's walking frame: a pad coming down, a servo as a slab lifts or the frame
- * turns, a click as it comes to rest, two soft notes before it speaks, and a faint hum while it
- * stands awake. Synthesized like the rest of the game's sound (no files), on the effects bus, so
- * the volume sliders and the sound button apply.
+ * turns, a click as it comes to rest, two soft notes as it is hailed or speaks, and a faint hum
+ * while it stands awake. Synthesized like the rest of the game's sound (no files), on the effects
+ * bus, so the volume sliders and the sound button apply.
  *
  * Nothing is made while it plays. A handful of voices are built once, the first time a sound is
  * wanted with the audio running, and left running silent; a sound is an envelope written onto the
@@ -174,7 +174,7 @@ export class OrionSounds {
     this.sweep(130.81, 98, 'sine', ORION.SOUND.CLICK * 0.7, 0.09, 0.01);
   }
 
-  /** It is about to speak: two soft rising notes. */
+  /** It has been hailed, or is about to speak: two soft rising notes. */
   chirp(): void {
     if (!this.ready()) return;
     this.sweep(880, 880, 'sine', ORION.SOUND.CHIRP, 0.08);

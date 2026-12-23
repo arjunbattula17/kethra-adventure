@@ -767,6 +767,9 @@ class Sim {
     // The lines it began while its last was still up.
     this.over = [];
     this.upUntil = 0;
+    // When E was taken on it to hail it (press, ask), and when its two notes were asked for.
+    this.hails = [];
+    this.notes = [];
     this.time = 0;
     this.lines = new OrionLines(stream(seed), (key) => this.kept.push({ key, at: this.time }));
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
@@ -854,6 +857,7 @@ class Sim {
       const fromZ = g.pose.z;
       const count = this.said.length;
       this.mind.update(dt, this.s);
+      if (this.mind.notes > this.notes.length) this.notes.push(this.time);
       this.time += dt;
       this.watch.note(dt);
       const p = g.pose;
@@ -900,7 +904,7 @@ class Sim {
   press() {
     if (!this.mind.offering) return false;
     if (this.mind.attending) this.mind.leave();
-    else this.mind.hail(this.s);
+    else if (this.mind.hail(this.s)) this.hails.push(this.time);
     return true;
   }
 
@@ -2192,6 +2196,38 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
       sim.over.length ? `${sim.over.join(' | ')}; ${each}` : each,
     );
   }
+}
+
+// Its two notes: for each dialogue it begins, hailed or of its own.
+{
+  const sim = new Sim({ at: [-6, 30, 0], player: [-4, 26.5], seed: 5 });
+  sim.aim(GOALS.helmSeat());
+  sim.run(1);
+  // E: its card, and what the room is for with it. E again, and again: the card away, and up with nothing to say.
+  sim.press();
+  sim.run(8);
+  const first = `${sim.notes.length} for ${sim.hails.length} hail and ${sim.said.length} line`;
+  sim.press();
+  sim.run(1);
+  const closed = sim.notes.length;
+  sim.press();
+  sim.run(1);
+  const bare = `${sim.notes.length - closed} for a hail with no line`;
+  sim.mind.ask('way', sim.s);
+  sim.run(300);
+  const lines = sim.said.map((l) => l.at);
+  const same = (a, b) => Math.abs(a - b) < 1e-9;
+  const silent = [
+    ...sim.hails.filter((h) => !sim.notes.some((n) => same(n, h))).map((h) => `hailed at ${h.toFixed(2)} s`),
+    ...lines.filter((l) => !sim.notes.some((n) => n <= l + 1e-9 && l - n < ORION.NOTE_GAP)).map((l) => `a line at ${l.toFixed(2)} s`),
+  ];
+  const stray = sim.notes.filter((n) => !sim.hails.some((h) => same(n, h)) && !lines.some((l) => same(n, l)));
+  const shared = lines.filter((l) => sim.hails.some((h) => same(h, l))).length;
+  check(
+    '[S6.4] its two notes are asked for each time it is hailed and each time it begins a line, once where a line comes with the hail, and for nothing else',
+    sim.hails.length === 2 && lines.length >= 3 && shared === 1 && closed === 1 && silent.length === 0 && stray.length === 0 && sim.notes.length === sim.hails.length + lines.length - shared,
+    `${first}; ${bare}; ${sim.notes.length} in all for ${sim.hails.length} hails and ${lines.length} lines${silent.length ? `; none for ${silent.join(', ')}` : ''}${stray.length ? `; ${stray.length} for nothing` : ''}`,
+  );
 }
 
 // How much it talks.

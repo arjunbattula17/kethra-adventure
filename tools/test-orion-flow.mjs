@@ -115,8 +115,16 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     T.spoken.push({ key, text: document.querySelector('#cinematic-caption')?.textContent ?? '', beat: D.flow.director.beat, seen: [...D.flow.director.map.seen], held: o.senses.held, hushed: o.senses.hushed, card: D.flow.levelCard.showing, over, mode: o.mind.mode, at: D.motion.gameTime });
     return seconds;
   };
-  // What the walk did, as it did it, and each sound its frame was asked for, by name.
-  T.chirps = 0;
+  // What the walk did, as it did it, and each sound its frame was asked for, by name; and for its
+  // two notes, when: each time they sounded and each time E was taken on it to hail it, by the game's clock.
+  T.notes = [];
+  T.hails = [];
+  const hailed = o.mind.hail;
+  o.mind.hail = function (senses) {
+    const taken = hailed.call(this, senses);
+    if (taken) T.hails.push(D.motion.gameTime);
+    return taken;
+  };
   const stepped = g.step;
   g.step = function (dt, cmd) {
     stepped.call(this, dt, cmd);
@@ -126,7 +134,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     const play = o.sounds[name];
     o.sounds[name] = function (...args) {
       if (T.m) T.m.heard[name] = (T.m.heard[name] ?? 0) + 1;
-      if (name === 'chirp') T.chirps++;
+      if (name === 'chirp') T.notes.push(D.motion.gameTime);
       return play.apply(this, args);
     };
   }
@@ -1079,8 +1087,19 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[S6.3] coming to rest by them it clicks, once for each time it stops', rests >= 1 && n(m.heard.click) === rests, `${n(m.heard.click)} clicks for ${rests} stops`);
   const near = await voices();
   check('[S6.1] heard from where it stands, by the player, and no more voices made for it', near.sources === pool.sources && near.level > 0 && near.level <= 1, JSON.stringify(near));
-  const notes = await page.evaluate(() => ({ played: window.__orionTest.chirps, lines: window.__orionTest.spoken.length }));
-  check('[S6.4] every line it has spoken came after its two notes, and they have sounded for nothing else', notes.lines >= 3 && notes.played === notes.lines, `${notes.played} for ${notes.lines} lines`);
+  // Its two notes, for each dialogue begun. A hail's sound in the frame after the key; a line's in the frame it begins.
+  const notes = await page.evaluate(() => ({ at: window.__orionTest.notes, hails: window.__orionTest.hails, lines: window.__orionTest.spoken.map((l) => l.at) }));
+  const frame = 0.3;
+  const forHail = (n, h) => n >= h && n - h <= frame;
+  const unsounded = [...notes.hails.filter((h) => !notes.at.some((n) => forHail(n, h))).map((h) => `hailed at ${h.toFixed(1)} s`), ...notes.lines.filter((l) => !notes.at.some((n) => n <= l + 0.02 && l - n <= ORION.NOTE_GAP + frame)).map((l) => `a line at ${l.toFixed(1)} s`)];
+  const stray = notes.at.filter((n) => !notes.hails.some((h) => forHail(n, h)) && !notes.lines.some((l) => Math.abs(n - l) <= 0.02));
+  const twice = notes.at.filter((n, i) => i > 0 && n - notes.at[i - 1] < ORION.NOTE_GAP - 0.1);
+  const bare = notes.hails.filter((h) => !notes.lines.some((l) => l >= h && l - h <= ORION.NOTE_GAP + frame)).length;
+  check(
+    '[S6.4] its two notes sound each time it is hailed and each time it begins a line, once where a line comes with the hail, and for nothing else',
+    notes.hails.length >= 4 && notes.lines.length >= 3 && bare >= 1 && bare < notes.hails.length && unsounded.length === 0 && stray.length === 0 && twice.length === 0,
+    `${notes.at.length} for ${notes.hails.length} hails, ${bare} of them with no line, and ${notes.lines.length} lines${unsounded.length ? `; none for ${unsounded.join(', ')}` : ''}${stray.length ? `; ${stray.length} for nothing, at ${stray.map((n) => n.toFixed(1)).join(', ')} s` : ''}${twice.length ? `; ${twice.length} twice over` : ''}`,
+  );
   s = await snap(page);
   let by = Math.hypot(s.x - s.px, s.z - s.pz);
   check('[A4] near them, not on them', by > 1 && by < ORION.FOLLOW_FAR + 0.6 && zoneAt(s.x, s.z) !== null, `${by.toFixed(1)} m away, in ${zoneAt(s.x, s.z)}`);

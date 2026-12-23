@@ -427,8 +427,8 @@ export const ORION = {
   /**
    * Its sounds (audio/orionSounds.ts), all quieter than the player's own footstep (0.06). How loud
    * each is close by: a pad coming down at a walk, a servo, the click as it comes to rest, the two
-   * notes before it speaks, the hum of it standing awake. They fall to half at `HEAR_HALF` metres
-   * and are silent beyond `HEAR_FAR`; `PAN` is how far to one side a sound from that side sits.
+   * notes as it is hailed or speaks, the hum of it standing awake. They fall to half at `HEAR_HALF`
+   * metres and are silent beyond `HEAR_FAR`; `PAN` is how far to one side a sound from that side sits.
    */
   SOUND: { STEP: 0.045, SERVO: 0.016, CLICK: 0.04, CHIRP: 0.028, HUM: 0.004, HEAR_HALF: 4.5, HEAR_FAR: 24, PAN: 0.7 },
 
@@ -582,9 +582,10 @@ export const ORION = {
   /** A player who has walked this far and got no nearer what they are to do next is offered a lead: once for each thing, and no more often than `LOST_COOLDOWN`. */
   LOST_WALK: 150,
   LOST_COOLDOWN: 180,
-  /** Speaking. An answer waits this long for quiet; a pause after each line; unasked remarks this far apart, to a player this near; told again that it is waiting no more often than this. */
+  /** Speaking. An answer waits this long for quiet; a pause after each line; its two notes not twice within `NOTE_GAP`, so that a hail and the line that comes with it share them; unasked remarks this far apart, to a player this near; told again that it is waiting no more often than this. */
   REPLY_PATIENCE: 4,
   SPEAK_GAP: 1.5,
+  NOTE_GAP: 0.5,
   REMARK_GAP: 75,
   REMARK_RANGE: 9,
   WAIT_LINE_GAP: 25,
