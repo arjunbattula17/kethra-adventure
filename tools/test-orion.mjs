@@ -442,7 +442,10 @@ function drive(dt, seconds, command) {
     check('[S2.9d] and none is down in one frame and the next in two different places', moved < 1e-6, `moved ${(moved * 1000).toFixed(1)} mm at most`);
   }
   check('[S2.9b] the body never jumps: it moves no faster than its walking, and its turning over the pads that carry it, account for', worst((r) => r.watch.leap) <= 0.05, `over by ${worst((r) => r.watch.leap).toFixed(3)} m/s at most`);
-  check('[S2.9c] it never snaps round: turning stays under its rate', worst((r) => r.watch.spin) <= Math.max(ORION.TURN_RATE, ORION.PIVOT_RATE * 2) + 1e-6, `fastest ${worst((r) => r.watch.spin).toFixed(2)} rad/s`);
+  // The widest twist turns through the middle 0.76 of its time, eased, which is 1.5 times as quick at its quickest as if it were even.
+  const twistPeak = (1.5 * ORION.PIVOT_MAX) / (0.76 * Math.max(ORION.PIVOT_SECONDS, ORION.PIVOT_MAX / ORION.PIVOT_RATE + 0.1));
+  const quickest = Math.max(ORION.TURN_RATE, twistPeak);
+  check('[S2.9c] it never snaps round: it turns no faster than its rate on the move, or than its widest twist does at its quickest', worst((r) => r.watch.spin) <= quickest + 1e-6, `fastest ${worst((r) => r.watch.spin).toFixed(2)} of ${quickest.toFixed(2)} rad/s`);
   const smooth = all.filter((r) => r.dt <= 1 / 60);
   check('[S2.9a] no slab whips: under 14 rad/s at 60 frames a second and above', Math.max(...smooth.map((r) => r.watch.swing)) < 14, `fastest ${Math.max(...smooth.map((r) => r.watch.swing)).toFixed(1)} rad/s`);
 

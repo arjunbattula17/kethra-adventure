@@ -390,7 +390,7 @@ export const ORION = {
   /** A step begun `TURN_STEP_AT` or more off its way is this share of its usual length. */
   TURN_STEP: 0.7,
   TURN_STEP_AT: 0.5,
-  /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, the rate, the least time one twist takes, and the lift. */
+  /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, and the widest it may be. A twist takes a tenth of a second more than its angle at `PIVOT_RATE` would, and `PIVOT_SECONDS` at least; it is eased, so at its quickest it turns at up to about one and a half times `PIVOT_RATE`. Then the lift. */
   PIVOT_FLOAT: 0.03,
   PIVOT_MAX: 0.7,
   PIVOT_RATE: 2.6,

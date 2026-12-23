@@ -80,6 +80,8 @@ const TOP_SPEED = Math.max(ORION.SPEED_LEAD, ORION.SPEED_FOLLOW, ORION.SPEED_MEE
 /** What the page's measuring is told of the frame. */
 const MEASURED = { topSpeed: TOP_SPEED, lodSeconds: ORION.LOD_SECONDS, padPiece: PAD_PIECE, height: ORION.HEIGHT, swing: ORION.STRIDE_MAX, patience: ORION.REPLY_PATIENCE, quiet: ORION.SPEAK_GAP, zones: ZONE_IDS.map((id) => ZONES[id]) };
 const HALF_WIDTH = hipX(ORION, 3) + ORION.SLAB_W / 2;
+/** The fastest it may turn: its rate on the move, or its widest twist at its quickest (made in the middle 0.76 of the twist's time, eased, so 1.5 times as quick there as if it were even). */
+const SPIN_MOST = Math.max(ORION.TURN_RATE, (1.5 * ORION.PIVOT_MAX) / (0.76 * Math.max(ORION.PIVOT_SECONDS, ORION.PIVOT_MAX / ORION.PIVOT_RATE + 0.1)));
 
 /**
  * Installed once aboard. It notes every line the frame says and what its update costs as it
@@ -734,7 +736,7 @@ const known = (line) => ({ reached: (beat) => reached(line.beat, beat), seen: ne
 /** The checks every stretch of walking is held to, from what the page measured over it. */
 function walkedWell(m, where) {
   check(`[S2.9b] ${where}: it is never moved but by walking (no jump, drawn or not)`, m.jump <= 1e-6 && m.drawnJump <= 1e-6, `over its top speed and its turning by ${Math.max(m.jump, m.drawnJump).toFixed(3)} m in a frame at most; ${m.walked.toFixed(1)} m walked in ${m.frames} frames`);
-  check(`[S2.9c] ${where}: it never snaps round`, m.spin <= Math.max(ORION.TURN_RATE, ORION.PIVOT_RATE * 2) + 0.05, `fastest ${m.spin.toFixed(2)} rad/s`);
+  check(`[S2.9c] ${where}: it never snaps round`, m.spin <= SPIN_MOST + 0.05, `fastest ${m.spin.toFixed(2)} of ${SPIN_MOST.toFixed(2)} rad/s`);
   check(`[S2.9d] ${where}: on the mesh as drawn, a pad that is down stays where it was put and on the deck`, m.drawnFrames > 0 && m.slip < 1e-4 && m.under < 1e-4, `moved ${m.slip.toExponential(1)} m, off the deck ${m.under.toExponential(1)} m, over ${m.drawnFrames} drawn frames`);
   check(`[S2.6] ${where}: no vertex of its body is inside anything solid`, m.clip < 0.02, m.clipAt ? `${m.clip.toFixed(3)} m into ${JSON.stringify(m.clipAt)}` : 'none');
 }
