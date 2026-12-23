@@ -1860,7 +1860,7 @@ exiting" needs a real laptop.
 - **To undo:** revert the D-55 commits; the cabinet alone is `5e50af9` (and the extinguisher's move
   with it).
 
-### D-56 · ADD · ORION's walking frame: the ship's companion on the deck with the player (DESIGN §10.5) — *Done 2026-12-22 and 23 on branch claude/gifted-knuth-p235ee; merged into `master` on 2026-12-23 at the owner's request (pull request 2, merge `8fbf20e`), so Vercel's production site has it; some review findings still being fixed (Remaining, below); reversible*
+### D-56 · ADD · ORION's walking frame: the ship's companion on the deck with the player (DESIGN §10.5) — *Done 2026-12-22 and 23 on branch claude/gifted-knuth-p235ee; merged into `master` on 2026-12-23 at the owner's request in two parts (pull request 2, merge `8fbf20e`; then the rest of its review's fixes), so Vercel's production site has it; reversible*
 
 The brief is §10.5 of `docs/DESIGN.md`, added there word for word by this work: a robotic companion
 that is physically present, walks on four articulated slabs, finds its own way, guides when asked
@@ -1874,7 +1874,7 @@ one axle, each 0.2 m wide, 0.26 m deep and 1.56 m tall, the axle 1.26 m off the 
 sleeve that swings about the axle, a leg that slides out of the sleeve, and a flat pad on the leg's
 ankle: thirteen rigid pieces. No head, face or hands; what it is doing shows in how it stands, in a
 few small lamps (amber, cool white) and in a display the size of a hand. It is one mesh with one
-material: one draw call and 804 triangles on every tier. The lamps are not lights: lighting one is
+material: one draw call and 800 triangles on every tier. The lamps are not lights: lighting one is
 writing a texel of an eight-texel strip that the lamp faces read as emissive.
 
 **The walk** (`gait.ts`). The outer pair of slabs and the inner pair take turns as legs. A pad that
@@ -1901,14 +1901,20 @@ nearby. Look at it and press E for its card: **1** Where do I go? (it points and
 **2** Lead me there (it walks ahead, about 4 m in front, stops and looks back when the player drops
 7.5 m behind, goes on when they are within 4.5 m, and at the place steps to one side and shows the
 thing), **3** Walk with me (it follows, stopping 2.1 m short and to one side). Following or leading,
-the card offers Stay here. E again puts the card away. It steps out of the way of a player walking
+the card offers Stay here, and there it stays until it is asked for something else. E again puts
+the card away. It steps out of the way of a player walking
 at it, does not stand about in doorways or where the player stands to use something, and offers a
 lead, once for each thing, to a player who has walked 150 m and come no nearer what they are to do
-next.
+next; what they walk in its company, or about the aft check it asks for, is not counted. Where its
+only way on is through the place the player stands, it stops short of them and says so.
 
 **What it says** (`lines.ts`, the `orion.*` strings). Twelve words at most, like the rest of
 ORION's. A line that names something is held back until the player has found that thing for
-themselves: each is gated on the story's beat or on the rooms the minimap has seen.
+themselves: each is gated on the story's beat or on the rooms the minimap has seen, and the test
+holds every line it can say, by every route, against a list of the story's secrets written from the
+story and not from those gates. One line at a time: an answer waits for the line before it. A remark
+it makes once is counted as said when it has had its time, not when it begins; the flag for it goes
+into the save the story next writes, and saying it writes none.
 
 **Sound** (`src/audio/orionSounds.ts`). Synthesized like the rest of the game's: a pad coming down,
 a servo as a slab lifts or the frame turns, a click at rest, two soft notes before it speaks and a
@@ -1932,6 +1938,13 @@ removes it with the director), `WakeDirector` (its minimap view is readable), `M
   way it would have taken.
 - **E on it gives way to every other target**, so with the frame between the player and a door,
   E is the door's.
+- **Told to stay, it keeps its offer of help to itself as well**: the offer would walk it across the
+  ship to the player. And while the aft check is unfinished, a player aft of the Commons is taken to
+  be about it, not lost.
+- **It has one collar lamp, over its display.** It had two, level and alike, which could be read as a
+  pair of eyes, and the brief asks for none.
+- **The story's own ORION lines are the frame's too, to look at**: while one is up, wherever it was
+  said from, the frame shows the lamps it talks with.
 - **While the game has the player's attention** (a puzzle, a seat, a cinematic, a tutorial prompt
   or coach mark, a change of scene, the arcade) it comes to rest, offers nothing and says nothing;
   while another line is up it waits its turn.
@@ -1945,14 +1958,21 @@ removes it with the director), `WakeDirector` (its minimap view is readable), `M
   the `feature/orion-companion` the brief suggested.
 
 **Review.** The finished change was reviewed against every line of the spec by a panel set to find
-fault: 51 findings, 49 confirmed. Fixed before the merge, each with a check that failed first: the
-walk swinging into what stood beside it when its way changed at speed; braking straight on into the
-status column; walking onto a standing player when following; a dead stop from walking speed;
-on/off turning; "That way is locked" said with no door in the way; a player standing by the thing
-it led to being walked into; references to a file and to a decision record that did not exist
-(this is the record).
+fault: 51 findings, 49 confirmed, one refuted, one left to judgement (the collar lamps, above). The
+gravest were fixed before the first merge: the walk swinging into what stood beside it when its way
+changed at speed; braking straight on into the status column; walking onto a standing player when
+following; a dead stop from walking speed; on/off turning; "That way is locked" said with no door in
+the way; a player standing by the thing it led to being walked into. The rest were fixed after it,
+each with a check seen to fail first: "Stay here" not kept to; a player about the aft check, or
+walking in its company, taken for lost; its card lost when it was hailed at pace; a remark cut off by
+its own answer and never made again; waiting in the mouth of a doorway; a word about sealed doors
+before the player had tried one; the body drawn late on coming back into view; pads passing through
+one another in a turn; a leg asked for more than its travel; places that could be reached and were
+said not to be. A dozen findings were about the tests themselves, which could not fail for what they
+were named for: a puzzle check that watched a paused game, lamp checks that read the name of a state,
+a list of secrets that repeated the rules it was to hold to account.
 
-**Tests** (this sandbox, software renderer), on the merged head:
+**Tests** (this sandbox, software renderer), on the head of the first merge:
 | Check | Result |
 |---|---|
 | `node tools/test-orion.mjs` (new) | 190 pass, 0 fail: the walk at four frame rates, the way over the ship's own layout, what it does with a player to mind, what it may say |
@@ -1963,15 +1983,8 @@ it led to being walked into; references to a file and to a decision record that 
 | `test-relink`, `test-bypass`, `test-clearance`, `test-endings` | all passed |
 
 **Remaining.**
-- The review's other findings, none of which stops the game: among them, told to stay it comes
-  along again after a while; a player doing the aft check can be offered a lead as if lost; E on
-  it while it leads at pace loses the card; leading, it can stop to wait for the player in the
-  mouth of a doorway; a room's first remark can be cut short by its own answer to the card; coming
-  back into view from far off the body can be drawn a few frames late. They are being fixed on the
-  same branch and come in a pull request of their own.
-- Draw calls and triangles for each view against the budgets were measured before the arcade's
-  cabinet was merged and have to be measured again with it.
-- The pictures in `docs/screens/orion/` were taken before the last changes to the walk.
 - Nobody has judged by eye or ear how the walk feels, how it sounds or how its lines read, and
-  frame time needs a real GPU.
-- **To undo:** `git revert -m 1 8fbf20e`.
+  frame time needs a real GPU: `docs/PLAYTEST_REPORT.md` has a row for it.
+- Its first few ways of a session are found before the browser has compiled that code: 6 to 12 ms,
+  once, on this machine; under 1 ms after that.
+- **To undo:** revert the second merge, then `git revert -m 1 8fbf20e`.

@@ -10,15 +10,16 @@ Measured numbers cite their files; the rest is description.
 
 Details: DECISIONS D-56. The brief is DESIGN §10.5, and `docs/ORION_CHECKLIST.md` lists every line
 of it with what implements it and what proves it. Branch `claude/gifted-knuth-p235ee`, merged into
-`master` on 2026-12-23 (pull request 2), so the production site has it.
+`master` on 2026-12-23 in two parts (pull request 2, then the rest of its review's fixes), so the
+production site has it.
 - **What changed for a player:** once the power is back, a machine of four tall steel slabs stands
   up in the Commons beside Electrical's door. ORION, until now a voice in the captions, has a body.
   It walks on the slabs, two at a time, and comes over once. Look at it and press E for a small
   card: 1 asks which way the next thing is (it points and says), 2 has it walk there ahead of you,
-  waiting when you fall behind, 3 has it walk along with you. E again puts the card away. It moves
-  out of your way, does not stand about in doorways, shows on the minimap as four small bars
-  (Settings can hide them), and the game never needs it: every door, puzzle and ending is the same
-  if you never touch it.
+  waiting when you fall behind, 3 has it walk along with you until you tell it to stay. E again puts
+  the card away. It moves out of your way, does not stand about in doorways, shows on the minimap
+  as four small bars (Settings can hide them), and the game never needs it: every door, puzzle and
+  ending is the same if you never touch it.
 - **Why:** the brief asks for a companion that is in the room, not only a voice. A first-time
   player who is lost has someone to ask; one who is not is left alone.
 - **Measured:** the body is one draw call and 804 triangles on every tier. A pad on the deck does
