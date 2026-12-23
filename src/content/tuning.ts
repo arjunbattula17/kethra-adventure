@@ -523,7 +523,7 @@ export const ORION = {
   ATTEND_RANGE: 4.5,
   ATTEND_ANGLE: 0.25,
   TALK_RISE: 0.03,
-  /** Asked to lead or to come along, it stays turned to the player this long, for the start of its answer, before it sets off. */
+  /** Asked to lead or to come along, it stays turned to the player this long from when its answer begins, before it sets off. */
   HOLD_SECONDS: 0.9,
   /** Following: it sets off when the player is farther than `FOLLOW_FAR` and stops `FOLLOW_NEAR` short of them, `FOLLOW_SIDE` to one side of the way they came where there is room, so that turning back they pass it. */
   FOLLOW_NEAR: 2.1,

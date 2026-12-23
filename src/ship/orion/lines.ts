@@ -121,9 +121,14 @@ export class OrionLines {
   readonly said = new Set<StringKey>();
   private readonly turn: Record<LineGroup, number> = { leadGo: 0, leadWait: 0, withGo: 0, stay: 0, lost: 0 };
   private readonly rand: () => number;
+  private readonly keep: (key: StringKey) => void;
 
-  constructor(rand: () => number) {
+  /**
+   * @param keep told each line as it is marked as said, for the caller to keep in the save
+   */
+  constructor(rand: () => number, keep: (key: StringKey) => void = () => {}) {
     this.rand = rand;
+    this.keep = keep;
     for (const group of Object.keys(this.turn) as LineGroup[]) this.turn[group] = Math.floor(rand() * ORION_LINES[group].length);
   }
 
@@ -138,13 +143,15 @@ export class OrionLines {
   /** A line it says once: the line if it may be said and has not been, marked as said; otherwise null. */
   once(key: StringKey, known: Known): StringKey | null {
     if (this.said.has(key) || !allowed(key, known)) return null;
-    this.said.add(key);
-    return key;
+    return this.use(key);
   }
 
-  /** Marks a once-only line as said, and gives it back. */
+  /** Marks a once-only line as said, the first time telling the caller to keep it, and gives it back. */
   use(key: StringKey): StringKey {
-    this.said.add(key);
+    if (!this.said.has(key)) {
+      this.said.add(key);
+      this.keep(key);
+    }
     return key;
   }
 

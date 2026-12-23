@@ -25,7 +25,7 @@
 // SwiftShader): it leaves out the two warnings that renderer raises on every page of the game.
 import { chromium } from 'playwright';
 import { ORION } from '../src/content/tuning.ts';
-import { STRINGS, t } from '../src/content/strings.ts';
+import { STRINGS, t, wordCount } from '../src/content/strings.ts';
 import { ARRIVAL_LINES, ORION_LINES, ROOM_LINES } from '../src/ship/orion/lines.ts';
 import { hipX } from '../src/ship/orion/gait.ts';
 import { PAD_PIECE } from '../src/ship/orion/rig.ts';
@@ -750,6 +750,7 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   s = await until(page, 'the frame to wake', (v) => v.mode !== 'asleep', 20);
   check('[S5.8] it wakes only once the shot is over and the player has the game back', s.free && !s.cinematic && s.beat === 'doorA');
   s = await until(page, 'the frame to come over and speak', (v) => v.spoken > 0 && v.mode === 'idle' && v.still, 90);
+  const begun = await save(page);
   m = await take(page);
   const said = await spoken(page);
   const reach = Math.hypot(s.x - s.px, s.z - s.pz);
@@ -765,8 +766,13 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   check('[S7.6] and is still one draw with no light in it', warm.lights === 0 && warm.drawn === 1);
   walkedWell(m, 'from its berth through Electrical’s doorway');
   check('[G3] where it stopped is no doorway and nothing the player uses', badPlace(s.x, s.z, anchors) === null, badPlace(s.x, s.z, anchors) ?? '');
+  // A line it says once is kept as said when it has had its time (ui/orion.ts gives each line its seconds), not as it begins.
+  const introduced = (state) => state.flags?.includes('orion_said_orion.body.wake') ?? false;
+  const needs = 2.5 + 0.35 * wordCount(t('orion.body.wake'));
+  for (let tries = 0; tries < 300 && !introduced(await save(page)); tries++) await page.waitForTimeout(100);
+  const keptAfter = (await snap(page)).time - said[0].at;
   savedState = await save(page);
-  check('[S4.3] that it has introduced itself is in the save at once', savedState.flags?.includes('orion_said_orion.body.wake'), JSON.stringify(savedState.flags?.filter((f) => f.startsWith('orion'))));
+  check('[S4.3] that it has introduced itself is in the save once that line has had its time, and not before', !introduced(begun) && introduced(savedState) && keptAfter >= needs - 0.5, `${introduced(begun) ? 'kept as it began' : 'not kept as it began'}; ${introduced(savedState) ? `kept ${keptAfter.toFixed(1)} s on` : 'never kept'}; the line needs ${needs.toFixed(1)} s`);
   await page.close();
 });
 
@@ -939,7 +945,8 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   const expected = await page.evaluate(({ px, pz, gx, gz }) => window.__orionTest.route(px, pz, gx, gz), { px: before.px, pz: before.pz, gx: before.gx, gz: before.gz });
   await take(page);
   await choose(page, t('orion.card.way'));
-  s = await until(page, 'it to say the way', (v) => v.spoken > 0 && v.caption !== null, 10);
+  // Its answer waits for any line of its own that is still up.
+  s = await until(page, 'it to say the way', (v) => /^orion\.way\./.test(v.lastLine ?? '') && v.caption !== null, 30);
   let said = await spoken(page);
   const told = said[said.length - 1];
   const parts = /^ORION: (?:It is )?(\d+) metres,? (toward the bow|aft|to port|to starboard)(?: through ([^.]+))?\./.exec(told.text);
@@ -1013,6 +1020,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   s = await hail(page);
   await choose(page, t('orion.card.with'));
   s = await until(page, 'it to fall in', (v) => v.mode === 'following', 6);
+  await until(page, 'it to say so', (v) => ORION_LINES.withGo.includes(v.lastLine), 30);
   said = await spoken(page);
   check('[S3.2] asked to walk with the player it says so and falls in', ORION_LINES.withGo.includes(said[said.length - 1].key), said[said.length - 1].text);
   await gameSeconds(page, ORION.HOLD_SECONDS + 0.6);
@@ -1116,6 +1124,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[S5.2c] while it follows, the card offers to send it away', JSON.stringify(s.card.map(([, w]) => w)) === JSON.stringify([t('orion.card.way'), t('orion.card.lead'), t('orion.card.stay')]), JSON.stringify(s.card));
   await choose(page, t('orion.card.stay'));
   s = await until(page, 'it to stand down', (v) => v.mode === 'idle' || v.mode === 'moving', 6);
+  await until(page, 'it to say so', (v) => ORION_LINES.stay.includes(v.lastLine), 30);
   said = await spoken(page);
   check('[S5.2c] sent away, it says so', ORION_LINES.stay.includes(said[said.length - 1].key), said[said.length - 1].text);
   const leftAt = { x: s.x, z: s.z };

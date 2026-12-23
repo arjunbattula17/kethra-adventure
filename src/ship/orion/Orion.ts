@@ -70,7 +70,10 @@ export class Orion {
   readonly body = new OrionBody();
   readonly gait = new OrionGait(ORION);
   readonly nav = new OrionNav(ORION, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
-  readonly lines = new OrionLines(Math.random);
+  readonly lines = new OrionLines(Math.random, (key) => {
+    gameState.setFlag(SAID + key);
+    SaveSystem.save();
+  });
   readonly mind: OrionMind;
   readonly card = new OrionCard();
   /** What the mind was last told: the tools read it. */
@@ -256,10 +259,6 @@ export class Orion {
     const seconds = orionSays(key, this.vars);
     this.ownCaption = UIManager.captionEl.firstChild;
     this.sounds.chirp();
-    if (this.lines.said.has(key) && !gameState.hasFlag(SAID + key)) {
-      gameState.setFlag(SAID + key);
-      SaveSystem.save();
-    }
     return seconds;
   }
 

@@ -201,14 +201,17 @@ export class OrionMind {
   /** Something to say on reaching the player, and until when it is worth saying. */
   private greet: StringKey | null = null;
   private greetUntil = Infinity;
-  /** An answer waiting for quiet. */
+  /** An answer waiting for quiet, and whether it is one of the lines it says once. */
   private reply: StringKey | null = null;
+  private replyOnce = false;
   private replyN = 0;
   private replyWay: StringKey | null = null;
   private replyPlace: StringKey | null = null;
   private replyUntil = 0;
   private talkUntil = 0;
   private quietUntil = 0;
+  /** A line it says once, while it is up: it counts as said when it has had its time. */
+  private saying: StringKey | null = null;
   private remarkAt = 0;
   private waitLineAt = 0;
   private doorSaid = -1;
@@ -295,12 +298,14 @@ export class OrionMind {
     const zone = this.nav.roomAt(s.px, s.pz);
     const room = zone < 0 ? null : this.lines.room(this.nav.zones[zone].id, s.known);
     if (this.greet !== null) {
-      const key = this.greet === 'orion.body.wake' ? this.lines.once(this.greet, s.known) : this.greet;
-      this.greet = null;
-      if (key !== null) this.answer(key);
+      // An offer of a lead is made now or not at all; who it is, it owes until that has been said and has had its time.
+      if (this.greet !== 'orion.body.wake') this.answer(this.greet);
+      else if (this.owed(this.greet, s.known)) this.tell(this.greet);
+      if (this.greet !== 'orion.body.wake' || !this.lines.due(this.greet, s.known)) this.greet = null;
       if (this.mode === 'meeting') this.rest();
-    } else if (room !== null) this.answer(this.lines.use(room));
-    else if (this.hails >= 3 && this.lines.due('orion.note.self', s.known)) this.answer(this.lines.use('orion.note.self'));
+    } else if (room !== null) {
+      if (room !== this.saying) this.tell(room);
+    } else if (this.hails >= 3 && this.owed('orion.note.self', s.known)) this.tell('orion.note.self');
     return true;
   }
 
@@ -354,6 +359,11 @@ export class OrionMind {
     cmd.face = NaN;
     cmd.rise = 0;
     this.shownFor = Math.max(0, this.shownFor - dt);
+    if (this.saying !== null && this.time >= this.talkUntil) {
+      if (this.greet === this.saying) this.greet = null;
+      this.lines.use(this.saying);
+      this.saying = null;
+    }
     const dx = s.px - g.x;
     const dz = s.pz - g.z;
     const dp = Math.hypot(dx, dz);
@@ -1118,19 +1128,32 @@ export class OrionMind {
     this.answer(key, n, dir, place);
   }
 
-  /** Something to say in answer to the player: as soon as nothing else is being said, or not at all. */
+  /** Something to say in answer to the player: as soon as nothing else is being said, its own last line included, or not at all. */
   private answer(key: StringKey, n = 0, way: StringKey | null = null, place: StringKey | null = null): void {
     this.reply = key;
+    this.replyOnce = false;
     this.replyN = n;
     this.replyWay = way;
     this.replyPlace = place;
-    this.replyUntil = this.time + this.cfg.REPLY_PATIENCE;
+    this.replyUntil = Math.max(this.time, this.talkUntil) + this.cfg.REPLY_PATIENCE;
   }
 
-  private say(key: StringKey, n: number, way: StringKey | null, place: StringKey | null): void {
+  /** An answer that is one of the lines it says once. */
+  private tell(key: StringKey): void {
+    this.answer(key);
+    this.replyOnce = true;
+  }
+
+  /** Whether a line it says once is still to be said, may be, and is not the one that is up. */
+  private owed(key: StringKey, known: Known): boolean {
+    return key !== this.saying && this.lines.due(key, known);
+  }
+
+  private say(key: StringKey, n: number, way: StringKey | null, place: StringKey | null, once = false): void {
     const seconds = this.speak(key, n, way, place);
     this.talkUntil = this.time + seconds;
     this.quietUntil = this.talkUntil + this.cfg.SPEAK_GAP;
+    this.saying = once ? key : null;
   }
 
   private voice(s: Senses, dp: number): void {
@@ -1139,9 +1162,14 @@ export class OrionMind {
     if (this.greet !== null && this.time > this.greetUntil) this.greet = null;
     if (s.hushed) return;
     if (this.reply !== null) {
+      // One line at a time: an answer waits for the line before it to have had its time, and it waits to set off until it has begun its answer.
+      if (this.time < this.talkUntil) {
+        if (this.time < this.holdUntil) this.holdUntil = this.time + c.HOLD_SECONDS;
+        return;
+      }
       const key = this.reply;
       this.reply = null;
-      this.say(key, this.replyN, this.replyWay, this.replyPlace);
+      this.say(key, this.replyN, this.replyWay, this.replyPlace, this.replyOnce);
       return;
     }
     // Nobody asked: only standing, to a player close by, with a pause since it last spoke.
@@ -1149,9 +1177,12 @@ export class OrionMind {
     if (this.mode === 'meeting' || this.mode === 'moving' || this.mode === 'showing') return;
     if (this.greet !== null) {
       if (dp > c.MEET + 1.5) return;
-      const key = this.greet === 'orion.body.wake' ? this.lines.once(this.greet, s.known) : this.greet;
-      this.greet = null;
-      if (key !== null) this.say(key, 0, null, null);
+      const key = this.greet;
+      if (key !== 'orion.body.wake') {
+        this.greet = null;
+        this.say(key, 0, null, null);
+      } else if (this.lines.due(key, s.known)) this.say(key, 0, null, null, true);
+      else this.greet = null;
       this.remarkAt = this.time + this.lines.spacing(c.REMARK_GAP);
       return;
     }
@@ -1165,6 +1196,6 @@ export class OrionMind {
     }
     if (key === null) return;
     this.remarkAt = this.time + this.lines.spacing(c.REMARK_GAP);
-    this.say(this.lines.use(key), 0, null, null);
+    this.say(key, 0, null, null, true);
   }
 }
