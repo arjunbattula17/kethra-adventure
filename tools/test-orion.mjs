@@ -2198,6 +2198,14 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   }
 }
 
+// Saying a line is no checkpoint. What it has said is a flag in the game's state, written when the game next saves:
+// a save of its own, in the middle of a beat, would bring that beat's mistakes back with "Restart from checkpoint".
+{
+  const files = ['ship/orion/Orion.ts', 'ship/orion/mind.ts', 'ship/orion/lines.ts', 'ui/orion.ts', 'ui/OrionCard.ts', 'audio/orionSounds.ts'];
+  const saving = files.filter((file) => /\bSaveSystem\b|\blocalStorage\b/.test(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')));
+  check('[S5.8] the frame and its lines write no save of their own: the story’s checkpoints stay the only ones', saving.length === 0, saving.length ? `the save is written from ${saving.join(', ')}` : `${files.length} files`);
+}
+
 // Its two notes: for each dialogue it begins, hailed or of its own.
 {
   const sim = new Sim({ at: [-6, 30, 0], player: [-4, 26.5], seed: 5 });

@@ -593,6 +593,10 @@ async function choose(page, words) {
   await press(page, `Digit${row[0]}`);
 }
 const save = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), SAVE);
+/** The game's state as its next save would write it (SaveSystem.save writes `gameState.toJSON()`). */
+const held = (page) => page.evaluate(() => JSON.parse(window.__DEBUG__.gameState.toJSON()));
+/** The lines it says once that the state, or a save, has as said. */
+const saidIn = (state) => (state.flags ?? []).filter((flag) => flag.startsWith('orion_said_'));
 /**
  * Looks at the game eight times over a second and a half, pressing the frame's own keys between
  * looks. (While a panel is open the scene's clock is stopped and nothing in the page is run each
@@ -765,7 +769,7 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   s = await until(page, 'the frame to wake', (v) => v.mode !== 'asleep', 20);
   check('[S5.8] it wakes only once the shot is over and the player has the game back', s.free && !s.cinematic && s.beat === 'doorA');
   s = await until(page, 'the frame to come over and speak', (v) => v.spoken > 0 && v.mode === 'idle' && v.still, 90);
-  const begun = await save(page);
+  const begun = { game: await held(page), save: await page.evaluate((key) => localStorage.getItem(key), SAVE) };
   m = await take(page);
   const said = await spoken(page);
   const reach = Math.hypot(s.x - s.px, s.z - s.pz);
@@ -781,18 +785,24 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   check('[S7.6] and is still one draw with no light in it', warm.lights === 0 && warm.drawn === 1);
   walkedWell(m, 'from its berth through Electrical’s doorway');
   check('[G3] where it stopped is no doorway and nothing the player uses', badPlace(s.x, s.z, anchors) === null, badPlace(s.x, s.z, anchors) ?? '');
-  // A line it says once is kept as said when it has had its time (ui/orion.ts gives each line its seconds), not as it begins.
-  const introduced = (state) => state.flags?.includes('orion_said_orion.body.wake') ?? false;
+  // A line it says once is kept as said when it has had its time (ui/orion.ts gives each line its seconds), not as it
+  // begins: a flag in the game's state. Saying it is no checkpoint: the save stays as the story last wrote it, and
+  // what it has said goes into the save the story next writes (section 4 sees that at the first locked door).
+  const introduced = (state) => saidIn(state).includes('orion_said_orion.body.wake');
   const needs = 2.5 + 0.35 * wordCount(t('orion.body.wake'));
-  for (let tries = 0; tries < 300 && !introduced(await save(page)); tries++) await page.waitForTimeout(100);
+  for (let tries = 0; tries < 300 && !introduced(await held(page)); tries++) await page.waitForTimeout(100);
   const keptAfter = (await snap(page)).time - said[0].at;
-  savedState = await save(page);
-  check('[S4.3] that it has introduced itself is in the save once that line has had its time, and not before', !introduced(begun) && introduced(savedState) && keptAfter >= needs - 0.5, `${introduced(begun) ? 'kept as it began' : 'not kept as it began'}; ${introduced(savedState) ? `kept ${keptAfter.toFixed(1)} s on` : 'never kept'}; the line needs ${needs.toFixed(1)} s`);
+  savedState = await held(page);
+  check('[S4.3] that it has introduced itself is kept once that line has had its time, and not before', !introduced(begun.game) && introduced(savedState) && keptAfter >= needs - 0.5, `${introduced(begun.game) ? 'kept as it began' : 'not kept as it began'}; ${introduced(savedState) ? `kept ${keptAfter.toFixed(1)} s on` : 'never kept'}; the line needs ${needs.toFixed(1)} s`);
+  await gameSeconds(page, 1);
+  const stored = await page.evaluate((key) => localStorage.getItem(key), SAVE);
+  check('[S5.8] and saying it wrote no save: what is stored is what the story’s last checkpoint wrote', stored !== null && stored === begun.save && !introduced(JSON.parse(stored)), stored === begun.save ? `${stored?.length ?? 0} characters, unchanged` : `the save was written again: [${saidIn(JSON.parse(stored ?? '{}'))}] in it`);
   await page.close();
 });
 
 // ------------------------------------------------------------------------- 2. Continue
 await section(2, 'Continue from a save in which it has introduced itself', async (context) => {
+  // The save is the game's state as section 1 left it: what the story's next checkpoint would have written.
   if (!savedState) throw new Error('section 1 left no save to continue from');
   await context.addInitScript(({ key, json }) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, json);
@@ -1359,8 +1369,11 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
   await atBox(page, turretDoor);
   await useIt('the box');
   await until(page, 'the lock’s box to open', (v) => v.panel, 8);
+  const saidByThen = saidIn(await held(page));
   check('the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
   await objective('gunner');
+  const written = await save(page);
+  check('[S4.3] what it had said by then goes into the save with the story’s next checkpoint, the door opening', saidByThen.length > 0 && (written.flags ?? []).includes('door_a_open') && saidByThen.every((flag) => saidIn(written).includes(flag)), `${saidByThen.length} lines said by then, ${saidByThen.filter((flag) => !saidIn(written).includes(flag)).length} of them not in the save`);
   await until(page, 'control after the lock', (v) => v.free && !v.panel && !v.held, 20);
 
   // The gunner's seat, through the door that has just opened.

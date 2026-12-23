@@ -124,7 +124,7 @@ export class OrionLines {
   private readonly keep: (key: StringKey) => void;
 
   /**
-   * @param keep told each line as it is marked as said, for the caller to keep in the save
+   * @param keep told each line as it is marked as said, for the caller to keep
    */
   constructor(rand: () => number, keep: (key: StringKey) => void = () => {}) {
     this.rand = rand;

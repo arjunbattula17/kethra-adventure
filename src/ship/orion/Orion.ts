@@ -6,7 +6,6 @@ import type { StringKey } from '../../content/strings';
 import { ORION } from '../../content/tuning';
 import { gameState } from '../../core/GameState';
 import { InputManager } from '../../core/InputManager';
-import { SaveSystem } from '../../core/SaveSystem';
 import { RAYCAST_ONLY_LAYER } from '../../player/InteractionSystem';
 import { coachShowing } from '../../ui/CoachMark';
 import type { LevelCard } from '../../ui/LevelCard';
@@ -41,7 +40,10 @@ import { OrionNav, navPath } from './nav';
  * rest, offers nothing and says nothing. While another line is up it waits its turn.
  */
 
-/** A flag in the save for each line it says only once: `orion_said_` and the line's key. */
+/**
+ * A flag in the game's state for each line it says only once: `orion_said_` and the line's key.
+ * Setting one writes no save: it goes into the save when the game next saves, at a checkpoint.
+ */
 const SAID = 'orion_said_';
 const CARD: Record<Ask, StringKey> = { way: 'orion.card.way', lead: 'orion.card.lead', with: 'orion.card.with', stay: 'orion.card.stay' };
 
@@ -70,10 +72,7 @@ export class Orion {
   readonly body = new OrionBody();
   readonly gait = new OrionGait(ORION);
   readonly nav = new OrionNav(ORION, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
-  readonly lines = new OrionLines(Math.random, (key) => {
-    gameState.setFlag(SAID + key);
-    SaveSystem.save();
-  });
+  readonly lines = new OrionLines(Math.random, (key) => gameState.setFlag(SAID + key));
   readonly mind: OrionMind;
   readonly card = new OrionCard();
   /** What the mind was last told: the tools read it. */
