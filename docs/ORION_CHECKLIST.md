@@ -81,7 +81,7 @@ is a row here, and every test and picture a row names exists.
 | S3.1 | Objective guidance: physically leads the player to the room or thing | `OrionMind.ask` with `lead`; `OrionMind.lead` | N; B; S led-to-the-door.jpg |
 | S3.2 | Optional following: the player can ask it to come along | `OrionMind.ask` with `with`; `OrionMind.follow` | N; B |
 | S3.3 | Location explanations: what rooms, machinery and systems are for | lines.ts `ROOM_LINES`, `OrionLines.room`; `OrionMind.voice` | N; H |
-| S3.4 | Environmental observations: occasional and relevant | the `Sight`s given to `OrionMind` (lines.ts `sightsIn`: the status column); `OrionLines.due` | N |
+| S3.4 | Environmental observations: occasional and relevant | the `Sight`s given to `OrionMind` (lines.ts `sightsIn`: the status column, and the bulkhead at the hold’s doorway that its sensors stop at); `OrionLines.due` | N |
 | S3.5a | Player awareness: knows when the player is near | `OrionMind.track`, `meet`, `stand` | N as S3.5b; B as S0.1 |
 | S3.5b | Player awareness: looks toward them when appropriate | `OrionMind.stand` turns it to a player who stops close by | N |
 | S3.5c | Player awareness: keeps out of their way | `OrionMind.oncoming`, `sidestep`, `spot`; `OrionNav.spot`, `refuge`; walking, `walk` stops it `ORION.GIVE_WAY` short of a player in its way (`inWay`) and `plan` finds its way round one who stands still in it (`OrionNav.round`, `ORION.PASS`); and it is no collider | N; B as S3.5c, D8 |

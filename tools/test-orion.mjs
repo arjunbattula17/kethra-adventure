@@ -2748,6 +2748,21 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   }
   check(`[S3.4] standing at a door the player has not tried, it says nothing about the door: the ${untried.length} doors that are sealed or locked, ${stood} places`, stood === 3 * untried.length && heard >= stood && about.length === 0, `${heard} lines${about.length ? `, ${about.length} about the door: ${about.slice(0, 3).join('; ')}` : ''}`);
 
+  // Aft, by the bulkhead its sensors stop at: a remark for a player who has seen beyond it, once, and only there.
+  const hold = portalPoint(portal('aftCargo'));
+  const aft = (rooms, [x, z]) => {
+    const sim = new Sim({ at: [x + 1.2, z + 2, 0], player: [x, z], known: { reached: (beat) => reached('doorA', beat), seen: new Set(['watch', 'watchPass', 'commons', 'electrical', 'aftSpine', ...rooms]) } });
+    sim.run(5 * ORION.REMARK_GAP, undefined, undefined, 0.1);
+    return sim;
+  };
+  const times = (sim) => keys(sim).filter((k) => k === 'orion.note.aft').length;
+  const passage = aft([], [hold.x, hold.z - 3]);
+  const sides = [-3, 3].map((dz) => times(aft(['cargo'], [hold.x, hold.z + dz])));
+  const elsewhere = ZONE_IDS.filter((id) => times(aft(['cargo', 'portEngine', 'stbdEngine', 'portLink', 'stbdLink', 'driveCore'], centre(id))) > 0);
+  check('[S3.4] the remark on the aft bulkhead is not made to a player who has seen the aft passage and nothing beyond it', times(passage) === 0 && passage.said.length > 0, passage.said.map((l) => `"${l.text}"`).join(' '));
+  check('[S3.4] it is made, once, to one who has seen the hold and stands on either side of its doorway', sides.join() === '1,1', `${sides.join(' and ')} in ${((5 * ORION.REMARK_GAP) / 60).toFixed(0)} minutes`);
+  check(`[S3.4] and nowhere that bulkhead is not near: not in the middle of any of the ${ZONE_IDS.length} rooms and passages`, elsewhere.length === 0, elsewhere.join(', '));
+
   // The lines it has several of come round in turn.
   const lines = new OrionLines(stream(2));
   for (const group of Object.keys(ORION_LINES)) {
