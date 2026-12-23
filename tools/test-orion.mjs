@@ -734,6 +734,7 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   let tight = Infinity;
   let strayed = [];
   let waits = [];
+  const barred = [];
   let ms = 0;
   let longest = 0;
   for (const open of everyDoorState) {
@@ -757,6 +758,8 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
           const steps = Math.ceil(Math.hypot(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]) / 0.1);
           for (let s = 0; s <= steps; s++) tight = Math.min(tight, nav.gapAt(p[2 * k - 2] + ((p[2 * k] - p[2 * k - 2]) * s) / steps, p[2 * k - 1] + ((p[2 * k + 1] - p[2 * k - 1]) * s) / steps));
         }
+        for (let k = 0; ok && k < path.doorCount; k++) if (PORTALS[path.doors[k]].kind === 'sealed') barred.push(`${name}: by ${PORTALS[path.doors[k]].id}`);
+        for (let k = 0; ok && k < path.count; k++) if (zoneAt(p[2 * k], p[2 * k + 1]) === null) barred.push(`${name}: outside every room`);
         const endRoom = ok ? zoneAt(p[2 * path.count - 2], p[2 * path.count - 1]) : null;
         if (can.has(b)) {
           // There is a way: it must be found, whole, and end where it was asked to.
@@ -931,7 +934,34 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   nav.build(WALLS, []);
   nav.route(sx, sz, gx, gz, path);
   check('[S3.9b] it re-reads a door when its state changes: shut, then open, then shut again', LOCKED.includes(before) && changed && opened && path.shut >= 0, `stopped at ${before}, then went through [${usedDoors}]`);
-  check('[S3.10b] the sealed rooms are never on a way', PORTALS.every((p, i) => p.kind !== 'sealed' || !nav.setOpen(p.id, true)));
+  // The sealed rooms: no way goes by one of their doors, not one asked for to just behind it, and
+  // not if there were a room there. (There is none in the layout: this test gives each a small one.)
+  const SEALED = PORTALS.filter((p) => p.kind === 'sealed');
+  const closets = SEALED.map((p) => {
+    const out = p.low === null ? -1 : 1;
+    const [n0, n1] = [Math.min(p.at, p.at + 3 * out), Math.max(p.at, p.at + 3 * out)];
+    const [a0, a1] = [p.centre - 2, p.centre + 2];
+    return { id: `behind ${p.id}`, kind: 'room', name: '', height: 4, ...(p.axis === 'z' ? { x0: a0, x1: a1, z0: n0, z1: n1 } : { x0: n0, x1: n1, z0: a0, z1: a1 }) };
+  });
+  const inCloset = (x, z) => closets.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1)?.id ?? null;
+  const roomed = new OrionNav(ORION, [...zones, ...closets], PORTALS.map((p) => (p.kind === 'sealed' ? { ...p, low: p.low ?? `behind ${p.id}`, high: p.high ?? `behind ${p.id}` } : p)), (x, z) => zoneAt(x, z) ?? inCloset(x, z));
+  for (const id of LOCKED) roomed.setOpen(id, true);
+  roomed.build(WALLS, []);
+  let behind = 0;
+  for (const [over, there] of [[nav, 'as it is'], [roomed, 'with rooms behind them']]) {
+    for (const p of SEALED) if (over.setOpen(p.id, true)) barred.push(`${p.id}, the ship ${there}: it can be opened`);
+    for (const r of closets) {
+      for (const from of ZONE_IDS) {
+        behind++;
+        const found = over.route(...centre(from), (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, path);
+        const p = path.points;
+        let into = null;
+        for (let k = 0; found && k < path.count; k++) if (zoneAt(p[2 * k], p[2 * k + 1]) === null) into = `${p[2 * k].toFixed(1)}, ${p[2 * k + 1].toFixed(1)}`;
+        if (into) barred.push(`${from} to ${r.id}, the ship ${there}: comes to ${into}`);
+      }
+    }
+  }
+  check(`[S3.10b] the sealed rooms are never on a way: not on any of those ${routes}, nor on ${behind} asked for to just behind their ${SEALED.length} doors`, barred.length === 0, barred.slice(0, 3).join('; '));
 
   // Where it stands about: never in a doorway, never on a place it was told to keep clear.
   const keep = [SEATS.turret.stand.x, SEATS.turret.stand.z, 1.2, SEATS.helm.stand.x, SEATS.helm.stand.z, 1.2];
