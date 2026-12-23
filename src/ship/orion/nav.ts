@@ -95,6 +95,8 @@ export class OrionNav {
    * walked between, and it goes by the first of them. -1 for a square that is not clear.
    */
   private readonly piece: Int32Array;
+  /** The same for deck with `CLEAR` on it. */
+  private readonly roomy: Int32Array;
   /** For each piece, by its first square, whether an opening's line-up point is on it. */
   private readonly leads: Uint8Array;
   /** Squares it should not stand about on. */
@@ -115,6 +117,8 @@ export class OrionNav {
   private readonly came: Int32Array;
   private readonly mark: Uint32Array;
   private readonly heap: Int32Array;
+  /** Where in the heap each square is, or -1 once it has been taken off it. */
+  private readonly slot: Int32Array;
   private readonly rank: Float32Array;
   private readonly trail: Int32Array;
   private stamp = 0;
@@ -155,12 +159,14 @@ export class OrionNav {
     this.room = new Int8Array(n);
     this.gap = new Float32Array(n);
     this.piece = new Int32Array(n);
+    this.roomy = new Int32Array(n);
     this.leads = new Uint8Array(n);
     this.keep = new Uint8Array(n);
     this.cost = new Float32Array(n);
     this.came = new Int32Array(n);
     this.mark = new Uint32Array(n);
     this.heap = new Int32Array(n);
+    this.slot = new Int32Array(n);
     this.rank = new Float32Array(n);
     this.trail = new Int32Array(n);
     const across = 2 * Math.ceil((cfg.PASS - cfg.CLEAR_TIGHT + cfg.CLEAR + this.cell) / this.cell) + 2;
@@ -270,7 +276,9 @@ export class OrionNav {
       if (q.axis === 'z') this.solid(q.centre - half, q.centre + half, q.at - 0.05, q.at + 0.05, far);
       else this.solid(q.at - 0.05, q.at + 0.05, q.centre - half, q.centre + half, far);
     });
-    this.pieces();
+    this.pieces(c.CLEAR_TIGHT, this.piece);
+    this.pieces(c.CLEAR, this.roomy);
+    this.leads.fill(0);
 
     this.portals.forEach((q, i) => {
       for (let side = 0; side < 2; side++) {
@@ -340,23 +348,21 @@ export class OrionNav {
     }
   }
 
-  /** Sorts the clear squares into the pieces that can be walked between, as `search` walks. */
-  private pieces(): void {
-    const need = this.cfg.CLEAR_TIGHT;
+  /** Sorts the squares with `need` clear into the pieces that can be walked between, as `search` walks, and says in `out` which each is on. */
+  private pieces(need: number, out: Int32Array): void {
     const queue = this.trail;
-    this.piece.fill(-1);
-    this.leads.fill(0);
+    out.fill(-1);
     for (let first = 0; first < this.gap.length; first++) {
       const zone = this.room[first];
-      if (zone < 0 || this.gap[first] < need || this.piece[first] >= 0) continue;
+      if (zone < 0 || this.gap[first] < need || out[first] >= 0) continue;
       let n = 1;
       queue[0] = first;
-      this.piece[first] = first;
+      out[first] = first;
       for (let m = 0; m < n; m++) {
         for (let side = 0; side < 4; side++) {
           const k = this.next(queue[m], side);
-          if (k < 0 || this.piece[k] >= 0 || this.room[k] !== zone || this.gap[k] < need) continue;
-          this.piece[k] = first;
+          if (k < 0 || out[k] >= 0 || this.room[k] !== zone || this.gap[k] < need) continue;
+          out[k] = first;
           queue[n++] = k;
         }
       }
@@ -369,6 +375,20 @@ export class OrionNav {
     if (side === 1) return k % this.nx === this.nx - 1 ? -1 : k + 1;
     if (side === 2) return k - this.nx;
     return k + this.nx < this.gap.length ? k + this.nx : -1;
+  }
+
+  /** Whether there can be a way from one square to another with `CLEAR` all along it but at its ends: each is on, or next to, the same piece of such deck, or they are side by side. */
+  private spacious(a: number, b: number): boolean {
+    for (let i = 0; i <= 4; i++) {
+      const u = i < 4 ? this.next(a, i) : a;
+      if (u === b) return true;
+      if (u < 0 || this.roomy[u] < 0) continue;
+      for (let j = 0; j <= 4; j++) {
+        const v = j < 4 ? this.next(b, j) : b;
+        if (v >= 0 && this.roomy[v] === this.roomy[u]) return true;
+      }
+    }
+    return false;
   }
 
   /** Whether a square is on the clear deck asked for: a piece, `ANY` or `LEADS`. */
@@ -790,7 +810,8 @@ export class OrionNav {
       return true;
     }
     let need: number = c.CLEAR;
-    let n = this.search(a, b, need, zone);
+    // Not looked for where there is none: it would take looking over the whole room to say so.
+    let n = this.spacious(a, b) ? this.search(a, b, need, zone) : -1;
     if (n < 0) {
       need = c.CLEAR_TIGHT;
       n = this.search(a, b, need, zone);
@@ -885,30 +906,25 @@ export class OrionNav {
   }
 
   private lift(v: number): void {
-    let i = this.heaped++;
-    while (i > 0) {
-      const up = (i - 1) >> 1;
-      if (this.rank[this.heap[up]] <= this.rank[v]) break;
-      this.heap[i] = this.heap[up];
-      i = up;
-    }
-    this.heap[i] = v;
+    this.rise(this.heaped++, v);
   }
 
   private resift(v: number): void {
-    let i = 0;
-    while (i < this.heaped && this.heap[i] !== v) i++;
-    if (i === this.heaped) {
-      this.lift(v);
-      return;
-    }
+    if (this.slot[v] < 0) this.lift(v);
+    else this.rise(this.slot[v], v);
+  }
+
+  /** Puts a square in the heap at a place, or as far above it as its rank takes it. */
+  private rise(i: number, v: number): void {
     while (i > 0) {
       const up = (i - 1) >> 1;
       if (this.rank[this.heap[up]] <= this.rank[v]) break;
       this.heap[i] = this.heap[up];
+      this.slot[this.heap[i]] = i;
       i = up;
     }
     this.heap[i] = v;
+    this.slot[v] = i;
   }
 
   private drop(): number {
@@ -921,9 +937,12 @@ export class OrionNav {
       if (kid + 1 < this.heaped && this.rank[this.heap[kid + 1]] < this.rank[this.heap[kid]]) kid++;
       if (this.rank[last] <= this.rank[this.heap[kid]]) break;
       this.heap[i] = this.heap[kid];
+      this.slot[this.heap[i]] = i;
       i = kid;
     }
     this.heap[i] = last;
+    this.slot[last] = i;
+    this.slot[top] = -1;
     return top;
   }
 

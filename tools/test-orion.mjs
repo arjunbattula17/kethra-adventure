@@ -799,7 +799,44 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   check('[D4] where the layout has a way, it finds one, whole, from the start to the goal', missed.length === 0 && strayed.length === 0, [...missed, ...strayed].slice(0, 3).join('; '));
   check('[A7] where a locked door is in the way, its way ends beside that door, on the near side, clear of the opening', waits.length === 0, waits.slice(0, 3).join('; '));
   check('[S2.6] every way keeps its middle clear of the walls by more than its own half-width', tight >= ORION.CLEAR_TIGHT - 0.02, `least ${tight.toFixed(2)} m, half-width ${(hipX(ORION, 3) + ORION.SLAB_W / 2).toFixed(2)} m`);
-  check('[S7.4] finding a way is light work', ms / routes < 2 && longest < 25, `${(ms / routes).toFixed(2)} ms on average, ${longest.toFixed(1)} ms at most`);
+
+  // What a way costs, against the frame it is found in: at 60 frames a second (DESIGN §7) a quarter
+  // of one for the most ways it looks for in a frame, three (OrionMind.plan, round a player who
+  // stands in its way). One timing says as much of what else the machine was doing, so each way is
+  // timed five times and the least taken. Every room to every room, and from anywhere the frame can
+  // stand to anywhere the player can, every second goal where only the player fits.
+  {
+    const MOST = 1000 / 60 / 4 / 3;
+    const rand = stream(0x7a);
+    const costs = [];
+    for (const nav of [ship(LOCKED), ship(LOCKED, [], [...TABLES, ...STACKS])]) {
+      const point = (need, most = Infinity) => {
+        for (;;) {
+          const r = ZONES[ZONE_IDS[Math.floor(rand() * ZONE_IDS.length)]];
+          const x = r.x0 + rand() * (r.x1 - r.x0);
+          const z = r.z0 + rand() * (r.z1 - r.z0);
+          if (nav.gapAt(x, z) >= need && nav.gapAt(x, z) < most) return [x, z];
+        }
+      };
+      const ways = ZONE_IDS.flatMap((a) => ZONE_IDS.map((b) => [...centre(a), ...centre(b)]));
+      for (let n = 0; n < 400; n++) ways.push([...point(ORION.CLEAR_TIGHT), ...point(PLAYER.PLAYER_RADIUS, n % 2 ? Infinity : ORION.CLEAR_TIGHT)]);
+      const least = ways.map(() => Infinity);
+      for (let pass = 0; pass < 5; pass++) {
+        ways.forEach(([sx, sz, gx, gz], i) => {
+          const t0 = performance.now();
+          nav.route(sx, sz, gx, gz, path);
+          least[i] = Math.min(least[i], performance.now() - t0);
+        });
+      }
+      ways.forEach((way, i) => costs.push([least[i], way]));
+    }
+    const [worst, way] = costs.reduce((a, b) => (b[0] > a[0] ? b : a));
+    check(
+      `[S7.4] finding a way is light work: the three it may look for in one frame take no more than a quarter of it, each ${MOST.toFixed(2)} ms at most, over ${costs.length} ways`,
+      worst < MOST && ms / routes < MOST,
+      `the dearest ${worst.toFixed(2)} ms, ${way.slice(0, 2).map((v) => v.toFixed(1))} to ${way.slice(2).map((v) => v.toFixed(1))}; timed once each, the ${routes} above took ${(ms / routes).toFixed(2)} ms on average and ${longest.toFixed(1)} ms at most`,
+    );
+  }
 
   // Inside each room, from anywhere the frame can stand to anywhere the player can: a good many in
   // the corners, and of the goals, a good many where only the player fits. With the locked doors
