@@ -19,10 +19,10 @@ import { OrionGait, hipX, OUTER, INNER } from '../src/ship/orion/gait.ts';
 import { PIECES, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, posePieces } from '../src/ship/orion/rig.ts';
 import { OrionNav, navPath } from '../src/ship/orion/nav.ts';
 import { OrionMind, swingRoom } from '../src/ship/orion/mind.ts';
-import { OrionLines, ORION_LINES, ROOM_LINES, PLACE_NAMES, ARRIVAL_LINES, allowed, everyLine } from '../src/ship/orion/lines.ts';
+import { OrionLines, ORION_LINES, ROOM_LINES, PLACE_NAMES, ARRIVAL_LINES, allowed, everyLine, sightsIn } from '../src/ship/orion/lines.ts';
 import { ORION as SHIPPED, PLAYER } from '../src/content/tuning.ts';
 import { STRINGS, t, wordCount } from '../src/content/strings.ts';
-import { ZONES, ZONE_IDS, PORTALS, SEATS, STATUS_COLUMN, zoneAt, portal, portalApproach, boxPoint } from '../src/ship/interior/shipLayout.ts';
+import { ZONES, ZONE_IDS, PORTALS, SEATS, STATUS_COLUMN, zoneAt, portal, portalApproach, portalPoint, boxPoint } from '../src/ship/interior/shipLayout.ts';
 import { BEAT_ORDER, reached } from '../src/ship/wake/beats.ts';
 import { SECRETS, NEVER } from './lib/orion-secrets.mjs';
 
@@ -1048,10 +1048,7 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
 // What it does (mind.ts): the frame, the walk and the way together, with a player to mind
 // ---------------------------------------------------------------------------------------------
 const everything = { reached: () => true, seen: new Set(ZONE_IDS) };
-const SIGHTS = [
-  { key: 'orion.note.column', x: STATUS_COLUMN.x, z: STATUS_COLUMN.z, r: 5 },
-  ...PORTALS.filter((p) => p.kind === 'sealed').map((p) => ({ key: 'orion.note.sealed', x: p.axis === 'z' ? p.centre : p.at, z: p.axis === 'z' ? p.at : p.centre, r: 4 })),
-];
+const SIGHTS = sightsIn(STATUS_COLUMN, (id) => portalPoint(portal(id)));
 /** What the player is to do next, placed as the game places it: from the layout's doors, boxes and seats. */
 const GOALS = {
   turretDoor: () => {
@@ -2610,7 +2607,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 
 // Its two notes: for each dialogue it begins, hailed or of its own.
 {
-  const sim = new Sim({ at: [-6, 30, 0], player: [-4, 26.5], seed: 5 });
+  const sim = new Sim({ at: [-12, 30.5, 0], player: [-10, 27], seed: 5 });
   sim.aim(GOALS.helmSeat());
   sim.run(1);
   // E: its card, and what the room is for with it. E again, and again: the card away, and up with nothing to say.
@@ -2666,12 +2663,33 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   // What it remarks on is what the player is standing by.
   const by = new Sim({ at: [-6, 30, 0], player: [-4, 26.5], seed: 5 });
   by.run(240);
-  const first = keys(by).join();
   by.s.px = -11;
   by.s.pz = 27.5;
   by.run(150);
-  check('[S3.4] a player standing by a sealed door hears what the room is, and later a remark on the door', first === 'orion.room.commons,orion.note.sealed', by.said.map((l) => `"${l.text}"`).join(' '));
-  check('[S3.4] and by the status column, one on that: each once only', keys(by).join() === 'orion.room.commons,orion.note.sealed,orion.note.column' && by.parkedFor > 300);
+  check('[S3.4] a player in a room hears what it is, and later, by the status column, one remark on that: each once only', keys(by).join() === 'orion.room.commons,orion.note.column' && by.parkedFor > 300, by.said.map((l) => `"${l.text}"`).join(' '));
+
+  // A door the player has not tried, shut in front of them: whether it opens, and why not, is theirs to find out.
+  const NAMES_DOOR = /\b(doors?|locks?|locked|seal|sealed|shut)\b/i;
+  const untried = PORTALS.filter((p) => p.kind === 'sealed' || p.kind === 'locked');
+  const about = [];
+  let heard = 0;
+  let stood = 0;
+  for (const p of untried) {
+    const side = (p.kind === 'locked' ? p.box.side === 'high' : p.high !== null) ? 1 : -1;
+    const at = portalApproach(p, side, 1.5);
+    const zone = zoneAt(at.x, at.z);
+    const here = ['watch', 'watchPass', 'commons', 'electrical', zone, ...(zone === 'foreCorridor' ? ['foreSpine'] : [])];
+    for (const off of [-1, 0, 1]) {
+      const [x, z] = p.axis === 'z' ? [at.x + off, at.z] : [at.x, at.z + off];
+      const sim = new Sim({ open: [], at: [...(p.axis === 'z' ? [x, z + side * 1.8] : [x + side * 2.2, z]), 0], player: [x, z], known: { reached: (beat) => reached('doorA', beat), seen: new Set(here) } });
+      sim.aim(GOALS.turretDoor());
+      sim.run(5 * ORION.REMARK_GAP, undefined, undefined, 0.1);
+      stood++;
+      heard += sim.said.length;
+      for (const l of sim.said) if (NAMES_DOOR.test(l.text)) about.push(`${off} m along from the middle of ${p.id}, ${l.at.toFixed(0)} s in: "${l.text}"`);
+    }
+  }
+  check(`[S3.4] standing at a door the player has not tried, it says nothing about the door: the ${untried.length} doors that are sealed or locked, ${stood} places`, stood === 3 * untried.length && heard >= stood && about.length === 0, `${heard} lines${about.length ? `, ${about.length} about the door: ${about.slice(0, 3).join('; ')}` : ''}`);
 
   // The lines it has several of come round in turn.
   const lines = new OrionLines(stream(2));
@@ -2724,7 +2742,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S4.6a] a room is neither explained nor named in directions before the player has seen it', roomLeaks.length === 0, roomLeaks.slice(0, 4).join('; '));
   check('[S3.3] every room and passage has a line for what it is for, in the game\'s own name for it', ZONE_IDS.every((id) => ROOM_LINES[id] && PLACE_NAMES[id] && (ZONES[id].kind !== 'room' || t(ROOM_LINES[id]).toLowerCase().includes(t(PLACE_NAMES[id]).toLowerCase().replace(/^the /, '')))));
   const once = new OrionLines(stream(4));
-  check('[S4.3] a line said once is not offered again', once.once('orion.note.sealed', everything) === 'orion.note.sealed' && once.once('orion.note.sealed', everything) === null && once.room('commons', everything) === 'orion.room.commons' && once.use('orion.room.commons') && once.room('commons', everything) === null);
+  check('[S4.3] a line said once is not offered again', once.once('orion.note.column', everything) === 'orion.note.column' && once.once('orion.note.column', everything) === null && once.room('commons', everything) === 'orion.room.commons' && once.use('orion.room.commons') && once.room('commons', everything) === null);
   // The list of secrets says what it was written from: each of those must be there to check it against.
   const sources = [...new Set([...readFileSync(new URL('./lib/orion-secrets.mjs', import.meta.url), 'utf8').matchAll(/\b(?:docs|src|tools)\/[\w./-]*\.\w+/g)].map((m) => m[0]))];
   const gone = sources.filter((file) => !existsSync(new URL(`../${file}`, import.meta.url)));

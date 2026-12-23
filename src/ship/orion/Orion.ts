@@ -20,9 +20,9 @@ import { AFT_CHECKS, aftFlag, reached } from '../wake/beats';
 import type { WakeDirector } from '../wake/WakeDirector';
 import { OrionBody } from './body';
 import { OrionGait } from './gait';
-import { OrionLines, everyLine } from './lines';
+import { OrionLines, everyLine, sightsIn } from './lines';
 import { OrionMind } from './mind';
-import type { Ask, GoalKind, Senses, Sight } from './mind';
+import type { Ask, GoalKind, Senses } from './mind';
 import { OrionNav, navPath } from './nav';
 
 /**
@@ -130,11 +130,7 @@ export class Orion {
     this.nav.build(scene.player.colliders, this.keepOff);
     this.doors = LOCKED_IDS.map((id) => ({ id, collider: scene.ship.doors[id].door.collider, open: false }));
 
-    const sights: Sight[] = [
-      { key: 'orion.note.column', x: STATUS_COLUMN.x, z: STATUS_COLUMN.z, r: 5 },
-      { key: 'orion.note.aft', ...portalPoint(portal('aftCargo')), r: 6 },
-    ];
-    for (const p of PORTALS) if (p.kind === 'sealed') sights.push({ key: 'orion.note.sealed', ...portalPoint(p), r: 4 });
+    const sights = sightsIn(STATUS_COLUMN, (id) => portalPoint(portal(id)));
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), sights, (key, n, way, place) => this.speak(key, n, way, place), Math.random);
     this.senses = {
       px: 0,

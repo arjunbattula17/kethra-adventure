@@ -296,7 +296,6 @@ export const STRINGS = {
   'orion.room.driveCore': 'The drive core. Stay behind the rail. It is not decorative.',
   'orion.room.hall': 'A passage. It goes places. That is the whole brief.',
   // Things it remarks on in passing, once each.
-  'orion.note.sealed': 'Sealed doors stay sealed. I have asked them nicely.',
   'orion.note.column': 'That column reads the whole ship. Green is the one we like.',
   'orion.note.aft': 'My sensors stop at that bulkhead. Back here I am guessing.',
   'orion.note.self': 'Four slabs, one axle. Simpler than you. No offence.',

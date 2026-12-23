@@ -8,6 +8,7 @@
  */
 import type { StringKey } from '../../content/strings';
 import type { Beat } from '../wake/beats';
+import type { Sight } from './mind';
 
 /** What the player has found out so far. */
 export interface Known {
@@ -76,6 +77,19 @@ export const ARRIVAL_LINES = {
   board: 'orion.lead.here',
 } as const satisfies Record<string, StringKey>;
 
+/**
+ * What it remarks on in passing, where the layout has it (ship/interior/shipLayout.ts): the status
+ * column and the hold's doorway. No door that is locked or sealed is among them: that one will not
+ * open is the player's to find out by trying it, and the game tells them then.
+ */
+export function sightsIn(column: { x: number; z: number }, doorway: (id: string) => { x: number; z: number }): Sight[] {
+  const hold = doorway('aftCargo');
+  return [
+    { key: 'orion.note.column', x: column.x, z: column.z, r: 5 },
+    { key: 'orion.note.aft', x: hold.x, z: hold.z, r: 6 },
+  ];
+}
+
 const AFT_ROOMS = ['cargo', 'portEngine', 'stbdEngine', 'portLink', 'stbdLink', 'driveCore'];
 
 /**
@@ -109,7 +123,7 @@ export function allowed(key: StringKey, known: Known): boolean {
 
 /** Every line the frame can say, for the tests: each is checked against every state of the game. */
 export function everyLine(): StringKey[] {
-  const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.far.nomap', 'orion.way.room', 'orion.way.room.nomap', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.lead.barred', 'orion.door.wait', 'orion.note.sealed', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
+  const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.far.nomap', 'orion.way.room', 'orion.way.room.nomap', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.lead.barred', 'orion.door.wait', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
   for (const group of Object.values(ORION_LINES)) for (const key of group) all.add(key);
   for (const key of Object.values(ROOM_LINES)) all.add(key);
   for (const key of Object.values(ARRIVAL_LINES)) all.add(key);
