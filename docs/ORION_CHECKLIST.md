@@ -23,7 +23,7 @@ is a row here, and every test and picture a row names exists.
 | id | DESIGN §10.5 asks | Where | Shown by |
 |---|---|---|---|
 | S0.1 | A fully functional, physically present robotic companion named ORION | `Orion` (ship/orion/Orion.ts), made with the ship by `GameFlow`; its body, `OrionBody`; the name stencilled on it (`paintSkin`) | N; B; S body-front.jpg |
-| S0.2 | The ship's onboard mobile assistant | it speaks as the ship's ORION, in ORION's own captions (`Orion.speak`, `orionSays` in ui/orion.ts); its first line is `orion.body.wake` | N as S0.1; B as S4.5 |
+| S0.2 | The ship's onboard mobile assistant | it speaks as the ship's ORION, in ORION's own captions (`Orion.speak`, `orionSays` in ui/orion.ts), and is seen to speak while the story does so (`Senses.speaking`); its first line is `orion.body.wake` | N as S0.1; B as S4.5 |
 | S0.3 | An optional guide | nothing in `WakeDirector` waits on it, and its E target gives way to every other (`Interactable.yields`) | N as S5.6; B as S5.6 |
 | S0.4 | Can physically accompany the player around the Wren when guidance is useful | `OrionMind.follow`, `OrionMind.lead` | N as A4; B as A4, S5.3 |
 
@@ -64,7 +64,7 @@ is a row here, and every test and picture a row names exists.
 | A3 | Turning: deliberate mechanical pivoting | `OrionGait.pivot`, `beginTwist`; `ORION.PIVOT_MAX`, `PIVOT_RATE` | N; S turn-2.jpg |
 | A4 | Following: an appropriate distance behind or beside the player | `OrionMind.follow`, `flank`, `gone`; `ORION.FOLLOW_NEAR`, `FOLLOW_FAR` | N; B |
 | A5a | Guiding: moves ahead of the player | `OrionMind.lead` | N; B as S5.3 |
-| A5b | Guiding: periodically checks that the player is following | `OrionMind.lead`: when the player drops `ORION.LEASH_FAR` behind, it stops, turns to look and waits until they are within `LEASH_NEAR`, for up to `LEAD_PATIENCE` seconds; where it may stand (`OrionNav.parkable`), going on to the next such place on its way if its last step has carried it into a doorway's mouth | N; B |
+| A5b | Guiding: periodically checks that the player is following | `OrionMind.lead`: when the player drops `ORION.LEASH_FAR` behind, it stops, turns to look and waits until they are within `LEASH_NEAR`, for up to `LEAD_PATIENCE` seconds; where it may stand (`OrionNav.parkable`), going on to the next such place on its way if its last step has carried it into a doorway's mouth; and where its only way is through the place the player stands (`penned`), it stops short of them, tells them so and waits as long | N; B |
 | A6 | Communicating: stops moving and turns a little toward the player | `OrionMind.hail`, and `update` while its card is up | N; B |
 | A7 | Restricted movement: at an inaccessible doorway it waits and does not try to pass | `OrionMind.blocked`, `shutDoor`; `OrionNav.besideOf` | N; B; S waiting-at-a-locked-door.jpg |
 | S2.9a | All movement smoothly interpolated | `OrionGait.step` advances by the frame's own time, at any frame rate; `smooth` | N |
@@ -102,7 +102,7 @@ is a row here, and every test and picture a row names exists.
 |---|---|---|---|
 | S4.1 | Intelligent, composed, observant, slightly dry-witted | content/strings.ts, the keys under `orion.`; lines.ts | H |
 | S4.2 | Natural and restrained: does not talk too much | `ORION.SPEAK_GAP`, `REPLY_PATIENCE`; `OrionLines.spacing`; `OrionMind.voice`, `answer` | N; B; H |
-| S4.3 | No repeated lines | `OrionLines.next` takes its lines in turn, those on bringing the player to a thing among them (`arrival`); `use`: a remark is made once, marked as said when it has had its time (`OrionMind.saying`): a flag (`orion_said_`) that the story's next save writes | N; B |
+| S4.3 | No repeated lines | `OrionLines.next` takes its lines in turn, those on bringing the player to a thing among them (`arrival`); `use`: a remark is made once, marked as said when it has had its time (`OrionMind.saying`), and not if the story's own line has cut it off (`Senses.speaking`): a flag (`orion_said_`) that the story's next save writes | N; B |
 | S4.4 | No generic assistant phrasing | content/strings.ts, the keys under `orion.` | N; H |
 | S4.5 | Original lines that fit the story and its people | content/strings.ts, the keys under `orion.` | N; N as S1.9; B; H |
 | S4.6a | Never says what the player has not found out | lines.ts `allowed`, `OrionLines.place`, `arrival`; tools/lib/orion-secrets.mjs | N; B |
