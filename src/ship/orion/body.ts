@@ -422,7 +422,7 @@ function paintSkin(): THREE.CanvasTexture {
       fastener(g, x + fx, row(BANDS[1][0]) + 22);
       fastener(g, x + fx, row(-SLEEVE_REACH) - 26);
     }
-    // A seam across the long middle panel, at its own height on each slab.
+    // A seam across the long middle panel, never at the same height on two slabs side by side.
     seam(g, x + 7, row(-0.29 - 0.04 * ((face * 2) % 3)), FACE_W - 14, 3);
     // Which slab it is: one to four short marks at the top.
     g.fillStyle = PAINT.ink;

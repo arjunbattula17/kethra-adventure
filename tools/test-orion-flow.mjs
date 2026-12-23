@@ -75,11 +75,11 @@ const aboard = async (page, query, coach = false) => {
 
 // ------------------------------------------------------------------------------- in the page
 
-/** The fastest the frame is ever told to walk, and its half-width across the slabs. */
+/** The fastest the frame is ever told to walk, and its half-width, out to the caps on its axle: they stand 32 mm out from the slabs (body.ts, `buildShell`). */
 const TOP_SPEED = Math.max(ORION.SPEED_LEAD, ORION.SPEED_FOLLOW, ORION.SPEED_MEET, ORION.SPEED_STROLL);
 /** What the page's measuring is told of the frame. */
 const MEASURED = { topSpeed: TOP_SPEED, lodSeconds: ORION.LOD_SECONDS, padPiece: PAD_PIECE, height: ORION.HEIGHT, swing: ORION.STRIDE_MAX, patience: ORION.REPLY_PATIENCE, quiet: ORION.SPEAK_GAP, zones: ZONE_IDS.map((id) => ZONES[id]) };
-const HALF_WIDTH = hipX(ORION, 3) + ORION.SLAB_W / 2;
+const HALF_WIDTH = hipX(ORION, 3) + ORION.SLAB_W / 2 + 0.032;
 /** The fastest it may turn: its rate on the move, or its widest twist at its quickest (made in the middle 0.76 of the twist's time, eased, so 1.5 times as quick there as if it were even). */
 const SPIN_MOST = Math.max(ORION.TURN_RATE, (1.5 * ORION.PIVOT_MAX) / (0.76 * Math.max(ORION.PIVOT_SECONDS, ORION.PIVOT_MAX / ORION.PIVOT_RATE + 0.1)));
 

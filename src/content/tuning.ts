@@ -455,7 +455,7 @@ export const ORION = {
 
   /** Finding its way (nav.ts). The deck is read in squares this far across. */
   CELL: 0.25,
-  /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.44. */
+  /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.42 to the face of an outer slab and 0.45 to the cap on the axle's end. */
   CLEAR: 0.8,
   CLEAR_TIGHT: 0.56,
   /** A way asked for from where it could not stand itself (a player between the tables) begins with the straight walk, this clear of everything, to the nearest place it could: no farther off than this. A way to such a place ends at the nearest it could stand, as near as this too. */

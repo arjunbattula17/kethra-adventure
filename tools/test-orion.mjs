@@ -96,6 +96,23 @@ async function bodyModule() {
 const { buildShell } = await bodyModule();
 /** The mesh as body.ts builds it, before any pose: its corners, which piece each belongs to, and its triangles. */
 const SHELL = buildShell();
+/** The body as built, standing at rest: from where to where each piece of it reaches, across, up and fore and aft. */
+const STOOD = (() => {
+  posePieces(new OrionGait(ORION).pose, HIPS, pieces);
+  const reach = Array.from({ length: PIECES }, () => [0, 1, 2].map(() => [Infinity, -Infinity]));
+  SHELL.piece.forEach((piece, v) => {
+    const [x, y, z] = SHELL.position.slice(v * 3, v * 3 + 3);
+    reach[piece].forEach((span, r) => {
+      const o = piece * 12 + r * 4;
+      const at = pieces[o] * x + pieces[o + 1] * y + pieces[o + 2] * z + pieces[o + 3];
+      span[0] = Math.min(span[0], at);
+      span[1] = Math.max(span[1], at);
+    });
+  });
+  return reach;
+})();
+/** The farthest any of it stands from its middle, across: the caps on the ends of its axle. */
+const HALF_WIDTH = Math.max(...STOOD.map(([across]) => Math.max(-across[0], across[1])));
 /** Each way in a list once: opposite ways count as one. */
 const ways = (list) => list.filter((a, i) => !list.slice(0, i).some((b) => Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 1 - 1e-6));
 /** Each pad as built, in its own axes: its corners, the ways its faces look, and the ways its edges run. */
@@ -2005,7 +2022,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   const p = sim.gait.pose;
   const door = waited ? PORTALS[sim.mind.shutDoor] : null;
   check('[A7] a locked door between it and the player: it walks to the door and waits beside it', waited && LOCKED.includes(door.id) && zoneAt(p.x, p.z) !== 'turret' && Math.abs(p.x - door.centre) >= door.width / 2 + 0.3, door ? `beside ${door.id}, ${Math.abs(p.x - door.centre).toFixed(1)} m off its centre line` : '');
-  check('[A7] without trying it', sim.crossed.length === 0 && sim.tightest >= 0.44, cleanly(sim));
+  check('[A7] without trying it', sim.crossed.length === 0 && sim.tightest >= HALF_WIDTH, `${cleanly(sim)}; half as wide as it is, ${HALF_WIDTH.toFixed(3)} m`);
   sim.run(40);
   check('[A7] it says so once and its lamps show it', keys(sim).filter((k) => k === 'orion.door.wait').length === 1 && sim.mind.lamp === 'wait' && sim.nav.parkable(p.x, p.z));
   sim.unlock(door.id);
