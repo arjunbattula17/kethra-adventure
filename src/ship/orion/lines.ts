@@ -22,6 +22,7 @@ export interface Known {
 export const ORION_LINES = {
   leadGo: ['orion.lead.go.1', 'orion.lead.go.2', 'orion.lead.go.3'],
   leadWait: ['orion.lead.wait.1', 'orion.lead.wait.2', 'orion.lead.wait.3'],
+  leadBarred: ['orion.lead.barred.1', 'orion.lead.barred.2', 'orion.lead.barred.3'],
   withGo: ['orion.with.go.1', 'orion.with.go.2'],
   stay: ['orion.stay.1', 'orion.stay.2'],
   lost: ['orion.lost.1', 'orion.lost.2'],
@@ -130,7 +131,7 @@ export function allowed(key: StringKey, known: Known): boolean {
 
 /** Every line the frame can say, for the tests: each is checked against every state of the game. */
 export function everyLine(): StringKey[] {
-  const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.far.nomap', 'orion.way.room', 'orion.way.room.nomap', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.lead.barred', 'orion.door.wait', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
+  const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.far.nomap', 'orion.way.room', 'orion.way.room.nomap', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.door.wait', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
   for (const group of Object.values(ORION_LINES)) for (const key of group) all.add(key);
   for (const key of Object.values(ROOM_LINES)) all.add(key);
   for (const key of ARRIVAL_LINES.board) all.add(key);
@@ -140,7 +141,7 @@ export function everyLine(): StringKey[] {
 export class OrionLines {
   /** The lines said once and not again: the caller may fill it from a save and read it back. */
   readonly said = new Set<StringKey>();
-  private readonly turn: Record<LineGroup, number> = { leadGo: 0, leadWait: 0, withGo: 0, stay: 0, lost: 0, door: 0, box: 0, seat: 0 };
+  private readonly turn: Record<LineGroup, number> = { leadGo: 0, leadWait: 0, leadBarred: 0, withGo: 0, stay: 0, lost: 0, door: 0, box: 0, seat: 0 };
   private readonly rand: () => number;
   private readonly keep: (key: StringKey) => void;
 
@@ -153,18 +154,15 @@ export class OrionLines {
     for (const group of Object.keys(this.turn) as LineGroup[]) this.turn[group] = Math.floor(rand() * ORION_LINES[group].length);
   }
 
-  /** The next way of saying one of the lines it has several of. */
+  /** The next way of saying one of the lines it has several of. It is the next until it has been said (`hear`). */
   next(group: LineGroup): StringKey {
     const lines = ORION_LINES[group];
-    const key = lines[this.turn[group] % lines.length];
-    this.turn[group]++;
-    return key;
+    return lines[this.turn[group] % lines.length];
   }
 
-  /** A line it says once: the line if it may be said and has not been, marked as said; otherwise null. */
-  once(key: StringKey, known: Known): StringKey | null {
-    if (this.said.has(key) || !allowed(key, known)) return null;
-    return this.use(key);
+  /** Told each line as it is said: one of several gives up its turn to the next of them. */
+  hear(key: StringKey): void {
+    for (const group of Object.keys(this.turn) as LineGroup[]) if (this.next(group) === key) this.turn[group]++;
   }
 
   /** Marks a once-only line as said, the first time telling the caller to keep it, and gives it back. */

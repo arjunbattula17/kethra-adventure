@@ -164,6 +164,8 @@ export class OrionMind {
   private pvx = 0;
   private pvz = 0;
   private walked = 0;
+  /** How far they have walked about the errand it asked of them, since they went to it. */
+  private errandWalk = 0;
 
   private nearFor = 0;
   private farFor = 0;
@@ -215,6 +217,7 @@ export class OrionMind {
   private replyWay: StringKey | null = null;
   private replyPlace: StringKey | null = null;
   private replyUntil = 0;
+  private talkFrom = 0;
   private talkUntil = 0;
   private quietUntil = 0;
   /** A line it says once, while it is up: it counts as said when it has had its time. */
@@ -328,6 +331,7 @@ export class OrionMind {
     const c = this.cfg;
     const g = this.gait;
     this.attending = false;
+    this.cut();
     if (what === 'with') {
       this.mode = 'following';
       this.stayed = false;
@@ -345,6 +349,7 @@ export class OrionMind {
     } else if (what === 'lead') {
       this.mode = 'leading';
       this.stayed = false;
+      this.penned = false;
       this.goalKind = 'none';
       this.hasWay = false;
       this.waiting = false;
@@ -367,11 +372,7 @@ export class OrionMind {
     cmd.face = NaN;
     cmd.rise = 0;
     this.shownFor = Math.max(0, this.shownFor - dt);
-    if (s.speaking && this.time < this.talkUntil) {
-      // The story's line has taken the place of its own, which has not been said: one it says once, it owes still.
-      this.talkUntil = this.time;
-      this.saying = null;
-    }
+    if (s.speaking) this.cut();
     if (this.saying !== null && this.time >= this.talkUntil) {
       if (this.greet === this.saying) this.greet = null;
       this.lines.use(this.saying);
@@ -399,10 +400,10 @@ export class OrionMind {
       else if (this.mode === 'leading') this.lead(s, dp, toPlayer);
       else if (this.mode === 'showing') this.show();
       this.voice(s, dp);
-      // Speaking, and not walking: it stands a little taller, turned to the player.
+      // Speaking, and not walking: it stands a little taller, and standing about, turned to a player near enough to be spoken to.
       if ((this.time < this.talkUntil || s.speaking) && cmd.speed === 0) {
         cmd.rise = Math.max(cmd.rise, c.TALK_RISE);
-        if (Number.isNaN(cmd.face)) cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
+        if (Number.isNaN(cmd.face) || (cmd.face === this.facing && dp < c.REMARK_RANGE)) cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
       }
     }
     g.step(dt, cmd);
@@ -423,11 +424,14 @@ export class OrionMind {
         const k = 1 - Math.exp(-8 * dt);
         this.pvx += (mx / dt - this.pvx) * k;
         this.pvz += (mz / dt - this.pvz) * k;
-        // An errand it asked for is no wandering, and nor is a walk made in its company: only what they
-        // walk otherwise, while it stands about, is counted. Back from the errand, getting nearer is
-        // measured from where it took them.
-        if (s.errand) this.lostBest = Infinity;
-        else if (this.mode === 'idle' || (this.mode === 'moving' && this.after === 'idle')) this.walked += m;
+        // An errand it asked for is no wandering, up to the walk it can take, and nor is a walk made in
+        // its company: only what they walk otherwise, while it stands about, is counted. Back from the
+        // errand, getting nearer is measured from where it took them.
+        if (!s.errand) this.errandWalk = 0;
+        if (s.errand && this.errandWalk < this.cfg.ERRAND_WALK) {
+          this.errandWalk += m;
+          this.lostBest = Infinity;
+        } else if (this.mode === 'idle' || (this.mode === 'moving' && this.after === 'idle')) this.walked += m;
       } else {
         this.pvx = this.pvz = 0;
         this.stale = true;
@@ -460,6 +464,11 @@ export class OrionMind {
   /** Whether it is stopped and waiting on something: the player to come, or to let it by, or a door to be opened. */
   private get waits(): boolean {
     return this.waiting || this.shutDoor >= 0 || (this.mode === 'leading' && this.penned);
+  }
+
+  /** Whether a line begun now would be seen: none is up, the story's or its own last. What is true only of this moment is said now or not yet. */
+  private hasFloor(s: Senses): boolean {
+    return !s.hushed && this.time >= this.talkUntil;
   }
 
   /** Back to standing about. */
@@ -853,7 +862,7 @@ export class OrionMind {
       if (this.nearFor > c.GLANCE_AFTER) this.settle(toPlayer, c.GLANCE_ANGLE);
     } else this.nearFor = 0;
     this.cmd.face = this.facing;
-    if (s.watched && this.time >= this.fidgetAt && this.time >= this.talkUntil) {
+    if (s.watched && this.time >= this.fidgetAt && this.time >= this.talkUntil && !s.speaking) {
       // Now and then a small adjustment: a slight turn and back, or a slab eased up and set down.
       this.fidgetAt = this.time + c.FIDGET_MIN + this.rand() * (c.FIDGET_MAX - c.FIDGET_MIN);
       const r = this.rand();
@@ -1039,7 +1048,7 @@ export class OrionMind {
         this.waiting = false;
       } else {
         this.cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
-        if (g.still && !this.waitSaid && this.time >= this.waitLineAt) {
+        if (g.still && !this.waitSaid && this.time >= this.waitLineAt && this.hasFloor(s)) {
           this.waitSaid = true;
           this.waitLineAt = this.time + c.WAIT_LINE_GAP;
           this.answer(this.lines.next('leadWait'));
@@ -1055,19 +1064,20 @@ export class OrionMind {
     // It keeps its distance ahead of a player who is coming along, at their pace.
     const pace = there ? c.SPEED_LEAD : Math.min(c.SPEED_LEAD, Math.max(c.SPEED_STROLL, Math.hypot(this.pvx, this.pvz) + (c.LEAD_GAP - dp) * 0.9));
     const come = this.walk(pace, 0, true);
-    this.penned = !come && this.barred && g.still;
-    if (!come && !this.penned) {
+    const penned = !come && this.barred && g.still;
+    if (penned && !this.penned) {
       this.waitSince = this.time;
       this.waitSaid = false;
-      return;
     }
+    this.penned = penned;
+    if (!come && !penned) return;
     // Stopped short of a player it has no way round, it tells them so and waits for them to let it by. By the thing it shows them from where it is.
     if (this.penned && !by) {
       if (this.time - this.waitSince > c.LEAD_PATIENCE) this.rest();
-      else if (!this.waitSaid && this.time - this.waitSince > c.PENNED_SECONDS && this.time >= this.waitLineAt) {
+      else if (!this.waitSaid && this.time - this.waitSince > c.PENNED_SECONDS && this.time >= this.waitLineAt && this.hasFloor(s)) {
         this.waitSaid = true;
         this.waitLineAt = this.time + c.WAIT_LINE_GAP;
-        this.answer('orion.lead.barred');
+        this.answer(this.lines.next('leadBarred'));
       }
       return;
     }
@@ -1108,12 +1118,17 @@ export class OrionMind {
     const g = this.gait;
     this.cmd.face = this.showYaw;
     if (!this.pointed && g.still && Math.abs(half(this.showYaw - g.yaw)) < 0.12) {
-      // The outer slab on the side facing the thing swings out toward it.
-      const front = Math.abs(wrap(this.showYaw - g.yaw)) < Math.PI / 2;
-      this.pointed = g.raise(front ? 3 : 0, (front ? 1 : -1) * c.SHOW_PITCH, c.SHOW_SHORTEN, c.SHOW_SECONDS);
-      if (this.pointed) {
-        this.since = this.time;
-        if (this.showLine !== null) this.answer(this.showLine);
+      if (this.showLine !== null) {
+        this.answer(this.showLine);
+        this.showLine = null;
+      }
+      // Its words and the slab go together: while those wait for its last line to have had its time, so does the slab.
+      if (this.reply !== null) this.since = this.time;
+      else {
+        // The outer slab on the side facing the thing swings out toward it.
+        const front = Math.abs(wrap(this.showYaw - g.yaw)) < Math.PI / 2;
+        this.pointed = g.raise(front ? 3 : 0, (front ? 1 : -1) * c.SHOW_PITCH, c.SHOW_SHORTEN, c.SHOW_SECONDS);
+        if (this.pointed) this.since = this.time;
       }
     }
     if (this.time - this.since > (this.pointed ? c.SHOW_SECONDS + 0.3 : c.SHOW_PATIENCE)) {
@@ -1183,6 +1198,17 @@ export class OrionMind {
     return key !== this.saying && this.lines.due(key, known);
   }
 
+  /**
+   * What it is saying ends here: the player has chosen from its card, and is answered at once, or the
+   * story's line has taken the place of its own. A line it says once counts as said if it has been up
+   * for `HEARD` of its time; otherwise it owes it still.
+   */
+  private cut(): void {
+    if (this.time >= this.talkUntil) return;
+    if (this.time - this.talkFrom < this.cfg.HEARD * (this.talkUntil - this.talkFrom)) this.saying = null;
+    this.talkUntil = this.time;
+  }
+
   /** A dialogue begins: its two notes, once for a hail and the line that comes with it. */
   private note(): void {
     if (this.time - this.notedAt < this.cfg.NOTE_GAP) return;
@@ -1193,6 +1219,8 @@ export class OrionMind {
   private say(key: StringKey, n: number, way: StringKey | null, place: StringKey | null, once = false): void {
     this.note();
     const seconds = this.speak(key, n, way, place);
+    this.lines.hear(key);
+    this.talkFrom = this.time;
     this.talkUntil = this.time + seconds;
     this.quietUntil = this.talkUntil + this.cfg.SPEAK_GAP;
     this.saying = once ? key : null;
@@ -1204,11 +1232,8 @@ export class OrionMind {
     if (this.greet !== null && this.time > this.greetUntil) this.greet = null;
     if (s.hushed) return;
     if (this.reply !== null) {
-      // One line at a time: an answer waits for the line before it to have had its time, and it waits to set off until it has begun its answer.
-      if (this.time < this.talkUntil) {
-        if (this.time < this.holdUntil) this.holdUntil = this.time + c.HOLD_SECONDS;
-        return;
-      }
+      // One line at a time: it waits for the line before it to have had its time.
+      if (this.time < this.talkUntil) return;
       const key = this.reply;
       this.reply = null;
       this.say(key, this.replyN, this.replyWay, this.replyPlace, this.replyOnce);

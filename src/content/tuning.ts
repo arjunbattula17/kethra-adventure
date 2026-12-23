@@ -525,7 +525,7 @@ export const ORION = {
   ATTEND_RANGE: 4.5,
   ATTEND_ANGLE: 0.25,
   TALK_RISE: 0.03,
-  /** Asked to lead or to come along, it stays turned to the player this long from when its answer begins, before it sets off. */
+  /** Asked to lead or to come along, it stays turned to the player this long, for the start of its answer, before it sets off. */
   HOLD_SECONDS: 0.9,
   /** Following: it sets off when the player is farther than `FOLLOW_FAR` and stops `FOLLOW_NEAR` short of them, `FOLLOW_SIDE` to one side of the way they came where there is room, so that turning back they pass it. */
   FOLLOW_NEAR: 2.1,
@@ -585,8 +585,12 @@ export const ORION = {
   /** A player who has walked this far and got no nearer what they are to do next is offered a lead: once for each thing, and no more often than `LOST_COOLDOWN`. */
   LOST_WALK: 150,
   LOST_COOLDOWN: 180,
+  /** What they walk about the aft check it asks for is not counted, up to this far: twice the round of its four places. */
+  ERRAND_WALK: 250,
   /** Speaking. An answer waits this long for quiet; a pause after each line; its two notes not twice within `NOTE_GAP`, so that a hail and the line that comes with it share them; unasked remarks this far apart, to a player this near; told again that it is waiting no more often than this. */
   REPLY_PATIENCE: 4,
+  /** A line it says once that another takes the place of counts as said if it has been up for this share of its time: the words are read by then, and the rest is time to spare. */
+  HEARD: 0.7,
   SPEAK_GAP: 1.5,
   NOTE_GAP: 0.5,
   REMARK_GAP: 75,

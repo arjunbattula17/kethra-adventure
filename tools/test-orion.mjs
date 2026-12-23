@@ -1187,6 +1187,12 @@ class Sim {
     this.time = 0;
     this.lines = new OrionLines(stream(seed), (key) => this.kept.push({ key, at: this.time }));
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
+    // A choice from its card is answered at once, in the place of what it was saying.
+    const ask = this.mind.ask;
+    this.mind.ask = (what, senses) => {
+      this.upUntil = Math.min(this.upUntil, this.time);
+      ask.call(this.mind, what, senses);
+    };
     this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, errand: false, map: true, speaking: false, known };
     if (twisted) {
       // One twist where it stands first, so that the pair it last stood on is the other one.
@@ -1739,6 +1745,45 @@ const trails = (sim, dt) => {
   check('[S3.9b] and when the door is opened, it goes on through and finishes the lead', through && zoneAt(barred.gait.pose.x, barred.gait.pose.z) === 'bridge' && clean(barred), cleanly(barred));
 }
 
+// Its words and the slab it raises go together: asked the way, or come to the thing it leads to, while its last line is still up.
+{
+  /** Whether a slab is swung out as it points with one. */
+  const pointing = (sim) => sim.gait.mode === 'stand' && sim.gait.pose.pitch.some((swing, i) => !sim.gait.pose.planted[i] && Math.abs(swing) > ORION.SHOW_PITCH / 2);
+  const apartFrom = [];
+  let shown = 0;
+  const watch = (name, sim, seconds, each, words) => {
+    let up = -1;
+    sim.run(seconds, each, () => {
+      if (up < 0 && pointing(sim)) up = sim.time;
+      return up >= 0 && sim.time > up + 8;
+    });
+    const line = sim.said.find((l) => words(l.key));
+    shown++;
+    if (up < 0 || !line || up < line.at || up > line.at + line.seconds) apartFrom.push(`${name}: slab ${up < 0 ? 'never up' : `up at ${up.toFixed(1)} s`}, words ${line ? `from ${line.at.toFixed(1)} to ${(line.at + line.seconds).toFixed(1)} s` : 'never said'}`);
+  };
+  for (const map of [true, false]) {
+    for (const after of [0.1, 0.5, 1, 2, 7]) {
+      const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27.5] });
+      sim.aim(GOALS.turretDoor());
+      sim.s.map = map;
+      sim.run(1);
+      sim.press();
+      sim.run(after);
+      sim.mind.ask('way', sim.s);
+      watch(`asked the way ${after} s after E, the map ${map ? 'up' : 'away'}`, sim, 20, () => {}, (k) => /^orion\.way\./.test(k));
+    }
+  }
+  const box = GOALS.turretBox();
+  for (const off of [2.5, 4]) {
+    const sim = new Sim({ at: [box.stand.x + 0.6, box.stand.z + off, 0], player: [box.stand.x + 0.6, box.stand.z + off + 2] });
+    sim.aim(box);
+    sim.run(1);
+    sim.ask('lead');
+    watch(`led ${off} m to the lock's box`, sim, 30, () => {}, (k) => ORION_LINES.box.includes(k));
+  }
+  check(`[A6] what it says of the way or the thing, and the slab it raises at it, come together: ${shown} times, its last line still up in most`, apartFrom.length === 0, apartFrom.length ? `${apartFrom.length} apart: ${apartFrom.slice(0, 3).join(' | ')}` : 'in every one the slab went up while it was speaking');
+}
+
 // Leading the player to what they are to do, through the real doorways.
 for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electrical'], ['the lock box beside it', GOALS.turretBox, 'commons'], ['the gunner\'s seat', GOALS.turretSeat, 'commons'], ['the bridge door', GOALS.bridgeDoor, 'cargo'], ['the pilot\'s seat', GOALS.helmSeat, 'driveCore']]) {
   const goal = make();
@@ -1850,27 +1895,61 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   const [x, z] = centre('foreSpine');
   const door = portalApproach(portal('commonsFore'), -1, 1);
   const goal = GOALS.turretDoor();
+  // Well into a session, as a lead is asked for in the game: longer after it began than it waits for anyone.
   const held = new Sim({ at: [x, z, 0], player: [door.x, door.z] });
   held.aim(goal);
-  held.run(1);
+  held.run(ORION.LEAD_PATIENCE + 10);
   held.ask('lead');
   held.run(12);
-  const at = { gap: held.toPlayer, still: held.gait.still, mode: held.mind.mode, lamp: held.mind.lamp, said: keys(held).slice(1).join() };
+  const at = { gap: held.toPlayer, still: held.gait.still, mode: held.mind.mode, lamp: held.mind.lamp, said: keys(held).filter((k) => k.startsWith('orion.lead.') && !ORION_LINES.leadGo.includes(k)).join() };
   // They step to one side of the passage, and come along once it is by.
   held.s.px += 1.4;
   held.send(goal.stand.x, goal.stand.z);
   const shown = held.run(120, (dt) => follows(held, dt, held.nav.distance(held.gait.pose.x, held.gait.pose.z, goal.stand.x, goal.stand.z) <= held.nav.distance(held.s.px, held.s.pz, goal.stand.x, goal.stand.z) + 1.5), () => held.modes.includes('showing'));
   check(
     '[A5b] where its only way is through the place the player stands, it stops short of them, tells them so, once, its lamps saying it waits, and leads on when they step aside',
-    at.still && at.mode === 'leading' && at.lamp === 'wait' && at.gap >= GIRTH + PLAYER.PLAYER_RADIUS && at.said === 'orion.lead.barred' && shown && keys(held).filter((k) => k === 'orion.lead.barred').length === 1 && clean(held),
+    at.still && at.mode === 'leading' && at.lamp === 'wait' && at.gap >= GIRTH + PLAYER.PLAYER_RADIUS && ORION_LINES.leadBarred.includes(at.said) && shown && keys(held).filter((k) => ORION_LINES.leadBarred.includes(k)).length === 1 && clean(held),
     `${at.gap.toFixed(2)} m from them, ${at.mode}, lamp ${at.lamp}, having said ${at.said || 'nothing'}; then ${shown ? 'it brought them to the thing' : `${held.mind.mode}, not at the thing`}`,
   );
+  // Something else is on the screen as it stops short of them; they have walked on by the time it has gone.
+  const gone = new Sim({ at: [x, z, 0], player: [door.x, door.z] });
+  gone.aim(goal);
+  gone.run(1);
+  gone.ask('lead');
+  gone.run(20, () => {}, () => gone.mind.penned);
+  gone.s.hushed = true;
+  gone.run(ORION.PENNED_SECONDS + 1);
+  gone.send(goal.stand.x, goal.stand.z);
+  gone.run(1.2, (dt) => gone.walking(dt));
+  gone.s.hushed = false;
+  gone.run(6, (dt) => gone.walking(dt));
+  const late = keys(gone).filter((k) => ORION_LINES.leadBarred.includes(k)).length;
+  // In its way, out of it and in it again, and again: to the end of what it has to say to that.
+  const about = new Sim({ at: [x, z, 0], player: [door.x, door.z] });
+  about.aim(goal);
+  about.run(1);
+  about.ask('lead');
+  for (let k = 0; k < 3; k++) {
+    about.run(ORION.WAIT_LINE_GAP + 6, () => {}, () => keys(about).filter((key) => ORION_LINES.leadBarred.includes(key)).length > k);
+    about.s.px += 1.4;
+    about.run(0.1);
+    about.s.px -= 1.4;
+  }
+  const told = keys(about).filter((k) => ORION_LINES.leadBarred.includes(k));
+  check('[A5b] it does not tell them so once they have moved, and tells one who will not in other words each time', late === 0 && told.length === 3 && told.every((k, i) => k !== told[i - 1]), `${late} times to one who had gone; to one who had not: ${told.join(', ') || 'nothing'}`);
   const left = new Sim({ at: [x, z, 0], player: [door.x, door.z] });
   left.aim(goal);
   left.run(1);
   left.ask('lead');
-  left.run(ORION.LEAD_PATIENCE + 15);
-  check('[A5b] and stands down if they never do, as it does for one who never comes', left.mind.mode === 'idle' && keys(left).filter((k) => k === 'orion.lead.barred').length === 1, `${left.mind.mode} after ${(ORION.LEAD_PATIENCE + 15).toFixed(0)} s, having said ${keys(left).slice(1).join() || 'nothing'}`);
+  left.run(ORION.LEAD_PATIENCE - 5);
+  const patient = left.mind.mode;
+  left.run(20);
+  const down = left.mind.mode;
+  const words = keys(left).filter((k) => ORION_LINES.leadBarred.includes(k)).length;
+  // Asked again as they stand there, it is as patient as it was.
+  left.ask('lead');
+  left.run(ORION.LEAD_PATIENCE - 5);
+  check('[A5b] and stands down if they never do, no sooner than it does for one who never comes, however often it is asked', patient === 'leading' && down === 'idle' && words === 1 && left.mind.mode === 'leading', `${patient} after ${(ORION.LEAD_PATIENCE - 5).toFixed(0)} s, ${down} after ${(ORION.LEAD_PATIENCE + 15).toFixed(0)} s, having told them ${words} time(s); asked again, ${left.mind.mode} ${(ORION.LEAD_PATIENCE - 5).toFixed(0)} s on`);
 }
 
 // Asked to lead, the player runs on, gets there first and is standing by the thing when it comes up: wherever they stand.
@@ -2360,6 +2439,21 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   }
 }
 
+// The aft check is no excuse for ever: with one of its places left alone, a player who goes on wandering aft is offered the way.
+{
+  const skip = new Sim({ at: [-12, 30, 0], player: [-15.2, 60] });
+  skip.aim(GOALS.turretDoor());
+  skip.s.errand = true;
+  skip.run(1);
+  let walked = 0;
+  let leg = 0;
+  skip.run((ORION.ERRAND_WALK + 3 * ORION.LOST_WALK) / 3.8, (dt) => {
+    if (!skip.walking(dt)) skip.send(-15.2 + (leg++ % 2 ? 5 : -5), 60);
+    walked += 3.8 * dt;
+  }, () => skip.modes.includes('meeting'));
+  check('[S3.7a] a player who has walked about aft for longer than that check can take is offered the way, though a place of it is still to be done', walked > ORION.ERRAND_WALK && skip.modes.includes('meeting') && walked < ORION.ERRAND_WALK + 2 * ORION.LOST_WALK, `${skip.modes.includes('meeting') ? 'offered' : 'not offered'} after ${walked.toFixed(0)} m`);
+}
+
 // Left alone it stays nearby without following.
 {
   const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
@@ -2495,7 +2589,8 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S5.8] and with the card away, E is not offered on it again until that line is over', !reopened && !card.mind.attending && !card.mind.offering && card.said.every((l) => !l.hushed));
 }
 
-// One line at a time, each for its reading time; and a line it says once is said in full once.
+// One line at a time, each for its reading time, unless the player has chosen from its card: that is answered at once. A line
+// it says once is said in full once.
 {
   const ROOM = 'orion.room.commons';
   const hailed = () => {
@@ -2504,48 +2599,51 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     sim.run(2);
     return sim;
   };
-  // E, and then a choice from its card while what the room is for is still up.
-  const cut = [];
-  const again = [];
-  const early = [];
+  // E, and then a choice from its card while what the room is for is still up: at once, soon, and with most of that line read.
+  const slow = [];
+  const lost = [];
   const went = [];
   let asked = 0;
   for (const what of ['way', 'lead', 'with']) {
-    for (const pause of [DT, 0.5, 1.2, 3]) {
+    for (const pause of [DT, 0.5, 1.2, 3, 5]) {
       const sim = hailed();
       const name = `"${what}" ${pause.toFixed(2)} s after E`;
       sim.mind.hail(sim.s);
       sim.run(pause);
-      const stood = [sim.gait.pose.x, sim.gait.pose.z];
+      const [x, z] = [sim.gait.pose.x, sim.gait.pose.z];
+      const chosen = sim.time;
       sim.mind.ask(what, sim.s);
-      sim.run(10, undefined, () => sim.said.length >= 2);
-      // Asked to lead, it is still there, turned to the player, as its answer begins; and then it goes.
-      const moved = Math.hypot(sim.gait.pose.x - stood[0], sim.gait.pose.z - stood[1]);
-      const faced = sim.facesPlayer;
-      sim.run(ORION.HOLD_SECONDS + 2);
-      if (what === 'lead' && (moved > 0.05 || faced >= 0.3 || sim.gait.still)) went.push(`${pause.toFixed(2)} s after E: as its answer began it had gone ${moved.toFixed(2)} m and stood ${deg(faced)} off the player; ${(ORION.HOLD_SECONDS + 2).toFixed(1)} s on it is ${sim.gait.still ? 'still there' : 'on its way'}`);
-      sim.run(18);
-      asked++;
+      sim.run(0.2);
       const [first, second] = sim.said;
-      if (first?.key !== ROOM || second === undefined) {
-        cut.push(`${name}: it said ${keys(sim).join() || 'nothing'}`);
-        continue;
+      asked++;
+      if (first?.key !== ROOM || second === undefined || second.at > chosen + 0.1) slow.push(`${name}: ${second ? `answered ${(second.at - chosen).toFixed(2)} s after it` : `it had said ${keys(sim).join() || 'nothing'}`}`);
+      // Asked to lead or to come along, it is still there and turned to the player as its answer begins; and then it goes.
+      if (what !== 'way') {
+        const stood = Math.hypot(sim.gait.pose.x - x, sim.gait.pose.z - z) <= 0.05 && sim.facesPlayer < 0.3;
+        // They walk off as they say it.
+        sim.send(...centre('aftSpine'));
+        const off = sim.run(6, (dt) => what === 'with' && sim.walking(dt), () => Math.hypot(sim.gait.pose.x - x, sim.gait.pose.z - z) > 0.3) ? sim.time - chosen : Infinity;
+        if (!stood || off > ORION.HOLD_SECONDS + 2) went.push(`${name}: ${stood ? '' : 'not standing turned to them as it answered; '}${off < Infinity ? `off ${off.toFixed(1)} s after it, ${sim.toPlayer.toFixed(1)} m from them` : 'still there 6 s on'}`);
+        sim.s.px = -12;
+        sim.s.pz = 27.5;
       }
-      const end = first.at + first.seconds;
-      if (second.at < end - 1e-9 || second.at > end + 0.1 || sim.over.length) cut.push(`${name}: "${first.text}" needs ${first.seconds.toFixed(2)} s and "${second.text}" came after ${(second.at - first.at).toFixed(2)} s`);
-      const mark = sim.kept.find((l) => l.key === ROOM);
-      if (mark === undefined || mark.at < end - 1e-9 || mark.at > end + 0.1) early.push(`${name}: ${mark ? `kept as said ${(mark.at - first.at).toFixed(2)} s after it began` : 'never kept as said'}, and it needs ${first.seconds.toFixed(2)} s`);
-      // Asked again there, and stood about there for some minutes: it has been said.
-      sim.run(10);
+      // What the room is for, cut short by that, is still owed unless most of it had been read: asked again there it is said in full, once, and only then kept as said.
+      const read = pause >= ORION.HEARD * first.seconds;
+      const early = sim.kept.some((l) => l.key === ROOM);
+      sim.run(20);
+      sim.mind.hail(sim.s);
+      sim.run(30);
       sim.mind.hail(sim.s);
       sim.run(240);
-      const times = keys(sim).filter((k) => k === ROOM).length;
-      if (times !== 1 || sim.over.length) again.push(`${name}: said ${times} times${sim.over.length ? `; ${sim.over[0]}` : ''}`);
+      const told = sim.said.filter((l) => l.key === ROOM);
+      const kept = sim.kept.filter((l) => l.key === ROOM);
+      const full = read ? told.length === 1 : told.length === 2 && kept[0]?.at >= told[1].at + told[1].seconds - 0.05;
+      if (early !== read || !full || kept.length !== 1 || sim.over.length) lost.push(`${name}: ${early ? 'kept as said' : 'not kept'} as it was cut short, said ${told.length} times and kept ${kept.length}${sim.over.length ? `; ${sim.over[0]}` : ''}`);
     }
   }
-  check(`[S3.3] hailed in a room it has not explained it says what the room is for, and a choice from its card does not cut that short: the answer comes when the line has had its time (${asked} choices)`, asked === 12 && cut.length === 0, cut.slice(0, 3).join(' | '));
-  check('[S4.3] that line is kept as said when it has had its time, and neither asked nor unasked is it said there again', early.length + again.length === 0, [...early, ...again].slice(0, 3).join(' | '));
-  check('[S2.7] asked to lead while that line is up, it stays turned to the player until its answer has begun, and then sets off', cut.length + went.length === 0, went.join(' | '));
+  check(`[S3.3] hailed in a room it has not explained it says what the room is for, and a choice from its card is answered at once all the same (${asked} choices)`, asked === 15 && slow.length === 0, slow.slice(0, 3).join(' | '));
+  check('[S4.3] a line it says once that a choice cuts short is said in full another time, once, and only then kept as said; with most of it read already, it is not said again', lost.length === 0, lost.slice(0, 3).join(' | '));
+  check('[S2.7] asked to lead or to come along in the middle of a line, it answers turned to the player and sets off as soon as it would have, them walking off or not', went.length === 0, went.slice(0, 3).join(' | '));
 
   // A line it never began is still to be said; one it began is not said again, whatever came up over it.
   const owed = [];
@@ -2612,7 +2710,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     check('[S0.1] hailed on its way over as another line begins, it still says who it is when there is quiet, in full and once', quiet && wake.length === 1 && mark.length === 1 && mark[0].at >= wake[0].at + wake[0].seconds - 1e-9 && sim.said.filter((l) => l.key === 'orion.body.wake').length === 1 && sim.over.length === 0, `said ${wake.length} times${wake.length ? `, ${wake[0].at.toFixed(1)} s in` : ''}; kept as said ${mark.length} times`);
   }
 
-  // Short leads: what the room is for, its word on setting off and its word on getting there, each with its time.
+  // Short leads: what the room is for, cut short by the choice; its word on setting off and its word on getting there, each with its time.
   {
     const known = { reached: (beat) => reached('bypassA', beat), seen: new Set(['watch', 'watchPass', 'commons', 'electrical', 'portPassage']) };
     const sim = new Sim({ open: [], at: [-22, 15, 0], player: [-20, 15], known, seed: 3 });
@@ -2634,7 +2732,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     const rooms = Object.values(ROOM_LINES);
     const each = sim.said.map((l) => `"${l.text}" at ${l.at.toFixed(1)} s for ${l.seconds.toFixed(1)} s`).join(', ');
     check(
-      '[S4.2] on a short lead each of its lines has its time: what the room is for, its word on setting off, its word on getting there',
+      '[S4.2] on a short lead its word on setting off and its word on getting there each have their time',
       said.length === 6 && [0, 3].every((i) => rooms.includes(said[i]) && ORION_LINES.leadGo.includes(said[i + 1]) && ORION_LINES.box.includes(said[i + 2])) && sim.over.length === 0,
       sim.over.length ? `${sim.over.join(' | ')}; ${each}` : each,
     );
@@ -2682,6 +2780,21 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   const walking = told(sim, 3, (dt) => sim.walking(dt));
   const went = Math.hypot(sim.gait.pose.x - from[0], sim.gait.pose.z - from[1]);
   check('[S6.5b] walking with them it goes on walking, with the lamps it talks with', walking.lamps === 'talk' && went > 3, `lamps ${walking.lamps}; ${went.toFixed(1)} m in 3 s`);
+  // Standing about side on to a player across the room, within earshot and beyond where it would turn to them for standing there.
+  const across = [[6, 1], [6, 2], [6, 3], [8, 1], [8, 2], [8, 3]].map(([d, seed]) => {
+    // They have stood beside it, and it has turned to them there; then they go off to where it is side on to them.
+    const stood = new Sim({ at: [-12, 30, 0], player: [-9, 30], seed });
+    // (No fidgets, which it makes only where it can be seen: one would turn it for a reason of its own.)
+    stood.s.watched = false;
+    stood.run(4);
+    stood.s.px = stood.gait.pose.x;
+    stood.s.pz = stood.gait.pose.z - d;
+    stood.run(2);
+    const before = stood.facesPlayer;
+    told(stood, 3);
+    return { d, before, after: stood.facesPlayer };
+  });
+  check('[A6] standing about, it turns to the player as it speaks, near by or across the room', across.every(({ before, after }) => before > 1 && after <= ORION.ATTEND_ANGLE + 0.05), across.map(({ d, before, after }) => `${d} m off: ${deg(before)}, then ${deg(after)}`).join('; '));
   // The story speaks while a line it says once is up, and takes its place on the screen.
   const cut = new Sim({ at: [-12, 30, 0], player: [-12, 27.5] });
   cut.run(1);
@@ -2808,9 +2921,32 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   // The lines it has several of come round in turn.
   const lines = new OrionLines(stream(2));
   for (const group of Object.keys(ORION_LINES)) {
-    const got = Array.from({ length: 12 }, () => lines.next(group));
+    const got = Array.from({ length: 12 }, () => {
+      const key = lines.next(group);
+      lines.hear(key);
+      return key;
+    });
     check(`[S4.3] "${group}" never comes out the same twice running`, got.every((k, i) => i === 0 || k !== got[i - 1]) && new Set(got).size === ORION_LINES[group].length);
   }
+  // Nor when the player changes their mind faster than it can answer, so that most of what it was to say is never said.
+  const twice = [];
+  for (const wish of [['with', 'stay'], ['lead', 'with'], ['lead', 'with', 'stay']]) {
+    for (let seed = 1; seed <= 4; seed++) {
+      const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27.5], seed });
+      sim.aim(GOALS.turretDoor());
+      sim.lines.said.add('orion.room.commons');
+      sim.run(1);
+      for (let k = 0; k < 24; k++) {
+        sim.ask(wish[k % wish.length]);
+        sim.run(0.8);
+      }
+      for (const group of Object.keys(ORION_LINES)) {
+        const got = keys(sim).filter((k) => ORION_LINES[group].includes(k));
+        got.forEach((k, i) => i > 0 && k === got[i - 1] && twice.push(`${wish.join(', ')}: ${k}`));
+      }
+    }
+  }
+  check('[S4.3] nor does one when a choice is changed before it is answered: only a line that was said gives up its turn', twice.length === 0, twice.length ? `${twice.length} times: ${[...new Set(twice)].slice(0, 4).join('; ')}` : '12 runs of 24 choices 0.8 s apart');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2984,25 +3120,30 @@ function goalAt(beat, rooms) {
       }, () => ORION_LINES.lost.includes(sim.said[sim.said.length - 1].key));
       on(5);
     }
-    const on = go();
-    on(0.3);
     // Led by it out of the room, they walk to the doorway and stand in it.
     const out = PORTALS.find((p) => p.low === SPOTS[0].room);
     const doorway = out.axis === 'z' ? [out.centre, out.at] : [out.at, out.centre];
-    sim.ask('lead');
-    on(25, (dt) => {
-      const [dx, dz] = [doorway[0] - sim.s.px, doorway[1] - sim.s.pz];
-      const left = Math.hypot(dx, dz);
-      const step = left > 0 ? Math.min(1, (3.8 * dt) / left) : 0;
-      sim.s.px += dx * step;
-      sim.s.pz += dz * step;
-    }, () => sim.said[sim.said.length - 1].key === 'orion.lead.barred');
-    on(5);
+    for (let k = 0; k < ORION_LINES.leadBarred.length; k++) {
+      const led = go();
+      const n = sim.said.length;
+      led(0.3);
+      sim.ask('lead');
+      led(ORION.WAIT_LINE_GAP + 10, (dt) => {
+        const [dx, dz] = [doorway[0] - sim.s.px, doorway[1] - sim.s.pz];
+        const left = Math.hypot(dx, dz);
+        const step = left > 0 ? Math.min(1, (3.8 * dt) / left) : 0;
+        sim.s.px += dx * step;
+        sim.s.pz += dz * step;
+      }, () => sim.said.slice(n).some((l) => ORION_LINES.leadBarred.includes(l.key)));
+      led(5);
+    }
+    const on = go();
+    on(0.3);
     const route = sim.nav.route;
     sim.nav.route = () => false;
     talk(sim, on, () => sim.ask('way'));
     sim.nav.route = route;
-    // A thing to lead to that it has no line of its own for.
+    // A thing to lead to that it has no line of its own for. The game has none while the frame is awake (the power board is done with by then): its plain line stands by for one.
     sim.aim({ goal: 'board', stand: { x: 0, z: -3 }, thing: { x: 0, z: -4.8 } });
     lead(sim, on);
     sim.s.goal = 'none';
@@ -3020,7 +3161,7 @@ function goalAt(beat, rooms) {
   }
   const unheard = all.filter((key) => !heard.has(key));
   check(`[S4.6a] by every road it speaks, it tells no player what they have not found: ${[...heard.values()].reduce((sum, n) => sum + n, 0)} lines said in ${visits} meetings, over the ${LIT.length} states with the power back`, given.size === 0, [...given].slice(0, 3).join(' | '));
-  check('[S4.6a] and between them those meetings had every line it has', unheard.length === 0, unheard.length ? `never said: ${unheard.join(', ')}` : `${heard.size} lines`);
+  check('[S4.6a] and between them those meetings had every line it has, the plain one for a thing it has no line for among them', unheard.length === 0, unheard.length ? `never said: ${unheard.join(', ')}` : `${heard.size} lines`);
 
   // The list of secrets is held to the story: each of the game's own lines that tells the player something would be a leak
   // from the frame a beat, or a room, before they hear it; and is none once they have, unless it is one for the game alone to say.
@@ -3047,7 +3188,7 @@ function goalAt(beat, rooms) {
       const sim = new Sim({ at: [x, z, 0], player: [x + 2.2, z] });
       sim.aim(GOALS.helmSeat());
       sim.run(0.3);
-      for (let turn = 0; turn < k; turn++) sim.lines.next('leadGo');
+      for (let turn = 0; turn < k; turn++) sim.lines.hear(sim.lines.next('leadGo'));
       sim.ask('lead');
       sim.run(ORION.HOLD_SECONDS + 1);
       const line = sim.said.find((l) => ORION_LINES.leadGo.includes(l.key));
@@ -3096,7 +3237,7 @@ function goalAt(beat, rooms) {
   check('[S4.6a] a room is neither explained nor named in directions before the player has seen it', roomLeaks.length === 0, roomLeaks.slice(0, 4).join('; '));
   check('[S3.3] every room and passage has a line for what it is for, in the game\'s own name for it', ZONE_IDS.every((id) => ROOM_LINES[id] && PLACE_NAMES[id] && (ZONES[id].kind !== 'room' || t(ROOM_LINES[id]).toLowerCase().includes(t(PLACE_NAMES[id]).toLowerCase().replace(/^the /, '')))));
   const once = new OrionLines(stream(4));
-  check('[S4.3] a line said once is not offered again', once.once('orion.note.column', everything) === 'orion.note.column' && once.once('orion.note.column', everything) === null && once.room('commons', everything) === 'orion.room.commons' && once.use('orion.room.commons') && once.room('commons', everything) === null);
+  check('[S4.3] a line said once is not offered again', once.due('orion.note.column', everything) && once.use('orion.note.column') === 'orion.note.column' && !once.due('orion.note.column', everything) && once.room('commons', everything) === 'orion.room.commons' && once.use('orion.room.commons') && once.room('commons', everything) === null);
   // The list of secrets says what it was written from: each of those must be there to check it against.
   const sources = [...new Set([...readFileSync(new URL('./lib/orion-secrets.mjs', import.meta.url), 'utf8').matchAll(/\b(?:docs|src|tools)\/[\w./-]*\.\w+/g)].map((m) => m[0]))];
   const gone = sources.filter((file) => !existsSync(new URL(`../${file}`, import.meta.url)));
