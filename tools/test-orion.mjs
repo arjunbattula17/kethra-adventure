@@ -1201,7 +1201,8 @@ const trails = (sim, dt) => {
     along.aim(GOALS.helmSeat());
     along.run(1);
     along.ask('with');
-    along.run(ORION.HOLD_SECONDS + 0.6);
+    // Once its word on coming along has had its time: until then an answer waits, and asked again it would be one answer.
+    along.run(10, () => {}, () => along.said.length === 1 && along.time > along.upUntil);
     along.ask('way');
     along.run(0.6);
     const pointing = along.mind.mode;
