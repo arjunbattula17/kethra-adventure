@@ -1121,14 +1121,15 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   const leftAt = { x: s.x, z: s.z };
   await until(page, 'it to find its place', (v) => v.still && v.mode === 'idle', 30);
   await take(page);
-  // The player goes back into the Commons, ten metres off, and waits.
-  const off = [[cp.at - 2.5, cp.centre], [cp.at + 1.5, cp.centre], [-18, 20]];
-  await page.evaluate(({ off }) => window.__orionTest.walkTo(off, 3.2), { off });
-  await until(page, 'the player to be back in the Commons', (v) => Math.hypot(v.px - off[2][0], v.pz - off[2][1]) < 0.1, 60);
-  await gameSeconds(page, 6);
+  // The player goes back across the Commons, farther off than it lets a player get whom it has not
+  // been told to stay behind, and waits there longer than it would wait before coming after them.
+  await page.evaluate(({ back }) => window.__orionTest.walkTo(back, 3.2), { back });
+  await until(page, 'the player to be back across the Commons', (v) => Math.hypot(v.px - back[5][0], v.pz - back[5][1]) < 0.1, 120);
+  await gameSeconds(page, ORION.TAG_SECONDS + 4 * ORION.CHECK_EVERY);
   s = await snap(page);
   m = await take(page);
-  check('[S3.6] it stays where it was left, near by, and does not trail after the player', s.mode === 'idle' && Math.hypot(s.x - leftAt.x, s.z - leftAt.z) <= ORION.STAY_FAR + 0.5 && (m.modes.following ?? 0) === 0, `${Math.hypot(s.x - leftAt.x, s.z - leftAt.z).toFixed(1)} m from where it was told, ${Math.hypot(s.x - s.px, s.z - s.pz).toFixed(1)} m from the player`);
+  const byFoot = await page.evaluate(({ x, z, px, pz }) => window.__orionTest.route(x, z, px, pz), { x: s.x, z: s.z, px: s.px, pz: s.pz });
+  check('[S3.6] told to stay, it stays where it was left, near by, and does not come after a player who has gone a long way off for a while', s.mode === 'idle' && Math.hypot(s.x - leftAt.x, s.z - leftAt.z) <= ORION.STAY_FAR + 0.5 && byFoot > ORION.TAG_FAR, `${Math.hypot(s.x - leftAt.x, s.z - leftAt.z).toFixed(1)} m from where it was told, ${byFoot.toFixed(1)} m from the player by foot, ${ORION.TAG_SECONDS + 4 * ORION.CHECK_EVERY} s after they stopped there`);
   check('[G3] its place is no doorway and nothing the player uses', badPlace(s.x, s.z, anchors) === null, badPlace(s.x, s.z, anchors) ?? '');
 
   // A shut door in its way: the player is put inside the Turret Bay, both of whose doors are locked.

@@ -85,7 +85,7 @@ is a row here, and every test and picture a row names exists.
 | S3.5a | Player awareness: knows when the player is near | `OrionMind.track`, `meet`, `stand` | N as S3.5b; B as S0.1 |
 | S3.5b | Player awareness: looks toward them when appropriate | `OrionMind.stand` turns it to a player who stops close by | N |
 | S3.5c | Player awareness: keeps out of their way | `OrionMind.oncoming`, `sidestep`, `spot`; `OrionNav.spot`, `refuge`; walking, `walk` stops it `ORION.GIVE_WAY` short of a player in its way (`inWay`) and `plan` finds its way round one who stands still in it (`OrionNav.round`, `ORION.PASS`); and it is no collider | N; B as S3.5c, D8 |
-| S3.6 | Idle: stays somewhere believable nearby and does not trail the player | `OrionMind.idle`, `rest`; `OrionNav.parkable` | N; B |
+| S3.6 | Idle: stays somewhere believable nearby instead of constantly following the player | `OrionMind.idle`, `rest`; `OrionNav.parkable`: it stands where it is, and left more than `ORION.TAG_FAR` behind for `TAG_SECONDS` comes to stand `TAG_NEAR` from the player; told "Stay here" it does not, and stays where it was left until asked to come along or to lead | N; B |
 | S3.7a | Lost-player help: notices when the player seems to need the way | `OrionMind.lost` (`ORION.LOST_WALK`, `LOST_COOLDOWN`) | N |
 | S3.7b | Lost-player help: offers, without interrupting play | `OrionMind.lost`: one line of `ORION_LINES.lost`, and nothing taken from the player | N; B |
 | S3.8 | Knows the real layout from the game's own data, with no map of its own | `OrionNav` is given `ZONES`, `PORTALS` and `zoneAt` of interior/shipLayout.ts (Orion.ts) | N as D4 |
@@ -116,7 +116,7 @@ is a row here, and every test and picture a row names exists.
 | S5.2 | The player can ask it the way, ask its help, or dismiss it | `OrionCard`; `OrionMind.options`, `ask` | N; B; S card.jpg |
 | S5.2a | Ask the way | `OrionMind.direct`; the way drawn on the minimap (`MapView.way`) | N; B; S which-way.jpg, which-way-minimap.png |
 | S5.2b | Ask its help | `OrionMind.ask` with `lead` or `with` | N as S3.1, S3.2; B as S3.1, S3.2 |
-| S5.2c | Dismiss it | E again (`OrionMind.leave`); and "Stay here" on its card while it is with the player | N; B |
+| S5.2c | Dismiss it | E again (`OrionMind.leave`); and "Stay here" on its card while it is with the player, after which it neither comes after them nor comes over with the offer of S3.7a until asked to come along or to lead | N; B |
 | S5.3 | Guiding, it visibly walks through the ship | `OrionMind.lead` | B |
 | S5.4a | It stops at the destination | `OrionMind.lead`, `berth` (`ORION.STOP_NEAR`, `STOP_FAR`): beside where the player will stand for the thing, or clear of them if they are standing by it already | N; B |
 | S5.4b | And shows the thing to use | `OrionMind.point`, `show`: a slab raised at it; lines.ts `ARRIVAL_LINES` | N; B; S led-to-the-door.jpg |

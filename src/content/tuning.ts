@@ -575,7 +575,7 @@ export const ORION = {
   FIDGET_SECONDS: 1.4,
   /** How often, standing about, it takes stock of where the player is. */
   CHECK_EVERY: 1,
-  /** Left this far behind (metres of walking) for this long, it moves to a place about `TAG_NEAR` from the player. */
+  /** Left this far behind (metres of walking) for this long, and not told to stay, it moves to a place about `TAG_NEAR` from the player. */
   TAG_FAR: 18,
   TAG_SECONDS: 12,
   TAG_NEAR: 3.5,

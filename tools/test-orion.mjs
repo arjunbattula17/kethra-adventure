@@ -1555,7 +1555,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S3.6] not asked for anything, it stays where it is while the player is about', stayed < 0.5 && sim.mind.mode === 'idle', `moved ${stayed.toFixed(2)} m in 30 s`);
   sim.send(...centre('cargo'));
   sim.run(14, (dt) => sim.walking(dt));
-  check('[S3.6] it does not set off after a player who walks away', sim.mind.mode === 'idle' && Math.hypot(sim.gait.pose.x + 12, sim.gait.pose.z - 30) < 0.5);
+  check('[S3.6] it does not set off after a player as they walk away', sim.mind.mode === 'idle' && Math.hypot(sim.gait.pose.x + 12, sim.gait.pose.z - 30) < 0.5);
   const came = sim.run(90, () => {}, () => sim.mind.mode === 'idle' && sim.gait.still && zoneAt(sim.gait.pose.x, sim.gait.pose.z) === 'cargo');
   check('[S3.6] left well behind for a while, it comes to stand in the room they are in, out of the way', came && sim.toPlayer >= ORION.TAG_NEAR - 0.3 && sim.nav.parkable(sim.gait.pose.x, sim.gait.pose.z) && clean(sim), `${sim.toPlayer.toFixed(1)} m from them; ${cleanly(sim)}`);
   sim.run(3);
@@ -1572,6 +1572,67 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   sim.s.pz = sim.gait.pose.z + 1;
   sim.run(6);
   check('[S3.5b] a player who stops nearby gets its attention: it turns to them', sim.facesPlayer < ORION.GLANCE_ANGLE + 0.05, `off by ${deg(sim.facesPlayer)}`);
+
+  // Told to stay, it stays, until it is asked for something else.
+  {
+    const told = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+    told.aim(GOALS.turretDoor());
+    told.run(1);
+    told.ask('with');
+    told.run(3);
+    told.ask('stay');
+    told.run(12);
+    const left = { x: told.gait.pose.x, z: told.gait.pose.z };
+    const from = told.said.length;
+    const nearest = told.nav.distance(told.s.px, told.s.pz, told.s.gx, told.s.gz);
+    // The player goes about the rooms aft, three-quarters of a minute in each: far off, for a long time, and no nearer what they are to do.
+    let walked = 0;
+    let farthest = 0;
+    const tour = ['cargo', 'portEngine', 'driveCore', 'stbdEngine', 'cargo', 'driveCore', 'portEngine', 'stbdEngine'];
+    for (const room of tour) {
+      told.send(...centre(room));
+      told.run(45, (dt) => {
+        const x = told.s.px;
+        const z = told.s.pz;
+        told.walking(dt);
+        walked += Math.hypot(told.s.px - x, told.s.pz - z);
+        farthest = Math.max(farthest, Math.hypot(told.gait.pose.x - left.x, told.gait.pose.z - left.z));
+      });
+    }
+    const apart = told.nav.distance(told.gait.pose.x, told.gait.pose.z, told.s.px, told.s.pz);
+    check(
+      '[S3.6] told to stay, it stays where it was left however far the player goes and however long they are gone',
+      told.mind.mode === 'idle' && farthest < 0.5 && apart > ORION.TAG_FAR && told.time > tour.length * (ORION.TAG_SECONDS + 4 * ORION.CHECK_EVERY),
+      `${farthest.toFixed(2)} m at most from where it was left, in ${tour.length} stops of 45 s, with the player about the rooms aft; they are ${apart.toFixed(0)} m off by foot`,
+    );
+    check(
+      '[S5.2c] and, sent away, it does not come over with the offer it makes a player who looks lost',
+      walked > ORION.LOST_WALK && told.nav.distance(told.s.px, told.s.pz, told.s.gx, told.s.gz) > nearest && told.said.slice(from).every((l) => !ORION_LINES.lost.includes(l.key)),
+      `the player walked ${walked.toFixed(0)} m and is no nearer what they are to do; it said ${told.said.slice(from).map((l) => `"${l.text}"`).join(' ') || 'nothing'}`,
+    );
+    // Asked the way it answers from where it stands, and is still told to stay.
+    told.s.px = left.x + 2;
+    told.s.pz = left.z;
+    told.run(1);
+    told.ask('way');
+    told.run(ORION.SHOW_SECONDS + 3);
+    told.send(...centre('cargo'));
+    told.run(60, (dt) => told.walking(dt));
+    check('[S3.6] asked the way meanwhile, it answers and stays', /^orion\.way\./.test(told.said[told.said.length - 1].key) && told.mind.mode === 'idle' && Math.hypot(told.gait.pose.x - left.x, told.gait.pose.z - left.z) < 0.5, `"${told.said[told.said.length - 1].text}"; ${Math.hypot(told.gait.pose.x - left.x, told.gait.pose.z - left.z).toFixed(2)} m from where it was left`);
+    // Asked to come along, it comes; and asked to lead, it is no longer told to stay once it has.
+    told.ask('with');
+    const came = told.run(60, () => {}, () => told.parkedFor > 0.5 && told.toPlayer <= ORION.FOLLOW_FAR + 0.5);
+    check('[S3.2] asked for its company again, it comes', came && told.mind.mode === 'following' && zoneAt(told.gait.pose.x, told.gait.pose.z) === 'cargo', `${told.toPlayer.toFixed(1)} m from the player, in ${zoneAt(told.gait.pose.x, told.gait.pose.z)}`);
+    told.ask('stay');
+    told.run(12);
+    told.ask('lead');
+    told.send(told.s.gx, told.s.gz);
+    const shown = told.run(120, (dt) => follows(told, dt, true), () => told.mind.mode === 'idle' && told.modes.includes('showing'));
+    told.send(...centre('cargo'));
+    told.run(20, (dt) => told.walking(dt));
+    const after = told.run(90, () => {}, () => told.mind.mode === 'idle' && told.gait.still && zoneAt(told.gait.pose.x, told.gait.pose.z) === 'cargo');
+    check('[S3.6] having led the player somewhere since, it is no longer told to stay: left well behind, it comes to the room they are in', shown && after && clean(told), `${told.toPlayer.toFixed(1)} m from them; ${cleanly(told)}`);
+  }
 }
 
 // Whenever the game has the player's attention.

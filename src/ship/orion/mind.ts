@@ -129,6 +129,8 @@ export class OrionMind {
   private after: Mode = 'idle';
   /** How fast it walks an errand of its own, or over to the player. */
   private pace = 0;
+  /** Told to stay: it keeps to where it was left until it is asked to come along or to lead. */
+  private stayed = false;
 
   private hasWay = false;
   private leg = 1;
@@ -237,6 +239,7 @@ export class OrionMind {
     this.pace = c.SPEED_MEET;
     this.attending = false;
     this.waiting = false;
+    this.stayed = false;
     this.shutDoor = -1;
     this.hasWay = false;
     this.keeping = false;
@@ -298,6 +301,7 @@ export class OrionMind {
     this.attending = false;
     if (what === 'with') {
       this.mode = 'following';
+      this.stayed = false;
       this.hasWay = false;
       this.asideX = NaN;
       this.holdUntil = this.time + c.HOLD_SECONDS;
@@ -305,11 +309,13 @@ export class OrionMind {
     } else if (what === 'stay') {
       this.answer(this.lines.next('stay'));
       this.rest();
+      this.stayed = true;
       if (this.spot(g.x, g.z, 0, c.STAY_FAR, c.STAY_WANT, s)) this.go(this.at.x, this.at.z);
     } else if (s.goal === 'none') {
       this.answer('orion.way.none');
     } else if (what === 'lead') {
       this.mode = 'leading';
+      this.stayed = false;
       this.goalKind = 'none';
       this.hasWay = false;
       this.waiting = false;
@@ -810,6 +816,11 @@ export class OrionMind {
     const g = this.gait;
     if (!this.stand(dt, s, dp, toPlayer) || this.time < this.checkAt) return;
     this.checkAt = this.time + c.CHECK_EVERY;
+    // Told to stay, it stays: it does not go after the player, nor over to them with an offer.
+    if (this.stayed) {
+      this.walked = 0;
+      return;
+    }
     // After the player, once they have been a long way off for a while.
     const far = dp > c.TAG_FAR * 0.6 && this.nav.distance(g.x, g.z, s.px, s.pz) > c.TAG_FAR;
     this.farFor = far ? this.farFor + c.CHECK_EVERY : 0;
