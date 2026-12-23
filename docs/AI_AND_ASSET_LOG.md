@@ -13,6 +13,39 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-22 to 23 (Claude Code): ORION's walking frame
+
+**What the team asked for:** one pasted brief: build §10.5 of the design, "ORION — The Ship's
+Robotic Companion" (the section came with the brief and is now in `docs/DESIGN.md` word for word),
+in a cloud session, with tests that trace to the spec's lines, measured performance and a pull
+request left unmerged. Later, in chat: push it to Vercel, and then merge it into `master`.
+
+**What the AI did (DECISIONS D-56):** designed the body; wrote its walk, its way-finding, what it
+does and says, its sounds, its card and its mark on the minimap; turned the spec into a checklist
+of 114 rows with a check or a picture against each; wrote a Node test and a browser test; had the
+finished change reviewed by a panel of AI reviewers told to find fault (51 findings) and fixed the
+gravest before the merge. No model, texture, sound or font file was added: the body is built in
+code, its surface is painted at load and its sounds are synthesized.
+
+**What the AI decided, which the team should check:** the frame's look (four slabs, no face); that
+the player can walk through it; how fast it walks and how far ahead or behind it keeps; every line
+it says (`orion.*` in `src/content/strings.ts`); that it stops and turns at a sharp corner; that
+the work went live with some of the review's smaller findings still open.
+
+**Mistakes the AI made and caught, or had caught for it**
+- The first walk could swing into furniture when its way changed at speed, stop dead from a walk,
+  and walk onto a player standing still. The review found these; each was fixed with a check that
+  failed first.
+- The fix for walking into a player who stands by the thing it is leading to left it stuck in a
+  doorway with the player close behind it. The browser test caught that before the merge.
+
+**What the team must be able to explain**
+- Why a planted foot cannot slide: it is kept as a place in the ship, and the leg is worked out
+  from the body back to it, not the other way round.
+- Where its routes come from: the ship's own rooms, doorways and colliders, read as the game runs.
+  Nobody drew them.
+- Why it is not solid, and why the game never needs it.
+
 ## Session 2026-12-11 to 2026-12-13 (Claude Code, model Claude Fable 5.2): the completion pass
 
 **What the team asked for:** one pasted brief ("Final competition-ready completion"): fix the

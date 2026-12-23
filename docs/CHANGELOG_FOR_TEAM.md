@@ -6,6 +6,37 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## ORION's walking frame: the ship's companion on the deck with you (2026-12-22 and 23)
+
+Details: DECISIONS D-56. The brief is DESIGN §10.5, and `docs/ORION_CHECKLIST.md` lists every line
+of it with what implements it and what proves it. Branch `claude/gifted-knuth-p235ee`, merged into
+`master` on 2026-12-23 (pull request 2), so the production site has it.
+- **What changed for a player:** once the power is back, a machine of four tall steel slabs stands
+  up in the Commons beside Electrical's door. ORION, until now a voice in the captions, has a body.
+  It walks on the slabs, two at a time, and comes over once. Look at it and press E for a small
+  card: 1 asks which way the next thing is (it points and says), 2 has it walk there ahead of you,
+  waiting when you fall behind, 3 has it walk along with you. E again puts the card away. It moves
+  out of your way, does not stand about in doorways, shows on the minimap as four small bars
+  (Settings can hide them), and the game never needs it: every door, puzzle and ending is the same
+  if you never touch it.
+- **Why:** the brief asks for a companion that is in the room, not only a voice. A first-time
+  player who is lost has someone to ask; one who is not is left alone.
+- **Measured:** the body is one draw call and 804 triangles on every tier. A pad on the deck does
+  not slide: 3.7e-15 m at most over eleven walks at 10 to 240 frames a second. 190 logic checks pass
+  in Node. The browser test plays the story with the frame in seven sections: 202 of its 203 checks
+  pass, and the one that fails is about which of two poses a body exactly 14 m away is given
+  [sourced: DECISIONS D-56, Tests].
+- **Rubric line:** technical skill (a walk in which a planted foot stays planted, way-finding read
+  from the ship's own layout and colliders, one draw call), game design (a guide that is optional
+  and neither blocks nor spoils), polish (its own sounds and lamps).
+- **Still open:** how the walk, the sounds and the lines feel to a person; frame times on a real
+  laptop; the review's smaller findings (D-56, Remaining).
+- **To a judge, in two sentences:** "ORION's body is four slabs on one axle, and it walks by
+  planting two of them and carrying itself over them, so a foot on the deck is a fixed place in the
+  ship and cannot slide at any frame rate. It finds its own way from the same rooms, doorways and
+  colliders the player uses, with no hand-drawn paths, and the game never needs it: it is a guide
+  you can ask, not a gate."
+
 ## OFF-WATCH: the crew's arcade cabinet in the cafeteria, three original games (2026-12-16)
 
 Details: DECISIONS D-55. Branch `claude/wonderful-heisenberg-vtqgwd`, committed, not pushed (no

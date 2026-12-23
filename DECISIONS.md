@@ -1859,3 +1859,119 @@ exiting" needs a real laptop.
 - No frame-time measurement on real hardware (above), and no person has played the games.
 - **To undo:** revert the D-55 commits; the cabinet alone is `5e50af9` (and the extinguisher's move
   with it).
+
+### D-56 · ADD · ORION's walking frame: the ship's companion on the deck with the player (DESIGN §10.5) — *Done 2026-12-22 and 23 on branch claude/gifted-knuth-p235ee; merged into `master` on 2026-12-23 at the owner's request (pull request 2, merge `8fbf20e`), so Vercel's production site has it; some review findings still being fixed (Remaining, below); reversible*
+
+The brief is §10.5 of `docs/DESIGN.md`, added there word for word by this work: a robotic companion
+that is physically present, walks on four articulated slabs, finds its own way, guides when asked
+and is never needed. The brief named two reference pictures (a map of a ship's rooms, and a model
+of a slab-built robot for how such a body moves). Neither is in the repository, and the frame is
+its own design: no borrowed name, lettering, logo or line. ORION was already the ship's voice
+(the captions the director puts up through `orionSays`); this gives it a body.
+
+**The body** (`src/ship/orion/body.ts`, `rig.ts`). Four slabs of dark painted steel side by side on
+one axle, each 0.2 m wide, 0.26 m deep and 1.56 m tall, the axle 1.26 m off the deck. A slab is a
+sleeve that swings about the axle, a leg that slides out of the sleeve, and a flat pad on the leg's
+ankle: thirteen rigid pieces. No head, face or hands; what it is doing shows in how it stands, in a
+few small lamps (amber, cool white) and in a display the size of a hand. It is one mesh with one
+material: one draw call and 804 triangles on every tier. The lamps are not lights: lighting one is
+writing a texel of an eight-texel strip that the lamp faces read as emissive.
+
+**The walk** (`gait.ts`). The outer pair of slabs and the inner pair take turns as legs. A pad that
+is on the deck is kept as a place in the ship and never worked out again while it stays down; the
+body is carried over it, and that leg's angle and length are whatever reaches it from the axle. So
+a planted pad cannot slide at any speed or frame rate (the test measures the slip over eleven walks
+at 10 to 240 frames a second: 3.7e-15 m at most, which is rounding). The pair in the air comes
+forward by how far the body has come, not by the clock. It gathers and sheds speed (`ACCEL` 3,
+`DECEL` 3.6 m/s²), turns on the move where the deck it would swing over is clear, and otherwise
+stops and turns on the spot.
+
+**The way** (`nav.ts`). Nothing is drawn by hand. Which rooms to go through, and by which openings,
+comes from `shipLayout`'s own zones and portals; a shut door is never one of them. How to cross
+each room comes from a grid of 0.25 m squares laid over the deck at run time from the player's own
+colliders, each square knowing how far it is from the nearest solid thing. A way keeps 0.8 m off
+walls and furniture where there is a way that does, 0.56 m where there is not, and goes through a
+doorway on its centre line. When a locked door opens the grid is built again. The arcade cabinet
+that master gained while this was being made needed no change here: its colliders are in the same
+list.
+
+**What it does** (`mind.ts`). It sleeps through the blackout in the Commons beside Electrical's
+doorway, stands up when the ship has full power, comes over once, and after that stands about
+nearby. Look at it and press E for its card: **1** Where do I go? (it points and says which way),
+**2** Lead me there (it walks ahead, about 4 m in front, stops and looks back when the player drops
+7.5 m behind, goes on when they are within 4.5 m, and at the place steps to one side and shows the
+thing), **3** Walk with me (it follows, stopping 2.1 m short and to one side). Following or leading,
+the card offers Stay here. E again puts the card away. It steps out of the way of a player walking
+at it, does not stand about in doorways or where the player stands to use something, and offers a
+lead, once for each thing, to a player who has walked 150 m and come no nearer what they are to do
+next.
+
+**What it says** (`lines.ts`, the `orion.*` strings). Twelve words at most, like the rest of
+ORION's. A line that names something is held back until the player has found that thing for
+themselves: each is gated on the story's beat or on the rooms the minimap has seen.
+
+**Sound** (`src/audio/orionSounds.ts`). Synthesized like the rest of the game's: a pad coming down,
+a servo as a slab lifts or the frame turns, a click at rest, two soft notes before it speaks and a
+faint hum awake, on the effects bus and placed where the frame stands.
+
+**Joined to the game** (`Orion.ts`, the only file of these that knows the scene). The existing
+files it touches, each by a few lines: `InteractionSystem` (a target may now say it `yields`: it is
+offered only when nothing else is), `controls.ts` (1, 2, 3 for the card), `GameFlow` (makes and
+removes it with the director), `WakeDirector` (its minimap view is readable), `Minimap` and
+`SettingsPanel` (four small bars where it stands, and a switch for them), `src/ui/orion.ts`
+(`orionSays` returns how long its line is up).
+
+**Decisions to check.**
+- **It is not a collider.** The player can walk through it. It keeps out of the way instead, so it
+  can never trap anyone in a doorway. A solid companion that the player has to push past was judged
+  the worse fault in a game with no jump over it.
+- **It stops and turns at a sharp corner** rather than cut it, and takes a rounded corner at
+  1.7 m/s. Following a player who doubles back, that costs it time; it does not cost the player any.
+- **A player standing in its way it goes round, 1 m off, when there is room; one walking, or with
+  no room to pass, it stops 1.3 m short of.** It looks for a way round only when they are in the
+  way it would have taken.
+- **E on it gives way to every other target**, so with the frame between the player and a door,
+  E is the door's.
+- **While the game has the player's attention** (a puzzle, a seat, a cinematic, a tutorial prompt
+  or coach mark, a change of scene, the arcade) it comes to rest, offers nothing and says nothing;
+  while another line is up it waits its turn.
+- **Far from the eye** (over 14 m) the body is posed twenty times a second, the whole of it
+  together, and out of sight not at all.
+- **Every line of §10.5 is a row** of `docs/ORION_CHECKLIST.md` (114 rows), with the symbol that
+  implements it and the check or picture that proves it; the last check of
+  `tools/test-orion.mjs` fails if the two drift apart.
+- The brief's "§13" for the budgets is §7 of `docs/DESIGN.md` (Performance tier 150 draw calls and
+  150,000 triangles; Quality 350 and 300,000). The branch is the one this session was given, not
+  the `feature/orion-companion` the brief suggested.
+
+**Review.** The finished change was reviewed against every line of the spec by a panel set to find
+fault: 51 findings, 49 confirmed. Fixed before the merge, each with a check that failed first: the
+walk swinging into what stood beside it when its way changed at speed; braking straight on into the
+status column; walking onto a standing player when following; a dead stop from walking speed;
+on/off turning; "That way is locked" said with no door in the way; a player standing by the thing
+it led to being walked into; references to a file and to a decision record that did not exist
+(this is the record).
+
+**Tests** (this sandbox, software renderer), on the merged head:
+| Check | Result |
+|---|---|
+| `node tools/test-orion.mjs` (new) | 190 pass, 0 fail: the walk at four frame rates, the way over the ship's own layout, what it does with a player to mind, what it may say |
+| `tools/test-orion-flow.mjs --software-gl` (new; the real game in a browser, seven sections) | 202 pass, 1 fail: `[S7.9]`, whether a body just at the 14 m mark is posed as far or near (Remaining) |
+| `node tools/test-arcade-rules.mjs`, `tools/test-arcade.mjs` | 91 passed; 67 pass |
+| `tools/smoke.mjs` | all 6 passed |
+| `npx tsc --noEmit -p .`, `npm run build` | clean |
+| `test-relink`, `test-bypass`, `test-clearance`, `test-endings` | all passed |
+
+**Remaining.**
+- The review's other findings, none of which stops the game: among them, told to stay it comes
+  along again after a while; a player doing the aft check can be offered a lead as if lost; E on
+  it while it leads at pace loses the card; leading, it can stop to wait for the player in the
+  mouth of a doorway; a room's first remark can be cut short by its own answer to the card; coming
+  back into view from far off the body can be drawn a few frames late. They are being fixed on the
+  same branch and come in a pull request of their own.
+- Draw calls and triangles for each view against the budgets were measured before the arcade's
+  cabinet was merged and have to be measured again with it.
+- The pictures in `docs/screens/orion/` were taken before the last changes to the walk.
+- Nobody has judged by eye or ear how the walk feels, how it sounds or how its lines read, and
+  frame time needs a real GPU.
+- **To undo:** `git revert -m 1 8fbf20e`.

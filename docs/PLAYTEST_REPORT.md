@@ -78,6 +78,7 @@ give the smallest hint that moves them on, and mark that beat **helped**.
 | The helm and the ending | Do they understand which ending they got and why? | |
 | The aft check (optional) | Do they notice the line under the objective? Do they go aft? How many of 4? | |
 | ORION | Any line they repeat, laugh at, or say they did not understand | |
+| ORION's walking frame | Do they notice it? Do they press E on it, and which choice? Does the walk look right (a foot sliding, a jerk, a slab through furniture)? Is it ever in their way? Can they hear it, and is it too loud? | |
 | Anywhere | Each place they stop for more than 20 s; each key they press that does nothing | |
 
 **Afterwards, ask these and write the answers down as said:**
