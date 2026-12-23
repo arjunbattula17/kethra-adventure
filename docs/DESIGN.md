@@ -738,3 +738,146 @@ if so:
 | Title | A planet image and a button column | The live dark Wren, cut straight into the intro | The first impression is the game itself. |
 | Type | Swap Rajdhani for something "less sci-fi" | Keep it as the ship's actual stencil face, move it into the world, take counting numbers away from it | A reason from the world, plus a measured flaw fixed. |
 | Starfield | A denser, prettier sky | A sparser, darker one | The Kessic Drift is sparse by canon. |
+
+---
+
+## 10.5 · ORION — The Ship's Robotic Companion
+
+Create a fully functional, physically present robotic companion named **ORION**. ORION is the ship's onboard mobile assistant and serves as an optional guide who can physically accompany the player around the Wren when guidance is useful.
+
+### 1. Physical design — TARS-inspired
+
+I will provide two reference images:
+- **Reference Image 1:** A detailed Among Us ship map. Use this ONLY as a reference for understanding the level of detail, visual clarity, room identification, and navigational organization desired for our own ship. Do NOT copy its layout, room arrangements, or distinctive designs.
+- **Reference Image 2:** TARS from Interstellar. Use this as the primary reference for ORION's physical construction and movement.
+
+ORION should have a body strongly resembling TARS's distinctive mechanical construction:
+- A tall, vertically oriented rectangular body.
+- Four primary elongated mechanical segments arranged into a compact rectangular structure.
+- Clearly visible mechanical joints and articulation points.
+- Industrial metal construction with individual panel divisions, subtle wear, and realistic mechanical detailing.
+- A dark painted-steel finish matching the Wren's existing near-black and gunmetal palette.
+- Small amber and cool-white status lights integrated into its body.
+- No human face, head, eyes, or humanoid proportions.
+- No wheels, tracks, or conventional humanoid legs.
+
+The design should be recognizable as a TARS-inspired rectangular walking robot while remaining an original implementation for Kethra. Do not simply place a static rectangular box in the environment.
+
+### 2. Movement and animation
+
+Movement is one of ORION's defining characteristics. Reproduce the distinctive mechanical locomotion demonstrated by TARS in Interstellar.
+
+ORION must:
+- Walk by mechanically rotating, pivoting, and repositioning its body segments.
+- Use articulated joints to transform its configuration during locomotion.
+- Have believable weight, momentum, and mechanical inertia.
+- Accelerate and decelerate smoothly.
+- Rotate naturally when changing direction.
+- Navigate hallways, doorways, and rooms without clipping through geometry.
+- Stop and reorient itself toward the player when communicating.
+- Remain upright and stable when stationary.
+
+Create several distinct animation states:
+1. **Idle:** subtle mechanical adjustments, occasional joint movements, and quiet internal machinery sounds.
+2. **Walking:** coordinated mechanical segment rotation and repositioning.
+3. **Turning:** deliberate mechanical pivoting.
+4. **Following:** maintains an appropriate distance behind or beside the player.
+5. **Guiding:** moves ahead of the player, periodically checking that the player is following.
+6. **Communicating:** stops moving and slightly repositions its body toward the player.
+7. **Restricted movement:** if a doorway is inaccessible, ORION waits rather than attempting to pass through it.
+
+All movement must be smoothly interpolated. Avoid robotic teleportation, snapping, sliding, or visibly disconnected segments.
+
+### 3. Companion and navigation behavior
+
+ORION should be an actual in-world companion rather than a minimap marker or floating interface.
+
+Its main purpose is to help the player navigate the ship when necessary.
+
+Implement the following behaviors:
+
+- **Objective guidance:** When the player needs help finding an objective, ORION can physically lead them to the correct room or interaction.
+- **Optional following:** The player can request ORION to accompany them through the ship.
+- **Location explanations:** ORION can briefly explain the purpose of rooms, machinery, and important ship systems.
+- **Environmental observations:** ORION occasionally makes relevant observations about nearby objects or the ship's condition.
+- **Player awareness:** ORION recognizes when the player is nearby, looks toward them when appropriate, and avoids blocking their path.
+- **Idle behavior:** When not needed, ORION remains in a believable nearby location instead of constantly following the player.
+- **Lost-player assistance:** If the player appears to need navigation assistance, ORION can offer to guide them without interrupting gameplay.
+
+ORION must understand the actual ship layout through the existing navigation and room data. Do not create a separate hardcoded navigation map.
+
+Use the existing room graph, door states, collision information, and objective locations. ORION must never guide the player through locked doors or inaccessible areas.
+
+### 4. Personality and dialogue
+
+ORION should have a distinctive personality: intelligent, composed, observant, slightly dry-witted, and occasionally humorous.
+
+Its dialogue should feel natural and restrained. Avoid excessive talking, repetitive voice lines, or generic AI-assistant responses.
+
+Examples of the intended dialogue style:
+
+- "You're going the wrong way. Again."
+- "The Commons is directly ahead."
+- "I would recommend avoiding Electrical. It's having a difficult day."
+- "Your destination is approximately two corridors away."
+- "I can accompany you, if you'd prefer."
+- "That is not the correct door."
+- "I've marked the location on your map."
+- "Everything appears operational. More or less."
+
+These are examples of tone, not mandatory lines. Write original dialogue that fits the existing story and characters.
+
+ORION must not reveal information the player has not legitimately discovered or spoil upcoming story events.
+
+### 5. Integration with gameplay
+
+ORION should integrate naturally into the existing game systems.
+
+- Use the existing E interaction system when the player wants to interact with ORION.
+- Allow the player to request directions, request assistance, or dismiss ORION.
+- When guiding, ORION should visibly travel through the actual ship.
+- It should stop at the destination and indicate the relevant interaction point.
+- The minimap should optionally display ORION's position using a small, distinctive marker.
+- ORION should never become a mandatory requirement for completing any level or minigame.
+- It must not interfere with Relink, Bypass, Clearance, existing coach marks, or cutscenes.
+- Preserve the existing story beats and dialogue.
+- During cutscenes, ORION should only appear if its presence makes sense within the existing scene.
+
+### 6. Audio and visual polish
+
+Give ORION its own recognizable audio identity:
+- Quiet mechanical joint sounds during movement.
+- Subtle servo sounds when rotating or repositioning segments.
+- Soft mechanical clicks when stopping.
+- A restrained electronic communication sound when initiating dialogue.
+
+Its status lights should respond subtly to its current state. For example, use a gentle amber indicator while idle and a different restrained illumination during communication.
+
+Do not add expensive real-time lights. Use emissive materials and existing lighting infrastructure.
+
+### 7. Performance and technical requirements
+
+ORION must fit within the existing performance budgets in §13.
+
+- Use skeletal animation or efficiently updated articulated meshes, whichever integrates best with the existing Three.js architecture.
+- Reuse geometry and materials wherever possible.
+- Avoid expensive physics simulations.
+- Use lightweight navigation and collision avoidance.
+- Pool audio sources where appropriate.
+- Do not introduce additional real-time lights.
+- Precompile all ORION materials and shaders before gameplay.
+- Ensure ORION does not cause frame drops when following the player.
+- Reduce animation complexity when ORION is far from the camera.
+
+### 8. Definition of done
+
+- [ ] ORION has a detailed, TARS-inspired segmented mechanical body.
+- [ ] Its locomotion convincingly reproduces the distinctive articulated movement.
+- [ ] It has smooth idle, walking, turning, following, guiding, and communication animations.
+- [ ] It can navigate the entire accessible ship using actual layout data.
+- [ ] It can guide the player to objectives without breaking level progression.
+- [ ] Its dialogue and interactions feel natural and fit the game's atmosphere.
+- [ ] It has original mechanical audio and responsive status lighting.
+- [ ] It never obstructs the player or causes navigation problems.
+- [ ] Its implementation meets the existing Low and High performance budgets.
+- [ ] ORION is visually consistent with the Wren and feels like a believable part of its crew.

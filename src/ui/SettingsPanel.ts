@@ -33,10 +33,12 @@ interface Settings {
   minimap: boolean;
   /** The minimap keeps the bow at the top, and does not turn with the view. */
   minimapNorth: boolean;
+  /** The minimap marks where ORION's walking frame is. */
+  orionMarker: boolean;
 }
 
 /** The settings other parts of the HUD read and flip (ControlsPanel, Minimap). */
-export type HudSetting = 'controlsPanel' | 'controlsCollapsed' | 'minimap' | 'minimapNorth';
+export type HudSetting = 'controlsPanel' | 'controlsCollapsed' | 'minimap' | 'minimapNorth' | 'orionMarker';
 
 // Mirrors Engine.ts's TIERS (shadows) and PostProcessing.ts's setQuality() (ao/bloom) — the
 // preset each tier applies before a toggle is allowed to override it individually.
@@ -73,6 +75,7 @@ function defaults(): Settings {
     controlsCollapsed: false,
     minimap: true,
     minimapNorth: false,
+    orionMarker: true,
   };
 }
 
@@ -107,6 +110,7 @@ function loadSettings(): Settings | null {
       controlsCollapsed: bool(p.controlsCollapsed, d.controlsCollapsed),
       minimap: bool(p.minimap, d.minimap),
       minimapNorth: bool(p.minimapNorth, d.minimapNorth),
+      orionMarker: bool(p.orionMarker, d.orionMarker),
     };
   } catch {
     return null;
@@ -282,6 +286,7 @@ class SettingsPanelImpl {
     hud.appendChild(this.switchRow(t('settings.controlsPanel'), s.controlsPanel, (v) => this.change({ controlsPanel: v }), 'The list of keys on the left. H folds it away while you play.'));
     hud.appendChild(this.switchRow(t('settings.minimap'), s.minimap, (v) => this.change({ minimap: v }), 'The map of the ship in the lower left. M hides it while you play.'));
     hud.appendChild(this.switchRow(t('settings.minimapNorth'), s.minimapNorth, (v) => this.change({ minimapNorth: v }), 'Off, the map turns so that the way you face is up. On, the bow of the ship stays at the top.'));
+    hud.appendChild(this.switchRow(t('settings.orionMarker'), s.orionMarker, (v) => this.change({ orionMarker: v }), 'Four small bars on the map where ORION’s walking frame stands.'));
     panel.appendChild(hud);
 
     const foot = el('div', 'panel-foot');

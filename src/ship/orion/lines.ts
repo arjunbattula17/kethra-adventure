@@ -1,0 +1,177 @@
+/**
+ * What ORION's walking frame says, and when it may. The words are `orion.*` in content/strings.ts,
+ * twelve at most like the rest of ORION's; this file only groups them and gates them. A line that
+ * names something is held back until the player has found that thing for themselves, so the frame
+ * never gets ahead of the story the director tells (ship/wake/WakeDirector.ts).
+ *
+ * No imports, so tools/test-orion.mjs loads it straight into Node.
+ */
+import type { StringKey } from '../../content/strings';
+import type { Beat } from '../wake/beats';
+
+/** What the player has found out so far. */
+export interface Known {
+  /** Whether the story has come as far as a beat. */
+  reached(beat: Beat): boolean;
+  /** The rooms the player has seen into (shipLayout's zone ids). */
+  seen: ReadonlySet<string>;
+}
+
+/** The lines it has more than one way of saying: it takes them in turn and never the same twice running. */
+export const ORION_LINES = {
+  leadGo: ['orion.lead.go.1', 'orion.lead.go.2', 'orion.lead.go.3'],
+  leadWait: ['orion.lead.wait.1', 'orion.lead.wait.2', 'orion.lead.wait.3'],
+  withGo: ['orion.with.go.1', 'orion.with.go.2'],
+  stay: ['orion.stay.1', 'orion.stay.2'],
+  lost: ['orion.lost.1', 'orion.lost.2'],
+} as const satisfies Record<string, readonly StringKey[]>;
+
+export type LineGroup = keyof typeof ORION_LINES;
+
+/** What each room is for, said once: the first time it is asked there, or as it walks the player through. */
+export const ROOM_LINES: Record<string, StringKey> = {
+  watch: 'orion.room.watch',
+  commons: 'orion.room.commons',
+  electrical: 'orion.room.electrical',
+  turret: 'orion.room.turret',
+  bridge: 'orion.room.bridge',
+  cargo: 'orion.room.cargo',
+  portEngine: 'orion.room.portEngine',
+  stbdEngine: 'orion.room.stbdEngine',
+  driveCore: 'orion.room.driveCore',
+  watchPass: 'orion.room.hall',
+  foreSpine: 'orion.room.hall',
+  foreCorridor: 'orion.room.hall',
+  portPassage: 'orion.room.hall',
+  aftSpine: 'orion.room.hall',
+  portLink: 'orion.room.hall',
+  stbdLink: 'orion.room.hall',
+};
+
+/** How it names a room in a sentence. */
+export const PLACE_NAMES: Record<string, StringKey> = {
+  watch: 'orion.place.watch',
+  commons: 'orion.place.commons',
+  electrical: 'orion.place.electrical',
+  turret: 'orion.place.turret',
+  bridge: 'orion.place.bridge',
+  cargo: 'orion.place.cargo',
+  portEngine: 'orion.place.portEngine',
+  stbdEngine: 'orion.place.stbdEngine',
+  driveCore: 'orion.place.driveCore',
+  watchPass: 'orion.place.hall',
+  foreSpine: 'orion.place.hall',
+  foreCorridor: 'orion.place.hall',
+  portPassage: 'orion.place.hall',
+  aftSpine: 'orion.place.hall',
+  portLink: 'orion.place.hall',
+  stbdLink: 'orion.place.hall',
+};
+
+/** What it says on bringing the player to each kind of thing. */
+export const ARRIVAL_LINES = {
+  door: 'orion.lead.door',
+  box: 'orion.lead.box',
+  seat: 'orion.lead.seat',
+  board: 'orion.lead.here',
+} as const satisfies Record<string, StringKey>;
+
+const AFT_ROOMS = ['cargo', 'portEngine', 'stbdEngine', 'portLink', 'stbdLink', 'driveCore'];
+
+/**
+ * The lines that wait on something: each with what the player must have found first. A line not
+ * listed needs only the power back, which the frame sleeps without.
+ */
+const GATES: Partial<Record<StringKey, (k: Known) => boolean>> = {
+  // The lock's box is found by trying the door, which is what moves the story on to the box.
+  'orion.lead.box': (k) => k.reached('bypassA'),
+  'orion.lead.seat': (k) => k.reached('gunner'),
+  // The laser and its rocks are the Turret Bay's to show.
+  'orion.room.turret': (k) => k.reached('gunner') && k.seen.has('turret'),
+  'orion.room.bridge': (k) => k.reached('pilot') && k.seen.has('bridge'),
+  'orion.room.watch': (k) => k.seen.has('watch'),
+  'orion.room.commons': (k) => k.seen.has('commons'),
+  'orion.room.electrical': (k) => k.seen.has('electrical'),
+  'orion.room.cargo': (k) => k.seen.has('cargo'),
+  'orion.room.portEngine': (k) => k.seen.has('portEngine'),
+  'orion.room.stbdEngine': (k) => k.seen.has('stbdEngine'),
+  'orion.room.driveCore': (k) => k.seen.has('driveCore'),
+  // ORION's own request about the aft rooms comes first (orion.aft.ask, in the aft passage).
+  'orion.note.aft': (k) => k.seen.has('aftSpine') && AFT_ROOMS.some((id) => k.seen.has(id)),
+  'orion.note.column': (k) => k.seen.has('commons'),
+};
+
+/** Whether a line may be said yet. Nothing may before the lights are back. */
+export function allowed(key: StringKey, known: Known): boolean {
+  if (!known.reached('doorA')) return false;
+  return GATES[key]?.(known) ?? true;
+}
+
+/** Every line the frame can say, for the tests: each is checked against every state of the game. */
+export function everyLine(): StringKey[] {
+  const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.room', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.door.wait', 'orion.note.sealed', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
+  for (const group of Object.values(ORION_LINES)) for (const key of group) all.add(key);
+  for (const key of Object.values(ROOM_LINES)) all.add(key);
+  for (const key of Object.values(ARRIVAL_LINES)) all.add(key);
+  return [...all];
+}
+
+export class OrionLines {
+  /** The lines said once and not again: the caller may fill it from a save and read it back. */
+  readonly said = new Set<StringKey>();
+  private readonly turn: Record<LineGroup, number> = { leadGo: 0, leadWait: 0, withGo: 0, stay: 0, lost: 0 };
+  private readonly rand: () => number;
+
+  constructor(rand: () => number) {
+    this.rand = rand;
+    for (const group of Object.keys(this.turn) as LineGroup[]) this.turn[group] = Math.floor(rand() * ORION_LINES[group].length);
+  }
+
+  /** The next way of saying one of the lines it has several of. */
+  next(group: LineGroup): StringKey {
+    const lines = ORION_LINES[group];
+    const key = lines[this.turn[group] % lines.length];
+    this.turn[group]++;
+    return key;
+  }
+
+  /** A line it says once: the line if it may be said and has not been, marked as said; otherwise null. */
+  once(key: StringKey, known: Known): StringKey | null {
+    if (this.said.has(key) || !allowed(key, known)) return null;
+    this.said.add(key);
+    return key;
+  }
+
+  /** Marks a once-only line as said, and gives it back. */
+  use(key: StringKey): StringKey {
+    this.said.add(key);
+    return key;
+  }
+
+  /** Whether a once-only line is still to be said and may be. */
+  due(key: StringKey, known: Known): boolean {
+    return !this.said.has(key) && allowed(key, known);
+  }
+
+  /** A room's line, if the player has seen the room and the line is still to be said and may be. */
+  room(zone: string, known: Known): StringKey | null {
+    const key = ROOM_LINES[zone];
+    return key && known.seen.has(zone) && this.due(key, known) ? key : null;
+  }
+
+  /** A room's name for a sentence, once the player has seen the room for themselves. */
+  place(zone: string, known: Known): StringKey | null {
+    return known.seen.has(zone) ? (PLACE_NAMES[zone] ?? null) : null;
+  }
+
+  /** What to say on bringing the player to a kind of thing: the plain line where the telling one may not be said yet. */
+  arrival(kind: keyof typeof ARRIVAL_LINES, known: Known): StringKey {
+    const key = ARRIVAL_LINES[kind];
+    return allowed(key, known) ? key : ARRIVAL_LINES.board;
+  }
+
+  /** How long to leave between two remarks nobody asked for: `gap`, give or take a quarter. */
+  spacing(gap: number): number {
+    return gap * (0.75 + 0.5 * this.rand());
+  }
+}

@@ -86,12 +86,15 @@ export class WakeDirector {
   private readonly arrow: ObjectiveArrow;
   private readonly chevron = new EdgeChevron();
   private readonly minimap = new Minimap();
-  /** What the minimap draws, refilled each frame rather than made anew. */
   private readonly seen = new Set<ZoneId>();
   private readonly opened = new Set<LockedId>();
   /** The aft check's four places, for the map: filled in once the ship is there to ask (the constructor). */
   private readonly mapChecks: { id: AftCheckId; zone: ZoneId; x: number; z: number; done: boolean }[] = [];
-  private readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false, checks: this.mapChecks };
+  /**
+   * What the minimap draws, refilled each frame rather than made anew. ORION's walking frame
+   * (ship/orion) reads what has been seen from it, and puts itself and the way it tells on it.
+   */
+  readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false, checks: this.mapChecks, orion: null, way: null };
   private readonly mapObjective = { x: 0, z: 0 };
   private readonly fault: Fault;
   private readonly relink: RelinkPanel;
