@@ -7,6 +7,7 @@ import type { ZoneBuild } from '../../interior/zoneKit';
 import { bar, cable, chamferBox, decal, fusedMaterial, lettering, paintedLight, piping, print, stillScreen } from '../../interior/fittings';
 import { bin, bottleRack, cart, clipboard, drumOf, mount, mug, onDeck, onWall, rod, screenGround, slab, stand, stripLamp } from '../../interior/furniture';
 import { Vapour } from '../engine/vapour';
+import { PAINT_CONTEXT } from '../../../core/paintCanvas';
 import { motion } from '../../../motion';
 import { t } from '../../../content/strings';
 import { Frost, blanketShape, buildCapsule, canopyShape, sleeper } from './capsule';
@@ -143,7 +144,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   const ice = document.createElement('canvas');
   ice.width = ICE.w;
   ice.height = ICE.h;
-  const iceG = ice.getContext('2d')!;
+  const iceG = ice.getContext('2d', PAINT_CONTEXT)!;
   const iceTex = new THREE.CanvasTexture(ice);
   iceTex.colorSpace = THREE.SRGBColorSpace;
   const iceMat = new THREE.MeshBasicMaterial({ map: iceTex, transparent: true, opacity: 0.85, depthWrite: false });
@@ -448,7 +449,7 @@ function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
   const still = document.createElement('canvas');
   still.width = SHEET.w;
   still.height = SHEET.h;
-  const g = still.getContext('2d')!;
+  const g = still.getContext('2d', PAINT_CONTEXT)!;
   g.fillStyle = '#02070a';
   g.fillRect(0, 0, SHEET.w, SHEET.h);
   const CALM = '#6fd0c0';

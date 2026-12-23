@@ -99,20 +99,23 @@ export interface Region {
 export class Sheet {
   readonly texture: THREE.CanvasTexture;
   private readonly g: CanvasRenderingContext2D;
-  private readonly size: number;
+  private readonly across: number;
+  private readonly down: number;
   private readonly regions = new Map<string, Region>();
   /** Shelves already begun: where each is, how tall, and how far along it is filled. */
   private readonly shelves: { y: number; h: number; x: number }[] = [];
   private bottom = 0;
 
-  constructor(size: number, name: string, ground: string | null) {
-    this.size = size;
+  constructor(across: number, down: number, name: string, ground: string | null) {
+    this.across = across;
+    this.down = down;
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
+    canvas.width = across;
+    canvas.height = down;
     this.g = canvas.getContext('2d', PAINT_CONTEXT)!;
     if (ground) {
       this.g.fillStyle = ground;
-      this.g.fillRect(0, 0, size, size);
+      this.g.fillRect(0, 0, across, down);
     }
     this.texture = new THREE.CanvasTexture(canvas);
     this.texture.name = name;
@@ -129,9 +132,9 @@ export class Sheet {
     const W = Math.ceil(w) + PAD * 2;
     const H = Math.ceil(h) + PAD * 2;
     // The shelf that wastes least, or a new one.
-    let shelf = this.shelves.filter((s) => s.h >= H && s.h <= H * 1.5 && s.x + W <= this.size).sort((a, b) => a.h - b.h)[0];
+    let shelf = this.shelves.filter((s) => s.h >= H && s.h <= H * 1.5 && s.x + W <= this.across).sort((a, b) => a.h - b.h)[0];
     if (!shelf) {
-      if (this.bottom + H > this.size) throw new Error(`fittings: the ${this.texture.name} sheet is full (asked for ${key}, ${w} x ${h})`);
+      if (this.bottom + H > this.down) throw new Error(`fittings: the ${this.texture.name} sheet is full (asked for ${key}, ${w} x ${h})`);
       shelf = { y: this.bottom, h: H, x: 0 };
       this.shelves.push(shelf);
       this.bottom += H;
@@ -147,15 +150,14 @@ export class Sheet {
     g.translate(x, y);
     paint(g, w, h);
     g.restore();
-    const s = this.size;
-    const region = { u0: x / s, v0: 1 - (y + h) / s, u1: (x + w) / s, v1: 1 - y / s, w, h };
+    const region = { u0: x / this.across, v0: 1 - (y + h) / this.down, u1: (x + w) / this.across, v1: 1 - y / this.down, w, h };
     this.regions.set(key, region);
     return region;
   }
 
   /** How much of the sheet's height is taken, 0 to 1. */
   get used(): number {
-    return this.bottom / this.size;
+    return this.bottom / this.down;
   }
 }
 
@@ -192,10 +194,10 @@ export interface Sheets {
 }
 
 export function buildSheets(): Sheets {
-  const decal = new Sheet(2048, 'decal', null);
-  const print = new Sheet(1024, 'print', '#8d8d88');
-  const still = new Sheet(1024, 'still', '#02070a');
-  const light = new Sheet(512, 'light', null);
+  const decal = new Sheet(2048, 2048, 'decal', null);
+  const print = new Sheet(1024, 2048, 'print', '#8d8d88');
+  const still = new Sheet(1024, 1024, 'still', '#02070a');
+  const light = new Sheet(512, 512, 'light', null);
   // The same shaders the batching's tinted decals and glows compile, so nothing new to build.
   const decalMat = new THREE.MeshBasicMaterial({ map: decal.texture, transparent: true, depthWrite: false, vertexColors: true });
   decalMat.name = 'sheet-decal';

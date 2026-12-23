@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PAINT_CONTEXT } from '../../../core/paintCanvas';
-import { aimTarget, box3, metricBox } from '../../interior/zoneKit';
+import { mulberry32 } from '../../../core/rng';
+import { aimTarget, block, box3, metricBox } from '../../interior/zoneKit';
 import type { Settle, ShipKit, Use, ZoneBuild } from '../../interior/zoneKit';
 import { chamferBox, paintedLight } from '../../interior/fittings';
 import { SKIN, wallFacing, wallPoint } from '../../interior/zoneShell';
 import type { WallLine } from '../../interior/zoneShell';
-import { deckLight, onWall, slab } from '../../interior/furniture';
+import { deckLight, drumOf, onWall, rod, slab } from '../../interior/furniture';
 
 /**
  * What the eight rooms off the way to the helm share beyond the ship's furniture (DECISIONS D-55):
@@ -31,6 +32,9 @@ export function plate(kit: ShipKit, r: number, g: number, b: number, dark = fals
 export function deckPaint(kit: ShipKit, color: number, k = 1): THREE.MeshStandardMaterial {
   const mat = kit.deck.clone();
   mat.color.setHex(color).multiplyScalar(k);
+  // Matt all over: the deck's burnished patches mirror the ship's reflection map at a low angle, which in a
+  // small dim room looked like sun coming in through a skylight.
+  mat.roughness = 3;
   return mat;
 }
 
@@ -97,6 +101,9 @@ export function wash(z: ZoneBuild, w: WallLine, a: number, y: number, wide: numb
  * A picture that moves, for the screens of one room: a canvas repainted a few times a second, only while
  * the room is drawn, and shown on any number of quads, each on its own piece of it. All of them are
  * one draw call. Put the quads up with `quad`, then call `finish` once every one is in its place.
+ *
+ * Anything `paint` draws from (a picture made beforehand) must be a canvas in ordinary memory too
+ * (PAINT_CONTEXT): one on the graphics card is read back at every repaint, 40 to 60 ms on an Intel UHD.
  */
 export class LivePicture {
   readonly material: THREE.MeshStandardMaterial;
@@ -174,6 +181,28 @@ export function seat(x: number, zz: number, eye: number, yaw: number, stand: [nu
   return { x, z: zz, eye, yaw, pitch: opts.pitch ?? 0, reach: opts.reach ?? 1.9, stand: { x: stand[0], z: stand[1] } };
 }
 
+/** Words as somebody wrote them on a board or a page: each letter leaning and riding its own way. Returns how far along it got. */
+export function handwritten(g: CanvasRenderingContext2D, words: string, x: number, y: number, px: number, colour: string, seed: number): number {
+  g.save();
+  g.font = `italic 400 ${px}px 'Atkinson Hyperlegible', 'Segoe Print', cursive`;
+  g.fillStyle = colour;
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  let n = seed;
+  for (const ch of words) {
+    n = (n * 9301 + 49297) % 233280;
+    const k = n / 233280 - 0.5;
+    g.save();
+    g.translate(x, y + k * px * 0.12);
+    g.rotate(k * 0.16 - 0.03);
+    g.fillText(ch, 0, 0);
+    g.restore();
+    x += g.measureText(ch).width * (0.97 + k * 0.06);
+  }
+  g.restore();
+  return x;
+}
+
 /** Something in the way that no single thing's own box says: a run of furniture, a machine and its pipework. */
 export function solid(z: ZoneBuild, x0: number, z0: number, x1: number, z1: number, y1: number, y0 = 0): void {
   z.colliders.push(box3(x0, y0, z0, x1, y1, z1));
@@ -200,6 +229,23 @@ export function hangingCloth(a: THREE.Vector3, b: THREE.Vector3, top: number, bo
   return geo;
 }
 
+/** Floorboards from (x0, z0) to (x1, z1), run along X and broken in courses, a random board of `mats` each. */
+export function planks(z: ZoneBuild, x0: number, z0: number, x1: number, z1: number, mats: THREE.MeshStandardMaterial[], seed: number, wide = 0.29, long = 2.4): void {
+  const rng = mulberry32(seed);
+  const n = Math.max(1, Math.round((z1 - z0) / wide));
+  const w = (z1 - z0) / n;
+  for (let row = 0; row < n; row++) {
+    for (let x = x0 - (row % 3) * long * 0.33; x < x1; x += long) {
+      const a = Math.max(x0, x);
+      const b = Math.min(x1, x + long);
+      if (b - a < 0.05) continue;
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(b - a - 0.008, w - 0.01).rotateX(-Math.PI / 2), mats[Math.floor(rng() * mats.length)]);
+      board.position.set((a + b) / 2, 0.006, z0 + w * (row + 0.5));
+      z.group.add(board);
+    }
+  }
+}
+
 /** A floor of big square tiles from (x0, z0) to (x1, z1), laid over the deck with a dark joint between them. */
 export function tiles(z: ZoneBuild, x0: number, z0: number, x1: number, z1: number, size: number, mats: THREE.MeshStandardMaterial[], top = 0.006): void {
   const nx = Math.max(1, Math.round((x1 - x0) / size));
@@ -223,3 +269,50 @@ export function tiles(z: ZoneBuild, x0: number, z0: number, x1: number, z1: numb
 }
 
 export { SKIN, wallFacing, wallPoint };
+
+/** A slab bent round (0, 0) in plan: from radius `r0` to `r1`, between angles `a0` and `a1` (0 along +X, a quarter turn along +Z), `y0` to `y1`. */
+export function arcSlab(r0: number, r1: number, a0: number, a1: number, y0: number, y1: number, pieces = 16): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= pieces; i++) {
+    const a = a0 + ((a1 - a0) * i) / pieces;
+    if (i) shape.lineTo(Math.cos(a) * r1, -Math.sin(a) * r1);
+    else shape.moveTo(Math.cos(a) * r1, -Math.sin(a) * r1);
+  }
+  for (let i = pieces; i >= 0; i--) {
+    const a = a0 + ((a1 - a0) * i) / pieces;
+    shape.lineTo(Math.cos(a) * r0, -Math.sin(a) * r0);
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 });
+  return geo.rotateX(-Math.PI / 2).translate(0, y0, 0);
+}
+
+/** An office chair on castors, facing its own +Z: a padded seat and a tall ribbed back on a gas column. */
+export function swivelChair(kit: ShipKit, cloth: THREE.MeshStandardMaterial): THREE.Group {
+  const g = new THREE.Group();
+  const { f } = kit;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.3;
+    const x = Math.cos(a) * 0.27;
+    const z = Math.sin(a) * 0.27;
+    rod(g, V(0, 0.12, 0), V(x, 0.075, z), 0.022, f.steelDark, 6);
+    block(g, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8).rotateZ(Math.PI / 2), f.rubber, x, 0.03, z);
+  }
+  drumOf(g, 0.032, 0.3, f.bright, 0, 0.27, 0, 10);
+  drumOf(g, 0.05, 0.1, f.black, 0, 0.18, 0, 10);
+  slab(g, 0.34, 0.05, 0.34, f.black, 0, 0.42, 0, 0.012);
+  slab(g, 0.52, 0.1, 0.5, cloth, 0, 0.49, 0.01, 0.045);
+  const back = new THREE.Group();
+  back.position.set(0, 0.56, -0.23);
+  back.rotation.x = -0.13;
+  g.add(back);
+  slab(back, 0.09, 0.5, 0.03, f.steelDark, 0, 0.12, -0.05, 0.008);
+  slab(back, 0.48, 0.56, 0.08, cloth, 0, 0.36, 0, 0.036);
+  for (let i = 0; i < 3; i++) slab(back, 0.38, 0.022, 0.012, f.black, 0, 0.2 + i * 0.16, 0.042, 0.004);
+  slab(back, 0.3, 0.16, 0.07, cloth, 0, 0.76, 0, 0.03);
+  slab(back, 0.05, 0.1, 0.03, f.steelDark, 0, 0.66, -0.01, 0.006);
+  for (const s of [-1, 1]) {
+    slab(g, 0.04, 0.22, 0.05, f.steelDark, s * 0.29, 0.58, -0.02, 0.01);
+    slab(g, 0.07, 0.035, 0.28, f.black, s * 0.29, 0.7, 0.03, 0.014);
+  }
+  return g;
+}

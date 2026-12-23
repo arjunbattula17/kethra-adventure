@@ -291,8 +291,8 @@ export const RELINK_TERMINAL = { x: ZONES.electrical.x0, z: 22, y: 1.6, approach
 
 /** The Med Bay's three cold-sleep capsules, side by side along its port wall: where each one's middle is. The first is the player's own. */
 export const CAPSULES = { x: -29.05, z: [47.1, 44, 40.9] } as const;
-/** The Security desk: the middle of its curve, and where its chair's sitter is. */
-export const SECURITY_DESK = { x: -4.3, z: 44, radius: 2.5 } as const;
+/** The Security desk: the middle of its curve, which its sitter is near, and how far out the desk's far edge is. */
+export const SECURITY_DESK = { x: -5.7, z: 44, radius: 2.15 } as const;
 /** The Staff Room's sofa, looking out of its window. */
 export const SOFA = { x: 5.7, z: 17, length: 3.2 } as const;
 /** The three cabins of the Crew Quarters, from the door inward: their middles along the corridor, and the wall between them and it. */
@@ -313,9 +313,9 @@ export const EMITTER = { x: -10, z: 9.5, radius: 2.05 } as const;
 export type Mark = { x: number; z: number; w: number; d: number } | { x: number; z: number; r: number };
 export const LANDMARKS: Partial<Record<ZoneId, readonly Mark[]>> = {
   medBay: CAPSULES.z.map((z) => ({ x: CAPSULES.x, z, w: 2.4, d: 1.1 })),
-  security: [{ x: SECURITY_DESK.x + 1.6, z: SECURITY_DESK.z, w: 0.9, d: 4.2 }],
+  security: [{ x: SECURITY_DESK.x + 1.65, z: SECURITY_DESK.z, w: 0.8, d: 3.4 }],
   staffRoom: [{ x: SOFA.x, z: SOFA.z, w: 1.1, d: SOFA.length }],
-  crewQuarters: CABINS.x.map((x) => ({ x, z: 34.9, w: 2.1, d: 1 })),
+  crewQuarters: CABINS.x.map((x) => ({ x, z: 35.35, w: 2.1, d: 1 })),
   survey: [{ x: CHART_TABLE.x, z: CHART_TABLE.z, r: CHART_TABLE.radius }],
   lifeSupport: TANKS.z.map((z) => ({ x: TANKS.x, z, r: TANKS.radius })),
   comms: [{ x: RADIO_RACK.x, z: RADIO_RACK.z, w: 0.9, d: RADIO_RACK.length }],

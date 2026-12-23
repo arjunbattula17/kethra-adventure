@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PAINT_CONTEXT } from '../../../core/paintCanvas';
 import { mulberry32 } from '../../../core/rng';
 import { block } from '../../interior/zoneKit';
 import type { ShipKit } from '../../interior/zoneKit';
@@ -348,7 +349,8 @@ export class Frost {
     this.haze = document.createElement('canvas');
     this.haze.width = w;
     this.haze.height = h;
-    const g = this.haze.getContext('2d')!;
+    // In ordinary memory, like the canvas it is drawn into: read back off the graphics card, it cost 40 ms each time.
+    const g = this.haze.getContext('2d', PAINT_CONTEXT)!;
     g.fillStyle = 'rgba(214,234,250,0.16)';
     g.fillRect(0, 0, w, h);
     const edge = (x0: number, y0: number, x1: number, y1: number, strength: number) => {

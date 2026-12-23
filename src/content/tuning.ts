@@ -171,6 +171,12 @@ export const AMBIENCE = {
   LIT_CUTOFF: 9000,
 } as const;
 
+/**
+ * Day 22's signal, as Comms has it (src/ship/zones/rooms/comms.ts): long and short, the same sixteen
+ * steps over and over. The oscilloscope draws it, the printer prints it and the headset plays it.
+ */
+export const SIGNAL = { STEPS: '1101001110100010', SECONDS: 0.12 } as const;
+
 /** The doors that open as a player walks up (src/ship/interior/autoDoor.ts): metres and seconds. */
 export const AUTO_DOOR = {
   /** They part this far out, which at a sprint is just in time, and close behind someone this far on. */

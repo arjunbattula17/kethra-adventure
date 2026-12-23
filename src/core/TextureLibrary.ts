@@ -106,6 +106,13 @@ export function loadPbr(name: PbrTextureName, repeat: [number, number] = [1, 1])
   };
 }
 
+/** One picture of the game's own in public/textures, drawn once and never tiled (Security's monitors). */
+export function loadPicture(file: string): THREE.Texture {
+  const { texture } = load(`${BASE}/${file}`, true);
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
 export type GroundTextureName = 'forest_leaves' | 'dirt_floor' | 'mossy_rock';
 
 /**
