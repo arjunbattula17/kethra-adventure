@@ -64,6 +64,7 @@ export function ceilingLight(z: ZoneBuild, x: number, zz: number, w: number, d: 
   for (const s of [-1, 1]) slab(z.group, 0.03, 0.03, d + 0.02, f.black, x + (s * w) / 4, H - 0.105, zz, 0.006);
   z.kit.fixtures.push({ zone: z.zone.id, x, y: Math.min(H - 1, 3.2), z: zz, color: o.color, intensity: o.intensity, distance: o.distance, keep: o.keep });
   if (o.pool) deckLight(z, x, zz, o.pool[0], o.pool[0], o.color, o.pool[1]);
+  z.props.push({ x0: x - w / 2, x1: x + w / 2, y0: H - 0.1, y1: H, z0: zz - d / 2, z1: zz + d / 2 });
 }
 
 /**

@@ -305,4 +305,5 @@ export async function buildShell(z: ZoneBuild, opts: ShellOptions = {}): Promise
   }
 
   await Promise.all(jobs);
+  z.shell = new Set(group.children);
 }

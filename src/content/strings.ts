@@ -161,6 +161,8 @@ export const STRINGS = {
   'life.plant': 'WATER ME · MON WED FRI',
   'life.air': 'CABIN AIR',
   'life.good': 'GOOD',
+  'turret.tally.title': 'ROCKS',
+  'sign.bridge.suits': 'SUITS',
   // Comms (src/ship/zones/rooms/comms.ts).
   'comms.rack': 'LONG RANGE RADIO',
   'comms.scope': 'DAY 22 · REPEATING SIGNAL',
@@ -313,6 +315,10 @@ export const STRINGS = {
   'prompt.survey.chart': 'Lean over the chart',
   'prompt.life.filter': 'Run the filters',
   'prompt.comms.seat': 'Put on the headset',
+  'prompt.commons.herbs': 'Smell the herbs',
+  'prompt.elec.bench': 'Look at the breaker',
+  'prompt.bridge.plot': 'Read the plot',
+  'prompt.turret.tally': 'Read the tally',
   'prompt.deflect.charge': 'Charge the banks',
   'prompt.crew.letter': 'Read the letter',
   'prompt.crew.bunk': 'Sit on your bunk',
@@ -347,6 +353,11 @@ export const STRINGS = {
   'orion.sec.board': 'Someone with your access did this. You.',
   // The Staff Room's crew board.
   'orion.staff.photo': 'Crew of three. Two asleep, one on watch. You.',
+  // One thing to look at in each of the older rooms.
+  'orion.commons.herbs': 'Basil, mint, one tomato. Mbeki has named the tomato.',
+  'orion.elec.bench': 'Carrow rebuilt that breaker twice. It held the third time.',
+  'orion.bridge.plot': 'Last fix: the edge of the Drift. Nothing since matches.',
+  'orion.turret.tally': 'Mbeki holds the record. Carrow says the laser helped.',
   // Comms' headset, and the Deflectors' capacitor banks.
   'orion.comms.signal': 'Day 22’s signal. It never stopped.',
   'orion.deflect.charge': 'Banks charged. The fore port sector still reads the impact.',

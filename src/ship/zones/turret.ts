@@ -5,6 +5,7 @@ import { aimTarget, block, box3, chair, extinguisher, fuse, glazed, metricBox, p
 import type { ZoneBuild } from '../interior/zoneKit';
 import { buildChevronTexture } from '../interior/wallsTextures';
 import { t } from '../../content/strings';
+import { dressTurret } from './dressing';
 import type { TurretMount } from '../clearance/ClearanceGame';
 
 /**
@@ -143,6 +144,8 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   extinguisher(z, r.x1, r.z0 + 0.6, -1, 0);
   stencil(group, t('sign.gunner.laser'), 1.8, xc + 0.13, DOME.top + 0.45, seat.z, Math.PI / 2);
   stencil(group, t('sign.gunner.traverse'), 0.9, r.x1 - 0.012, 2.1, r.z0 + 3.4, -Math.PI / 2);
+
+  dressTurret(z);
 
   const eye = new THREE.Vector3(seat.x, seat.eyeY, seat.z);
   const mount: TurretMount = {

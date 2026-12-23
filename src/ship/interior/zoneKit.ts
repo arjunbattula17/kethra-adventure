@@ -134,6 +134,67 @@ export interface ZoneBuild {
   props: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }[];
   /** What E does something with here. */
   uses: Use[];
+  /** The shell's own pieces, once it is raised (zoneShell.ts): what is added after them is what furnishes the zone. */
+  shell?: Set<THREE.Object3D>;
+}
+
+/**
+ * How many separate things furnish a zone, for tools/room-density.mjs: everything added to it since its
+ * shell, pieces that touch counted as one thing. Paint, lettering and light on a surface are not
+ * things, nor is anything under LEAST across (a mug, a bolt, a bubble). A run longer than LONG (a
+ * counter, a duct, a tray) is one thing, and what is only a fixing on it (a post, a bracket, a strip) is
+ * part of it. One shape set out many times (the mess stools) is as many things as there are of it.
+ */
+export function countThings(z: ZoneBuild): number {
+  const LONG = 5;
+  const LEAST = 0.3;
+  const GAP = 0.012;
+  z.group.updateMatrixWorld(true);
+  const size = new THREE.Vector3();
+  const dims = (b: THREE.Box3): number[] => b.getSize(size).toArray().sort((p, q) => p - q);
+  const runs: THREE.Box3[] = [];
+  const single: THREE.Box3[] = [];
+  const many: THREE.Box3[] = [];
+  const one = new THREE.Box3();
+  const m = new THREE.Matrix4();
+  const add = (box: THREE.Box3, to: THREE.Box3[]) => {
+    if (box.isEmpty()) return;
+    const [thin, , long] = dims(box);
+    if (thin < 0.012) return;
+    (long > LONG ? runs : to).push(box.clone());
+  };
+  for (const child of z.group.children) {
+    if (z.shell?.has(child) || child.name.endsWith('-target')) continue;
+    const set = child as THREE.InstancedMesh;
+    if (set.isInstancedMesh) {
+      set.geometry.computeBoundingBox();
+      for (let i = 0; i < set.count; i++) {
+        set.getMatrixAt(i, m);
+        add(one.copy(set.geometry.boundingBox!).applyMatrix4(m.premultiply(set.matrixWorld)), many);
+      }
+    } else add(one.setFromObject(child), single);
+  }
+  /** Boxes that touch, each set of them as the one box round it. */
+  const joined = (boxes: THREE.Box3[]): THREE.Box3[] => {
+    const grown = boxes.map((b) => b.clone().expandByScalar(GAP));
+    const parent = boxes.map((_, i) => i);
+    const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+    for (let i = 0; i < grown.length; i++) for (let k = i + 1; k < grown.length; k++) if (grown[i].intersectsBox(grown[k])) parent[root(i)] = root(k);
+    const whole = new Map<number, THREE.Box3>();
+    boxes.forEach((b, i) => {
+      const had = whole.get(root(i));
+      if (had) had.union(b);
+      else whole.set(root(i), b.clone());
+    });
+    return [...whole.values()];
+  };
+  // Only a run that is slender either way fills its own box: a pipe with a bend in it does not.
+  const slender = runs.filter((b) => dims(b)[1] < 1.3);
+  const things = [...joined(single), ...joined(many)].filter((b) => {
+    const [thin, , long] = dims(b);
+    return long >= LEAST && !(thin < 0.08 && slender.some((run) => run.intersectsBox(b)));
+  });
+  return things.length + joined(runs).length;
 }
 
 export const box3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Box3 =>

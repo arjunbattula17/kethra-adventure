@@ -131,6 +131,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     drumOf(group, 0.02, 0.16, f.brass, -30.7, 0.98, zz + 0.24, 8).rotation.z = Math.PI / 2;
   }
   solid(z, r.x0, r.z0, -30.6, r.z1, 1.2);
+  z.props.push({ x0: -30.9, x1: -30.6, y0: 0.2, y1: 0.8, z0: 38.5, z1: 49.5 });
   // The name of the place, a word either side of the middle lamp.
   t('sign.med.sleep').split(' ').forEach((word, i) => {
     const sign = lettering(s, word, 0.12, { opacity: 0.85, px: 60 });
@@ -259,6 +260,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     slab(head, 0.2, 0.2, 0.05, f.steelDark, 0, 0, -0.07, 0.012);
     slab(head, 0.5, 0.03, 0.03, i === 0 ? f.ledGreen : f.ledAmber, 0, 0.312, -0.03, 0.006);
     live.quad(head, 0.45, 0.45 * (PANEL.h / PANEL.w), 2 + i * 341, 0, PANEL.w, PANEL.h);
+    z.props.push({ x0: CAPSULES.x - 1, x1: CAPSULES.x - 0.5, y0: 1.1, y1: 2.3, z0: CAPSULES.z[i] - 1.2, z1: CAPSULES.z[i] - 0.6 });
   });
 
   // ---- the medical workstation, against the after wall, where all three can be watched from one chair.

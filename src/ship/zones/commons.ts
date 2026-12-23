@@ -7,6 +7,7 @@ import type { ZoneBuild } from '../interior/zoneKit';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { motion } from '../../motion';
 import { t } from '../../content/strings';
+import { dressCommons } from './dressing';
 import type { StringKey } from '../../content/strings';
 
 /**
@@ -133,6 +134,7 @@ export async function buildCommons(z: ZoneBuild): Promise<StatusColumn> {
   noticeCorner(z, loose);
   signs(z);
   overhead(z);
+  dressCommons(z);
   return column;
 }
 

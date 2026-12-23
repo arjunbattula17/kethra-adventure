@@ -196,7 +196,7 @@ export interface Sheets {
 export function buildSheets(): Sheets {
   const decal = new Sheet(2048, 2048, 'decal', null);
   const print = new Sheet(1024, 2048, 'print', '#8d8d88');
-  const still = new Sheet(1024, 1024, 'still', '#02070a');
+  const still = new Sheet(1024, 1536, 'still', '#02070a');
   const light = new Sheet(512, 512, 'light', null);
   // The same shaders the batching's tinted decals and glows compile, so nothing new to build.
   const decalMat = new THREE.MeshBasicMaterial({ map: decal.texture, transparent: true, depthWrite: false, vertexColors: true });

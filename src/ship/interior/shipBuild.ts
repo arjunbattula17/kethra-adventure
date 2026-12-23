@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LOCKED_IDS, PORTALS, ZONES, ZONE_IDS, portal } from './shipLayout';
 import type { LockedId, ZoneId } from './shipLayout';
-import { buildShipKit, batchGroup, finishZone, startZone } from './zoneKit';
+import { buildShipKit, batchGroup, countThings, finishZone, startZone } from './zoneKit';
 import type { AftCheck, ShipKit, Use, ZoneBuild } from './zoneKit';
 import type { AftCheckId } from '../wake/beats';
 import { SHELL_KIT_PIECES } from './zoneShell';
@@ -66,6 +66,8 @@ export interface Ship {
   floors: THREE.Object3D[];
   /** The engine rooms' ladders. */
   ladders: ZoneBuild['ladders'];
+  /** How many things furnish each zone, when asked for (?density: tools/room-density.mjs). */
+  things?: Partial<Record<BuiltZone, number>>;
 }
 
 /** Every kit piece the ship is built from (fetched early, from the title screen). */
@@ -113,8 +115,10 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     deflectors: buildDeflectors,
   };
   const ids = Object.keys(zones) as BuiltZone[];
+  const things: Ship['things'] = new URLSearchParams(location.search).has('density') ? {} : undefined;
   for (const id of ids) {
     await builders[id](zones[id]);
+    if (things) things[id] = countThings(zones[id]);
     await pacer?.tick();
   }
 
@@ -159,5 +163,5 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   const ladders = ids.flatMap((id) => zones[id].ladders);
   const uses = ids.flatMap((id) => zones[id].uses);
   const aft = { cargo: hoist, portEngine: engines.port.check, stbdEngine: engines.stbd.check, driveCore: core.check };
-  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, core, engines, medBay, aft, uses, colliders, floors, ladders };
+  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, core, engines, medBay, aft, uses, colliders, floors, ladders, things };
 }

@@ -10,6 +10,7 @@ import { buildFloorStainTexture } from '../ShipTextures';
 import { cableTray, wallVent } from './halls';
 import { t } from '../../content/strings';
 import { WAKE } from '../../content/tuning';
+import { dressElectrical } from './dressing';
 
 /**
  * Electrical (DECISIONS D-50): the ship's breakers, and on its port wall, facing the doorway, the
@@ -122,6 +123,7 @@ export async function buildElectrical(z: ZoneBuild): Promise<RelinkTerminal> {
   high(L.n, 'sign.elec.breakers');
   high(L.s, 'sign.elec.hazard');
 
+  dressElectrical(z);
   return buildTerminal(z, west, m, dark, colliders, group);
 }
 

@@ -6,6 +6,7 @@ import type { Screen, ZoneBuild } from '../interior/zoneKit';
 import { lamp } from '../interior/roomKit';
 import type { Lamp } from '../interior/roomKit';
 import { t } from '../../content/strings';
+import { dressBridge } from './dressing';
 
 /**
  * The Bridge (DECISIONS D-50): the old pilot room's helm, chair and canopy at the ship's bow, in a
@@ -292,6 +293,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   stencil(group, t('sign.pilot.helm'), 2.0, cx, BOW.top + 0.75, r.z0 + 0.13, 0);
   stencil(group, t('sign.pilot.attitude'), 0.9, r.x1 - 0.112, 2.1, r.z1 - 3.2, -Math.PI / 2);
   await Promise.all(jobs);
+  dressBridge(z);
 
   // The helm's own lamp, on the canopy's header under its name: amber while locked, sea-green once live.
   const helmLamp: Lamp = lamp(group, new THREE.BoxGeometry(0.4, 0.06, 0.03), cx, BOW.top + 0.42, r.z0 + 0.13);

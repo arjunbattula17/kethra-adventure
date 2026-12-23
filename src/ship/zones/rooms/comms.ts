@@ -157,6 +157,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   drumOf(spool, 0.16, 0.025, f.composite, 0, 0.187, 0, 20);
   spool.position.set(-37.55, 0.82, r.z0 + 0.38);
   group.add(spool);
+  z.props.push({ x0: -37.7, x1: -37.4, y0: 0.82, y1: 1.02, z0: r.z0 + 0.2, z1: r.z0 + 0.5 }, { x0: r.x0 + 0.4, x1: -35.2, y0: 4.4, y1: 4.6, z0: -3, z1: R.z });
   mast(z, -34.0, -3.2);
 
   // ---- the after wall: the dish, and what turns it.

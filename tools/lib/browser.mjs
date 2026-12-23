@@ -7,15 +7,21 @@ import { chromium } from 'playwright';
 export const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 
 export async function openBrowser() {
-  if (process.env.CDP) {
-    const browser = await chromium.connectOverCDP(process.env.CDP);
-    return { context: browser.contexts()[0], close: () => browser.close() };
-  }
-  const browser = await chromium.launch({
-    channel: process.env.PW_CHANNEL || 'chrome',
-    args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
-  });
-  return { context: await browser.newContext(), close: () => browser.close() };
+  const browser = process.env.CDP
+    ? await chromium.connectOverCDP(process.env.CDP)
+    : await chromium.launch({
+        channel: process.env.PW_CHANNEL || 'chrome',
+        args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+      });
+  // A window of its own for each page: of several tabs in one window only the front one is drawn, and a
+  // game in any other stands still.
+  const newPage = async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.once('close', () => void context.close().catch(() => {}));
+    return page;
+  };
+  return { context: { newPage }, close: () => browser.close() };
 }
 
 /** Opens the game aboard at a beat, waits until it is in the player's hands, and collects what goes wrong. */
