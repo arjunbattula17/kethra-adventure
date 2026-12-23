@@ -79,12 +79,11 @@ const CURSOR = 7;
  * What is lit on a broad face: which face (0 to 3, left to right as someone facing the body sees
  * them), from where to where across it (0 to 1, the same way), between which heights from the
  * axle, and which lamp it is. Lamp 0 is the display's dark glass, which the lines and the cursor
- * after it sit on.
+ * after it sit on. No two are a pair, side by side and alike: two lamps at one height read as eyes.
  */
 const LIT: readonly (readonly [face: number, s0: number, s1: number, y0: number, y1: number, lamp: number])[] = [
   [0, 0.13, 0.25, 0.232, 0.256, CORNER],
   [1, 0.2, 0.8, 0.058, 0.068, COLLAR],
-  [2, 0.2, 0.8, 0.058, 0.068, COLLAR],
   [1, 0.2, 0.8, -0.235, -0.165, 0],
   [1, 0.26, 0.66, -0.187, -0.179, LINE],
   [1, 0.26, 0.54, -0.203, -0.195, LINE + 1],

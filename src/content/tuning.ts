@@ -408,7 +408,7 @@ export const ORION = {
   LAMP_COOL: 0xcfe4ff,
   LAMP_GAIN: 1.5,
   LAMP_RATE: 5,
-  /** Each lamp's level in each state: the corner lamp, the side markers, the collar bars, the display's three lines, its cursor. */
+  /** Each lamp's level in each state: the corner lamp, the side markers, the collar bar, the display's three lines, its cursor. */
   LAMPS: {
     sleep: [0.2, 0, 0, 0, 0, 0, 0],
     idle: [0.7, 0, 0.16, 0.3, 0, 0, 0.45],

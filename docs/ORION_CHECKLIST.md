@@ -41,8 +41,8 @@ is a row here, and every test and picture a row names exists.
 | S1.4c | Realistic mechanical detailing | body.ts `fastener`, `plate`, `grille`, and a mark every five centimetres down each leg | S body-feet.jpg, body-back.jpg |
 | S1.5 | Dark painted steel, in the Wren's near-black and gunmetal | body.ts `PAINT`; one `MeshStandardMaterial`, roughness 0.6, metalness 0.35 | S body-three-quarter.jpg; H |
 | S1.6a | Small amber status lights integrated into the body | `ORION.LAMP_AMBER`; the corner and side lamps, and the display's cursor (body.ts `CORNER`, `MARKER`, `SIDE_LAMP`, `CURSOR`) | B; S body-top.jpg |
-| S1.6b | Small cool-white status lights integrated into the body | `ORION.LAMP_COOL`; the collar lamps and the display's lines (body.ts `COLLAR`, `LINE`) | B; S card.jpg |
-| S1.7 | No human face, head, eyes or humanoid proportions | body.ts builds slabs, an axle, legs and pads, and nothing else | S body-front.jpg, body-back.jpg |
+| S1.6b | Small cool-white status lights integrated into the body | `ORION.LAMP_COOL`; the collar lamp and the display's lines (body.ts `COLLAR`, `LINE`) | B; S card.jpg |
+| S1.7 | No human face, head, eyes or humanoid proportions | body.ts builds slabs, an axle, legs and pads, and nothing else; of its lamps (`LIT`) no two are a pair side by side | B; S body-front.jpg, body-back.jpg, card.jpg |
 | S1.8 | No wheels, tracks or conventional humanoid legs | it moves only by `OrionGait`: one pair of slabs planted, the other pair swung | N; S walk-2.jpg |
 | S1.9 | Recognizably a four-slab walking robot, and an original one: no borrowed name, lettering, logo or lines | its markings are its own (`paintSkin`: ORION, WALKING FRAME, one to four tally marks); its lines, lines.ts | N; S body-top.jpg; H |
 | S1.10 | Not a static rectangular box placed in the environment | `OrionGait.step`; standing, the small adjustments of `OrionMind.stand` (`OrionGait.raise`, `sway`) | N as A1, S2.1; S walk-3.jpg, turn-2.jpg |

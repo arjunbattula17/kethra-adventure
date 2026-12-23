@@ -198,6 +198,29 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
       whole += size;
       area[k] = (area[k] ?? 0) + size;
     }
+  /** Pairs of lit places on one broad side that are alike, level, and mirror images about the body's middle, as it is drawn: what would read as eyes. */
+  T.eyes = () => {
+    const index = mesh.geometry.index.array;
+    const at = mesh.geometry.getAttribute('position').array;
+    // A lit place is the triangles fanned out from one corner of it.
+    const places = new Map();
+    for (let i = 0; i < index.length; i += 3) {
+      if (Math.floor(lampOf.getX(index[i]) * glow.width) === 0) continue;
+      const p = places.get(index[i]) ?? { side: Math.sign(at[3 * index[i] + 2]), x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+      for (const v of [index[i], index[i + 1], index[i + 2]]) {
+        p.x0 = Math.min(p.x0, at[3 * v]);
+        p.x1 = Math.max(p.x1, at[3 * v]);
+        p.y0 = Math.min(p.y0, at[3 * v + 1]);
+        p.y1 = Math.max(p.y1, at[3 * v + 1]);
+      }
+      places.set(index[i], p);
+    }
+    // (The lamps on its two narrow sides face apart: no eye sees both.)
+    const all = [...places.values()].filter((p) => p.x1 - p.x0 > 1e-6);
+    const alike = (a, b) => Math.abs(a - b) < 0.01;
+    const pair = (a, b) => a.side === b.side && a.x1 < 0 !== b.x1 < 0 && alike(a.x0, -b.x1) && alike(a.x1, -b.x0) && alike(a.y0, b.y0) && alike(a.y1, b.y1);
+    return { places: all.length, pairs: all.filter((a, i) => all.slice(i + 1).some((b) => pair(a, b))).length };
+  };
     return Object.fromEntries(Object.entries(area).map(([k, size]) => [k, size / whole]));
   };
   let lit = '';
@@ -944,6 +967,8 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   check('[S5.9] and the one lamp it sleeps with is dimmer than the same lamp when it is up', Object.entries(asleep.amber).every(([k, v]) => v < (idle.amber[k] ?? 0)), `${shown(asleep)} asleep`);
   check('[S1.6a] its amber lights are small, and of the one amber', share('amber') > 0 && share('amber') < SMALL_LIGHTS && [asleep, idle, talk].every((look) => look.other.length === 0), `${(100 * share('amber')).toFixed(2)}% of its surface`);
   check('[S1.6b] its cool-white lights are small, and of the one cool white', share('cool') > 0 && share('cool') < SMALL_LIGHTS && (area[0] ?? 0) > 1 - 2 * SMALL_LIGHTS, `${(100 * share('cool')).toFixed(2)}% of its surface; ${(100 * (area[0] ?? 0)).toFixed(2)}% of it is unlit`);
+  const eyes = await page.evaluate(() => window.__orionTest.eyes());
+  check('[S1.7] none of its lamps are a pair, alike and level on either side of its middle, that would read as eyes', eyes.places >= 10 && eyes.pairs === 0, `${eyes.places} lit places, ${eyes.pairs} pairs`);
   await page.close();
 });
 
