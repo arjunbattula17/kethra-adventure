@@ -42,9 +42,15 @@ const SHIN_TAPER = 0.14;
 const SHIN_W = 0.088;
 const SHIN_D = 0.116;
 const SHIN_TOE = 0.066;
-/** A pad: half its width and depth, and its thickness. */
-const PAD_W = 0.095;
+/**
+ * A pad: half its width and depth, how much of each side and of each end is cut away at a corner,
+ * and its thickness. It is narrow and its corners are cut so that, turned on its ankle, it stays
+ * clear of the pad beside it.
+ */
+const PAD_W = 0.08;
 const PAD_D = 0.125;
+const PAD_CUT_W = 0.03;
+const PAD_CUT_D = 0.07;
 const PAD_H = 0.028;
 /** A lamp's face stands this far proud of the steel it is set in. */
 const PROUD = 0.0025;
@@ -205,10 +211,11 @@ function sides(shell: Shell, piece: number, w: number, d: number, y0: number, y1
   }
 }
 
-/** Eight points round a circle of radius `r`, for the round things: a disc lying flat, or one standing across the axle. */
+/** Eight points round a circle of radius 1, for the axle and the caps on its ends. */
 const ROUND = Array.from({ length: 8 }, (_, k): [number, number] => [Math.cos((k + 0.5) * (Math.PI / 4)), Math.sin((k + 0.5) * (Math.PI / 4))]);
 
-function buildShell(): Shell {
+/** The whole mesh, unposed: tools/test-orion.mjs measures it from here. */
+export function buildShell(): Shell {
   const shell = new Shell();
   const w = ORION.SLAB_W / 2;
   const d = ORION.SLAB_D / 2;
@@ -243,17 +250,26 @@ function buildShell(): Shell {
     shell.face(leg, [[-SHIN_W, SHIN_FOOT, -SHIN_TOE], [SHIN_W, SHIN_FOOT, -SHIN_TOE], [SHIN_W, SHIN_FOOT, SHIN_TOE], [-SHIN_W, SHIN_FOOT, SHIN_TOE]], [0, -1, 0], (p) => within(STEEL, 0.5 + p[0] / (2 * SHIN_W), 0.5));
     sides(shell, leg, 0.05, 0.045, ANKLE, SHIN_FOOT, STEEL);
 
-    // The pad: a plate, and the turntable the ankle stands on.
+    // The pad: a plate with its corners cut, and the turntable the ankle stands on.
     const pad = PAD_PIECE + slab;
-    sides(shell, pad, PAD_W, PAD_D, 0, PAD_H, STEEL);
-    shell.face(pad, [[-PAD_W, PAD_H, -PAD_D], [PAD_W, PAD_H, -PAD_D], [PAD_W, PAD_H, PAD_D], [-PAD_W, PAD_H, PAD_D]], [0, 1, 0], (p) => within(SOLE, 0.5 + p[0] / (2 * PAD_W), 0.5 + p[2] / (2 * PAD_D)));
-    const table = ROUND.map(([c, s]): [number, number] => [c * 0.062, s * 0.062]);
+    const plate: [number, number][] = [
+      [PAD_W, -PAD_D + PAD_CUT_D],
+      [PAD_W - PAD_CUT_W, -PAD_D],
+      [-PAD_W + PAD_CUT_W, -PAD_D],
+      [-PAD_W, -PAD_D + PAD_CUT_D],
+      [-PAD_W, PAD_D - PAD_CUT_D],
+      [-PAD_W + PAD_CUT_W, PAD_D],
+      [PAD_W - PAD_CUT_W, PAD_D],
+      [PAD_W, PAD_D - PAD_CUT_D],
+    ];
     for (let k = 0; k < 8; k++) {
-      const [ax, az] = table[k];
-      const [bx, bz] = table[(k + 1) % 8];
-      shell.face(pad, [[ax, PAD_H, az], [bx, PAD_H, bz], [bx, PAD_H + 0.008, bz], [ax, PAD_H + 0.008, az]], [ax + bx, 0, az + bz], (p) => within(STEEL, k / 8, (p[1] - PAD_H) / 0.008));
+      const [ax, az] = plate[k];
+      const [bx, bz] = plate[(k + 1) % 8];
+      shell.face(pad, [[ax, 0, az], [bx, 0, bz], [bx, PAD_H, bz], [ax, PAD_H, az]], [ax + bx, 0, az + bz], (p) => within(STEEL, k / 8, p[1] / PAD_H));
     }
-    shell.face(pad, table.map(([x, z]): Point => [x, PAD_H + 0.008, z]), [0, 1, 0], (p) => within(STEEL, 0.5 + p[0] / 0.2, 0.5 + p[2] / 0.2));
+    shell.face(pad, plate.map(([x, z]): Point => [x, PAD_H, z]), [0, 1, 0], (p) => within(SOLE, 0.5 + p[0] / (2 * PAD_W), 0.5 + p[2] / (2 * PAD_D)));
+    sides(shell, pad, 0.06, 0.055, PAD_H, PAD_H + 0.008, STEEL);
+    shell.face(pad, [[-0.06, PAD_H + 0.008, -0.055], [0.06, PAD_H + 0.008, -0.055], [0.06, PAD_H + 0.008, 0.055], [-0.06, PAD_H + 0.008, 0.055]], [0, 1, 0], (p) => within(STEEL, 0.5 + p[0] / 0.2, 0.5 + p[2] / 0.2));
   }
 
   // The axle: a shaft through all four slabs, and a cap on each end of it.

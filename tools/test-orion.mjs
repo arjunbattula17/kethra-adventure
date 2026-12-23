@@ -6,13 +6,15 @@
 // block, and goes quiet whenever the game has the player's attention; and lines that name nothing
 // the player has not found. The ids in brackets are the rows of docs/ORION_CHECKLIST.md, which the
 // last check here holds to these two files. Loads the TypeScript modules straight into Node (type stripping, Node 23.6+); no
-// browser. The frame in the real ship, with the real colliders, interaction system and story, is
+// browser. The body's mesh is built here too (body.ts), but not its skin, which wants a canvas. The frame in the real ship, with the real colliders, interaction system and story, is
 // played by tools/test-orion-flow.mjs.
 //
 //   node tools/test-orion.mjs
 //   node tools/test-orion.mjs --table candidate.json    the same checks with ORION keys replaced
 //                                                       from a JSON file, for tuning
 import { existsSync, readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { OrionGait, hipX, OUTER, INNER } from '../src/ship/orion/gait.ts';
 import { PIECES, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, posePieces } from '../src/ship/orion/rig.ts';
 import { OrionNav, navPath } from '../src/ship/orion/nav.ts';
@@ -80,8 +82,76 @@ function drawn(p, piece, x, y, z) {
   return [p.x + Math.cos(p.yaw) * fx + Math.sin(p.yaw) * fz, fy, p.z - Math.sin(p.yaw) * fx + Math.cos(p.yaw) * fz];
 }
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** body.ts and what it imports leave the ending off their imports, as the game's bundler allows; Node wants it. */
+async function bodyModule() {
+  registerHooks({
+    resolve(name, context, next) {
+      if (!name.startsWith('.') || !context.parentURL?.includes('/src/')) return next(name, context);
+      const file = [name, `${name}.ts`, `${name}/index.ts`].map((n) => new URL(n, context.parentURL)).find((u) => u.pathname.endsWith('.ts') && existsSync(fileURLToPath(u)));
+      return next(file ? file.href : name, context);
+    },
+  });
+  return import('../src/ship/orion/body.ts');
+}
+const { buildShell } = await bodyModule();
+/** The mesh as body.ts builds it, before any pose: its corners, which piece each belongs to, and its triangles. */
+const SHELL = buildShell();
+/** Each way in a list once: opposite ways count as one. */
+const ways = (list) => list.filter((a, i) => !list.slice(0, i).some((b) => Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) > 1 - 1e-6));
+/** Each pad as built, in its own axes: its corners, the ways its faces look, and the ways its edges run. */
+const PADS = [0, 1, 2, 3].map((slab) => {
+  const at = (v) => SHELL.position.slice(v * 3, v * 3 + 3);
+  const own = SHELL.piece.flatMap((piece, v) => (piece === PAD_PIECE + slab ? [v] : []));
+  const corners = own.map(at).filter((a, i, all) => all.findIndex((b) => a.every((c, k) => Math.abs(c - b[k]) < 1e-9)) === i);
+  const edges = [];
+  for (let k = 0; k < SHELL.index.length; k += 3) {
+    if (SHELL.piece[SHELL.index[k]] !== PAD_PIECE + slab) continue;
+    for (let e = 0; e < 3; e++) {
+      const a = at(SHELL.index[k + e]);
+      const b = at(SHELL.index[k + ((e + 1) % 3)]);
+      const long = apart(a, b);
+      edges.push([0, 1, 2].map((c) => (b[c] - a[c]) / long));
+    }
+  }
+  return { corners, faces: ways(own.map((v) => SHELL.normal.slice(v * 3, v * 3 + 3))), edges: ways(edges) };
+});
+const turned = (piece, v) => [0, 4, 8].map((r) => pieces[piece * 12 + r] * v[0] + pieces[piece * 12 + r + 1] * v[1] + pieces[piece * 12 + r + 2] * v[2]);
+/**
+ * How far two pads stand in one another where the body draws them (`pieces`): 0 if some way of
+ * looking shows a gap between them, and if none does, the least they would have to be moved apart.
+ * Each is taken with the hollow round its turntable filled in.
+ */
+function clash(i, j) {
+  const [a, b] = [i, j].map((slab) => PADS[slab].corners.map((c) => turned(PAD_PIECE + slab, c).map((v, r) => v + pieces[(PAD_PIECE + slab) * 12 + r * 4 + 3])));
+  let least = Infinity;
+  const gap = (x, y, z) => {
+    let [a0, a1, b0, b1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const c of a) {
+      const v = c[0] * x + c[1] * y + c[2] * z;
+      if (v < a0) a0 = v;
+      if (v > a1) a1 = v;
+    }
+    for (const c of b) {
+      const v = c[0] * x + c[1] * y + c[2] * z;
+      if (v < b0) b0 = v;
+      if (v > b1) b1 = v;
+    }
+    least = Math.min(least, a1 - b0, b1 - a0);
+    return least <= 0;
+  };
+  if (gap(1, 0, 0) || gap(0, 1, 0)) return 0;
+  for (const slab of [i, j]) for (const n of PADS[slab].faces) if (gap(...turned(PAD_PIECE + slab, n))) return 0;
+  for (const p of PADS[i].edges.map((e) => turned(PAD_PIECE + i, e))) {
+    for (const q of PADS[j].edges.map((e) => turned(PAD_PIECE + j, e))) {
+      const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+      const long = Math.hypot(...n);
+      if (long > 1e-3 && gap(n[0] / long, n[1] / long, n[2] / long)) return 0;
+    }
+  }
+  return least;
+}
 /** Two points of a pad's underside, the middle and a corner: if neither moves, it has neither slid nor scrubbed round. */
-const SOLE = [[0, 0, 0], [0.09, 0, -0.12]];
+const SOLE = [[0, 0, 0], PADS[0].corners.find((c) => c[1] === 0)];
 
 /**
  * Watches a walk frame by frame for what the eye would catch: a planted pad that moved, a leg past
@@ -115,6 +185,7 @@ class Watch {
     this.sheathed = Infinity;
     this.headway = Infinity;
     this.loose = 0;
+    this.clash = 0;
     this.warped = 0;
     this.prev = null;
   }
@@ -168,6 +239,7 @@ class Watch {
       this.headway = Math.min(this.headway, down);
       this.loose = Math.max(this.loose, apart(soles[i][0], drawn(p, LEG_PIECE + i, 0, 0, 0)));
     }
+    for (let i = 0; i < 3; i++) this.clash = Math.max(this.clash, clash(i, i + 1));
     for (let o = 0; o < PIECES * 12; o += 12) {
       for (let a = 0; a < 3; a++) for (let b = a; b < 3; b++) {
         const dot = pieces[o + 4 * a] * pieces[o + 4 * b] + pieces[o + 4 * a + 1] * pieces[o + 4 * b + 1] + pieces[o + 4 * a + 2] * pieces[o + 4 * b + 2];
@@ -243,6 +315,22 @@ function drive(dt, seconds, command) {
     `at least ${least((r) => r.watch.sheathed).toFixed(3)} m inside, top at least ${least((r) => r.watch.headway).toFixed(3)} m under the axle`,
   );
   check('[S2.9e] every pad stays on its ankle, within the joint\'s side play', worst((r) => r.watch.loose) <= ORION.PAD_FLOAT + 1e-9, `most ${worst((r) => r.watch.loose).toFixed(4)} of ${ORION.PAD_FLOAT} m`);
+  {
+    // Neighbouring pads hang a slab apart and turn on their ankles: in a turn on the spot, one pair left turned under the frame while the other comes down square beside it.
+    const spins = [];
+    for (const dt of [1 / 60, 1 / 30]) {
+      for (let k = -15; k <= 15; k++) {
+        spins.push(drive(dt, 5, (time, g, c) => Object.assign(c, { speed: 0, face: k * 0.1 })));
+        spins.push(drive(dt, 5, (time, g, c) => Object.assign(c, { speed: 2.5, heading: k * 0.2, remain: Infinity })));
+      }
+    }
+    const inside = [...all, ...spins].filter((r) => r.watch.clash > 0);
+    check(
+      `[S2.9e] no pad passes through its neighbour, in the walks, in ${spins.length / 2} turns on the spot and in as many settings-off`,
+      inside.length === 0,
+      `in ${inside.length} of ${all.length + spins.length} they do${inside.length ? `, ${(1000 * Math.max(...inside.map((r) => r.watch.clash))).toFixed(1)} mm deep at most` : ''}`,
+    );
+  }
   check('[S2.1] every piece only turns and shifts: nothing is stretched or sheared to fake a step', worst((r) => r.watch.warped) < 1e-9);
   const across = 4 * ORION.SLAB_W + 3 * ORION.SLAB_GAP;
   check('[S1.1] the body stands tall: higher than it is wide, and wider than it is deep', ORION.HEIGHT > across && across > ORION.SLAB_D, `${ORION.HEIGHT} m tall, ${across.toFixed(2)} m wide, ${ORION.SLAB_D} m deep`);
