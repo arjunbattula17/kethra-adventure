@@ -158,6 +158,8 @@ export class OrionGait {
   private lifted = false;
   private landed = false;
   private last = false;
+  /** Its last step, and too short for a pair to be lifted and set down in: it comes to rest over the pads as they are, and leaves what is left of a turn for when it stands. */
+  private coast = false;
   private stride = 0;
   /** Stopping to turn: the way wanted is too far round to steer to. */
   private halting = false;
@@ -361,7 +363,8 @@ export class OrionGait {
   /**
    * Starts a step on the carrying pair. The step's length is settled here and not changed while the
    * other pair is in the air: a stride as long as the speed asks, or whatever divides the distance
-   * left so the last pads come down exactly where it is to stop.
+   * left so the last pads come down exactly where it is to stop. No step is so short for its pace
+   * that its pads would be up for less than `STEP_LEAST`.
    */
   private beginStep(cmd: GaitCommand): void {
     const c = this.cfg;
@@ -375,11 +378,14 @@ export class OrionGait {
     this.lifted = false;
     this.landed = false;
     this.last = false;
+    this.coast = false;
+    const least = (Math.max(this.speed, c.CREEP) * c.STEP_LEAST) / (1 - 2 * c.DOUBLE_SUPPORT);
     // Its last step, unless it is going too fast to stop by the end of it: then one short step more.
     if (left <= c.ARRIVE && brake + from <= STOP_SHORT) {
       this.until = 0;
       this.reach = 0;
       this.last = true;
+      this.coast = -from < least;
       if (from >= -1e-6) this.arrive();
       return;
     }
@@ -393,14 +399,19 @@ export class OrionGait {
       if (steps <= 3) length = left / steps;
     }
     this.stride = length;
-    this.until = length / 2;
-    this.reach = length / 2;
+    this.until = Math.max(length / 2, from + least);
+    if (this.until >= left) {
+      this.until = left;
+      this.last = true;
+      this.coast = true;
+    }
+    this.reach = Math.max(length - this.until, 0);
   }
 
   /** How far the axle still has to go before it is at rest. */
   private toRest(cmd: GaitCommand): number {
     const here = this.ahead(this.stance);
-    const planned = this.last ? -here : this.until - here + this.reach;
+    const planned = this.until - here + this.reach;
     return this.going(cmd) ? Math.max(cmd.remain - this.gone, planned) : planned;
   }
 
@@ -416,12 +427,13 @@ export class OrionGait {
       const most = Math.sqrt(brake * brake + 2 * c.DECEL * rest) - brake;
       // Told to stop in the middle of a step, it keeps its pace to where the step can end rather than crawl there.
       let want = Math.min(this.going(cmd) ? cmd.speed : Math.max(this.speed, c.STEP_PACE), most);
+      const span = this.until - this.from;
+      if (!this.coast) want = Math.min(want, ((1 - 2 * c.DOUBLE_SUPPORT) * span) / c.STEP_LEAST);
       if (want < c.CREEP) want = c.CREEP;
       const before = this.speed;
       let speed = before < want ? Math.min(want, before + c.ACCEL * tick) : Math.max(want, before - c.DECEL * tick);
 
-      const span = this.until - this.from;
-      const next = !this.lifted ? this.from + c.DOUBLE_SUPPORT * span : !this.landed ? this.until - c.DOUBLE_SUPPORT * span : this.until;
+      const next = this.coast ? this.until : !this.lifted ? this.from + c.DOUBLE_SUPPORT * span : !this.landed ? this.until - c.DOUBLE_SUPPORT * span : this.until;
       const room = Math.max(next - this.ahead(this.stance), 0);
       let go = speed * tick;
       let used = tick;
@@ -472,6 +484,7 @@ export class OrionGait {
     const here = this.ahead(this.stance);
     const left = Math.max((this.until - here) / pace, dt);
     let most = Math.min(Math.abs(off) * c.TURN_GAIN, c.TURN_RATE, c.TURN_ACCEL / pace, (TURN_FIRST * give) / left);
+    if (this.coast) most = 0;
     // Four pads on the deck give it next to nothing: it has shed the turn by the time the pair in the air comes down.
     if (this.lifted && !this.landed) most = Math.min(most, (c.TURN_SLEW * Math.max(this.until - c.DOUBLE_SUPPORT * (this.until - this.from) - here, 0)) / pace);
     const want = side * most;
@@ -594,7 +607,11 @@ export class OrionGait {
   /** The next thing in a step: the swinging pair leaves the deck, comes down, or takes the weight. */
   private pass(cmd: GaitCommand): void {
     const swing = 1 - this.stance;
-    if (!this.lifted) {
+    const stopping = this.last && !this.going(cmd) && (this.speed * this.speed) / (2 * this.cfg.DECEL) <= STOP_SHORT;
+    if (this.coast) {
+      if (stopping) this.arrive();
+      else this.beginStep(cmd);
+    } else if (!this.lifted) {
       this.lifted = true;
       for (const i of PAIRS[swing]) this.lift(i);
       this.emit('lift', swing, this.speed);
@@ -603,7 +620,7 @@ export class OrionGait {
       const on = this.until - this.ahead(this.stance) + this.reach;
       for (const i of PAIRS[swing]) this.plant(i, on);
       this.emit('plant', swing, this.speed);
-    } else if (this.last && !this.going(cmd) && (this.speed * this.speed) / (2 * this.cfg.DECEL) <= STOP_SHORT) {
+    } else if (stopping) {
       this.arrive();
     } else {
       // Still to go; or told to go again in its closing step and then to stop, and too fast to stop here: a step more.

@@ -370,6 +370,8 @@ export const ORION = {
   LIFT_PER_STRIDE: 0.03,
   /** The share of a step, at each end, with both pairs on the deck. */
   DOUBLE_SUPPORT: 0.1,
+  /** The least time (seconds) a walking step may have its pads off the deck. Where a halt leaves less than that for its closing step, it comes to rest over the pads as they are and sets them square standing. */
+  STEP_LEAST: 0.08,
   ACCEL: 3,
   DECEL: 3.6,
   /** The speed it never drops under while a step is unfinished, so a stride always completes. */

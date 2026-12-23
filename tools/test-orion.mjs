@@ -186,6 +186,9 @@ class Watch {
     this.headway = Infinity;
     this.loose = 0;
     this.clash = 0;
+    this.clock = 0;
+    this.up = [NaN, NaN];
+    this.aloft = Infinity;
     this.warped = 0;
     this.prev = null;
   }
@@ -194,12 +197,17 @@ class Watch {
     const g = this.gait;
     const p = g.pose;
     const now = [0, 1, 2, 3].map((i) => pad(p, i));
-    // A pair that was set down during this step may have been lifted and set down again inside it.
+    // In a frame longer than a pair may be up for, one set down may have been lifted inside it too.
     const stepped = [false, false];
+    this.clock += dt;
     let stopped = false;
     for (let e = 0; e < g.eventCount; e++) {
       const ev = g.events[e];
-      if (ev.type === 'plant' && ev.pair >= 0) stepped[ev.pair] = true;
+      if (ev.type === 'plant' && ev.pair >= 0) {
+        if (dt > ORION.STEP_LEAST) stepped[ev.pair] = true;
+        this.aloft = Math.min(this.aloft, this.clock - this.up[ev.pair] + dt);
+      }
+      if ((ev.type === 'lift' || ev.type === 'pivot') && ev.pair >= 0) this.up[ev.pair] = this.clock;
       if (ev.type === 'lift' && ev.pair >= 0) g.mode === 'walk' ? this.lifts.push(ev.pair) : this.gestures++;
       if (ev.type === 'pivot') ev.pair >= 0 ? this.pivots++ : this.gestures++;
       if (ev.type === 'reach') {
@@ -348,6 +356,7 @@ function drive(dt, seconds, command) {
   // Told to stop, to go again while its closing step is under way, and to stop once more: at every timing of the three.
   let dead = 0;
   let timings = 0;
+  let hop = Infinity;
   for (const dt of [1 / 60, 1 / 30]) {
     for (let stopped = 1; stopped <= 90; stopped += 2) {
       for (let going = 1; going <= 40; going += 2) {
@@ -361,11 +370,41 @@ function drive(dt, seconds, command) {
           watch.note(dt);
         }
         timings++;
+        hop = Math.min(hop, watch.aloft);
         dead = Math.max(dead, watch.stoppedFrom, gait.still ? 0 : Infinity);
       }
     }
   }
   check(`[S2.4] told to stop, to go again in its closing step and to stop once more, it is still down to a crawl before it stands: ${timings} timings`, dead <= 0.15, `the fastest it stopped from was ${dead.toFixed(2)} m/s`);
+  {
+    // Told to halt at every moment of a step, straight on and part-way round a bend: the closing step may have next to nothing left to do.
+    let moved = 0;
+    let halts = 0;
+    let unsettled = 0;
+    for (const dt of [1 / 120, 1 / 30]) {
+      for (const speed of [ORION.SPEED_ROLL, 2.4, ORION.SPEED_MEET, ORION.SPEED_LEAD]) {
+        for (const bend of [0, 0.5, BEND]) {
+          for (let k = 0; k < 50; k++) {
+            const at = 2 + k / 60;
+            const { gait, watch } = drive(dt, at + 2.5, (time, g, c) => {
+              if (time < at) Object.assign(c, { speed, heading: time < 1.5 ? 0 : wrap(g.way + bend), remain: Infinity });
+              else Object.assign(c, { speed: 0, remain: 0 });
+            });
+            halts++;
+            hop = Math.min(hop, watch.aloft);
+            moved = Math.max(moved, watch.scrub);
+            if (!gait.still) unsettled++;
+          }
+        }
+      }
+    }
+    check(
+      `[S2.9d] no pad pops up and straight down again, halted at any moment of a step: ${halts} halts and those ${timings} timings`,
+      hop >= ORION.STEP_LEAST - 1e-9 && unsettled === 0,
+      `the quickest is up for ${hop.toFixed(3)} s, to the frame; allowed ${ORION.STEP_LEAST} s`,
+    );
+    check('[S2.9d] and none is down in one frame and the next in two different places', moved < 1e-6, `moved ${(moved * 1000).toFixed(1)} mm at most`);
+  }
   check('[S2.9b] the body never jumps: it moves no faster than its walking, and its turning over the pads that carry it, account for', worst((r) => r.watch.leap) <= 0.05, `over by ${worst((r) => r.watch.leap).toFixed(3)} m/s at most`);
   check('[S2.9c] it never snaps round: turning stays under its rate', worst((r) => r.watch.spin) <= Math.max(ORION.TURN_RATE, ORION.PIVOT_RATE * 2) + 1e-6, `fastest ${worst((r) => r.watch.spin).toFixed(2)} rad/s`);
   const smooth = all.filter((r) => r.dt <= 1 / 60);
