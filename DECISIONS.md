@@ -1887,13 +1887,14 @@ forward by how far the body has come, not by the clock. It gathers and sheds spe
 stops and turns on the spot.
 
 **The way** (`nav.ts`). Nothing is drawn by hand. Which rooms to go through, and by which openings,
-comes from `shipLayout`'s own zones and portals; a shut door is never one of them. How to cross
-each room comes from a grid of 0.25 m squares laid over the deck at run time from the player's own
+comes from `shipLayout`'s own zones and portals; a shut door is never one of them. How to cross each
+room comes from a grid of 0.25 m squares laid over the deck at run time from the player's own
 colliders, each square knowing how far it is from the nearest solid thing. A way keeps 0.8 m off
 walls and furniture where there is a way that does, 0.56 m where there is not, and goes through a
-doorway on its centre line. When a locked door opens the grid is built again. The arcade cabinet
-that master gained while this was being made needed no change here: its colliders are in the same
-list.
+doorway on its centre line. When a locked door opens the grid is built again. The first few readings
+and routes of a session, slow while the browser compiles the code for them, are made behind the
+loading cover. The arcade cabinet that master gained while this was being made needed no change
+here: its colliders are in the same list.
 
 **What it does** (`mind.ts`). It sleeps through the blackout in the Commons beside Electrical's
 doorway, stands up when the ship has full power, comes over once, and after that stands about
@@ -1912,9 +1913,10 @@ only way on is through the place the player stands, it stops short of them and s
 ORION's. A line that names something is held back until the player has found that thing for
 themselves: each is gated on the story's beat or on the rooms the minimap has seen, and the test
 holds every line it can say, by every route, against a list of the story's secrets written from the
-story and not from those gates. One line at a time: an answer waits for the line before it. A remark
-it makes once is counted as said when it has had its time, not when it begins; the flag for it goes
-into the save the story next writes, and saying it writes none.
+story and not from those gates. One line at a time, and a choice from its card is answered at once,
+in the place of what it was saying. A remark it makes once is counted as said when it has been up
+for most of its time, not when it begins; the flag for it goes into the save the story next writes,
+and saying it writes none.
 
 **Sound** (`src/audio/orionSounds.ts`). Synthesized like the rest of the game's: a pad coming down,
 a servo as a slab lifts or the frame turns, a click at rest, two soft notes as it is hailed or
@@ -1940,7 +1942,9 @@ removes it with the director), `WakeDirector` (its minimap view is readable), `M
   E is the door's.
 - **Told to stay, it keeps its offer of help to itself as well**: the offer would walk it across the
   ship to the player. And while the aft check is unfinished, a player aft of the Commons is taken to
-  be about it, not lost.
+  be about it, not lost, for the first 250 m they walk there (twice the round of its four places).
+- **A choice from its card is answered at once**, in the middle of whatever it was saying. A remark it
+  makes once, cut short so before most of it has been read, it makes in full another time.
 - **It has one collar lamp, over its display.** It had two, level and alike, which could be read as a
   pair of eyes, and the brief asks for none.
 - **The story's own ORION lines are the frame's too, to look at**: while one is up, wherever it was
@@ -1994,6 +1998,4 @@ dead as it came to rest. Those are fixed too, and held to checks.
 **Remaining.**
 - Nobody has judged by eye or ear how the walk feels, how it sounds or how its lines read, and
   frame time needs a real GPU: `docs/PLAYTEST_REPORT.md` has a row for it.
-- Its first few ways of a session are found before the browser has compiled that code: 6 to 12 ms,
-  once, on this machine; under 1 ms after that.
 - **To undo:** revert the second merge, then `git revert -m 1 8fbf20e`.

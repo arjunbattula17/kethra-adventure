@@ -65,7 +65,7 @@ is a row here, and every test and picture a row names exists.
 | A4 | Following: an appropriate distance behind or beside the player | `OrionMind.follow`, `flank`, `gone`; `ORION.FOLLOW_NEAR`, `FOLLOW_FAR` | N; B |
 | A5a | Guiding: moves ahead of the player | `OrionMind.lead` | N; B as S5.3 |
 | A5b | Guiding: periodically checks that the player is following | `OrionMind.lead`: when the player drops `ORION.LEASH_FAR` behind, it stops, turns to look and waits until they are within `LEASH_NEAR`, for up to `LEAD_PATIENCE` seconds; where it may stand (`OrionNav.parkable`), going on to the next such place on its way if its last step has carried it into a doorway's mouth; and where its only way is through the place the player stands (`penned`), it stops short of them, tells them so and waits as long | N; B |
-| A6 | Communicating: stops moving and turns a little toward the player | `OrionMind.hail`, and `update` while its card is up | N; B |
+| A6 | Communicating: stops moving and turns a little toward the player | `OrionMind.hail`, and `update` while its card is up and while it is speaking, to a player within `ORION.REMARK_RANGE`; what it says of a thing and the slab it raises at it come together (`show`) | N; B |
 | A7 | Restricted movement: at an inaccessible doorway it waits and does not try to pass | `OrionMind.blocked`, `shutDoor`; `OrionNav.besideOf` | N; B; S waiting-at-a-locked-door.jpg |
 | S2.9a | All movement smoothly interpolated | `OrionGait.step` advances by the frame's own time, at any frame rate; `smooth` | N |
 | S2.9b | No teleporting | it is put somewhere only by `OrionMind.place`, at boarding, behind the cover (`Orion.begin`) | N; B |
@@ -86,7 +86,7 @@ is a row here, and every test and picture a row names exists.
 | S3.5b | Player awareness: looks toward them when appropriate | `OrionMind.stand` turns it to a player who stops close by | N |
 | S3.5c | Player awareness: keeps out of their way | `OrionMind.oncoming`, `sidestep`, `spot`; `OrionNav.spot`, `refuge`; walking, `walk` stops it `ORION.GIVE_WAY` short of a player in its way (`inWay`) and `plan` finds its way round one who stands still in it (`OrionNav.round`, `ORION.PASS`); and it is no collider | N; B as S3.5c, D8 |
 | S3.6 | Idle: stays somewhere believable nearby instead of constantly following the player | `OrionMind.idle`, `rest`; `OrionNav.parkable`: it stands where it is, and left more than `ORION.TAG_FAR` behind for `TAG_SECONDS` comes to stand `TAG_NEAR` from the player; told "Stay here" it does not, and stays where it was left until asked to come along or to lead | N; B |
-| S3.7a | Lost-player help: notices when the player seems to need the way | `OrionMind.lost` (`ORION.LOST_WALK`, `LOST_COOLDOWN`), of what the player walks while it stands about (`OrionMind.track`): a walk in its company is not counted, nor one about the aft check it asks for (`Senses.errand`, from `Orion.update`), from which getting nearer is measured afresh | N; B |
+| S3.7a | Lost-player help: notices when the player seems to need the way | `OrionMind.lost` (`ORION.LOST_WALK`, `LOST_COOLDOWN`), of what the player walks while it stands about (`OrionMind.track`): a walk in its company is not counted, nor, up to `ORION.ERRAND_WALK`, one about the aft check it asks for (`Senses.errand`, from `Orion.update`), from which getting nearer is measured afresh | N; B |
 | S3.7b | Lost-player help: offers, without interrupting play | `OrionMind.lost`: one line of `ORION_LINES.lost`, and nothing taken from the player | N; B |
 | S3.8 | Knows the real layout from the game's own data, with no map of its own | `OrionNav` is given `ZONES`, `PORTALS` and `zoneAt` of interior/shipLayout.ts (Orion.ts) | N as D4 |
 | S3.9a | Uses the existing room graph | `OrionNav.rooms` searches the zones and the openings between them | N as D4, S3.10a; B as S3.10a |
@@ -101,8 +101,8 @@ is a row here, and every test and picture a row names exists.
 | id | DESIGN §10.5 asks | Where | Shown by |
 |---|---|---|---|
 | S4.1 | Intelligent, composed, observant, slightly dry-witted | content/strings.ts, the keys under `orion.`; lines.ts | H |
-| S4.2 | Natural and restrained: does not talk too much | `ORION.SPEAK_GAP`, `REPLY_PATIENCE`; `OrionLines.spacing`; `OrionMind.voice`, `answer` | N; B; H |
-| S4.3 | No repeated lines | `OrionLines.next` takes its lines in turn, those on bringing the player to a thing among them (`arrival`); `use`: a remark is made once, marked as said when it has had its time (`OrionMind.saying`), and not if the story's own line has cut it off (`Senses.speaking`): a flag (`orion_said_`) that the story's next save writes | N; B |
+| S4.2 | Natural and restrained: does not talk too much | `ORION.SPEAK_GAP`, `REPLY_PATIENCE`; `OrionLines.spacing`; `OrionMind.voice`, `answer`: one line at a time, but for a choice from its card, answered at once (`cut`) | N; B; H |
+| S4.3 | No repeated lines | `OrionLines.next` takes its lines in turn, those on bringing the player to a thing among them (`arrival`), each giving up its turn once said (`hear`); `use`: a remark is made once, marked as said when it has had its time (`OrionMind.saying`), or `ORION.HEARD` of it if a choice or the story's own line cuts it short: a flag (`orion_said_`) that the story's next save writes | N; B |
 | S4.4 | No generic assistant phrasing | content/strings.ts, the keys under `orion.` | N; H |
 | S4.5 | Original lines that fit the story and its people | content/strings.ts, the keys under `orion.` | N; N as S1.9; B; H |
 | S4.6a | Never says what the player has not found out | lines.ts `allowed`, `OrionLines.place`, `arrival`; tools/lib/orion-secrets.mjs | N; B |
@@ -129,7 +129,7 @@ is a row here, and every test and picture a row names exists.
 | S5.7d | The coach marks | held while `coachShowing()` or `director.teaching` | B |
 | S5.7e | Cutscenes | held while `director.cinematic`; it wakes only after the lights-return shot (`OrionMind.rouse`) | B |
 | S5.8 | The story's beats and lines are kept | `Senses.hushed`: someone else's caption, or a level's card; in ship/wake/ only `map` was made readable | N; B as S5.8, D5 |
-| S5.9 | In a cutscene only where it belongs | parked out of the lights-return shot (`ORION.PARK_OUT`, `PARK_BESIDE`); gone with the ship in the last one | B; S asleep-in-the-blackout.jpg |
+| S5.9 | In a cutscene only where it belongs | parked out of the lights-return shot (`ORION.PARK_OUT`, `PARK_BESIDE`); gone with the ship in the last one | N; B; S asleep-in-the-blackout.jpg |
 | G1 | Task: its E prompt never takes an objective's or a puzzle's | `Interactable.yields`, `InteractionSystem.yielding`; `ORION.KEEP_OFF` | N; B |
 | G2 | Task: moved only out of sight, never seen to jump | `Orion.begin` stands it while the screen is covered | B |
 | G3 | Task: never stands in a doorway or where the player stands to use something | `OrionNav.parkable`, `disc`, `lane`: the deck kept clear | B |
@@ -143,8 +143,8 @@ is a row here, and every test and picture a row names exists.
 | S6.3 | Soft clicks when it stops | `OrionSounds.click` on `reach` and `settle` | N; B; H |
 | S6.4 | A restrained electronic communication sound when initiating dialogue | `OrionMind.notes`: one for each hail and each line it begins, `ORION.NOTE_GAP` apart at least; `OrionSounds.chirp` (Orion.ts `update`) | N; B; H |
 | S6.5 | Its lights respond to its state | `OrionMind.lamp`; `OrionBody.light` | B |
-| S6.5a | A gentle amber while idle | `ORION.LAMPS.idle` | B |
-| S6.5b | A different, restrained light while it communicates | `ORION.LAMPS.talk`: the display's lines fill in, cool white; for its own lines and, while they are up, for those the story tells as ORION (`Senses.speaking`, from `Orion.update`) | N; B; S card.jpg |
+| S6.5a | A gentle amber while idle | `ORION.LAMPS.idle` | B; H |
+| S6.5b | A different, restrained light while it communicates | `ORION.LAMPS.talk`: the display's lines fill in, cool white; for its own lines and, while they are up, for those the story tells as ORION (`Senses.speaking`, from `Orion.update`) | N; B; S card.jpg; H |
 | S6.6 | No real-time lights: emissive only | body.ts: the lamps are texels of an emissive map | B; P |
 
 ## 7 · Performance and technical requirements
@@ -155,11 +155,11 @@ is a row here, and every test and picture a row names exists.
 | S7.1 | Skeletal animation or efficiently updated articulated meshes | one mesh: `OrionBody.update` writes thirteen rigid pieces' vertices, and nothing while the pose is unchanged or the body out of sight | B; P |
 | S7.2 | Geometry and materials reused | one geometry, one material, one skin painted once; the box the crosshair finds shares the material | B as S7.1; P |
 | S7.3 | No expensive physics simulation | gait.ts is arithmetic on a pose, and the settle a damped spring worked out directly (`OrionGait.settle`); the game has no physics library | R; B as S7.8 |
-| S7.4 | Light navigation and collision avoidance | `OrionNav`: a grid read once, and again when a door opens; a search over the rooms, then one across a room | N; B |
+| S7.4 | Light navigation and collision avoidance | `OrionNav`: a grid read once, and again when a door opens; a search over the rooms, then one across a room; the first of each, slow while the browser compiles them, had behind the loading cover (`Orion.warm`) | N; B |
 | S7.5 | Pooled audio | `OrionSounds`: six voices made once (three of noise, two of tone, the hum) | B |
 | S7.6 | No more real-time lights | there is no light under its mesh | B; P |
 | S7.7 | Materials and shaders compiled before play | in the scene from the start (Orion.ts), so `Engine.warmScene` and the background lighting upgrade compile it with the ship | B |
-| S7.8 | No frame drops while it follows | `Orion.update` | B; P; H |
+| S7.8 | No frame drops while it follows | `Orion.update` | N; B; P; H |
 | S7.9 | Less animation when far from the camera | past `ORION.LOD_FAR` its body is posed every `LOD_SECONDS`; unwatched, it makes no idle adjustments | N; B |
 
 ## 8 · Definition of done
@@ -169,7 +169,7 @@ is a row here, and every test and picture a row names exists.
 | D1 | A detailed, four-slab segmented mechanical body | S1.1 to S1.10 | rows; H |
 | D2 | Its locomotion convincingly reproduces the articulated walk | S2.1 to S2.5, A2, A3 | rows; H |
 | D3 | Smooth idle, walking, turning, following, guiding and communication animations | A1 to A7, S2.9a to S2.9e | rows; H |
-| D4 | Goes anywhere in the accessible ship, from the real layout data | S3.8 to S3.10b, S2.6 | rows; N |
+| D4 | Goes anywhere in the accessible ship, from the real layout data | S3.8 to S3.10b, S2.6 | rows; N; B |
 | D5 | Guides to objectives without breaking the levels | S3.1, S5.3 to S5.4b, S5.6, S5.8 | rows; B |
 | D6 | Its lines and interactions feel natural and fit the game | S4.1 to S4.6b, S5.1 to S5.2c | rows; H |
 | D7 | Original mechanical sound and lamps that respond | S6.1 to S6.6 | rows; H |
