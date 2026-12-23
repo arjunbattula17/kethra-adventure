@@ -40,6 +40,11 @@ function crossing(ax: number, az: number, bx: number, bz: number, cx: number, cz
   return c * d < 0 && a * b < 0;
 }
 
+/** Whether the line from (a0, a1) to (b0, b1) is within `half` of `centre` where it crosses the face of a wall at `face`. A face it does not reach is no bar to it. */
+function inside(a0: number, a1: number, b0: number, b1: number, face: number, centre: number, half: number): boolean {
+  return (a0 - face) * (b0 - face) > 0 || Math.abs(a1 + ((b1 - a1) * (face - a0)) / (b0 - a0) - centre) <= half;
+}
+
 /** A way across the deck. */
 export interface NavPath {
   /** Its corners in order, x then z. */
@@ -431,7 +436,8 @@ export class OrionNav {
 
   /**
    * Whether one place can be seen from another through the ship's walls: both in one room, or in
-   * two rooms with the straight line between them going through an opening that joins the two.
+   * two rooms with the straight line between them going through an opening that joins the two: in
+   * at one face of the wall between them and out at the other, but for a face behind either place.
    */
   sees(ax: number, az: number, bx: number, bz: number): boolean {
     const a = this.roomAt(ax, az);
@@ -443,10 +449,13 @@ export class OrionNav {
       const q = this.portals[i];
       const a0 = q.axis === 'z' ? az : ax;
       const b0 = q.axis === 'z' ? bz : bx;
-      if ((a0 - q.at) * (b0 - q.at) >= 0) continue;
       const a1 = q.axis === 'z' ? ax : az;
       const b1 = q.axis === 'z' ? bx : bz;
-      if (Math.abs(a1 + ((b1 - a1) * (q.at - a0)) / (b0 - a0) - q.centre) <= q.width / 2) return true;
+      const low = this.zones[this.low[i]];
+      const high = this.zones[this.high[i]];
+      const lowFace = q.axis === 'z' ? low.z1 : low.x1;
+      const highFace = q.axis === 'z' ? high.z0 : high.x0;
+      if (inside(a0, a1, b0, b1, lowFace, q.centre, q.width / 2) && inside(a0, a1, b0, b1, highFace, q.centre, q.width / 2)) return true;
     }
     return false;
   }

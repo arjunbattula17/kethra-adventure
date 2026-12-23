@@ -964,8 +964,29 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   check('[G1] not through a door that is shut', !closed.sees(lock.centre, lock.at - 2, lock.centre, lock.at + 2) && ship(['turretPort']).sees(lock.centre, lock.at - 2, lock.centre, lock.at + 2));
   check('[G1] not from two rooms away, nor from outside the ship', !closed.sees(...centre('watch'), ...centre('commons')) && !closed.sees(...centre('commons'), 200, 200));
   {
+    // Down the middle of every open doorway and to either side of it, a player and the frame facing
+    // each other across it, wherever along the way through they are.
+    const unseen = [];
+    let slid = 0;
+    for (const p of PORTALS.filter((q) => q.kind !== 'sealed')) {
+      for (const across of [-0.4, 0, 0.4]) {
+        const on = (along) => (p.axis === 'z' ? [p.centre + across * p.width, p.at + along] : [p.at + along, p.centre + across * p.width]);
+        for (let apart = 1; apart <= ORION.TALK_RANGE; apart += 0.5) {
+          for (let along = -apart - 1; along <= 1; along += 0.05) {
+            const [a, b] = [on(along), on(along + apart)];
+            if (![a, b].every((at) => [p.low, p.high].includes(zoneAt(...at)) && open.gapAt(...at) > 0)) continue;
+            slid++;
+            if (!open.sees(...a, ...b) || !open.sees(...b, ...a)) unseen.push(`${p.id}, ${a.map((v) => v.toFixed(2))} and ${b.map((v) => v.toFixed(2))}`);
+          }
+        }
+      }
+    }
+    check(`[G1] straight through an open doorway it can be hailed from everywhere within reach: ${slid} pairs of places slid through all ${PORTALS.filter((q) => q.kind !== 'sealed').length}`, unseen.length === 0, unseen.length ? `${unseen.length} cannot: ${unseen.slice(0, 3).join('; ')}` : '');
+
     // Any two points of the ship, in every state of the doors: seen means the same room, or a
-    // straight line through the opening of a doorway that joins the two rooms and is not shut.
+    // straight line through the opening of a doorway that joins the two rooms and is not shut. An
+    // opening through a thick wall is a tunnel, and the line must be in it at both its ends, but for
+    // an end that is behind one of the two.
     const rand = stream(0x5e35);
     const wrong = [];
     let pairs = 0;
@@ -983,7 +1004,8 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
         const joins = PORTALS.filter((q) => q.kind !== 'sealed' && (q.kind !== 'locked' || doors.includes(q.id)) && ((q.low === ra && q.high === rb) || (q.low === rb && q.high === ra)));
         const straight = joins.some((q) => {
           const [a0, a1, b0, b1] = q.axis === 'z' ? [az, ax, cz, cx] : [ax, az, cx, cz];
-          return (a0 - q.at) * (b0 - q.at) < 0 && Math.abs(a1 + ((b1 - a1) * (q.at - a0)) / (b0 - a0) - q.centre) <= q.width / 2 + 1e-9;
+          const [z1, z0] = q.axis === 'z' ? [ZONES[q.low].z1, ZONES[q.high].z0] : [ZONES[q.low].x1, ZONES[q.high].x0];
+          return [z1, z0].every((at) => (a0 - at) * (b0 - at) > 0 || Math.abs(a1 + ((b1 - a1) * (at - a0)) / (b0 - a0) - q.centre) <= q.width / 2 + 1e-9);
         });
         if (ra === null || rb === null || !straight) wrong.push(`${ra} (${ax.toFixed(1)}, ${az.toFixed(1)}) to ${rb} (${cx.toFixed(1)}, ${cz.toFixed(1)}) with [${doors}] open`);
       }
