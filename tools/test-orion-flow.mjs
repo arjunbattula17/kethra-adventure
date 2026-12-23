@@ -174,6 +174,34 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     if (ms > T.cost.max) T.cost.max = ms;
   };
 
+  // Its lamps as they are drawn: each texel of the body's own emissive map that some part of the
+  // mesh shows, with the red, green and blue the renderer is given for it. Texel 0 is bare steel.
+  const glow = mesh.material.emissiveMap.image;
+  const lampOf = mesh.geometry.getAttribute('uv1');
+  const texels = [...new Set(Array.from({ length: lampOf.count }, (_, v) => Math.floor(lampOf.getX(v) * glow.width)))].sort((a, b) => a - b);
+  T.lamps = () => texels.map((k) => [k, glow.data[4 * k], glow.data[4 * k + 1], glow.data[4 * k + 2]]);
+  /** How much of the body's surface each of those texels lights, as a share of the whole. */
+  T.lampArea = () => {
+    const index = mesh.geometry.index.array;
+    const area = {};
+    let whole = 0;
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
+      const ux = rest[3 * b] - rest[3 * a];
+      const uy = rest[3 * b + 1] - rest[3 * a + 1];
+      const uz = rest[3 * b + 2] - rest[3 * a + 2];
+      const vx = rest[3 * c] - rest[3 * a];
+      const vy = rest[3 * c + 1] - rest[3 * a + 1];
+      const vz = rest[3 * c + 2] - rest[3 * a + 2];
+      const size = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+      const k = Math.floor(lampOf.getX(a) * glow.width);
+      whole += size;
+      area[k] = (area[k] ?? 0) + size;
+    }
+    return Object.fromEntries(Object.entries(area).map(([k, size]) => [k, size / whole]));
+  };
+  let lit = '';
+
   let prev = null;
   let drawn = null;
   let unseenFor = 0;
@@ -189,10 +217,11 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   let clock = 0;
   let otherAt = -Infinity;
   T.reset = () => {
-    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, back: [], rooms: {}, parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
+    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, back: [], rooms: {}, lit: [], parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
     prev = null;
     drawn = null;
     unseenFor = 0;
+    lit = '';
     stillFor = 0;
     noted = false;
   };
@@ -405,6 +434,12 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     // The body as it is drawn.
     if (mesh.visible) {
       m.drawnFrames++;
+      // Its lamps, each time they change, by the game's clock.
+      const lamps = T.lamps();
+      if (lamps.join() !== lit) {
+        lit = lamps.join();
+        m.lit.push({ at: D.motion.gameTime, lamps });
+      }
       if (o.body.writes !== writes) {
         writes = o.body.writes;
         for (let i = 0; i < 4; i++) {
@@ -513,6 +548,9 @@ const snap = (page) =>
       levelCard: D.flow.levelCard.showing,
       onMap: d.map.orion !== null,
       way: d.map.way ? Array.from(d.map.way.points.slice(0, 2 * d.map.way.count)) : null,
+      lamps: T ? T.lamps() : null,
+      saidAt: T && T.spoken.length ? T.spoken[T.spoken.length - 1].at : null,
+      saidText: T && T.spoken.length ? T.spoken[T.spoken.length - 1].text : null,
       spoken: T ? T.spoken.length : 0,
       lastLine: T && T.spoken.length ? T.spoken[T.spoken.length - 1].key : null,
       seen: [...d.map.seen],
@@ -553,7 +591,8 @@ const stand = (page, x, z, lx, ly, lz) =>
   }, { x, z, lx, ly, lz });
 /**
  * Stands the player `d` metres from the frame, facing one of its broad sides where there is clear
- * deck to stand on in its own room, the crosshair on its middle (or `off` radians to one side).
+ * deck to stand on in its own room and, if it can be had, nothing else to use in reach, the
+ * crosshair on its middle (or `off` radians to one side).
  */
 const faceOrion = (page, d = 2.2, off = 0) =>
   page.evaluate(({ d, off, height }) => {
@@ -565,16 +604,18 @@ const faceOrion = (page, d = 2.2, off = 0) =>
     const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
     const clear = (x, z) => boxes.every((b) => Math.hypot(x - clamp(x, b.min.x, b.max.x), z - clamp(z, b.min.z, b.max.z)) > 0.5);
     const room = o.nav.roomAt(g.x, g.z);
+    // E on the frame gives way to every other target: a place with one of those in reach is the second choice.
+    const others = scene.interaction.interactables.filter((it) => !it.yields && (!it.enabled || it.enabled())).map((it) => ({ range: it.range, at: it.object.getWorldPosition(scene.camera.position.clone()) }));
     let at = null;
     for (const turn of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
       const x = g.x - Math.sin(g.yaw + turn) * d;
       const z = g.z - Math.cos(g.yaw + turn) * d;
       let open = clear(x, z) && o.nav.roomAt(x, z) === room;
       for (let k = 1; open && k < 8; k++) open = clear(g.x + ((x - g.x) * k) / 8, g.z + ((z - g.z) * k) / 8) || k < 3;
-      if (open) {
-        at = { x, z };
-        break;
-      }
+      if (!open) continue;
+      const free = others.every((it) => Math.hypot(it.at.x - x, it.at.z - z) > it.range);
+      if (free || !at) at = { x, z };
+      if (free) break;
     }
     if (!at) return false;
     const yaw = Math.atan2(-(g.x - at.x), -(g.z - at.z)) + off;
@@ -674,6 +715,68 @@ function walkedWell(m, where) {
   check(`[S2.6] ${where}: no vertex of its body is inside anything solid`, m.clip < 0.02, m.clipAt ? `${m.clip.toFixed(3)} m into ${JSON.stringify(m.clipAt)}` : 'none');
 }
 
+/** A lamp colour of the tuning as the renderer is given it: linear light, 0 to 1. */
+const linear = (hex) => [16, 8, 0].map((shift) => ((hex >> shift) & 255) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+const LAMP_COLOURS = { amber: linear(ORION.LAMP_AMBER), cool: linear(ORION.LAMP_COOL) };
+/** Small lights: all those of one colour together are under a hundredth of the body's surface. */
+const SMALL_LIGHTS = 0.01;
+/** A lamp is lit from this share of its colour at full: under it, a texel is a byte or two of anything. */
+const LIT_FROM = 0.03;
+/**
+ * The lamps as drawn (the page's T.lamps), read against the tuning's two colours: how brightly each
+ * amber and each cool-white lamp is lit, as a share of its colour at full, by texel; and whatever is
+ * lit that is neither, or is the bare steel.
+ */
+function lampsOf(texels) {
+  const out = { amber: {}, cool: {}, other: [] };
+  for (const [k, ...rgb] of texels) {
+    let tint = null;
+    for (const [name, colour] of Object.entries(LAMP_COLOURS)) {
+      const top = colour.indexOf(Math.max(...colour));
+      const level = rgb[top] / 255 / colour[top];
+      if (rgb.every((v, i) => Math.abs(v - colour[i] * level * 255) <= 1.5)) tint ??= [name, level];
+    }
+    if (Math.max(...rgb) / 255 < LIT_FROM) continue;
+    if (!tint || k === 0) out.other.push([k, ...rgb]);
+    else if (tint[1] >= LIT_FROM) out[tint[0]][k] = tint[1];
+  }
+  return out;
+}
+const sum = (levels) => Object.values(levels).reduce((a, b) => a + b, 0);
+/** Whether two readings of the lamps are the same, to the byte or two a texel is rounded by. */
+const sameLamps = (a, b) => ['amber', 'cool'].every((tint) => Object.keys(a[tint]).length === Object.keys(b[tint]).length && Object.keys(a[tint]).every((k) => Math.abs(a[tint][k] - (b[tint][k] ?? -1)) < 0.02)) && a.other.length === b.other.length;
+const shown = (look) => `amber ${JSON.stringify(Object.fromEntries(Object.entries(look.amber).map(([k, v]) => [k, +v.toFixed(2)])))}, cool white ${JSON.stringify(Object.fromEntries(Object.entries(look.cool).map(([k, v]) => [k, +v.toFixed(2)])))}${look.other.length ? `, and ${JSON.stringify(look.other)}` : ''}`;
+/** How long a line of its own is spoken for: the rule its caption is held by (ui/orion.ts), 2.5 s and 0.35 s a word. */
+const spokenFor = (text) => 2.5 + 0.35 * wordCount(text.slice(text.indexOf(':') + 1));
+/** How many seconds of the game's clock it has had nothing to say and no card up. */
+const quietFor = (v) => (v.card !== null ? 0 : v.saidAt === null ? Infinity : v.time - v.saidAt - spokenFor(v.saidText));
+/**
+ * The lamps as drawn standing about: read once it has been quiet for two seconds of the game's
+ * clock, and again a second later. (By when it last spoke and for how long a line is held, not by
+ * its caption: on a machine this slow the caption's clock runs ahead of the game's.)
+ */
+async function quietLamps(page) {
+  for (let tries = 0; ; tries++) {
+    const first = await until(page, 'two seconds with nothing to say', (v) => quietFor(v) >= 2, 120);
+    const second = await until(page, 'a second more', (v) => v.time - first.time >= 1, 60);
+    if (second.spoken === first.spoken && second.card === null) return [lampsOf(first.lamps), lampsOf(second.lamps)];
+    if (tries >= 5) throw new Error('it was never quiet for three seconds');
+  }
+}
+/** Its lamps as drawn, read again and again over `seconds` of the game's clock. */
+async function lampSamples(page, seconds) {
+  const looks = [];
+  const from = (await snap(page)).time;
+  for (;;) {
+    const v = await snap(page);
+    looks.push(lampsOf(v.lamps));
+    if (v.time - from >= seconds) return looks;
+    await page.waitForTimeout(30);
+  }
+}
+/** Whether an amber lamp blinks over a run of readings: falls at least half of the way to the share of itself a waiting lamp drops to. */
+const blinks = (looks) => [...new Set(looks.flatMap((look) => Object.keys(look.amber)))].some((k) => Math.min(...looks.map((look) => look.amber[k] ?? 0)) < (Math.max(...looks.map((look) => look.amber[k] ?? 0)) * (1 + ORION.WAIT_BLINK_LOW)) / 2);
+
 const OBJECTIVES = { console: ['Route power at Electrical.', 'Restore the power.'], doorA: ['Reach the turret bay.'], bypassA: ['Bypass the door lock.'], gunner: ['Take the gunner’s seat.'], clearance: ['Clear the asteroids.'], doorB: ['Reach the bridge.'], bypassB: ['Bypass the door lock.'], pilot: ['Take the pilot’s seat.'] };
 const says = (key) => `${t('orion.name')}: ${t(key)}`;
 const section = async (n, name, run) => {
@@ -750,6 +853,11 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   await press(page, 'KeyE');
   const after = await snap(page);
   check('[S5.8] asleep, with the crosshair on it from two metres, E is not offered and does nothing', s.visible && s.prompt === null && after.card === null && after.mode === 'asleep' && after.spoken === 0, `prompt ${s.prompt}, then ${after.mode}`);
+  // Its lamps as they are drawn, now and in the first frame it was in view.
+  const asleep = lampsOf(s.lamps);
+  const firstSeen = lampsOf((await page.evaluate(() => window.__orionTest.m.lit[0]?.lamps)) ?? []);
+  check('[S5.9] asleep in the blackout, what is drawn of its lamps is one amber lamp and nothing else', Object.keys(asleep.amber).length === 1 && Object.keys(asleep.cool).length === 0 && asleep.other.length === 0, shown(asleep));
+  check('[S5.9] and that lamp is lit from the first frame the frame is in view: it does not come on for being looked at', Object.keys(asleep.amber).length === 1 && sameLamps(firstSeen, asleep), `in its first frame in view: ${shown(firstSeen)}`);
 
   // The power board, as the story has it.
   await stand(page, RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, RELINK_TERMINAL.x, RELINK_TERMINAL.y, RELINK_TERMINAL.z);
@@ -821,6 +929,21 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   await gameSeconds(page, 1);
   const stored = await page.evaluate((key) => localStorage.getItem(key), SAVE);
   check('[S5.8] and saying it wrote no save: what is stored is what the story’s last checkpoint wrote', stored !== null && stored === begun.save && !introduced(JSON.parse(stored)), stored === begun.save ? `${stored?.length ?? 0} characters, unchanged` : `the save was written again: [${saidIn(JSON.parse(stored ?? '{}'))}] in it`);
+  // Its lamps as they were drawn while it spoke its first line (the reading with most cool white
+  // in it, and every reading for anything lit that is no lamp of its two colours), and as they
+  // are drawn standing about once it has gone quiet: twice, a second apart.
+  const [idle, later] = await quietLamps(page);
+  const while1 = [...m.lit, ...(await page.evaluate(() => window.__orionTest.m.lit))].filter((e) => e.at >= said[0].at && e.at <= said[0].at + spokenFor(said[0].text)).map((e) => lampsOf(e.lamps));
+  const talk = while1.reduce((most, look) => (most === null || sum(look.cool) > sum(most.cool) ? look : most), null) ?? lampsOf([]);
+  talk.other.push(...while1.flatMap((look) => look.other));
+  const levels = (look) => [...Object.values(look.amber), ...Object.values(look.cool)];
+  const area = await page.evaluate(() => window.__orionTest.lampArea());
+  const share = (tint) => [asleep, idle, talk].flatMap((look) => Object.keys(look[tint])).filter((k, i, all) => all.indexOf(k) === i).reduce((a, k) => a + (area[k] ?? 0), 0);
+  check('[S6.5a] standing about, what is drawn of its lamps is mostly amber, gentle (none at full) and steady', Object.keys(idle.amber).length >= 1 && sum(idle.amber) > sum(idle.cool) && levels(idle).every((v) => v < 0.99) && idle.other.length === 0 && sameLamps(idle, later), `${shown(idle)}; a second on, ${shown(later)}`);
+  check('[S6.5b] while it speaks a different light is drawn: cool-white lamps that are dark when it stands about, and still none over full', Object.keys(talk.cool).length > Object.keys(idle.cool).length && sum(talk.cool) > sum(idle.cool) && levels(talk).every((v) => v <= 1.01) && talk.other.length === 0, `${shown(talk)}; standing about, ${shown(idle)}`);
+  check('[S5.9] and the one lamp it sleeps with is dimmer than the same lamp when it is up', Object.entries(asleep.amber).every(([k, v]) => v < (idle.amber[k] ?? 0)), `${shown(asleep)} asleep`);
+  check('[S1.6a] its amber lights are small, and of the one amber', share('amber') > 0 && share('amber') < SMALL_LIGHTS && [asleep, idle, talk].every((look) => look.other.length === 0), `${(100 * share('amber')).toFixed(2)}% of its surface`);
+  check('[S1.6b] its cool-white lights are small, and of the one cool white', share('cool') > 0 && share('cool') < SMALL_LIGHTS && (area[0] ?? 0) > 1 - 2 * SMALL_LIGHTS, `${(100 * share('cool')).toFixed(2)}% of its surface; ${(100 * (area[0] ?? 0)).toFixed(2)}% of it is unlit`);
   await page.close();
 });
 
@@ -976,10 +1099,14 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   const facing = Math.abs(half(s.yaw - Math.atan2(-(s.px - s.x), -(s.pz - s.z))));
   check('[A6] spoken to, it stands still and turns its broad face to the player', s.still && facing < ORION.ATTEND_ANGLE + 0.1, `${((facing * 180) / Math.PI).toFixed(0)} degrees off`);
   check('[S6.5b] and its lamps are the ones it talks with', s.lamp === 'talk', s.lamp);
+  const asked = lampsOf(s.lamps);
   check('[S5.2c] E again reads "Never mind"', s.prompt === t('prompt.orion.close'), `"${s.prompt}"`);
   await press(page, 'KeyE');
   s = await snap(page);
   check('[S5.2c] and puts the card away with nothing asked', s.card === null && s.mode === 'idle');
+  // Its lamps as they were drawn with the card up, against how they are drawn standing about.
+  const [stood] = await quietLamps(page);
+  check('[S6.5b] as drawn, with its card up cool-white lamps are lit that are dark when it stands about', Object.keys(asked.cool).length > Object.keys(stood.cool).length && sum(asked.cool) > sum(stood.cool) && asked.other.length === 0 && stood.other.length === 0, `${shown(asked)}; standing about, ${shown(stood)}`);
   // Someone else's line comes up over its card: put there by this test as the game's captions are, a
   // span in the caption's own element, once the frame's own line has gone.
   await until(page, 'its own line to be over', (v) => v.caption === null, 30);
@@ -1244,6 +1371,14 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[A7] it says so once, and once it has, its lamps show it is waiting', said.filter((l) => l.key === 'orion.door.wait').length === 1 && s.lamp === 'wait', `${JSON.stringify(said.map((l) => l.key))}, lamp ${s.lamp}`);
   check('[S7.1] walking where the player cannot see it, it is walked but nothing of its body is written', m.unseenWalk > 20 && m.unseenWrites === 0, `${m.unseen} frames out of sight, walking in ${m.unseenWalk} of them, written in ${m.unseenWrites}`);
   check('[S3.10a] it never went through: not one frame inside the bay', m.parked.every(([x, z]) => zoneAt(x, z) !== 'turret') && m.clip < 0.02, m.clipAt ? JSON.stringify(m.clipAt) : '');
+  // Its lamps as it waits there, as drawn. The player cannot see it through the shut door, so for
+  // these two blinks the whole ship is drawn: the scene's own switch for photographing it.
+  await until(page, 'its line about the door to be a second past', (v) => quietFor(v) >= 1 && v.shut >= 0 && v.still, 30);
+  await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().showAll = true));
+  await gameSeconds(page, 0.3);
+  const waits = await lampSamples(page, 2 / ORION.WAIT_BLINK_HZ);
+  await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().showAll = false));
+  check('[A7] as drawn, the lamps it waits with are not the ones it stands about with, and one of them blinks', waits.length >= 6 && waits.every((look) => !sameLamps(look, stood) && look.other.length === 0) && blinks(waits), `${waits.length} readings over ${(2 / ORION.WAIT_BLINK_HZ).toFixed(1)} s, from ${shown(waits[0])} to ${shown(waits.reduce((low, look) => (sum(look.amber) < sum(low.amber) ? look : low)))}; standing about, ${shown(stood)}`);
 
   // The story opens that door: the box, the puzzle, and the bolts drawn.
   await atBox(page, door);
@@ -1291,6 +1426,7 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
   await place(page, -22, 22, 0);
   await stand(page, -27, 22, -22, 1, 22);
   await gameSeconds(page, 1);
+  const [stood] = await quietLamps(page);
   const lines = [];
   const legs = [];
 
@@ -1317,6 +1453,10 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
       const turned = Math.abs(half(s.yaw - Math.atan2(-(s.px - s.x), -(s.pz - s.z))));
       check(`[A5b] ${name}: when the player stops following, it stops too and turns to look for them`, s.waiting && s.still && turned < ORION.ATTEND_ANGLE + 0.15 && gap < ORION.LEASH_FAR + 6, `${gap.toFixed(1)} m ahead, ${((turned * 180) / Math.PI).toFixed(0)} degrees off facing them`);
       check(`[S6.5] ${name}: its lamps show it is waiting`, s.lamp === 'wait' || s.lamp === 'talk', s.lamp);
+      // As drawn, once its call to the player is a second past: over two blinks of the lamp it waits with.
+      await until(page, `${name}: its call to the player to be a second past`, (v) => quietFor(v) >= 1 && v.waiting && v.still, 40);
+      const waits = await lampSamples(page, 2 / ORION.WAIT_BLINK_HZ);
+      check(`[S6.5] ${name}: as drawn, the lamps it waits with are not the ones it stands about with, and one of them blinks`, waits.length >= 6 && waits.every((look) => !sameLamps(look, stood) && look.other.length === 0) && blinks(waits) && (await snap(page)).waiting, `${waits.length} readings over ${(2 / ORION.WAIT_BLINK_HZ).toFixed(1)} s, from ${shown(waits[0])} to ${shown(waits.reduce((low, look) => (sum(look.amber) < sum(low.amber) ? look : low)))}; standing about, ${shown(stood)}`);
       check(`[G3] ${name}: where it waits is no doorway`, inDoorway(s.x, s.z) === null, inDoorway(s.x, s.z) ?? '');
       await page.evaluate(() => {
         const T = window.__orionTest;

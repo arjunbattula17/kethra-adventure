@@ -40,8 +40,8 @@ is a row here, and every test and picture a row names exists.
 | S1.4b | Subtle wear | body.ts `wear`, and the cut edges worn to the steel | S body-feet.jpg; H |
 | S1.4c | Realistic mechanical detailing | body.ts `fastener`, `plate`, `grille`, and a mark every five centimetres down each leg | S body-feet.jpg, body-back.jpg |
 | S1.5 | Dark painted steel, in the Wren's near-black and gunmetal | body.ts `PAINT`; one `MeshStandardMaterial`, roughness 0.6, metalness 0.35 | S body-three-quarter.jpg; H |
-| S1.6a | Small amber status lights integrated into the body | `ORION.LAMP_AMBER`; the corner and side lamps (body.ts `CORNER`, `MARKER`, `SIDE_LAMP`) | B as S6.5b; S body-top.jpg |
-| S1.6b | Small cool-white status lights integrated into the body | `ORION.LAMP_COOL`; the collar lamps and the display's lines (body.ts `COLLAR`, `LINE`, `CURSOR`) | B as S6.5b; S card.jpg |
+| S1.6a | Small amber status lights integrated into the body | `ORION.LAMP_AMBER`; the corner and side lamps, and the display's cursor (body.ts `CORNER`, `MARKER`, `SIDE_LAMP`, `CURSOR`) | B; S body-top.jpg |
+| S1.6b | Small cool-white status lights integrated into the body | `ORION.LAMP_COOL`; the collar lamps and the display's lines (body.ts `COLLAR`, `LINE`) | B; S card.jpg |
 | S1.7 | No human face, head, eyes or humanoid proportions | body.ts builds slabs, an axle, legs and pads, and nothing else | S body-front.jpg, body-back.jpg |
 | S1.8 | No wheels, tracks or conventional humanoid legs | it moves only by `OrionGait`: one pair of slabs planted, the other pair swung | N; S walk-2.jpg |
 | S1.9 | Recognizably a four-slab walking robot, and an original one: no borrowed name, lettering, logo or lines | its markings are its own (`paintSkin`: ORION, WALKING FRAME, one to four tally marks); its lines, lines.ts | N; S body-top.jpg; H |
@@ -143,7 +143,7 @@ is a row here, and every test and picture a row names exists.
 | S6.3 | Soft clicks when it stops | `OrionSounds.click` on `reach` and `settle` | N; B; H |
 | S6.4 | A restrained electronic communication sound when initiating dialogue | `OrionMind.notes`: one for each hail and each line it begins, `ORION.NOTE_GAP` apart at least; `OrionSounds.chirp` (Orion.ts `update`) | N; B; H |
 | S6.5 | Its lights respond to its state | `OrionMind.lamp`; `OrionBody.light` | B |
-| S6.5a | A gentle amber while idle | `ORION.LAMPS.idle` | B as S6.5b |
+| S6.5a | A gentle amber while idle | `ORION.LAMPS.idle` | B |
 | S6.5b | A different, restrained light while it communicates | `ORION.LAMPS.talk`: the display's lines fill in, cool white | B; S card.jpg |
 | S6.6 | No real-time lights: emissive only | body.ts: the lamps are texels of an emissive map | B; P |
 
