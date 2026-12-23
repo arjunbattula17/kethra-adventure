@@ -47,6 +47,16 @@ const VIEWS = {
   'port-link': ['pilot', -25.2, 70, 0],
   'stbd-link': ['pilot', -5.2, 70, 0],
   'drive-core': ['pilot', -15.2, 70, 0],
+  // Behind the doors that open by themselves, just inside each: the room, and the hallway it opens from.
+  'med-bay': ['pilot', -18.2, 44, 90],
+  'med-bay-capsules': ['pilot', -26.4, 44, 90],
+  security: ['pilot', -12, 44, 270],
+  'staff-room': ['pilot', 0, 17, 270],
+  'crew-quarters': ['pilot', -26.4, 30.2, 90],
+  survey: ['pilot', 0, 26, 270],
+  'life-support': ['pilot', -34.4, 14, 90],
+  comms: ['pilot', -34.4, 2, 90],
+  deflectors: ['pilot', -11.2, 5.2, 180],
   outro: ['pilot', SEATS.helm.stand.x, SEATS.helm.stand.z, 0, 'helm'],
 };
 // --legacy measures the archived game's cabin the same way (git switch archive/full-game, build,

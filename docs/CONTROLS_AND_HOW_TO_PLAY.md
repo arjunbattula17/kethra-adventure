@@ -13,8 +13,9 @@ Your survey ship, the Wren, went dark past the edge of the charts. You wake on i
 lights out, alone, and bring the ship back one level at a time: BLACKOUT (find Electrical and
 restore the power), TURRET (get into the turret bay and clear the rocks round the ship) and BRIDGE
 (get onto the bridge and take the helm). The whole ship can be walked: a Commons in the middle,
-hallways with signs at every junction, a hold, two engine rooms and the drive core. It takes
-about four and a half minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
+hallways with signs at every junction, a hold, two engine rooms with their drives running, the
+drive core, and eight more rooms to look round if you like. It takes about four and a half
+minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
 
 ## Target audience
 Players aged 10 and up who like exploration and puzzle games. Every puzzle can be retried at once,
@@ -74,8 +75,8 @@ Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 ## How to play
 A yellow arrow floats over whatever there is to do next. When that is in another room, a yellow
 chevron at the edge of the screen points to the doorway that leads to it. The line at the top left
-says what the objective is, and the map at the lower left shows the whole ship, where you are and
-where the objective is. Walk up to it and press `E`.
+says what the objective is, and the map at the lower left shows the rooms round you, where you are
+and which way the objective lies. Walk up to it and press `E`.
 
 **The levels.** A card names each level as it starts and again when it is complete. The game saves
 at each. **Levels** on the title screen starts again from any level you have already reached.
@@ -126,14 +127,31 @@ at each. **Levels** on the title screen starts again from any level you have alr
 10. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view, its
     status readout, and one of the endings below.
 
-**Other doors.** Six rooms are sealed for this voyage (Infirmary, Security, Survey Office, Life
-Support, Comms and Deflectors). Their doors show a red lamp, and ORION says why each stays shut.
 The Bridge door cannot be opened before the rocks are cleared; ORION says so if you try.
 
+**The other rooms (optional).** Once the power is back, the doors of eight more rooms slide open as
+you walk up to them, and shut behind you: Comms and Deflectors off the fore corridor, Life Support
+off the port passage, the Staff Room, the Survey Office and the Crew Quarters off the Commons, and
+the Med Bay and Security off the aft spine. In the blackout they have no power and stay shut. No
+level needs any of them. Each has a few things to use with `E`: the three cold-sleep capsules in
+the Med Bay, the camera desk and the lock board in Security, the lockers, a letter and your own
+bunk in the Crew Quarters, the chart table, the air filters, the headset and the deflector banks.
+A few of the ship's older rooms have something to read as well.
+
+**Sitting down.** Some of those are seats, or something to lean over: the view moves there and you
+can look around. Press `E` again, or any key that walks, to get up.
+
+**The engine rooms (optional).** Each drive runs through a slow cycle: four pistons in turn, a pulse
+in the core, and a big release of steam every fourth time. A ladder at each end of a drive goes up
+to a catwalk beside it: walk into it to climb, and walk on at the top. The rooms shake the view a
+little; **Camera shake** in Settings turns that down or off.
+
 **The map.** It turns so that the way you face is up; Settings has a switch to keep the bow up
-instead. Rooms you have not been to are dim. A padlock marks a locked door and the yellow dot is
-the objective. A small diamond marks each thing of the aft check, hollow until you have looked it
-over. `M` hides it and shows it.
+instead. A room appears on it once you have looked into it. A padlock marks a locked door and the
+yellow dot is the objective. A small diamond marks each thing of the aft check, hollow until you
+have looked it over. Two short bars with a gap between them are a door that opens by itself, and
+with each of those rooms the map draws what stands out in it: three capsules, a round chart table,
+four tanks. `M` hides the map and shows it.
 
 **The aft check (optional).** Once the power is back, a second line under the objective reads
 "Optional: check the aft systems (0 / 4)". ORION cannot see aft of the Commons, and asks you to
@@ -175,8 +193,8 @@ misses. The turret offers aim assist, and its rocks slow down if a round has had
 
 **Pausing.** `Esc` opens the pause menu: resume, settings, controls, restart from the last
 checkpoint, or save and quit to the title. Settings has volume (master, music, effects), graphics
-quality, reduced motion, text size, mouse sensitivity, and switches for the controls list and the
-map.
+quality, reduced motion, text size, mouse sensitivity, camera shake, and switches for the controls
+list and the map.
 
 **Sound.** The speaker button in the top right corner of every screen (or `N`) turns all sound
 off and on. The volume sliders are in Settings.

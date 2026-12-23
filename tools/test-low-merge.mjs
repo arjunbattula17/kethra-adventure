@@ -46,6 +46,17 @@ const SPOTS = {
   'the port link': [-25.2, 70],
   'the starboard link': [-5.2, 70],
   'the drive core': [-15.2, 70],
+  // Behind the doors that open by themselves: just inside each, where the hallway shows as well, and further in.
+  'the Med Bay, at its door': [-18.4, 44],
+  'the Med Bay, middle': [-24.5, 44.5],
+  Security: [-11.8, 44],
+  'the Staff Room': [0.2, 17],
+  'the Crew Quarters': [-26.6, 30.2],
+  'a cabin': [-32.2, 33.4],
+  'the Survey Office': [0.2, 26],
+  'Life Support': [-34.6, 14],
+  Comms: [-34.6, 2],
+  'the Deflectors': [-11.2, 5.4],
 };
 const BEARINGS = 24;
 const TILTS = [0, -0.5, 0.5];

@@ -27,8 +27,16 @@ import type { Portal, ZoneId } from './shipLayout';
  * shows as the dark beyond a far doorway.
  */
 export const REACH = { full: { depth: 4, sliver: 0.01 }, low: { depth: 3, sliver: 0.035 } } as const;
-/** An opening this close is in view whichever way the eye faces: the player is in it. */
+/**
+ * An opening this close is in view whichever way the eye faces: the player is in it, or near enough to
+ * see its frame, which belongs to the zone on one side of it (doorway.ts).
+ *
+ * A door that opens by itself has half its frame in each zone, so there the jambs' bearings are used as
+ * soon as the eye is back out of the frame (IN_FRAME). Without that, a step inside the Staff Room the
+ * whole Commons was drawn, and the Watch Room beyond it, for someone who could see a third of it.
+ */
 const NEAR = 1.8;
+const IN_FRAME = 0.95;
 /** Added to each side of the eye's own view: looking up or down widens what the screen's corners take in. */
 const MARGIN = 0.12;
 
@@ -79,7 +87,8 @@ export class ZoneSight {
       // The player's own zone only: standing in or beside an opening sees through all of it.
       let a0 = lo;
       let a1 = hi;
-      const near = depth === 0 && distanceToSegment(x, z, ax, az, bx, bz) < NEAR;
+      const inIt = p.kind !== 'auto' || Math.abs(p.axis === 'z' ? z - p.at : x - p.at) < IN_FRAME;
+      const near = depth === 0 && inIt && distanceToSegment(x, z, ax, az, bx, bz) < NEAR;
       if (!near) {
         // The jambs' bearings from the eye, measured from the way it faces (positive to the left).
         const ta = fold(Math.atan2(-(ax - x), -(az - z)) - yaw);
