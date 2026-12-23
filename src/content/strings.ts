@@ -316,6 +316,7 @@ export const STRINGS = {
   'prompt.life.filter': 'Run the filters',
   'prompt.comms.seat': 'Put on the headset',
   'prompt.commons.herbs': 'Smell the herbs',
+  'prompt.cargo.loader': 'Look at the loader',
   'prompt.elec.bench': 'Look at the breaker',
   'prompt.bridge.plot': 'Read the plot',
   'prompt.turret.tally': 'Read the tally',
@@ -355,6 +356,7 @@ export const STRINGS = {
   'orion.staff.photo': 'Crew of three. Two asleep, one on watch. You.',
   // One thing to look at in each of the older rooms.
   'orion.commons.herbs': 'Basil, mint, one tomato. Mbeki has named the tomato.',
+  'orion.cargo.loader': 'Loader two. Its battery died on day nine. Carrow took it personally.',
   'orion.elec.bench': 'Carrow rebuilt that breaker twice. It held the third time.',
   'orion.bridge.plot': 'Last fix: the edge of the Drift. Nothing since matches.',
   'orion.turret.tally': 'Mbeki holds the record. Carrow says the laser helped.',

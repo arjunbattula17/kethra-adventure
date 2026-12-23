@@ -14,8 +14,8 @@ import { board, checker, openBrowser, standAt, walk } from './lib/browser.mjs';
 
 const { check, finish } = checker();
 const only = process.argv.slice(2);
-/** Every room with something in it to use: the eight behind doors, and one thing each in four of the older ones. */
-const OLDER = ['commons', 'electrical', 'turret', 'bridge'];
+/** Every room with something in it to use: the eight behind doors, and one thing each in five of the older ones. */
+const OLDER = ['commons', 'electrical', 'cargo', 'turret', 'bridge'];
 const rooms = [...AUTO_IDS, ...OLDER].filter((id) => !only.length || only.includes(id));
 const behind = rooms.filter((id) => AUTO_IDS.includes(id));
 const browser = await openBrowser();
@@ -145,7 +145,7 @@ await Promise.all([
   dark(),
   lit(share(['medBay', 'security', 'commons', 'electrical']), 'doorA'),
   lit(share(['staffRoom', 'crewQuarters', 'survey']), 'doorA'),
-  lit(share(['lifeSupport', 'comms', 'deflectors', 'turret', 'bridge']), 'pilot'),
+  lit(share(['lifeSupport', 'comms', 'deflectors', 'cargo', 'turret', 'bridge']), 'pilot'),
 ]);
 await browser.close();
 process.exit(finish());

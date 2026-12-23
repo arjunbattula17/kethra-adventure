@@ -160,7 +160,7 @@ export function countThings(z: ZoneBuild): number {
   const add = (box: THREE.Box3, to: THREE.Box3[]) => {
     if (box.isEmpty()) return;
     const [thin, , long] = dims(box);
-    if (thin < 0.012) return;
+    if (thin < 0.02) return;
     (long > LONG ? runs : to).push(box.clone());
   };
   for (const child of z.group.children) {

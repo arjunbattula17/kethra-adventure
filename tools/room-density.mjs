@@ -14,7 +14,7 @@
 // frames, paint and lettering are not things. The hallways are lanes from end to end, so only their count is given.
 import { writeFileSync } from 'node:fs';
 import { LANDMARKS, PORTALS, SEATS, STATUS_COLUMN, CONSOLE, RELINK_TERMINAL, WAKE_SPOT, ZONES, ZONE_IDS } from '../src/ship/interior/shipLayout.ts';
-import { board, openBrowser, settled } from './lib/browser.mjs';
+import { board, openBrowser } from './lib/browser.mjs';
 
 const MIN = 1.5;
 const MAX = 4;
@@ -24,7 +24,7 @@ const CELL = 0.25;
 
 const browser = await openBrowser();
 const { page } = await board(browser.context, { beat: 'pilot', query: '&density' });
-await settled(page);
+
 const found = await page.evaluate(({ zones }) => {
   const S = window.__DEBUG__.engine.getCurrentScene();
   const out = {};
