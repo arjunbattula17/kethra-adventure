@@ -144,7 +144,7 @@ is a row here, and every test and picture a row names exists.
 | S6.4 | A restrained electronic communication sound when initiating dialogue | `OrionMind.notes`: one for each hail and each line it begins, `ORION.NOTE_GAP` apart at least; `OrionSounds.chirp` (Orion.ts `update`) | N; B; H |
 | S6.5 | Its lights respond to its state | `OrionMind.lamp`; `OrionBody.light` | B |
 | S6.5a | A gentle amber while idle | `ORION.LAMPS.idle` | B |
-| S6.5b | A different, restrained light while it communicates | `ORION.LAMPS.talk`: the display's lines fill in, cool white | B; S card.jpg |
+| S6.5b | A different, restrained light while it communicates | `ORION.LAMPS.talk`: the display's lines fill in, cool white; for its own lines and, while they are up, for those the story tells as ORION (`Senses.speaking`, from `Orion.update`) | N; B; S card.jpg |
 | S6.6 | No real-time lights: emissive only | body.ts: the lamps are texels of an emissive map | B; P |
 
 ## 7 · Performance and technical requirements

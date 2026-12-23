@@ -9,7 +9,7 @@ import { InputManager } from '../../core/InputManager';
 import { RAYCAST_ONLY_LAYER } from '../../player/InteractionSystem';
 import { coachShowing } from '../../ui/CoachMark';
 import type { LevelCard } from '../../ui/LevelCard';
-import { orionSays } from '../../ui/orion';
+import { orionLine, orionSays } from '../../ui/orion';
 import { OrionCard } from '../../ui/OrionCard';
 import { PanelManager } from '../../ui/PanelManager';
 import { SettingsPanel } from '../../ui/SettingsPanel';
@@ -150,6 +150,7 @@ export class Orion {
       az: 0,
       errand: false,
       map: true,
+      speaking: false,
       known: { reached: (beat) => reached(director.beat, beat), seen: director.map.seen },
     };
     this.mind.place(PARK.x, PARK.z, PARK.yaw, false, false);
@@ -278,8 +279,10 @@ export class Orion {
     s.held = this.away() || director.cinematic || director.teaching || !director.free || !scene.player.enabled || PanelManager.isOpen || coachShowing();
     // Someone else's line on screen, or a level's card: it waits, and a moment longer.
     const caption = UIManager.captionEl;
-    if ((caption.classList.contains('visible') && caption.firstChild !== this.ownCaption) || this.levelCard.showing !== null) this.hushUntil = this.clock + ORION.SPEAK_GAP;
+    const other = caption.classList.contains('visible') && caption.firstChild !== this.ownCaption;
+    if (other || this.levelCard.showing !== null) this.hushUntil = this.clock + ORION.SPEAK_GAP;
     s.hushed = this.clock < this.hushUntil;
+    s.speaking = other && caption.firstChild === orionLine;
     const target = director.objective();
     if (target !== this.aimed) this.aim(target);
     // About the aft check: some of it is still to do, and the player is aft of the Commons, where nothing else they are asked to do is.

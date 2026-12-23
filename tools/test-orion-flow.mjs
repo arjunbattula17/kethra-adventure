@@ -1032,6 +1032,9 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
     });
     return { hit, prompt: (await snap(page)).prompt };
   };
+  // The line is the story's, and ORION's: the frame is seen to say it. (Read here, and held against how it stands about further on.)
+  await gameSeconds(page, 0.3);
+  const telling = await snap(page);
   let eye = await eyed(box.x + box.nx * 0.85, box.z + box.nz * 0.85);
   check('[G1] the frame stood square between the player and the lock’s box, E is still the box’s', eye.hit && eye.prompt === t('prompt.box'), `the crosshair ${eye.hit ? 'is' : 'is not'} on the frame; prompt "${eye.prompt}"`);
   // Along the wall from the box, on the side away from the door: the crosshair on the frame alone, the box off to one side of the view.
@@ -1133,6 +1136,8 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   await hail(page);
   await stand(page, -9, 26 - ORION.ATTEND_RANGE - 2, -9, 1, 0);
   s = await until(page, 'the card to go when the player walks off', (v) => v.card === null, 10);
+  const story = lampsOf(telling.lamps);
+  check('[S6.5b] and as drawn while the story told ORION’s line about the door: the frame was seen to say it', telling.caption === says('orion.door.locked') && Object.keys(story.cool).length > Object.keys(stood.cool).length && sum(story.cool) > sum(stood.cool) && story.other.length === 0, `"${telling.caption}", ${shown(story)}`);
   check('[S5.2] walked away from, the card goes of itself', s.card === null && !s.attending);
 
   // Where do I go?

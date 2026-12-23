@@ -63,6 +63,8 @@ export interface Senses {
   errand: boolean;
   /** The minimap is showing: the way it tells can be seen there. */
   map: boolean;
+  /** The line on screen is one of ORION's that the story tells: the frame is seen to say it. */
+  speaking: boolean;
   known: Known;
 }
 
@@ -391,7 +393,7 @@ export class OrionMind {
       else if (this.mode === 'showing') this.show();
       this.voice(s, dp);
       // Speaking, and not walking: it stands a little taller, turned to the player.
-      if (this.time < this.talkUntil && cmd.speed === 0) {
+      if ((this.time < this.talkUntil || s.speaking) && cmd.speed === 0) {
         cmd.rise = Math.max(cmd.rise, c.TALK_RISE);
         if (Number.isNaN(cmd.face)) cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
       }
@@ -401,7 +403,7 @@ export class OrionMind {
     // While another line is up E opens no card; one that is up it still puts away.
     this.offering = this.awake >= 1 && !s.held && (!s.hushed || this.attending);
     this.lamp =
-      this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil ? 'talk' : this.waiting || this.shutDoor >= 0 ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
+      this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil || (s.speaking && this.awake >= 1) ? 'talk' : this.waiting || this.shutDoor >= 0 ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
   }
 
   /** The player's speed, from where they were a frame ago; a jump too far to have been walked is a new start. */

@@ -773,7 +773,7 @@ class Sim {
     this.time = 0;
     this.lines = new OrionLines(stream(seed), (key) => this.kept.push({ key, at: this.time }));
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
-    this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, errand: false, map: true, known };
+    this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, errand: false, map: true, speaking: false, known };
     if (twisted) {
       // One twist where it stands first, so that the pair it last stood on is the other one.
       this.gait.place(at[0], at[1], at[2] - 0.3);
@@ -2205,6 +2205,45 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   const files = ['ship/orion/Orion.ts', 'ship/orion/mind.ts', 'ship/orion/lines.ts', 'ui/orion.ts', 'ui/OrionCard.ts', 'audio/orionSounds.ts'];
   const saving = files.filter((file) => /\bSaveSystem\b|\blocalStorage\b/.test(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')));
   check('[S5.8] the frame and its lines write no save of their own: the story’s checkpoints stay the only ones', saving.length === 0, saving.length ? `the save is written from ${saving.join(', ')}` : `${files.length} files`);
+}
+
+// ORION is the ship's voice as well: the story tells lines of its own in the same captions, and while one of those is
+// up the frame is seen to be speaking, as it is for a line it begins itself.
+{
+  /** A line of the story's up for `seconds`: the lamps it shows meanwhile, and how tall it stands by the end. */
+  const told = (sim, seconds, each) => {
+    const lamps = new Set();
+    sim.s.speaking = sim.s.hushed = true;
+    sim.run(seconds, each, () => {
+      lamps.add(sim.mind.lamp);
+      return false;
+    });
+    sim.s.speaking = sim.s.hushed = false;
+    return { lamps: [...lamps].join(), axle: sim.gait.pose.axle };
+  };
+  const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+  sim.run(1);
+  sim.ask('with');
+  sim.run(20, () => {}, () => sim.said.length === 1 && sim.time > sim.upUntil + 2);
+  const quiet = { lamp: sim.mind.lamp, axle: sim.gait.pose.axle };
+  const standing = told(sim, 5);
+  sim.run(2);
+  const gone = { lamp: sim.mind.lamp, axle: sim.gait.pose.axle };
+  check(
+    '[S6.5b] while the story tells a line of ORION’s, the frame standing with the player is seen to say it: the lamps it talks with, a little taller, and as before once the line is gone',
+    quiet.lamp === 'idle' && standing.lamps === 'talk' && Math.abs(standing.axle - quiet.axle - ORION.TALK_RISE) < 0.005 && gone.lamp === 'idle' && Math.abs(gone.axle - quiet.axle) < 0.005 && sim.said.length === 1,
+    `lamps ${quiet.lamp}, then ${standing.lamps}, then ${gone.lamp}; ${((standing.axle - quiet.axle) * 100).toFixed(1)} cm taller, then ${((gone.axle - quiet.axle) * 100).toFixed(1)}`,
+  );
+  sim.send(...centre('cargo'));
+  sim.run(3, (dt) => sim.walking(dt));
+  const from = [sim.gait.pose.x, sim.gait.pose.z];
+  const walking = told(sim, 3, (dt) => sim.walking(dt));
+  const went = Math.hypot(sim.gait.pose.x - from[0], sim.gait.pose.z - from[1]);
+  check('[S6.5b] walking with them it goes on walking, with the lamps it talks with', walking.lamps === 'talk' && went > 3, `lamps ${walking.lamps}; ${went.toFixed(1)} m in 3 s`);
+  const asleep = new Sim({ at: [-24.4, 24.9, -Math.PI / 2], player: [-22, 24.9], awake: false, met: false, powered: false });
+  asleep.run(1);
+  const slept = told(asleep, 3);
+  check('[S5.9] asleep, it shows none of that: the story speaks and its one dim lamp is as it was', slept.lamps === 'sleep' && asleep.mind.mode === 'asleep', `lamps ${slept.lamps}`);
 }
 
 // Its two notes: for each dialogue it begins, hailed or of its own.
