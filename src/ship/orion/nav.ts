@@ -676,7 +676,9 @@ export class OrionNav {
   /**
    * Finds a way as `route` does and rounds it as `ease` does, round someone standing at (`px`,
    * `pz`): it keeps `PASS` off them where it keeps `CLEAR_TIGHT` off a wall, and more where it
-   * has the room. False when there is no such way; `out` is then empty.
+   * has the room. False when there is no such way; `out` is then empty. Someone in the mouth of an
+   * opening is not gone round: the way is straight through it, and through them, and it is for the
+   * walk to stop short (OrionMind.inWay).
    */
   round(sx: number, sz: number, gx: number, gz: number, px: number, pz: number, out: NavPath): boolean {
     const c = this.cfg;

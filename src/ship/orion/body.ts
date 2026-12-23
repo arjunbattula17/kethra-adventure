@@ -52,6 +52,17 @@ const PAD_D = 0.125;
 const PAD_CUT_W = 0.03;
 const PAD_CUT_D = 0.07;
 const PAD_H = 0.028;
+/** The pad's outline from above, corner by corner. */
+const PLATE: readonly (readonly [number, number])[] = [
+  [PAD_W, -PAD_D + PAD_CUT_D],
+  [PAD_W - PAD_CUT_W, -PAD_D],
+  [-PAD_W + PAD_CUT_W, -PAD_D],
+  [-PAD_W, -PAD_D + PAD_CUT_D],
+  [-PAD_W, PAD_D - PAD_CUT_D],
+  [-PAD_W + PAD_CUT_W, PAD_D],
+  [PAD_W - PAD_CUT_W, PAD_D],
+  [PAD_W, PAD_D - PAD_CUT_D],
+];
 /** A lamp's face stands this far proud of the steel it is set in. */
 const PROUD = 0.0025;
 
@@ -252,22 +263,12 @@ export function buildShell(): Shell {
 
     // The pad: a plate with its corners cut, and the turntable the ankle stands on.
     const pad = PAD_PIECE + slab;
-    const plate: [number, number][] = [
-      [PAD_W, -PAD_D + PAD_CUT_D],
-      [PAD_W - PAD_CUT_W, -PAD_D],
-      [-PAD_W + PAD_CUT_W, -PAD_D],
-      [-PAD_W, -PAD_D + PAD_CUT_D],
-      [-PAD_W, PAD_D - PAD_CUT_D],
-      [-PAD_W + PAD_CUT_W, PAD_D],
-      [PAD_W - PAD_CUT_W, PAD_D],
-      [PAD_W, PAD_D - PAD_CUT_D],
-    ];
     for (let k = 0; k < 8; k++) {
-      const [ax, az] = plate[k];
-      const [bx, bz] = plate[(k + 1) % 8];
+      const [ax, az] = PLATE[k];
+      const [bx, bz] = PLATE[(k + 1) % 8];
       shell.face(pad, [[ax, 0, az], [bx, 0, bz], [bx, PAD_H, bz], [ax, PAD_H, az]], [ax + bx, 0, az + bz], (p) => within(STEEL, k / 8, p[1] / PAD_H));
     }
-    shell.face(pad, plate.map(([x, z]): Point => [x, PAD_H, z]), [0, 1, 0], (p) => within(SOLE, 0.5 + p[0] / (2 * PAD_W), 0.5 + p[2] / (2 * PAD_D)));
+    shell.face(pad, PLATE.map(([x, z]): Point => [x, PAD_H, z]), [0, 1, 0], (p) => within(SOLE, 0.5 + p[0] / (2 * PAD_W), 0.5 + p[2] / (2 * PAD_D)));
     sides(shell, pad, 0.06, 0.055, PAD_H, PAD_H + 0.008, STEEL);
     shell.face(pad, [[-0.06, PAD_H + 0.008, -0.055], [0.06, PAD_H + 0.008, -0.055], [0.06, PAD_H + 0.008, 0.055], [-0.06, PAD_H + 0.008, 0.055]], [0, 1, 0], (p) => within(STEEL, 0.5 + p[0] / 0.2, 0.5 + p[2] / 0.2));
   }
@@ -515,7 +516,10 @@ function paintSkin(): THREE.CanvasTexture {
   g.fillRect(944, 440, 76, 100);
   g.strokeStyle = PAINT.lip;
   g.lineWidth = 3;
-  g.strokeRect(948.5, 444.5, 67, 91);
+  g.beginPath();
+  for (const [x, z] of PLATE) g.lineTo(982 + (x / PAD_W) * 33.5, 490 + (z / PAD_D) * 45.5);
+  g.closePath();
+  g.stroke();
   wear(g, rand, 944, 440, 76, 100, 40);
   g.fillStyle = PAINT.steel;
   g.fillRect(944, 548, 76, 60);
@@ -683,7 +687,8 @@ export class OrionBody {
       if (i === CORNER && lamp === 'wait' && !steady && Math.sin(this.clock * ORION.WAIT_BLINK_HZ * Math.PI * 2) < 0) to *= ORION.WAIT_BLINK_LOW;
       // Talking, the display's lines fill in one after another.
       if (i >= LINE && i < CURSOR && lamp === 'talk' && !steady && Math.floor(this.clock * ORION.TALK_STEP_HZ) % 4 < i - LINE) to *= 0.3;
-      const next = Math.abs(to - levels[i]) < 0.004 ? to : levels[i] + (to - levels[i]) * k;
+      // (As `levels` keeps it, or a lamp at rest would never be found unchanged.)
+      const next = Math.abs(to - levels[i]) < 0.004 ? Math.fround(to) : levels[i] + (to - levels[i]) * k;
       if (next === levels[i]) continue;
       levels[i] = next;
       _colour.copy(i === COLLAR || (i >= LINE && i < CURSOR) ? this.cool : this.amber).multiplyScalar(next);

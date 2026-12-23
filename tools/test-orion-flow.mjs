@@ -575,6 +575,7 @@ const snap = (page) =>
       onMap: d.map.orion !== null,
       way: d.map.way ? Array.from(d.map.way.points.slice(0, 2 * d.map.way.count)) : null,
       lamps: T ? T.lamps() : null,
+      lampsSent: o.body.mesh.material.emissiveMap.version,
       saidAt: T && T.spoken.length ? T.spoken[T.spoken.length - 1].at : null,
       saidText: T && T.spoken.length ? T.spoken[T.spoken.length - 1].text : null,
       spoken: T ? T.spoken.length : 0,
@@ -778,14 +779,15 @@ const spokenFor = (text) => 2.5 + 0.35 * wordCount(text.slice(text.indexOf(':') 
 const quietFor = (v) => (v.card !== null ? 0 : v.saidAt === null ? Infinity : v.time - v.saidAt - spokenFor(v.saidText));
 /**
  * The lamps as drawn standing about: read once it has been quiet for two seconds of the game's
- * clock, and again a second later. (By when it last spoke and for how long a line is held, not by
- * its caption: on a machine this slow the caption's clock runs ahead of the game's.)
+ * clock, and again a second later; and how often they were sent to the graphics card in between.
+ * (By when it last spoke and for how long a line is held, not by its caption: on a machine this
+ * slow the caption's clock runs ahead of the game's.)
  */
 async function quietLamps(page) {
   for (let tries = 0; ; tries++) {
     const first = await until(page, 'two seconds with nothing to say', (v) => quietFor(v) >= 2, 120);
     const second = await until(page, 'a second more', (v) => v.time - first.time >= 1, 60);
-    if (second.spoken === first.spoken && second.card === null) return [lampsOf(first.lamps), lampsOf(second.lamps)];
+    if (second.spoken === first.spoken && second.card === null) return [lampsOf(first.lamps), lampsOf(second.lamps), second.lampsSent - first.lampsSent];
     if (tries >= 5) throw new Error('it was never quiet for three seconds');
   }
 }
@@ -959,7 +961,7 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   // Its lamps as they were drawn while it spoke its first line (the reading with most cool white
   // in it, and every reading for anything lit that is no lamp of its two colours), and as they
   // are drawn standing about once it has gone quiet: twice, a second apart.
-  const [idle, later] = await quietLamps(page);
+  const [idle, later, sent] = await quietLamps(page);
   const while1 = [...m.lit, ...(await page.evaluate(() => window.__orionTest.m.lit))].filter((e) => e.at >= said[0].at && e.at <= said[0].at + spokenFor(said[0].text)).map((e) => lampsOf(e.lamps));
   const talk = while1.reduce((most, look) => (most === null || sum(look.cool) > sum(most.cool) ? look : most), null) ?? lampsOf([]);
   talk.other.push(...while1.flatMap((look) => look.other));
@@ -967,6 +969,7 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
   const area = await page.evaluate(() => window.__orionTest.lampArea());
   const share = (tint) => [asleep, idle, talk].flatMap((look) => Object.keys(look[tint])).filter((k, i, all) => all.indexOf(k) === i).reduce((a, k) => a + (area[k] ?? 0), 0);
   check('[S6.5a] standing about, what is drawn of its lamps is mostly amber, gentle (none at full) and steady', Object.keys(idle.amber).length >= 1 && sum(idle.amber) > sum(idle.cool) && levels(idle).every((v) => v < 0.99) && idle.other.length === 0 && sameLamps(idle, later), `${shown(idle)}; a second on, ${shown(later)}`);
+  check('[S7.1] and lamps that stay as they are are not sent to the graphics card again', sent === 0, `${sent} times in that second`);
   check('[S6.5b] while it speaks a different light is drawn: cool-white lamps that are dark when it stands about, and still none over full', Object.keys(talk.cool).length > Object.keys(idle.cool).length && sum(talk.cool) > sum(idle.cool) && levels(talk).every((v) => v <= 1.01) && talk.other.length === 0, `${shown(talk)}; standing about, ${shown(idle)}`);
   check('[S5.9] and the one lamp it sleeps with is dimmer than the same lamp when it is up', Object.entries(asleep.amber).every(([k, v]) => v < (idle.amber[k] ?? 0)), `${shown(asleep)} asleep`);
   const eyes = await page.evaluate(() => window.__orionTest.eyes());

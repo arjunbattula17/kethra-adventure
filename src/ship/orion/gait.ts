@@ -490,6 +490,8 @@ export class OrionGait {
     if (this.coast) most = 0;
     // Four pads on the deck give it next to nothing: it has shed the turn by the time the pair in the air comes down.
     if (this.lifted && !this.landed) most = Math.min(most, (c.TURN_SLEW * Math.max(this.until - c.DOUBLE_SUPPORT * (this.until - this.from) - here, 0)) / pace);
+    // And by the time it stands, if this is its last step: it sheds speed as it goes, and has at least as long again as that takes at this pace.
+    else if (this.last) most = Math.min(most, (c.TURN_SLEW * Math.max(this.until - here, 0)) / pace);
     const want = side * most;
     const slew = c.TURN_SLEW * dt;
     this.spin += want > this.spin ? Math.min(want - this.spin, slew) : Math.max(want - this.spin, -slew);

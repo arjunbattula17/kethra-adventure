@@ -567,6 +567,31 @@ function drive(dt, seconds, command) {
     bends.every((b) => b.round <= 2 && b.slowest >= ORION.SPEED_ROLL * 0.8 && b.modes === ''),
     bends.map((b) => `${Math.round(1 / b.dt)} fps: round in ${b.round.toFixed(2)} s, never under ${b.slowest.toFixed(2)} m/s${b.modes ? `, ${b.modes}` : ''}`).join('; '),
   );
+  // Told to halt at any moment of a bend, it has shed the turn by the time it stands.
+  {
+    const halts = [];
+    for (const speed of [1.7, 2.6, 4.4, 5]) {
+      for (let bend = 0.3; bend < 2.6; bend += 0.4) {
+        for (let wait = 0; wait < 60; wait += 5) {
+          const g = new OrionGait(ORION);
+          g.place(0, 0, 0, 0);
+          const c = { speed, heading: 0, remain: Infinity, face: NaN, rise: 0 };
+          let rate = 0;
+          for (let k = 0; k < 420; k++) {
+            if (k === 120) c.heading = bend;
+            if (k === 124 + wait) c.speed = 0;
+            const { yaw, mode } = g;
+            g.step(DT, c);
+            const now = wrap(g.yaw - yaw) / DT;
+            if (mode === 'walk' && g.mode !== 'walk') halts.push(Math.abs(rate - now));
+            rate = now;
+          }
+        }
+      }
+    }
+    const most = Math.max(...halts);
+    check('[S2.5] brought to a halt in a bend, it has shed the turn by the time it stands: its rate drops no more in that frame than in any other', halts.length > 250 && most <= 1.5 * ORION.TURN_SLEW * DT, `${halts.length} halts: ${most.toFixed(2)} rad/s at most, of ${(1.5 * ORION.TURN_SLEW * DT).toFixed(2)}`);
+  }
   // A turn on the move has weight: its rate gathers and sheds, and it does not stand still with the turn half made.
   {
     const turns = [
