@@ -4,8 +4,10 @@
 // older rooms that were filled out. It writes the pictures and a contact sheet that shows them by room.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/capture-rooms.mjs [outDir] [--only portEngine,medBay,...] [--size 1280x720]
+//   node tools/capture-rooms.mjs [outDir] [--only portEngine,medBay,...] [--shots med-bay-door,...] [--size 1280x720]
 //     (CDP=... to use a browser already running: tools/lib/browser.mjs)
+//
+// --only takes some rooms again and --shots some pictures, by file name; the sheet keeps the rest.
 //
 // Where to stand is chosen by eye, so a room that changes shape needs its spots looked at again. The
 // "before" pictures are the ship tour's (docs/screens/ship-tour), taken before any of this. The sheet's
@@ -19,6 +21,7 @@ const args = process.argv.slice(2);
 const flag = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const outDir = args[0] && !args[0].startsWith('--') ? args[0] : 'docs/screens/engines-and-rooms';
 const only = flag('only', '').split(',').filter(Boolean);
+const named = flag('shots', '').split(',').filter(Boolean);
 const [width, height] = flag('size', '1280x720').split('x').map(Number);
 mkdirSync(outDir, { recursive: true });
 
@@ -46,12 +49,13 @@ const ROOMS = [
     views: [
       V('door', 'From the doorway', -24, 58, 90, 6, 1.7, { low: true }),
       V('forward', 'From the forward end, at the start of a stroke', -24.7, 53.3, 128, 8),
-      V('beside', 'Under the pistons, at the railing', -28, 57.6, 104, 14),
+      V('beside', 'At the railing, by the containment rings', -26.9, 60.6, 72, 8),
       V('catwalk', 'On the catwalk, looking along the four pistons', -33.9, 63.1, 0, -6, 6.42, { low: true }),
       V('piston', 'Beside a piston, from the catwalk', -34.4, 57.6, 262, -12, 6.42),
       V('outboard', 'The outboard side, by the aft ladder', -37.5, 61.6, 315, 0),
-      V('release', 'The big release, every fourth cycle', -24.7, 53.3, 128, 8, 1.7, { js: release('port', 0.45), low: true }),
-      V('release-aft', 'The big release, from the aft end', -24.7, 62.6, 52, 10, 1.7, { js: release('port', 0.4) }),
+      V('release', 'The big release, every fourth cycle: the stack opens', -24.7, 53.3, 126, 17, 1.7, { js: release('port', 0.62), low: true }),
+      V('release-after', 'A second later, running out under the ceiling', -24.7, 53.3, 126, 17, 1.7, { js: release('port', 1.3) }),
+      V('release-catwalk', 'The big release, from the catwalk', -33.9, 63.1, 340, 2, 6.42, { js: release('port', 0.8) }),
     ],
     dark: [
       V('dark-door', 'Idling, before the power is back', -24, 58, 90, 4),
@@ -68,7 +72,7 @@ const ROOMS = [
       V('aft', 'From the aft end of its walkway', -5.6, 62.9, 318, 8),
       V('outboard', 'The outboard side, by the aft ladder', 7.1, 61.4, 52, 10),
       V('catwalk', 'On the catwalk, looking along the four pistons', 2.5, 63.2, 20, -8, 6.42),
-      V('release', 'The big release, every fourth cycle', -5.6, 53.3, 232, 8, 1.7, { js: release('stbd', 0.45) }),
+      V('release', 'The big release, every fourth cycle', -5.7, 53.3, 234, 17, 1.7, { js: release('stbd', 0.7) }),
     ],
     dark: [V('dark-door', 'Idling, before the power is back', -6.4, 58, 270, 4), V('dark-aft', 'Idling, from the aft end', -5.6, 62.9, 318, 8)],
   },
@@ -80,7 +84,8 @@ const ROOMS = [
       V('door', 'From the doorway: the three capsules', -18, 44, 90, 0, 1.7, { low: true }),
       V('capsules', 'The capsules, close to', -26, 44, 90, -4, 1.7, { low: true }),
       V('sleeper', 'One of the two asleep', -28.2, 42.2, 140, -24, 1.8, { low: true }),
-      V('empty', 'The player’s own capsule, open', -26.9, 41.9, 72, -10),
+      V('empty', 'The player’s own capsule, open and made up', -26.3, 46, 112, -10),
+      V('mbeki', 'Mbeki’s capsule', -26.9, 41.9, 72, -10),
       V('monitors', 'Sitting at the monitors', -25, 48.62, 180, 0, 1.47, { low: true }),
       V('back', 'From the capsules, back to the door', -26.3, 46.6, 300, -6),
       V('table', 'Sitting on the examination table', -24.35, 40.55, 90, -3, 1.5),
@@ -89,7 +94,7 @@ const ROOMS = [
   {
     id: 'security',
     title: 'Security',
-    about: 'A wall of nine camera pictures, one of them live, a desk to sit at, a lock board and the evidence lockers.',
+    about: 'Eight monitors going round twelve of the ship’s cameras, the door-lock board in the middle of them, and a curved desk to sit at.',
     views: [
       V('door', 'From the doorway: the camera wall', -12.4, 44, 270, 0),
       V('desk', 'Sitting at the desk', -6.05, 44.05, 270, 5, 1.27),
@@ -100,7 +105,7 @@ const ROOMS = [
   {
     id: 'staffRoom',
     title: 'Staff Room',
-    about: 'Where the crew sat down together: a sofa under a window, a kitchen, a bookshelf, and a board of their own photographs.',
+    about: 'The one warm room aboard: a wide sofa looking out of a wide window, a kitchen, books, a game nobody has finished, and the crew’s board of photographs.',
     views: [
       V('door', 'From the doorway: the sofa under the window', -0.5, 17, 270, -3),
       V('sofa', 'Sitting on the sofa', 5.78, 17, 270, 3, 1.06),
@@ -112,7 +117,7 @@ const ROOMS = [
   {
     id: 'crewQuarters',
     title: 'Crew Quarters',
-    about: 'Three cabins open to a corridor, each kept the way its owner kept it: Carrow’s, Mbeki’s and the player’s.',
+    about: 'A short corridor with the ship’s crest at its end and three cabins off it, each kept the way its owner keeps it. The player’s bed has not been slept in.',
     views: [
       V('door', 'From the doorway, along the corridor', -26, 30.2, 90, -1),
       V('carrow', 'Carrow’s cabin', -27.7, 31.5, 180, -6),
@@ -124,7 +129,7 @@ const ROOMS = [
   {
     id: 'survey',
     title: 'Survey Office',
-    about: 'The voyage on paper: a round chart table, the route from day 1 to day 23, and the three freighters that were lost.',
+    about: 'What the ship was sent out to do: a round table with the Drift standing over it in light, and among its stars one that is on no chart.',
     views: [
       V('door', 'From the doorway: the chart table', -0.5, 26, 270, -3),
       V('chart', 'Leaning over the chart', 2.78, 26.9, 270, -12, 1.72),
@@ -135,7 +140,7 @@ const ROOMS = [
   {
     id: 'lifeSupport',
     title: 'Life Support',
-    about: 'Four tall tanks of green water that make the ship’s air, a wall of fans, and filters that can be run.',
+    about: 'Four tall tanks of green water that make the ship’s air, and the fans and filters that carry it round.',
     views: [
       V('door', 'From the doorway: the four tanks', -34, 14, 90, 6),
       V('tanks', 'Among the tanks', -39.8, 15.4, 100, 8),
@@ -146,7 +151,7 @@ const ROOMS = [
   {
     id: 'comms',
     title: 'Comms',
-    about: 'The radio rack, still listening to the signal that came on day 22.',
+    about: 'The long-range radio, still tuned to the signal that came on day 22: drawn on the scope, printed down onto the floor, and in the headset for anyone who sits down.',
     views: [
       V('door', 'From the doorway: the radio rack', -34.1, 1.8, 84, 2),
       V('seat', 'Sitting with the headset on', -38.9, 0.7, 90, 14, 1.32),
@@ -157,36 +162,36 @@ const ROOMS = [
   {
     id: 'deflectors',
     title: 'Deflectors',
-    about: 'The ring that makes the field round the ship, turning on nothing, and the banks that feed it.',
+    about: 'A ring turning on nothing with the deflector field standing in it, the banks that feed it, and a board of the hull with the one square something got through.',
     views: [
-      V('door', 'From the doorway: the ring', -11, 4.7, 172, 3),
+      V('door', 'From the doorway: the ring', -11.2, 3.3, 182, 4),
       V('banks', 'The capacitor banks', -11.6, 8.6, 300, 2),
       V('hull', 'The hull board', -8.4, 7, 85, 2),
-      V('charge', 'The charging handle', -9.6, 6.8, 325, -4),
+      V('charge', 'Where the banks are charged by hand', -9.6, 6.8, 325, -4),
     ],
   },
   {
     id: 'commons',
     title: 'Commons, filled out',
-    about: 'A herb bed, benches and a noticeboard round the column in the middle of the ship.',
+    about: 'A bed of herbs under a lamp between the mess and the galley, and a small table by it.',
     before: [['commons-inside-2-lit.jpg', 'Looking forward']],
-    views: [V('middle', 'From the middle, looking aft', -14.2, 28, 135, -8), V('herbs', 'The herb bed', -8, 31, 300, -10)],
+    views: [V('wide', 'From the forward starboard corner', -4.4, 14.6, 142, -4), V('herbs', 'The herb bed', -8, 31, 300, -10), V('gym', 'The aft port corner', -14.2, 28, 135, -8)],
   },
   {
     id: 'electrical',
     title: 'Electrical, filled out',
-    about: 'A workbench with a breaker in pieces on it, spare cable and a ladder.',
+    about: 'A bench where a breaker is being mended, two drums of cable, and a battery that has been wheeled in.',
     before: [['electrical-from-commons-lit.jpg', 'From the Commons']],
     views: [V('door', 'From the Commons end', -26, 22.4, 110, -6)],
   },
   {
     id: 'bridge',
     title: 'Bridge, filled out',
-    about: 'A plotting table and two side stations. The helm’s crew panel changes once the player has been to the Med Bay.',
+    about: 'A plotting table, the ship’s gyro, and rails either side of the way to the helm. The helm’s crew panel changes once the player has seen the capsules.',
     before: [['bridge-from-fore-corridor-lit.jpg', 'From the door']],
     views: [
       V('door', 'From the door', -15.2, -0.9, 0, 2),
-      V('plot', 'The plotting table, from the helm', -14.2, -8, 125, -8),
+      V('plot', 'The plotting table', -17.4, -5.4, 127, -14),
       V('crew-before', 'The crew panel at the helm, before the Med Bay', -13.3, -9.9, 0, -16, 1.6, { js: 'S.ship.bridge.setCrew(false);' }),
       V('crew-after', 'The crew panel, once the capsules have been seen', -13.3, -9.9, 0, -16, 1.6, { js: 'S.ship.bridge.setCrew(true);' }),
     ],
@@ -194,16 +199,16 @@ const ROOMS = [
   {
     id: 'turret',
     title: 'Turret Bay, filled out',
-    about: 'Charge racks, a bench and the gunner’s tally on the wall.',
+    about: 'What the laser runs on, the lens it is waiting for, and the crew’s tally of rocks shot.',
     before: [['turret-from-fore-corridor-lit.jpg', 'From the fore door']],
     views: [V('door', 'From inside the fore door', -28.6, 5.2, 215, -6), V('tally', 'The bench and the racks', -30.2, 10.8, 300, -2)],
   },
   {
     id: 'cargo',
     title: 'Cargo Hold, filled out',
-    about: 'A loader, a scale, posts at the engine doorways and tackle on the wall.',
+    about: 'A loader by the loading door, a scale and a desk to check things off at, posts at the engine doorways and tackle on the port wall.',
     before: [['cargo-from-aft-spine-lit.jpg', 'From the aft spine']],
-    views: [V('door', 'From the aft spine', -15.2, 53, 180, -4), V('loader', 'The loader', -13.6, 59.6, 240, -10), V('tackle', 'The tackle wall', -19.4, 59.4, 120, -8)],
+    views: [V('door', 'From the aft spine', -15.2, 53, 180, -4), V('loader', 'The loader', -11.6, 58.4, 216, -8), V('tackle', 'The tackle wall', -19.4, 59.4, 120, -8)],
   },
   {
     id: 'doors',
@@ -222,7 +227,7 @@ const browser = await openBrowser();
 
 /** One visit aboard at a beat and a tier, and every picture that wants it. */
 async function visit({ beat, tier, pick, suffix, state }) {
-  const shots = wanted.flatMap((r) => pick(r).map((v) => ({ room: r.id, ...v })));
+  const shots = wanted.flatMap((r) => pick(r).map((v) => ({ room: r.id, file: `${kebab(r.id)}-${v.name}${suffix}`, ...v }))).filter((v) => named.length === 0 || named.includes(v.file));
   if (!shots.length) return;
   const { page, errors } = await board(browser.context, { beat, tier, width, height });
   await settled(page);
@@ -250,7 +255,7 @@ async function visit({ beat, tier, pick, suffix, state }) {
         for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
       }, v.js);
     }
-    const file = `${kebab(v.room)}-${v.name}${suffix}.jpg`;
+    const file = `${v.file}.jpg`;
     // JPEG, as the repo keeps its screenshots (docs/PROGRESS.md, 2026-09-26).
     await page.screenshot({ path: join(outDir, file), type: 'jpeg', quality: 86 });
     taken.push({ room: v.room, file, caption: v.caption, state });

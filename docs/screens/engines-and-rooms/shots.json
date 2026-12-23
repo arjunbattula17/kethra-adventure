@@ -1,0 +1,482 @@
+[
+ {
+  "room": "portEngine",
+  "file": "port-engine-door.jpg",
+  "caption": "From the doorway",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-forward.jpg",
+  "caption": "From the forward end, at the start of a stroke",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-catwalk.jpg",
+  "caption": "On the catwalk, looking along the four pistons",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-piston.jpg",
+  "caption": "Beside a piston, from the catwalk",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-outboard.jpg",
+  "caption": "The outboard side, by the aft ladder",
+  "state": "Quality"
+ },
+ {
+  "room": "stbdEngine",
+  "file": "stbd-engine-door.jpg",
+  "caption": "From the doorway",
+  "state": "Quality"
+ },
+ {
+  "room": "stbdEngine",
+  "file": "stbd-engine-aft.jpg",
+  "caption": "From the aft end of its walkway",
+  "state": "Quality"
+ },
+ {
+  "room": "stbdEngine",
+  "file": "stbd-engine-outboard.jpg",
+  "caption": "The outboard side, by the aft ladder",
+  "state": "Quality"
+ },
+ {
+  "room": "stbdEngine",
+  "file": "stbd-engine-catwalk.jpg",
+  "caption": "On the catwalk, looking along the four pistons",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-door.jpg",
+  "caption": "From the doorway: the three capsules",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-capsules.jpg",
+  "caption": "The capsules, close to",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-sleeper.jpg",
+  "caption": "One of the two asleep",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-monitors.jpg",
+  "caption": "Sitting at the monitors",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-back.jpg",
+  "caption": "From the capsules, back to the door",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-table.jpg",
+  "caption": "Sitting on the examination table",
+  "state": "Quality"
+ },
+ {
+  "room": "security",
+  "file": "security-door.jpg",
+  "caption": "From the doorway: the camera wall",
+  "state": "Quality"
+ },
+ {
+  "room": "security",
+  "file": "security-desk.jpg",
+  "caption": "Sitting at the desk",
+  "state": "Quality"
+ },
+ {
+  "room": "security",
+  "file": "security-forward.jpg",
+  "caption": "The forward end",
+  "state": "Quality"
+ },
+ {
+  "room": "security",
+  "file": "security-aft.jpg",
+  "caption": "The aft end",
+  "state": "Quality"
+ },
+ {
+  "room": "staffRoom",
+  "file": "staff-room-door.jpg",
+  "caption": "From the doorway: the sofa under the window",
+  "state": "Quality"
+ },
+ {
+  "room": "staffRoom",
+  "file": "staff-room-sofa.jpg",
+  "caption": "Sitting on the sofa",
+  "state": "Quality"
+ },
+ {
+  "room": "staffRoom",
+  "file": "staff-room-kitchen.jpg",
+  "caption": "The kitchen",
+  "state": "Quality"
+ },
+ {
+  "room": "staffRoom",
+  "file": "staff-room-books.jpg",
+  "caption": "The bookshelf and the games table",
+  "state": "Quality"
+ },
+ {
+  "room": "crewQuarters",
+  "file": "crew-quarters-door.jpg",
+  "caption": "From the doorway, along the corridor",
+  "state": "Quality"
+ },
+ {
+  "room": "crewQuarters",
+  "file": "crew-quarters-carrow.jpg",
+  "caption": "Carrow’s cabin",
+  "state": "Quality"
+ },
+ {
+  "room": "crewQuarters",
+  "file": "crew-quarters-mbeki.jpg",
+  "caption": "Mbeki’s cabin",
+  "state": "Quality"
+ },
+ {
+  "room": "crewQuarters",
+  "file": "crew-quarters-player.jpg",
+  "caption": "The player’s cabin",
+  "state": "Quality"
+ },
+ {
+  "room": "crewQuarters",
+  "file": "crew-quarters-letter.jpg",
+  "caption": "Mbeki’s letter, unsent",
+  "state": "Quality"
+ },
+ {
+  "room": "survey",
+  "file": "survey-door.jpg",
+  "caption": "From the doorway: the chart table",
+  "state": "Quality"
+ },
+ {
+  "room": "survey",
+  "file": "survey-chart.jpg",
+  "caption": "Leaning over the chart",
+  "state": "Quality"
+ },
+ {
+  "room": "survey",
+  "file": "survey-far.jpg",
+  "caption": "The desks at the far end",
+  "state": "Quality"
+ },
+ {
+  "room": "survey",
+  "file": "survey-back.jpg",
+  "caption": "From the far corner, back to the door",
+  "state": "Quality"
+ },
+ {
+  "room": "lifeSupport",
+  "file": "life-support-door.jpg",
+  "caption": "From the doorway: the four tanks",
+  "state": "Quality"
+ },
+ {
+  "room": "lifeSupport",
+  "file": "life-support-tanks.jpg",
+  "caption": "Among the tanks",
+  "state": "Quality"
+ },
+ {
+  "room": "lifeSupport",
+  "file": "life-support-fans.jpg",
+  "caption": "The fan wall",
+  "state": "Quality"
+ },
+ {
+  "room": "lifeSupport",
+  "file": "life-support-filters.jpg",
+  "caption": "The filters",
+  "state": "Quality"
+ },
+ {
+  "room": "comms",
+  "file": "comms-door.jpg",
+  "caption": "From the doorway: the radio rack",
+  "state": "Quality"
+ },
+ {
+  "room": "comms",
+  "file": "comms-seat.jpg",
+  "caption": "Sitting with the headset on",
+  "state": "Quality"
+ },
+ {
+  "room": "comms",
+  "file": "comms-printer.jpg",
+  "caption": "The printer and what it has printed",
+  "state": "Quality"
+ },
+ {
+  "room": "comms",
+  "file": "comms-back.jpg",
+  "caption": "From the rack, back to the door",
+  "state": "Quality"
+ },
+ {
+  "room": "deflectors",
+  "file": "deflectors-banks.jpg",
+  "caption": "The capacitor banks",
+  "state": "Quality"
+ },
+ {
+  "room": "deflectors",
+  "file": "deflectors-hull.jpg",
+  "caption": "The hull board",
+  "state": "Quality"
+ },
+ {
+  "room": "deflectors",
+  "file": "deflectors-charge.jpg",
+  "caption": "The charging handle",
+  "state": "Quality"
+ },
+ {
+  "room": "commons",
+  "file": "commons-herbs.jpg",
+  "caption": "The herb bed",
+  "state": "Quality"
+ },
+ {
+  "room": "electrical",
+  "file": "electrical-door.jpg",
+  "caption": "From the Commons end",
+  "state": "Quality"
+ },
+ {
+  "room": "bridge",
+  "file": "bridge-door.jpg",
+  "caption": "From the door",
+  "state": "Quality"
+ },
+ {
+  "room": "bridge",
+  "file": "bridge-crew-before.jpg",
+  "caption": "The crew panel at the helm, before the Med Bay",
+  "state": "Quality"
+ },
+ {
+  "room": "bridge",
+  "file": "bridge-crew-after.jpg",
+  "caption": "The crew panel, once the capsules have been seen",
+  "state": "Quality"
+ },
+ {
+  "room": "turret",
+  "file": "turret-door.jpg",
+  "caption": "From inside the fore door",
+  "state": "Quality"
+ },
+ {
+  "room": "turret",
+  "file": "turret-tally.jpg",
+  "caption": "The bench and the racks",
+  "state": "Quality"
+ },
+ {
+  "room": "cargo",
+  "file": "cargo-door.jpg",
+  "caption": "From the aft spine",
+  "state": "Quality"
+ },
+ {
+  "room": "cargo",
+  "file": "cargo-tackle.jpg",
+  "caption": "The tackle wall",
+  "state": "Quality"
+ },
+ {
+  "room": "doors",
+  "file": "doors-open.jpg",
+  "caption": "Med Bay, opening",
+  "state": "Quality"
+ },
+ {
+  "room": "doors",
+  "file": "doors-commons.jpg",
+  "caption": "Two of them off the Commons",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-dark-door.jpg",
+  "caption": "Idling, before the power is back",
+  "state": "the blackout · Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-dark-catwalk.jpg",
+  "caption": "Idling, from the catwalk",
+  "state": "the blackout · Quality"
+ },
+ {
+  "room": "stbdEngine",
+  "file": "stbd-engine-dark-door.jpg",
+  "caption": "Idling, before the power is back",
+  "state": "the blackout · Quality"
+ },
+ {
+  "room": "stbdEngine",
+  "file": "stbd-engine-dark-aft.jpg",
+  "caption": "Idling, from the aft end",
+  "state": "the blackout · Quality"
+ },
+ {
+  "room": "doors",
+  "file": "doors-dark.jpg",
+  "caption": "The same door in the blackout: shut",
+  "state": "the blackout · Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-door-low.jpg",
+  "caption": "From the doorway",
+  "state": "Performance"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-catwalk-low.jpg",
+  "caption": "On the catwalk, looking along the four pistons",
+  "state": "Performance"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-door-low.jpg",
+  "caption": "From the doorway: the three capsules",
+  "state": "Performance"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-capsules-low.jpg",
+  "caption": "The capsules, close to",
+  "state": "Performance"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-sleeper-low.jpg",
+  "caption": "One of the two asleep",
+  "state": "Performance"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-monitors-low.jpg",
+  "caption": "Sitting at the monitors",
+  "state": "Performance"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-dark-door-low.jpg",
+  "caption": "Idling, before the power is back",
+  "state": "the blackout · Performance"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-beside.jpg",
+  "caption": "At the railing, by the containment rings",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-release.jpg",
+  "caption": "The big release, every fourth cycle: the stack opens",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-release-after.jpg",
+  "caption": "A second later, running out under the ceiling",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-release-catwalk.jpg",
+  "caption": "The big release, from the catwalk",
+  "state": "Quality"
+ },
+ {
+  "room": "stbdEngine",
+  "file": "stbd-engine-release.jpg",
+  "caption": "The big release, every fourth cycle",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-empty.jpg",
+  "caption": "The player’s own capsule, open and made up",
+  "state": "Quality"
+ },
+ {
+  "room": "medBay",
+  "file": "med-bay-mbeki.jpg",
+  "caption": "Mbeki’s capsule",
+  "state": "Quality"
+ },
+ {
+  "room": "staffRoom",
+  "file": "staff-room-board.jpg",
+  "caption": "The crew board",
+  "state": "Quality"
+ },
+ {
+  "room": "deflectors",
+  "file": "deflectors-door.jpg",
+  "caption": "From the doorway: the ring",
+  "state": "Quality"
+ },
+ {
+  "room": "commons",
+  "file": "commons-wide.jpg",
+  "caption": "From the forward starboard corner",
+  "state": "Quality"
+ },
+ {
+  "room": "commons",
+  "file": "commons-gym.jpg",
+  "caption": "The aft port corner",
+  "state": "Quality"
+ },
+ {
+  "room": "bridge",
+  "file": "bridge-plot.jpg",
+  "caption": "The plotting table",
+  "state": "Quality"
+ },
+ {
+  "room": "cargo",
+  "file": "cargo-loader.jpg",
+  "caption": "The loader",
+  "state": "Quality"
+ },
+ {
+  "room": "portEngine",
+  "file": "port-engine-release-low.jpg",
+  "caption": "The big release, every fourth cycle: the stack opens",
+  "state": "Performance"
+ }
+]
