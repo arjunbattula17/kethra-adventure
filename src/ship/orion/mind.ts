@@ -422,21 +422,24 @@ export class OrionMind {
 
   /**
    * Finds a way to a place; with `round`, one that goes round the player if they are standing
-   * still and there is room to. Standing, it takes it up. Walking, it takes it up only if it can
-   * be walked onto at the speed it has (`joins`); if not it keeps the way it is on, the one line
-   * it knows to be clear, walks that to its end, and looks again as it goes and from rest there.
-   * False when there is no way.
+   * still in the way it would take and there is room to. Standing, it takes it up. Walking, it
+   * takes it up only if it can be walked onto at the speed it has (`joins`); if not it keeps the
+   * way it is on, the one line it knows to be clear, walks that to its end, and looks again as it
+   * goes and from rest there. False when there is no way.
    */
   private plan(x: number, z: number, round = false): boolean {
-    const walking = this.gait.mode === 'walk';
+    const g = this.gait;
+    const walking = g.mode === 'walk';
     const to = walking ? this.spare : this.own;
-    const stood = round && this.stopped();
+    const found = this.nav.route(g.x, g.z, x, z, to);
+    if (found) this.nav.ease(to);
+    const stood = found && round && this.stopped() && this.inWay(to, 1, Infinity) >= 0;
     this.stoodX = stood ? this.lastX : NaN;
     this.stoodZ = stood ? this.lastZ : NaN;
-    let found = stood && this.nav.round(this.gait.x, this.gait.z, x, z, this.lastX, this.lastZ, to);
-    if (!found) {
-      found = this.nav.route(this.gait.x, this.gait.z, x, z, to);
-      if (found) this.nav.ease(to);
+    // No way round them: the way it would take, as far along it as it may go.
+    if (stood && !this.nav.round(g.x, g.z, x, z, this.lastX, this.lastZ, to)) {
+      this.nav.route(g.x, g.z, x, z, to);
+      this.nav.ease(to);
     }
     this.stale = false;
     this.plannedAt = this.time;
@@ -456,6 +459,34 @@ export class OrionMind {
     this.progressAt = this.time;
     this.shutDoor = -1;
     return found;
+  }
+
+  /**
+   * How far along a way the player is in it, from where it stands and on from the leg `leg`:
+   * where the way comes nearer them than `PASS`, or than it stands now if that is nearer still,
+   * less `PASS_SPARE`, no farther on than `ahead`. Negative when they are not in it.
+   */
+  private inWay(way: NavPath, leg: number, ahead: number): number {
+    const c = this.cfg;
+    const g = this.gait;
+    const p = way.points;
+    // Standing nearer them than `PASS` already, it is the one in the way, unless its way takes it nearer still.
+    const near = Math.min(c.PASS, Math.hypot(this.lastX - g.x, this.lastZ - g.z)) - c.PASS_SPARE;
+    let fx = g.x;
+    let fz = g.z;
+    let gone = 0;
+    for (let k = leg; k < way.count && gone < ahead; k++) {
+      const ex = p[2 * k] - fx;
+      const ez = p[2 * k + 1] - fz;
+      const len = Math.hypot(ex, ez);
+      const on = len > 1e-6 ? Math.min(len, ((this.lastX - fx) * ex + (this.lastZ - fz) * ez) / len) : 0;
+      // Beside it or behind it as it sets off, they are not in its way.
+      if (on > 0 && gone + on < ahead && Math.hypot(fx + (ex / len) * on - this.lastX, fz + (ez / len) * on - this.lastZ) < near) return gone + on;
+      gone += len;
+      fx = p[2 * k];
+      fz = p[2 * k + 1];
+    }
+    return -1;
   }
 
   /** Whether the player is standing still, or as good as. */
@@ -620,27 +651,13 @@ export class OrionMind {
       if (rest - short <= c.ARRIVE_BAND) return g.still && !this.keeping;
       let limit = Math.min(run, rest - short);
       if (round) {
-        // The player in its way: its way comes nearer them than a way round them would, no farther on than it needs to stop short of them at the pace it is doing.
-        const ahead = Math.max(c.GIVE_WAY_AHEAD, (g.speed * g.speed) / (2 * c.DECEL) + c.GIVE_WAY + c.JOIN_SPARE);
-        let fx = g.x;
-        let fz = g.z;
-        let gone = 0;
-        for (let k = this.leg; k < n && gone < ahead; k++) {
-          const ex = p[2 * k] - fx;
-          const ez = p[2 * k + 1] - fz;
-          const len = Math.hypot(ex, ez);
-          const on = len > 1e-6 ? Math.min(len, ((this.lastX - fx) * ex + (this.lastZ - fz) * ez) / len) : 0;
-          // Beside it or behind it as it sets off, they are not in its way.
-          if (on > 0 && gone + on < ahead && Math.hypot(fx + (ex / len) * on - this.lastX, fz + (ez / len) * on - this.lastZ) < c.PASS - c.PASS_SPARE) {
-            this.barred = true;
-            limit = Math.min(limit, Math.max(0, gone + on - c.GIVE_WAY));
-            // Standing where it has not yet looked for a way round them: it looks.
-            if (!this.keeping && this.stopped() && !(Math.hypot(this.lastX - this.stoodX, this.lastZ - this.stoodZ) < c.PASS_SPARE)) this.stale = true;
-            break;
-          }
-          gone += len;
-          fx = p[2 * k];
-          fz = p[2 * k + 1];
+        // The player in its way, no farther on than it needs to stop short of them at the pace it is doing.
+        const at = this.inWay(this.own, this.leg, Math.max(c.GIVE_WAY_AHEAD, (g.speed * g.speed) / (2 * c.DECEL) + c.GIVE_WAY + c.JOIN_SPARE));
+        if (at >= 0) {
+          this.barred = true;
+          limit = Math.min(limit, Math.max(0, at - c.GIVE_WAY));
+          // Standing where it has not yet looked for a way round them: it looks.
+          if (!this.keeping && this.stopped() && !(Math.hypot(this.lastX - this.stoodX, this.lastZ - this.stoodZ) < c.PASS_SPARE)) this.stale = true;
         }
       }
       if (d > 0.05) cmd.heading = Math.atan2(-(tx - g.x), -(tz - g.z));

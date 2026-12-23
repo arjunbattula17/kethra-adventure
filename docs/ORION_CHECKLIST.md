@@ -84,7 +84,7 @@ is a row here, and every test and picture a row names exists.
 | S3.4 | Environmental observations: occasional and relevant | the `Sight`s given to `OrionMind` (Orion.ts: the sealed doors, the status column); `OrionLines.once` | N |
 | S3.5a | Player awareness: knows when the player is near | `OrionMind.track`, `meet`, `stand` | N as S3.5b; B as S0.1 |
 | S3.5b | Player awareness: looks toward them when appropriate | `OrionMind.stand` turns it to a player who stops close by | N |
-| S3.5c | Player awareness: keeps out of their way | `OrionMind.oncoming`, `sidestep`, `spot`; `OrionNav.spot`, `refuge`; walking, `walk` stops it `ORION.GIVE_WAY` short of a player in its way and `plan` finds its way round one who stands still (`OrionNav.round`, `ORION.PASS`); and it is no collider | N; B as S3.5c, D8 |
+| S3.5c | Player awareness: keeps out of their way | `OrionMind.oncoming`, `sidestep`, `spot`; `OrionNav.spot`, `refuge`; walking, `walk` stops it `ORION.GIVE_WAY` short of a player in its way (`inWay`) and `plan` finds its way round one who stands still in it (`OrionNav.round`, `ORION.PASS`); and it is no collider | N; B as S3.5c, D8 |
 | S3.6 | Idle: stays somewhere believable nearby and does not trail the player | `OrionMind.idle`, `rest`; `OrionNav.parkable` | N; B |
 | S3.7a | Lost-player help: notices when the player seems to need the way | `OrionMind.lost` (`ORION.LOST_WALK`, `LOST_COOLDOWN`) | N |
 | S3.7b | Lost-player help: offers, without interrupting play | `OrionMind.lost`: one line of `ORION_LINES.lost`, and nothing taken from the player | N; B |

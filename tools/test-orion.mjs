@@ -1465,6 +1465,59 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S3.5c] a player standing in its way down a passage is gone round, not walked through', sim.nearest >= 0.8 && sim.gait.pose.z > 46 && clean(sim), `passed ${sim.nearest.toFixed(2)} m from them; ${cleanly(sim)}`);
 }
 
+{
+  // Stood between a standing player and a locked door, it is the one in the way: it gets out from
+  // between them, not into them, and goes round them only where its way out would pass them.
+  const plain = navPath();
+  const wrong = [];
+  let places = 0;
+  let least = Infinity;
+  let slowest = 0;
+  for (const id of LOCKED) {
+    const p = portal(id);
+    const side = p.box.side === 'high' ? 1 : -1;
+    const from = portalApproach(p, side, 0.8);
+    for (const back of [0.85, 1, 1.3, 1.8]) {
+      for (const off of [-0.6, -0.3, 0, 0.3, 0.6]) {
+        const behind = portalApproach(p, side, 0.8 + back);
+        const px = behind.x + (p.axis === 'z' ? off : 0);
+        const pz = behind.z + (p.axis === 'z' ? 0 : off);
+        const sim = new Sim({ at: [from.x, from.z, 0], player: [px, pz] });
+        let walked = 0;
+        let lx = from.x;
+        let lz = from.z;
+        const out = sim.run(30, () => {}, () => {
+          const q = sim.gait.pose;
+          walked += Math.hypot(q.x - lx, q.z - lz);
+          lx = q.x;
+          lz = q.z;
+          return sim.gait.still && Math.hypot(q.x - from.x, q.z - from.z) > 0.8 && sim.nav.parkable(q.x, q.z);
+        });
+        places++;
+        least = Math.min(least, sim.nearest);
+        slowest = Math.max(slowest, sim.time);
+        const name = `${id}, the player ${back} m behind it and ${off} m to one side`;
+        if (!out) wrong.push(`${name}: still in the doorway after ${sim.time.toFixed(0)} s`);
+        else if (sim.nearest < GIRTH + PLAYER.PLAYER_RADIUS) wrong.push(`${name}: walked into them, ${sim.nearest.toFixed(2)} m between its middle and theirs`);
+        else if (!clean(sim)) wrong.push(`${name}: ${cleanly(sim)}`);
+        else if (sim.nav.route(from.x, from.z, sim.gait.pose.x, sim.gait.pose.z, plain)) {
+          // The plain way to where it went: if that keeps `PASS` off them, they were not in it.
+          let clear = Infinity;
+          const w = plain.points;
+          for (let k = 1; k < plain.count; k++) {
+            const ex = w[2 * k] - w[2 * k - 2];
+            const ez = w[2 * k + 1] - w[2 * k - 1];
+            const on = Math.max(0, Math.min(1, ((px - w[2 * k - 2]) * ex + (pz - w[2 * k - 1]) * ez) / Math.max(ex * ex + ez * ez, 1e-9)));
+            clear = Math.min(clear, Math.hypot(w[2 * k - 2] + ex * on - px, w[2 * k - 1] + ez * on - pz));
+          }
+          if (clear >= ORION.PASS && walked > plain.length + 0.3) wrong.push(`${name}: walked ${walked.toFixed(1)} m round them to a place ${plain.length.toFixed(1)} m off by a way that passes ${clear.toFixed(2)} m from them`);
+        }
+      }
+    }
+  }
+  check(`[S3.5c] stood between a standing player and a locked door it gets out from between them, not into them, and not round them where its way out is clear of them: ${places} standing places at ${LOCKED.length} doors`, places >= 60 && wrong.length === 0, wrong.length ? `${wrong.length} wrong, as ${wrong.slice(0, 3).join('; ')}` : `the nearest it came to them was ${least.toFixed(2)} m, and touching is ${(GIRTH + PLAYER.PLAYER_RADIUS).toFixed(2)} m; the slowest was out in ${slowest.toFixed(1)} s`);
+}
+
 // A player who looks lost.
 {
   const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
