@@ -1396,7 +1396,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   await stand(page, -27, 8, -27, 1, 0);
   s = await until(page, 'it to stop at the shut door', (v) => v.shut >= 0 && v.still, 60);
   await gameSeconds(page, 3);
-  s = await until(page, 'its line about the door to be over', (v) => v.caption === null, 20);
+  s = await until(page, 'its line about the door to be over', (v) => v.caption === null && quietFor(v) > 0, 30);
   m = await take(page);
   const shutDoor = PORTALS[s.shut];
   said = (await spoken(page)).slice(before2);
@@ -1773,7 +1773,8 @@ await section(7, 'its mark on the minimap', async (context) => {
     const before = (await snap(page)).spoken;
     await hail(page);
     await choose(page, t('orion.card.way'));
-    await until(page, 'it to say the way', (v) => v.spoken > before && v.caption !== null, 10);
+    // (After what the room is for, if that is still to be said here: one line at a time.)
+    await until(page, 'it to say the way', (v) => v.spoken > before && /^orion\.way\./.test(v.lastLine) && v.caption !== null, 40);
     const said = await spoken(page);
     return { ...said[said.length - 1], map: await page.evaluate(() => window.__DEBUG__.flow.orion.senses.map), hidden: await page.evaluate(() => document.getElementById('minimap').classList.contains('off')) };
   };
