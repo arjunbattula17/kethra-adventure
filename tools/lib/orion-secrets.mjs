@@ -1,5 +1,6 @@
 // What a line of ORION's walking frame would give away, and what the player must have found before
-// it may be said (docs/DIALOGUE_SCRIPT.md's rule for ORION: it never gets ahead of the player).
+// it may be said (docs/DESIGN.md §10.5, part 4: it must not reveal what the player has not found
+// out for themselves, nor spoil what is coming).
 // Written from the story, not from the frame's own table of gates (src/ship/orion/lines.ts), so
 // that tools/test-orion.mjs and tools/test-orion-flow.mjs check one against the other.
 //

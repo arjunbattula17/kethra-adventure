@@ -1690,6 +1690,10 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S3.3] every room and passage has a line for what it is for, in the game\'s own name for it', ZONE_IDS.every((id) => ROOM_LINES[id] && PLACE_NAMES[id] && (ZONES[id].kind !== 'room' || t(ROOM_LINES[id]).toLowerCase().includes(t(PLACE_NAMES[id]).toLowerCase().replace(/^the /, '')))));
   const once = new OrionLines(stream(4));
   check('[S4.3] a line said once is not offered again', once.once('orion.note.sealed', everything) === 'orion.note.sealed' && once.once('orion.note.sealed', everything) === null && once.room('commons', everything) === 'orion.room.commons' && once.use('orion.room.commons') && once.room('commons', everything) === null);
+  // The list of secrets says what it was written from: each of those must be there to check it against.
+  const sources = [...new Set([...readFileSync(new URL('./lib/orion-secrets.mjs', import.meta.url), 'utf8').matchAll(/\b(?:docs|src|tools)\/[\w./-]*\.\w+/g)].map((m) => m[0]))];
+  const gone = sources.filter((file) => !existsSync(new URL(`../${file}`, import.meta.url)));
+  check('[S4.6a] every file the list of secrets says it is written from is in the repository', sources.length > 0 && gone.length === 0, gone.length ? `not there: ${gone.join(', ')}` : `${sources.length} files named`);
 }
 
 // ------------------------------------------------- the checklist and the checks, held together
