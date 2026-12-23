@@ -9,6 +9,8 @@ import { buildPaintedDeckTexture, buildDeckNormalTexture, buildDeckRoughnessText
 import { batchStaticGeometry } from './batchStaticGeometry';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import type { Zone, ZoneId } from './shipLayout';
+import { buildFinishes, buildSheets } from './fittings';
+import type { Finishes, Sheets } from './fittings';
 
 /**
  * What every zone of the ship beyond the Watch Room is built with (DECISIONS D-50): the kit's four
@@ -32,10 +34,21 @@ export interface Fixture {
   color: number;
   intensity: number;
   distance: number;
+  /**
+   * Counts as this many metres nearer than it is when the pool picks which fixtures to light: for the
+   * one light a room is about (an engine's core, the capsules in the Med Bay), so that it is not
+   * dropped for a ceiling lamp the player happens to stand under.
+   */
+  keep?: number;
+  /** Lit by itself, whatever the ship's power (an engine's core): the room sets its strength, and the pool leaves it alone. */
+  own?: true;
 }
 
 export interface ShipKit {
   m: ShipMats;
+  /** Plain finishes and shared sheets for the engine rooms and the rooms behind the doors (fittings.ts). */
+  f: Finishes;
+  s: Sheets;
   /** Dark coated steel: door leaves' insets, housings, chair shells. */
   dark: THREE.MeshStandardMaterial;
   /** A door leaf. */
@@ -59,6 +72,8 @@ export interface ShipKit {
   animated: Set<THREE.Material>;
   ownLight: Set<object>;
   fixtures: Fixture[];
+  /** What follows the ship's lamps up and down with its power by itself: called with 0 to 1 of full (power.ts, follow). */
+  withLamps: ((level: number) => void)[];
 }
 
 /** One zone while it is being built, and what the scene keeps of it afterwards. */
@@ -72,6 +87,17 @@ export interface ZoneBuild {
   floors: THREE.Object3D[];
   /** Per-frame work, run only while the zone is drawn. */
   ticks: ((dt: number, elapsed: number) => void)[];
+  /** Ladder shafts a player can climb, and which way they face to go up (PlayerController.ladders). */
+  ladders: { shaft: THREE.Box3; yaw: number }[];
+  /**
+   * Draws the zone's small parts only from near by: every piece of it under `size` metres across goes
+   * into a group of its own (`detail`), drawn while the eye is within `within` metres of the zone. For
+   * a room seen down the length of the ship, where such a part is a pixel or two (the engine rooms).
+   */
+  lod?: { size: number; within: number };
+  detail?: THREE.Group;
+  /** Where each piece of furniture stands, as it was set down (furniture.ts): tools/room-density.mjs counts them. */
+  props: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }[];
 }
 
 export const box3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Box3 =>
@@ -119,21 +145,42 @@ export async function buildShipKit(sets: Pick<ShipKit, 'noMerge' | 'animated' | 
   sets.animated.add(led);
   const paint = new THREE.MeshStandardMaterial({ color: 0xb98a2c, roughness: 0.8, metalness: 0.05 });
   const lens = new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: 0xffe2b8, emissiveIntensity: 1.5, roughness: 0.4, metalness: 0 });
-  return { m, dark, leaf, glass, hazard, deck, tread, led, paint, lens, bolt, fixtures: [], ...sets };
+  const s = buildSheets();
+  // Painted light carries its colours in its corners, which the power stages do not read: it is dimmed here.
+  sets.animated.add(s.lightMat);
+  const withLamps: ((level: number) => void)[] = [(level) => s.lightMat.color.setScalar(level)];
+  return { m, f: buildFinishes(), s, dark, leaf, glass, hazard, deck, tread, led, paint, lens, bolt, fixtures: [], withLamps, ...sets };
 }
 
 export function startZone(zone: Zone, kit: ShipKit): ZoneBuild {
   const group = new THREE.Group();
   group.name = `zone-${zone.id}`;
-  return { zone, kit, group, colliders: [], floors: [], ticks: [] };
+  return { zone, kit, group, colliders: [], floors: [], ticks: [], ladders: [], props: [] };
 }
 
 /**
  * Batches a zone on its own: its meshes merge with each other and with no other zone's, so the
  * whole zone can be left undrawn. Everything left is static unless it is in kit.noMerge.
  */
-export function finishZone(z: ZoneBuild, shadows: boolean): Promise<void> {
-  return batchGroup(z.group, z.kit, shadows);
+export async function finishZone(z: ZoneBuild, shadows: boolean): Promise<void> {
+  if (z.lod) {
+    const detail = new THREE.Group();
+    detail.name = `detail-${z.zone.id}`;
+    z.group.updateMatrixWorld(true);
+    const small: THREE.Mesh[] = [];
+    const box = new THREE.Box3();
+    const size = new THREE.Vector3();
+    z.group.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || z.kit.noMerge.has(mesh) || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+      box.setFromObject(mesh).getSize(size);
+      if (Math.max(size.x, size.y, size.z) < z.lod!.size) small.push(mesh);
+    });
+    for (const mesh of small) detail.attach(mesh);
+    z.detail = detail;
+    await batchGroup(detail, z.kit, shadows);
+  }
+  await batchGroup(z.group, z.kit, shadows);
 }
 
 /** Batches one group on its own (a zone, a door), and freezes the matrices of what is left. */

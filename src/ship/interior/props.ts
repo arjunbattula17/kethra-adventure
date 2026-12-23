@@ -66,7 +66,7 @@ const chamferCache = new Map<string, THREE.BufferGeometry>();
  * geometry — a 2 cm chamfer catches a highlight and breaks up every prop silhouette. Extruded
  * along local Z, centred on the origin, cached by dimensions so repeated props share one buffer.
  */
-function chamferBox(w: number, h: number, d: number, bevel = 0.022): THREE.BufferGeometry {
+export function chamferBox(w: number, h: number, d: number, bevel = 0.022): THREE.BufferGeometry {
   const b = Math.min(bevel, w / 2 - 0.002, h / 2 - 0.002, d / 2 - 0.002);
   const key = `${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}|${b.toFixed(3)}`;
   const hit = chamferCache.get(key);

@@ -1,0 +1,76 @@
+// The browser the room tools drive (tools/test-engine-room.mjs, test-rooms.mjs, capture-rooms.mjs,
+// room-density.mjs). They start one of their own, or with CDP=http://127.0.0.1:9333 use one already
+// running with --remote-debugging-port, whose shaders are then already compiled: a run takes half a
+// minute instead of two on a laptop.
+import { chromium } from 'playwright';
+
+export const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
+
+export async function openBrowser() {
+  if (process.env.CDP) {
+    const browser = await chromium.connectOverCDP(process.env.CDP);
+    return { context: browser.contexts()[0], close: () => browser.close() };
+  }
+  const browser = await chromium.launch({
+    channel: process.env.PW_CHANNEL || 'chrome',
+    args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+  });
+  return { context: await browser.newContext(), close: () => browser.close() };
+}
+
+/** Opens the game aboard at a beat, waits until it is in the player's hands, and collects what goes wrong. */
+export async function board(context, { beat = 'pilot', tier = 'low', width = 960, height = 540, query = '' } = {}) {
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.setViewportSize({ width, height });
+  // The address differs each time: a static server may let a browser keep an old index.html.
+  await page.goto(`${BASE}?beat=${beat}&tier=${tier}&coach=off&v=${Date.now()}${query}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true, undefined, { timeout: 180000, polling: 150 });
+  await page.waitForTimeout(500);
+  return { page, errors };
+}
+
+/**
+ * Waits until the engine has finished the work it does in the background after arriving (its full
+ * lighting programs, compiled one at a time): until then a frame can take a second, and anything timed
+ * or walked in the meantime comes out wrong.
+ */
+export async function settled(page) {
+  await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 6000, polling: 100 }).catch(() => {});
+  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 120000, polling: 200 });
+}
+
+/** Holds a key until `done` (a function of the player's feet, run in the page) is true, or `ms` have passed. Returns where they are. */
+export async function walk(page, key, done, arg, ms = 9000) {
+  await page.keyboard.down(key);
+  await page.waitForFunction(({ body, arg }) => new Function('p', 'a', `return ${body}`)(window.__DEBUG__.engine.getCurrentScene().player.rig.position, arg), { body: done, arg }, { timeout: ms, polling: 30 }).catch(() => {});
+  await page.keyboard.up(key);
+  return page.evaluate(() => { const p = window.__DEBUG__.engine.getCurrentScene().player.rig.position; return { x: p.x, y: p.y, z: p.z }; });
+}
+
+/** Stands the player at a spot with their own controls, facing `yaw` degrees (0 the bow, 90 to port), feet at `y`. */
+export const standAt = (page, x, z, yaw = 0, pitch = 0, y = 0) =>
+  page.evaluate(({ x, z, yaw, pitch, y }) => {
+    const p = window.__DEBUG__.engine.getCurrentScene().player;
+    p.enabled = true;
+    p.rig.position.set(x, y, z);
+    p.velocityY = 0;
+    p.yaw = (yaw * Math.PI) / 180;
+    p.pitch = (pitch * Math.PI) / 180;
+  }, { x, z, yaw, pitch, y });
+
+export function checker() {
+  let failed = 0;
+  return {
+    check(name, ok, detail = '') {
+      console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  -- ${detail}` : ''}`);
+      if (!ok) failed++;
+    },
+    finish() {
+      console.log(failed ? `\n${failed} failed` : '\nall passed');
+      return failed ? 1 : 0;
+    },
+  };
+}

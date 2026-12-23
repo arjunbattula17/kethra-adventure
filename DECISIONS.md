@@ -1754,3 +1754,43 @@ commit adds only documents and the test repair above).
 - **To undo:** each part is its own commit (`76afb4d` the merge, `8b1fdde` and `0d4f06e` the
   lock, `cba7558` the two interface fixes). The lock's rule alone: set `BYPASS.NEAR_MISS` to
   `Infinity` in `src/content/tuning.ts`.
+
+### D-55 · CHANGE · Living engines and finished rooms: two working drives, a Med Bay with the crew in it, and a room behind every door — *In progress, 2026-12-23, branch feat/engines-and-rooms (from `79c6f02`; not pushed, not merged)*
+
+The brief ("Living engines and finished rooms") asks for the two engine rooms to become machinery
+and for every sealed, empty or thin room to be finished, all of it optional to visit. This is the
+plan as written after inspecting the ship; what changed on the way is under "Defaults chosen".
+
+**What was there.** Sixteen zones from one table (`shipLayout.ts`). Each engine was one static
+glowing drum behind bars, looked at from a railed strip. Six doors (Infirmary, Security, Survey
+Office, Life Support, Comms, Deflectors) were sealed with nothing behind them. There was no staff
+room and no crew quarters. `KETHRA_SHIP_POLISH_PROMPT.md` is not in the repository and nothing of
+it had been built. The brief also leans on a "helm crew-status panel at the end (from the
+storyline)": no such panel existed (nothing in `src/` says COLD SLEEP), so it is built here.
+
+**Reused.** The layout table and everything that reads it (shell, colliders, sight, minimap, power
+board, tools); the kit's bays, rails, lamps, crates and its four materials; the shell builder, the
+batching, the power stages, the light pool, `screen()`, the sliding door's timing, the nameplate;
+the Watch Room's chamfered box and its painted textures; the one caption channel for ORION.
+
+**Upgraded.** `zones/engines.ts` (rewritten), the six sealed doorways (they open), the light pool
+(a fixture can ask to be kept), the zone sound beds, the settings panel, the player controller (a
+seat to sit in, a rumble to feel).
+
+**New.** The drive; steam; the engines' own sound; eight rooms; doors that open on approach; a
+sheet that all the new rooms' lettering, prints and still screens share, so eight rooms cost three
+textures; `tools/room-density.mjs`; `tools/capture-rooms.mjs`.
+
+**The floor plan.** The new rooms, on the layout table's grid:
+
+| Zone | x | z | Ceiling | Door |
+| --- | --- | --- | --- | --- |
+| medBay (was the Infirmary) | −31.2 … −17.2 | 38 … 50 | 5 | aft spine, port side |
+| security | −13.2 … −1.2 | 40 … 48 | 4 | aft spine, starboard side |
+| staffRoom | −1.2 … 10.8 | 12 … 22 | 4 | Commons, starboard wall, forward |
+| survey | −1.2 … 10.8 | 22 … 32 | 4 | Commons, starboard wall |
+| crewQuarters | −39.2 … −25.2 | 28 … 38 | 4 | Commons, port wall, by the crew lockers |
+| lifeSupport | −45.2 … −33.2 | 12 … 20 | 6 | port passage, its port end |
+| comms | −41.2 … −33.2 | −4 … 4 | 5 | fore corridor, its port end |
+| deflectors | −13.2 … −6.8 | 4 … 12 | 6 | fore corridor, aft side, starboard end |
+

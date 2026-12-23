@@ -44,6 +44,8 @@ import { ShipPower, powerStageFor } from './interior/power';
 import { buildThrottle } from './interior/throttle';
 import type { Throttle } from './interior/throttle';
 import { timed, timedAsync } from '../core/perfMarks';
+import { ENGINE } from '../content/tuning';
+import { motion } from '../motion';
 import type { Pacer } from '../core/prepare';
 
 const _ledColour = new THREE.Color();
@@ -276,7 +278,10 @@ export class ShipInteriorScene implements GameScene {
 
     // The rest of the ship, built after the Watch Room's batching so each zone stays its own group.
     this.ship = await timedAsync('ship:zones', () => buildShip({ noMerge: this.noMerge, animated: ctx.animatedMaterials, ownLight: this.ownLight }, this.floorLedMats, pacer));
-    for (const z of Object.values(this.ship.zones)) this.scene.add(z.group);
+    for (const z of Object.values(this.ship.zones)) {
+      this.scene.add(z.group);
+      if (z.detail) this.scene.add(z.detail);
+    }
     for (const id of LOCKED_IDS) this.scene.add(this.ship.doorGroups[id]);
     this.floorMeshes.push(...this.ship.floors);
     // The turret's aim turns its seat and barrels (zones/turret.ts) and, here, the view: the player
@@ -306,6 +311,10 @@ export class ShipInteriorScene implements GameScene {
     // hardware with gameplay colliders; propColliders is everything the room's own geometry says
     // should be solid.
     this.player.setColliders([...this.roomColliders(), ...propColliders, ...this.ship.colliders]);
+    for (const { shaft, yaw } of this.ship.ladders) {
+      this.player.ladders.push(shaft);
+      this.player.ladderYaw.set(shaft, yaw);
+    }
     this.player.teleport(new THREE.Vector3(0, 1.7, 4), 0);
     // The deck is one sealed plane at y=0 with no pits, so this is a backstop against a physics
     // glitch rather than something reachable by walking.
@@ -333,6 +342,7 @@ export class ShipInteriorScene implements GameScene {
     // Apply the power stage from save flags (power.ts): emergency until navigation is restored.
     if (this.starfield) this.ownLight.add(this.starfield).add(this.starfield.material as THREE.Material);
     this.power.collect(this.scene, this.ownLight, this.floorLedMats);
+    for (const follow of this.ship.kit.withLamps) this.power.follow(follow);
     this.power.apply(powerStageFor((f) => gameState.hasFlag(f)));
     this.cullBySight();
     await this.onBuilt?.();
@@ -384,7 +394,12 @@ export class ShipInteriorScene implements GameScene {
       this.lowMerge.update(all ? null : this.sight.windows, p.x, p.z, yaw, _view);
     }
     this.cabin.visible = all || seen.has('watch');
-    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) this.ship.zones[id].group.visible = all || seen.has(id);
+    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
+      const { group, detail, lod, zone } = this.ship.zones[id];
+      group.visible = all || seen.has(id);
+      // A room's small parts, only from near enough to make them out.
+      if (detail) detail.visible = group.visible && (all || Math.hypot(Math.max(zone.x0 - p.x, 0, p.x - zone.x1), Math.max(zone.z0 - p.z, 0, p.z - zone.z1)) <= lod!.within);
+    }
     for (const id of LOCKED_IDS) {
       const { low, high } = doors[id].portal;
       this.ship.doorGroups[id].visible = all || seen.has(low!) || seen.has(high!);
@@ -423,7 +438,11 @@ export class ShipInteriorScene implements GameScene {
       mesh.geometry = simpler;
     });
     const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin, loose: true }];
-    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) owners.push({ zones: [id], root: this.ship.zones[id].group });
+    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
+      const { group, detail, lod } = this.ship.zones[id];
+      owners.push({ zones: [id], root: group });
+      if (detail) owners.push({ zones: [id], root: detail, within: lod!.within });
+    }
     for (const id of LOCKED_IDS) {
       const { low, high } = this.ship.doors[id].portal;
       owners.push({ zones: [low!, high!], root: this.ship.doorGroups[id] });
@@ -515,7 +534,30 @@ export class ShipInteriorScene implements GameScene {
     UIManager.setLookPromptEnabled(true);
   }
 
+  /**
+   * The engines run on whether or not their rooms are in sight, and shake the view of someone in one of
+   * them: a few slow waves (3 to 8 a second) a few millimetres high, stronger nearer the drive, with
+   * each stroke and as the pressure stack opens (ENGINE.RUMBLE). Nothing under reduced motion.
+   */
+  private runEngines(dt: number): void {
+    const { port, stbd } = this.ship.engines;
+    port.advance(dt);
+    stbd.advance(dt);
+    const { rumble, rig } = this.player;
+    const here = this.sight.here === 'portEngine' ? port : this.sight.here === 'stbdEngine' ? stbd : null;
+    const force = here && !motion.reduced ? here.rumble(rig.position.x, rig.position.z) * PlayerController.shake : 0;
+    if (force <= 0) {
+      rumble.x = rumble.y = rumble.roll = 0;
+      return;
+    }
+    const T = here!.clock.seconds * Math.PI * 2;
+    rumble.x = ENGINE.RUMBLE.MOVE * force * (0.6 * Math.sin(T * 3.1) + 0.4 * Math.sin(T * 5.7 + 1.3));
+    rumble.y = ENGINE.RUMBLE.MOVE * force * (0.6 * Math.sin(T * 4.3 + 0.7) + 0.4 * Math.sin(T * 7.3 + 2.1));
+    rumble.roll = THREE.MathUtils.degToRad(ENGINE.RUMBLE.ROLL) * force * Math.sin(T * 3.6 + 0.4);
+  }
+
   update(dt: number, elapsed: number): void {
+    this.runEngines(dt);
     this.player.update(dt);
     // No interaction prompts while a scripted pose has the player disabled.
     if (this.player.enabled) this.interaction.update(this.camera);

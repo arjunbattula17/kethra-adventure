@@ -6,7 +6,7 @@ import type { ZoneId } from '../ship/interior/shipLayout';
 /**
  * The background sound of each part of the ship, one bed (a continuous layer of sound) per kind of
  * place, cross-faded as the player walks: the Commons an airy hum, the halls ventilation, Electrical
- * a mains buzz, the engine rooms a deep rumble, the Drive Core a slow pulse, the Cargo Hold creaks,
+ * a mains buzz, the engine rooms a wash of air under their drives (engineSound.ts), the Drive Core a slow pulse, the Cargo Hold creaks,
  * the Bridge soft beeps. The Watch Room has none: the ship's own hum (ShipInteriorScene) is its sound,
  * and it runs under every bed. The Turret Bay shares the halls' bed.
  *
@@ -159,13 +159,11 @@ const RECIPES: Record<BedKind, (v: Voices, bed: Bed) => void> = {
     v.hum('sawtooth', 200.6, 0.003, buzz, { type: 'bandpass', freq: 1200, q: 3 });
     v.sway(buzz, 8.3, 0.12);
   },
-  // Two low notes a fraction apart, beating slowly, under a wide rumble.
+  // The room's air, and the plant round the drive. The drive itself is heard from where it stands (engineSound.ts).
   engine: (v, bed) => {
-    v.hum('sawtooth', 41.2, 0.045, undefined, { type: 'lowpass', freq: 140, q: 0.7 });
-    v.hum('sawtooth', 41.9, 0.045, undefined, { type: 'lowpass', freq: 140, q: 0.7 });
-    v.hum('triangle', 82.41, 0.014);
-    v.sway(v.noise('lowpass', 240, 0.7, 0.035), 0.23, 0.2);
+    v.sway(v.noise('lowpass', 240, 0.7, 0.03), 0.23, 0.2);
     v.noise('bandpass', 900, 0.6, 0.008, bed.live);
+    v.sway(v.noise('bandpass', 2600, 0.8, 0.004, bed.live), 0.31, 0.5);
   },
   // One slow swell and fall, about every three seconds, with a faint shimmer riding it when powered.
   core: (v, bed) => {

@@ -353,6 +353,44 @@ export function surfaceLooseFields(mesh: THREE.Mesh): readonly string[] {
 }
 
 /**
+ * Has a material read its colour, roughness, metalness and glow from vertex attributes (`color`,
+ * `mergedSurface`, `mergedGlow`) in place of its own values. `glowScale` multiplies every part's glow.
+ * mergeSurfaces uses it for what stands still, and fittings.ts (Fused) for assemblies that move.
+ */
+export function readSurfaceAttributes(material: THREE.MeshStandardMaterial, glowScale: { readonly value: number }): void {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uMergedGlowScale = glowScale;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 mergedSurface;\nattribute vec3 mergedGlow;\nvarying vec2 vMergedSurface;\nvarying vec3 vMergedGlow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMergedSurface = mergedSurface;\nvMergedGlow = mergedGlow;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vMergedSurface;\nvarying vec3 vMergedGlow;\nuniform float uMergedGlowScale;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= vMergedSurface.x;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= vMergedSurface.y;')
+      // Before the emissive map, which then multiplies it as it did the material's own glow.
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vMergedGlow * uMergedGlowScale;\n#include <emissivemap_fragment>');
+  };
+  material.customProgramCacheKey = () => 'merged-surface';
+}
+
+/** What a surface's values are as vertex attributes, for readSurfaceAttributes: adds them to `geo`. */
+export function writeSurfaceAttributes(geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial): void {
+  const n = geo.getAttribute('position').count;
+  const rgb = new Float32Array(n * 3);
+  const surface = new Float32Array(n * 2);
+  const glow = new Float32Array(n * 3);
+  const e = mat.emissiveIntensity;
+  for (let i = 0; i < n; i++) {
+    rgb.set([mat.color.r, mat.color.g, mat.color.b], i * 3);
+    surface.set([mat.roughness, mat.metalness], i * 2);
+    glow.set([mat.emissive.r * e, mat.emissive.g * e, mat.emissive.b * e], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+  geo.setAttribute('mergedSurface', new THREE.BufferAttribute(surface, 2));
+  geo.setAttribute('mergedGlow', new THREE.BufferAttribute(glow, 3));
+}
+
+/**
  * Lets opaque lit surfaces share a material when they differ only in colour, roughness, metalness
  * and glow: each mesh's values go into vertex attributes (`color`, `mergedSurface`, `mergedGlow`)
  * that a small shader patch reads in place of the material's own, so every pixel comes out as
@@ -388,35 +426,11 @@ export function mergeSurfaces(meshes: THREE.Mesh[], animated: Set<THREE.Material
     // A group that doesn't glow carries zero glow, so it shares the one program.
     const base = first.emissiveIntensity;
     const glowScale = glowRole(first) ? { get value() { return shared.emissiveIntensity / base; } } : { value: 0 };
-    shared.onBeforeCompile = (shader) => {
-      shader.uniforms.uMergedGlowScale = glowScale;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 mergedSurface;\nattribute vec3 mergedGlow;\nvarying vec2 vMergedSurface;\nvarying vec3 vMergedGlow;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMergedSurface = mergedSurface;\nvMergedGlow = mergedGlow;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vMergedSurface;\nvarying vec3 vMergedGlow;\nuniform float uMergedGlowScale;')
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= vMergedSurface.x;')
-        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= vMergedSurface.y;')
-        // Before the emissive map, which then multiplies it as it did the material's own glow.
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vMergedGlow * uMergedGlowScale;\n#include <emissivemap_fragment>');
-    };
-    shared.customProgramCacheKey = () => 'merged-surface';
+    readSurfaceAttributes(shared, glowScale);
     for (const mesh of group) {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       const geo = mesh.geometry.clone();
-      const n = geo.getAttribute('position').count;
-      const rgb = new Float32Array(n * 3);
-      const surface = new Float32Array(n * 2);
-      const glow = new Float32Array(n * 3);
-      const e = mat.emissiveIntensity;
-      for (let i = 0; i < n; i++) {
-        rgb.set([mat.color.r, mat.color.g, mat.color.b], i * 3);
-        surface.set([mat.roughness, mat.metalness], i * 2);
-        glow.set([mat.emissive.r * e, mat.emissive.g * e, mat.emissive.b * e], i * 3);
-      }
-      geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-      geo.setAttribute('mergedSurface', new THREE.BufferAttribute(surface, 2));
-      geo.setAttribute('mergedGlow', new THREE.BufferAttribute(glow, 3));
+      writeSurfaceAttributes(geo, mat);
       mesh.geometry = geo;
       mesh.material = shared;
       moved++;

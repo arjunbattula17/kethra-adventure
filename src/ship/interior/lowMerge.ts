@@ -36,6 +36,8 @@ export interface MergeOwner {
   /** Seen whenever any of these is. */
   zones: ZoneId[];
   root: THREE.Object3D;
+  /** Drawn only while the eye is within this many metres of it, in plan: a zone's small parts (zoneKit.ts, `lod`). */
+  within?: number;
   /** Also leave what is not merged (its moving and one-off things) undrawn thing by thing, by where each is. */
   loose?: boolean;
 }
@@ -47,6 +49,8 @@ interface Part {
   x1: number;
   z0: number;
   z1: number;
+  /** How near the eye has to be, in plan. */
+  within: number;
   /** Whether it is clear of its zone's walls: only then is it left out for being outside the zone's window. */
   enclosed: boolean;
   /** The ball around a merged part, tested against the camera's view here. A loose thing is left to three.js. */
@@ -208,9 +212,9 @@ export class LowMerge {
         all[at++] = mirrored ? b : c;
       }
       base += geo.getAttribute('position').count;
-      const zones = sources[s].owner.zones;
-      if (count / 3 > SPLIT_ABOVE) for (const [start, length] of sortByCell(all, position, from, count)) runs.push(runOf(all, position, start, length, zones));
-      else runs.push(runOf(all, position, from, count, zones));
+      const { zones, within = Infinity } = sources[s].owner;
+      if (count / 3 > SPLIT_ABOVE) for (const [start, length] of sortByCell(all, position, from, count)) runs.push(runOf(all, position, start, length, zones, within));
+      else runs.push(runOf(all, position, from, count, zones, within));
       geo.dispose();
     }
 
@@ -249,7 +253,7 @@ export class LowMerge {
       let moves = false;
       for (let up: THREE.Object3D | null = o; up && up !== owner.root; up = up.parent) moves ||= noMerge.has(up);
       if (moves) box.expandByScalar(TRAVEL);
-      this.loose.push({ zones: owner.zones, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, enclosed: enclosed(owner.zones, box), ball: null, on: true, drawn: o });
+      this.loose.push({ zones: owner.zones, within: owner.within ?? Infinity, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, enclosed: enclosed(owner.zones, box), ball: null, on: true, drawn: o });
     });
   }
 
@@ -344,10 +348,10 @@ function sortByCell(all: Uint16Array | Uint32Array, position: THREE.BufferAttrib
 }
 
 /** A stretch of a triangle list as a part: its plan box and the ball around it. */
-function runOf(all: Uint16Array | Uint32Array, position: THREE.BufferAttribute, start: number, count: number, zones: ZoneId[]): Run {
+function runOf(all: Uint16Array | Uint32Array, position: THREE.BufferAttribute, start: number, count: number, zones: ZoneId[], within: number): Run {
   _box.makeEmpty();
   for (let i = start; i < start + count; i++) _box.expandByPoint(_corner.fromBufferAttribute(position, all[i]));
-  return { zones, x0: _box.min.x, x1: _box.max.x, z0: _box.min.z, z1: _box.max.z, enclosed: enclosed(zones, _box), ball: _box.getBoundingSphere(new THREE.Sphere()), on: true, start, count };
+  return { zones, within, x0: _box.min.x, x1: _box.max.x, z0: _box.min.z, z1: _box.max.z, enclosed: enclosed(zones, _box), ball: _box.getBoundingSphere(new THREE.Sphere()), on: true, start, count };
 }
 
 /** Whether a box is clear of the walls of the one zone it belongs to. A door between two zones never is. */
@@ -379,6 +383,7 @@ function inView(part: Part, edges: Map<ZoneId, Edges> | null, x: number, z: numb
   let seen = false;
   for (const zone of part.zones) seen ||= edges.has(zone);
   if (!seen) return false;
+  if (part.within < Infinity && Math.hypot(Math.max(part.x0 - x, 0, x - part.x1), Math.max(part.z0 - z, 0, z - part.z1)) > part.within) return false;
   if (part.ball) {
     _ball.copy(part.ball).radius += VIEW_MARGIN;
     if (!view.intersectsSphere(_ball)) return false;

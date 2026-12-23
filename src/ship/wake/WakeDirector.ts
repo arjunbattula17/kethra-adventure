@@ -296,6 +296,7 @@ export class WakeDirector {
     ship.terminal.setFault(!lit);
     ship.column.set(lit ? 'lit' : 'fault', 1);
     ship.core.setPower(lit ? 1 : 0);
+    for (const engine of Object.values(ship.engines)) engine.clock.setPower(lit, true);
     if (lit) this.stopVent ??= ShipSounds.startVent();
     for (const id of LOCKED_IDS) {
       const open = reached(beat, id === 'bridge' ? 'pilot' : 'gunner');
@@ -683,6 +684,7 @@ export class WakeDirector {
     scene.power.apply('full');
     ship.terminal.setFault(false);
     ship.core.setPower(1);
+    for (const engine of Object.values(ship.engines)) engine.clock.setPower(true);
     this.stopVent ??= ShipSounds.startVent();
     for (const id of LOCKED_IDS) {
       ship.doors[id].setLamp(LAMP_RED);
@@ -924,6 +926,7 @@ export class WakeDirector {
     scene.power.apply('emergency');
     this.fault.setActive(true);
     scene.ship.core.setPower(0);
+    for (const engine of Object.values(scene.ship.engines)) engine.clock.setPower(false);
     scene.ship.column.set('fault');
     this.stopVent?.();
     this.stopVent = null;
