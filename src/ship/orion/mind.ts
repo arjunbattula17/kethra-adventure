@@ -398,7 +398,7 @@ export class OrionMind {
       else if (this.mode === 'moving') this.move();
       else if (this.mode === 'following') this.follow(dt, s, dp, toPlayer);
       else if (this.mode === 'leading') this.lead(s, dp, toPlayer);
-      else if (this.mode === 'showing') this.show();
+      else if (this.mode === 'showing') this.show(s);
       this.voice(s, dp);
       // Speaking, and not walking: it stands a little taller, and standing about, turned to a player near enough to be spoken to.
       if ((this.time < this.talkUntil || s.speaking) && cmd.speed === 0) {
@@ -1113,13 +1113,14 @@ export class OrionMind {
     this.waiting = false;
   }
 
-  private show(): void {
+  private show(s: Senses): void {
     const c = this.cfg;
     const g = this.gait;
     this.cmd.face = this.showYaw;
     if (!this.pointed && g.still && Math.abs(half(this.showYaw - g.yaw)) < 0.12) {
       if (this.showLine !== null) {
-        this.answer(this.showLine);
+        // The story speaking as they get there, it shows the thing and leaves the talking to it.
+        if (!s.hushed) this.answer(this.showLine);
         this.showLine = null;
       }
       // Its words and the slab go together: while those wait for its last line to have had its time, so does the slab.

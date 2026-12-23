@@ -128,6 +128,7 @@ export class Orion {
     keep.push(RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, ORION.KEEP_OFF);
     this.keepOff = new Float32Array(keep);
     this.nav.build(scene.player.colliders, this.keepOff);
+    this.warm();
     this.doors = LOCKED_IDS.map((id) => ({ id, collider: scene.ship.doors[id].door.collider, open: false }));
 
     const sights = sightsIn(STATUS_COLUMN, (id) => portalPoint(portal(id)));
@@ -193,6 +194,23 @@ export class Orion {
       mind.place(at.x, at.z, Math.atan2(at.x - p.x, at.z - p.z), true, true);
     } else mind.place(PARK.x, PARK.z, PARK.yaw, awake, met);
     this.placed = true;
+  }
+
+  /**
+   * Reads the deck again, and finds a way to the middle of every room and back. The first of these
+   * are many times slower than those after them, while the browser compiles the code for them: they
+   * are had here, behind the loading cover, and not as a door opens or as it first sets off.
+   */
+  private warm(): void {
+    const { nav } = this;
+    const way = navPath();
+    nav.build(this.scene.player.colliders, this.keepOff);
+    for (const id of ZONE_IDS) {
+      const x = (ZONES[id].x0 + ZONES[id].x1) / 2;
+      const z = (ZONES[id].z0 + ZONES[id].z1) / 2;
+      nav.route(PARK.x, PARK.z, x, z, way);
+      nav.route(x, z, PARK.x, PARK.z, way);
+    }
   }
 
   /** The locked doors as they stand: one that has opened, or shut, means the deck is read again. */

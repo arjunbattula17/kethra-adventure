@@ -36,6 +36,9 @@ function check(name, ok, detail = '') {
 }
 
 const DT = 1 / 60;
+/** What the eye takes for a snap and for a pop, whatever the tuning table says: a turn quicker than this (rad/s: a quarter turn in a third of a second), and a pad up for less than this (seconds: four frames). */
+const SNAP = 4.5;
+const POP = 0.066;
 const RATES = [1 / 240, 1 / 60, 1 / 30, 0.1];
 /** A bend in a walk, and when in the walk it comes. */
 const BEND = 0.7;
@@ -495,16 +498,16 @@ function drive(dt, seconds, command) {
     }
     check(
       `[S2.9d] no pad pops up and straight down again, halted at any moment of a step: ${halts} halts and those ${timings} timings`,
-      hop >= ORION.STEP_LEAST - 1e-9 && unsettled === 0,
-      `the quickest is up for ${hop.toFixed(3)} s, to the frame; allowed ${ORION.STEP_LEAST} s`,
+      hop >= Math.max(POP, ORION.STEP_LEAST) - 1e-9 && unsettled === 0,
+      `the quickest is up for ${hop.toFixed(3)} s, to the frame; allowed ${Math.max(POP, ORION.STEP_LEAST)} s`,
     );
     check('[S2.9d] and none is down in one frame and the next in two different places', moved < 1e-6, `moved ${(moved * 1000).toFixed(1)} mm at most`);
   }
   check('[S2.9b] the body never jumps: it moves no faster than its walking, and its turning over the pads that carry it, account for', worst((r) => r.watch.leap) <= 0.05, `over by ${worst((r) => r.watch.leap).toFixed(3)} m/s at most`);
   // The widest twist turns through the middle 0.76 of its time, eased, which is 1.5 times as quick at its quickest as if it were even.
   const twistPeak = (1.5 * ORION.PIVOT_MAX) / (0.76 * Math.max(ORION.PIVOT_SECONDS, ORION.PIVOT_MAX / ORION.PIVOT_RATE + 0.1));
-  const quickest = Math.max(ORION.TURN_RATE, twistPeak);
-  check('[S2.9c] it never snaps round: it turns no faster than its rate on the move, or than its widest twist does at its quickest', worst((r) => r.watch.spin) <= quickest + 1e-6, `fastest ${worst((r) => r.watch.spin).toFixed(2)} of ${quickest.toFixed(2)} rad/s`);
+  const quickest = Math.min(SNAP, Math.max(ORION.TURN_RATE, twistPeak));
+  check('[S2.9c] it never snaps round: it turns no faster than its rate on the move, or than its widest twist does at its quickest, and never fast enough to look like a snap whatever its table says', worst((r) => r.watch.spin) <= quickest + 1e-6, `fastest ${worst((r) => r.watch.spin).toFixed(2)} of ${quickest.toFixed(2)} rad/s`);
   const smooth = all.filter((r) => r.dt <= 1 / 60);
   check('[S2.9a] no slab whips: under 14 rad/s at 60 frames a second and above', Math.max(...smooth.map((r) => r.watch.swing)) < 14, `fastest ${Math.max(...smooth.map((r) => r.watch.swing)).toFixed(1)} rad/s`);
 
@@ -865,7 +868,7 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   check(`[S3.10a] no way it finds goes through a shut door: ${routes} routes, every room to every room, in all ${everyDoorState.length} states of the ${LOCKED.length} locked doors`, crossed.length === 0, crossed.slice(0, 3).join('; '));
   check('[D4] where the layout has a way, it finds one, whole, from the start to the goal', missed.length === 0 && strayed.length === 0, [...missed, ...strayed].slice(0, 3).join('; '));
   check('[A7] where a locked door is in the way, its way ends beside that door, on the near side, clear of the opening', waits.length === 0, waits.slice(0, 3).join('; '));
-  check('[S2.6] every way keeps its middle clear of the walls by more than its own half-width', tight >= ORION.CLEAR_TIGHT - 0.02, `least ${tight.toFixed(2)} m, half-width ${(hipX(ORION, 3) + ORION.SLAB_W / 2).toFixed(2)} m`);
+  check('[S2.6] every way keeps its middle clear of the walls by more than its own half-width', tight >= ORION.CLEAR_TIGHT - 0.02, `least ${tight.toFixed(2)} m, half-width ${HALF_WIDTH.toFixed(2)} m`);
 
   // What a way costs, against the frame it is found in: at 60 frames a second (DESIGN §7) a quarter
   // of one for the most ways it looks for in a frame, three (OrionMind.plan, round a player who
@@ -988,7 +991,8 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
     }
     check(`[D4] nor does it miss one inside a room, from anywhere it can stand to anywhere the player can: ${asked} ways, bare rooms and furnished`, lost.length === 0, lost.length ? `${lost.length} not found: ${lost.slice(0, 3).join('; ')}` : '');
     check('[D4] and each ends on the goal, or where there is no room for it there, as near as the deck with room to spare comes', off.length === 0, off.length ? `${off.length} do not: ${off.slice(0, 3).join('; ')}` : `never more than ${past.toFixed(2)} m farther`);
-    check('[S2.6] and each keeps its middle clear of everything by more than its own half-width, and crosses no shut door', least >= ORION.CLEAR_TIGHT - 0.02 && out >= ORION.START_WALK - 0.02 && hit.length === 0, hit.length ? hit.slice(0, 3).join('; ') : `least ${least.toFixed(2)} m; walking out of a place cut off from the rest, ${out.toFixed(2)} m`);
+    check('[S2.6] and each keeps its middle clear of everything by more than its own half-width, and crosses no shut door', least >= ORION.CLEAR_TIGHT - 0.02 && hit.length === 0, hit.length ? hit.slice(0, 3).join('; ') : `least ${least.toFixed(2)} m, half-width ${HALF_WIDTH.toFixed(2)} m`);
+    check('[D4] but for the first steps out of a place cut off from the rest, where nothing in the game stands it: those it takes straight, brushing past what is there', out >= ORION.START_WALK - 0.02, `its middle ${out.toFixed(2)} m clear, allowed ${ORION.START_WALK} m`);
   }
 
   // Corners rounded so that they can be taken striding: over the bare ship, and with tables to go round.
@@ -1806,6 +1810,19 @@ const trails = (sim, dt) => {
     sim.ask('lead');
     watch(`led ${off} m to the lock's box`, sim, 30, () => {}, (k) => ORION_LINES.box.includes(k));
   }
+  // The story is speaking as it gets there, and for some time after: it shows them the thing no later for that, and leaves the talking to the story.
+  const spoken = new Sim({ at: [box.stand.x + 0.6, box.stand.z + 6, 0], player: [box.stand.x + 0.6, box.stand.z + 8] });
+  spoken.aim(box);
+  spoken.run(1);
+  spoken.ask('lead');
+  spoken.send(box.stand.x, box.stand.z);
+  spoken.run(30, (dt) => follows(spoken, dt, true), () => spoken.mind.mode === 'showing');
+  const there = spoken.time;
+  spoken.s.speaking = spoken.s.hushed = true;
+  const shownAt = spoken.run(6, () => {}, () => pointing(spoken)) ? spoken.time - there : Infinity;
+  spoken.s.speaking = spoken.s.hushed = false;
+  spoken.run(8);
+  check('[S5.4b] come to the thing while the story is speaking, it shows it to them all the same, at once, and does not talk over it or after it', shownAt < 2.5 && !keys(spoken).some((k) => ORION_LINES.box.includes(k)), `slab up ${shownAt.toFixed(1)} s after it got there; it said ${keys(spoken).join(', ')}`);
   check(`[A6] what it says of the way or the thing, and the slab it raises at it, come together: ${shown} times, its last line still up in most`, apartFrom.length === 0, apartFrom.length ? `${apartFrom.length} apart: ${apartFrom.slice(0, 3).join(' | ')}` : 'in every one the slab went up while it was speaking');
 }
 
@@ -1865,13 +1882,22 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     let leads = 0;
     let waits = 0;
     let farthest = 0;
+    const rooms = new Set();
+    // Places by it, some along a passage and some across a room: the first two of them that will do.
+    const AROUND = [[1.5, 2], [-1.5, -2], [2, 1.5], [-2, -1.5], [0, 3], [0, -3], [3, 0], [-3, 0], [0, 2], [0, -2], [2, 0], [-2, 0], [1.4, 0.6], [-1.4, -0.6], [1.4, -0.6], [-1.4, 0.6]];
     for (const [name, make] of Object.entries(GOALS)) {
       const goal = make();
       for (const from of ZONE_IDS) {
-        for (const [dx, dz] of [[1.5, 2], [-1.5, -2], [0, 3], [0, -3]]) {
-          const [x, z] = centre(from);
+        const [x, z] = centre(from);
+        const sims = [];
+        for (const [dx, dz] of AROUND) {
           const sim = new Sim({ at: [x, z, 0], player: [x + dx, z + dz] });
           if (sim.nav.gapAt(x + dx, z + dz) < 0.45 || zoneAt(x + dx, z + dz) !== from || sim.nav.distance(x + dx, z + dz, goal.stand.x, goal.stand.z) < sim.nav.distance(x, z, goal.stand.x, goal.stand.z)) continue;
+          sims.push([dx, dz, sim]);
+          if (sims.length === 2) break;
+        }
+        for (const [dx, dz, sim] of sims) {
+          rooms.add(from);
           sim.aim(goal);
           sim.run(1);
           sim.ask('lead');
@@ -1904,8 +1930,8 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
       }
     }
     check(
-      `[A5b] wherever it is asked to lead from, where it stops for a player who does not come is somewhere it may stand, never a doorway's mouth, and it says so once: ${leads} leads from ${ZONE_IDS.length} rooms and passages to ${Object.keys(GOALS).length} things`,
-      leads >= 100 && waits >= 0.9 * leads && wrong.length === 0,
+      `[A5b] wherever it is asked to lead from, where it stops for a player who does not come is somewhere it may stand, never a doorway's mouth, and it says so once: ${leads} leads from ${rooms.size} rooms and passages to ${Object.keys(GOALS).length} things`,
+      rooms.size === ZONE_IDS.length && leads >= 100 && waits >= 0.9 * leads && wrong.length === 0,
       wrong.length ? `${wrong.length} wrong: ${wrong.slice(0, 4).join(' | ')}` : `it stopped for them in ${waits}, and the farthest it stopped from them was ${farthest.toFixed(1)} m`,
     );
   }
@@ -3219,11 +3245,11 @@ function goalAt(beat, rooms) {
       const line = sim.said.find((l) => ORION_LINES.leadGo.includes(l.key));
       const metres = sim.nav.distance(x, z, sim.s.gx, sim.s.gz);
       setOff.set(line.key, [...(setOff.get(line.key) ?? []), metres]);
-      if (/\b(far|near|close|short|long|quick|metres?|steps?|minutes?|moments?|seconds?|measured?|count(ed)?|exactly)\b|\bknow\b|\bevery\b/i.test(line.text)) claims.push(`"${line.text}" on setting off for a place ${metres.toFixed(0)} m away`);
+      if (/\b(far|near(by|ly)?|close|short|long|quick(ly)?|soon|just|almost|next|round the|there|metres?|steps?|rooms?|doors?|minutes?|moments?|seconds?|times|measured?|count(ed)?|exactly|one|two|three|four|five|ten|hundred|thousand|know|knew|every|always|walked|been)\b/i.test(line.text)) claims.push(`"${line.text}" on setting off for a place ${metres.toFixed(0)} m away`);
     }
   }
   const ways = [...setOff.values()];
-  check(`[S4.5] on setting off to lead it claims nothing it has not measured, nor to know a deck its sensors do not reach: ${ORION_LINES.leadGo.length} lines, each heard on a short way and a long one`, ways.length === ORION_LINES.leadGo.length && ways.every((of) => Math.max(...of) > 60 && Math.min(...of) < 10) && claims.length === 0, claims.length ? claims.join('; ') : `${Math.min(...ways.flat()).toFixed(0)} m to ${Math.max(...ways.flat()).toFixed(0)} m`);
+  check(`[S4.5] none of the lines it sets off to lead with has a word of how far it is, how long, or how well it knows the way, which it has not looked at yet: ${ORION_LINES.leadGo.length} lines, each heard on a short way and a long one`, ways.length === ORION_LINES.leadGo.length && ways.every((of) => Math.max(...of) > 60 && Math.min(...of) < 10) && claims.length === 0, claims.length ? claims.join('; ') : `${Math.min(...ways.flat()).toFixed(0)} m to ${Math.max(...ways.flat()).toFixed(0)} m`);
   // Led to every thing the story has them do, from the Turret Bay's door to the helm; and then to one box three times over.
   const again = [];
   let leads = 0;
@@ -3277,6 +3303,7 @@ function goalAt(beat, rooms) {
   const rows = new Map(read('../docs/ORION_CHECKLIST.md').split('\n').map((line) => line.split('|').map((cell) => cell.trim())).filter((cells) => cells.length === 6 && /^[A-Z][A-Za-z0-9.]*\d[a-z]?$/.test(cells[1])).map((cells) => [cells[1], cells[4]]));
   const wrong = [];
   for (const kind of ['N', 'B']) for (const id of tests[kind]) if (!rows.has(id)) wrong.push(`[${id}] is on a check and is no row`);
+  for (const kind of ['N', 'B']) for (const id of tests[kind]) if (rows.has(id) && !new RegExp(`(^|;)\\s*${kind}( as |\\s*(;|$))`).test(rows.get(id))) wrong.push(`${id} has checks in the ${kind === 'N' ? 'Node' : 'browser'} test and does not say so`);
   for (const [id, shown] of rows) {
     if (!shown) wrong.push(`${id} is shown by nothing`);
     for (const how of shown.split(';').map((part) => part.trim()).filter(Boolean)) {
