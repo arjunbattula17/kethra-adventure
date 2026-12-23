@@ -24,7 +24,7 @@ import { ORION as SHIPPED, PLAYER } from '../src/content/tuning.ts';
 import { STRINGS, t, wordCount } from '../src/content/strings.ts';
 import { ZONES, ZONE_IDS, PORTALS, SEATS, STATUS_COLUMN, zoneAt, portal, portalApproach, portalPoint, boxPoint } from '../src/ship/interior/shipLayout.ts';
 import { BEAT_ORDER, reached } from '../src/ship/wake/beats.ts';
-import { SECRETS, NEVER } from './lib/orion-secrets.mjs';
+import { NEVER, TOLD, leaksOf } from './lib/orion-secrets.mjs';
 
 const tableArg = process.argv.indexOf('--table');
 const ORION = tableArg > 0 ? { ...SHIPPED, ...JSON.parse(readFileSync(process.argv[tableArg + 1], 'utf8')) } : SHIPPED;
@@ -2702,6 +2702,37 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 // ---------------------------------------------------------------------------------------------
 // What it says (lines.ts)
 // ---------------------------------------------------------------------------------------------
+/** The doors that are open at a beat, by the story: the Turret Bay's two once their lock is worked, the Bridge's once its own is. */
+const openAt = (beat) => LOCKED.filter((id) => reached(beat, id === 'bridge' ? 'pilot' : 'gunner'));
+/**
+ * Every set of rooms a player could have seen by a beat with the power back: those the story has walked
+ * them through, and any on from them, each through an open doorway of one they have seen.
+ */
+function seenBy(beat) {
+  if (!reached(beat, 'doorA')) return [];
+  const sets = new Map([['', ['watch', 'watchPass', 'commons', 'electrical']]]);
+  for (const rooms of sets.values()) {
+    for (const p of PORTALS) {
+      if (p.kind === 'sealed' || (p.kind === 'locked' && !openAt(beat).includes(p.id)) || rooms.includes(p.low) === rooms.includes(p.high)) continue;
+      const more = ZONE_IDS.filter((id) => rooms.includes(id) || id === p.low || id === p.high);
+      sets.set(more.join(), more);
+    }
+  }
+  const been = (rooms) =>
+    (!reached(beat, 'bypassA') || rooms.includes('portPassage') || rooms.includes('foreCorridor')) && (!reached(beat, 'doorB') || rooms.includes('turret')) && (!reached(beat, 'bypassB') || rooms.includes('foreCorridor'));
+  return [...sets.values()].filter(been);
+}
+/** What the player is to do next at a beat, as the director points at it (WakeDirector.setBeat): a door, its box, a seat; in the gunner's seat for the rocks, where the game holds the frame quiet, still that. */
+function goalAt(beat, rooms) {
+  const door = reached(beat, 'doorB') ? 'bridge' : rooms.includes('foreCorridor') && !rooms.includes('portPassage') ? 'turretFore' : 'turretPort';
+  const side = portal(door).box.side === 'high' ? 1 : -1;
+  const box = boxPoint(portal(door));
+  if (beat === 'gunner' || beat === 'clearance') return GOALS.turretSeat();
+  if (beat === 'pilot') return GOALS.helmSeat();
+  if (beat === 'bypassA' || beat === 'bypassB') return { goal: 'box', stand: { x: box.x + box.nx * 1.2, z: box.z + box.nz * 1.2 }, thing: box };
+  return { goal: 'door', stand: portalApproach(portal(door), side, 1.5), thing: portalApproach(portal(door), side, 0.2) };
+}
+
 {
   const all = everyLine();
   const DIRS = ['orion.dir.fore', 'orion.dir.aft', 'orion.dir.port', 'orion.dir.stbd'];
@@ -2714,20 +2745,165 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S1.9] nothing in them is borrowed: no other robot\'s name, no film\'s words', spoken.every(([, text]) => !/\btars\b|\bcase\b.*\brobot|\bkipp\b|cooper|humou?r setting|honesty|self.destruct|plenty of slaves|cue light|interstellar|among us|sus\b/i.test(text)));
   check('[S4.4] and none is an assistant\'s stock phrase', spoken.every(([, text]) => !/how can i help|happy to help|as an ai|i'm sorry|certainly!|great question/i.test(text)));
 
-  // Every state the story can be in: each beat, with every set of rooms a player could have seen by then.
-  const SEEN = [[], ['watch'], ['watch', 'watchPass', 'commons'], ['watch', 'watchPass', 'commons', 'electrical'], ['watch', 'watchPass', 'commons', 'electrical', 'aftSpine'], ['watch', 'watchPass', 'commons', 'electrical', 'aftSpine', 'cargo', 'portEngine', 'stbdEngine', 'driveCore', 'portLink', 'stbdLink'], ['watch', 'watchPass', 'commons', 'electrical', 'portPassage', 'foreSpine', 'foreCorridor'], ['watch', 'watchPass', 'commons', 'electrical', 'portPassage', 'foreSpine', 'foreCorridor', 'turret'], [...ZONE_IDS]];
-  const states = BEAT_ORDER.flatMap((beat) => SEEN.map((rooms) => ({ beat, known: { reached: (other) => reached(beat, other), seen: new Set(rooms) } })));
-  const leaks = [];
+  // Every state the story can be in with the power back: each beat, with every set of rooms a player could have seen by then.
+  const LIT = BEAT_ORDER.flatMap((beat) => seenBy(beat).map((rooms) => ({ beat, rooms, known: { reached: (other) => reached(beat, other), seen: new Set(rooms) } })));
+  const DARK = BEAT_ORDER.filter((beat) => !reached(beat, 'doorA')).flatMap((beat) => [[], ['watch'], ['watch', 'watchPass', 'commons', 'electrical']].map((rooms) => ({ beat, rooms, known: { reached: (other) => reached(beat, other), seen: new Set(rooms) } })));
+  const states = [...DARK, ...LIT];
+  // The two about a shut door in the way are said only beside one, and heard there below.
+  const AT_A_DOOR = ['orion.way.shut', 'orion.door.wait'];
+  const leaks = new Set();
   let early = 0;
   for (const { beat, known } of states) {
+    const named = places.filter((place) => ZONE_IDS.some((id) => PLACE_NAMES[id] === place && known.seen.has(id)));
     for (const key of all) {
       if (!allowed(key, known)) continue;
-      const text = t(key, { n: '12', way: '', place: '' });
       if (!known.reached('doorA')) early++;
-      for (const [what, words, found] of SECRETS) if (words.test(text) && !found(known)) leaks.push(`${key} at ${beat}: ${what}`);
+      if (AT_A_DOOR.includes(key)) continue;
+      for (const place of STRINGS[key].includes('{place}') ? named : [null]) for (const what of leaksOf(t(key, { n: '12', way: 'aft', place: place ? t(place) : '' }), known)) leaks.add(`${key}${place ? ` (${place})` : ''} at ${beat}: ${what}`);
     }
   }
-  check(`[S4.6a] no line names what the player has not found: ${all.length} lines in ${states.length} states of the story`, leaks.length === 0, [...new Set(leaks)].slice(0, 4).join('; '));
+  check(`[S4.6a] no line may be said that names what the player has not found: ${all.length} lines in ${states.length} states of the story`, leaks.size === 0, [...leaks].slice(0, 4).join('; '));
+
+  // And what it does say, through the mind itself, to a player at each of those states: hailed, asked for each thing on its
+  // card with the map up and away, left standing about for its remarks, and led to what is next.
+  const SPOTS = ZONE_IDS.map((id) => ({ room: id, at: centre(id) }));
+  const deck = ship(LOCKED);
+  for (const sight of SIGHTS) {
+    for (const [dx, dz] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
+      const room = zoneAt(sight.x + dx, sight.z + dz);
+      if (room && deck.gapAt(sight.x + dx, sight.z + dz) > 1) SPOTS.push({ room, at: [sight.x + dx, sight.z + dz] });
+    }
+  }
+  const heard = new Map();
+  const given = new Set();
+  let visits = 0;
+  /**
+   * Stands the player at a spot with ORION by them: they know what the beat and `rooms` have shown them, and it has said
+   * nothing yet. Gives a way to run on from there that reads each line as it comes, the room the player is in seen by then.
+   */
+  const meet = (sim, beat, rooms, { room, at: [x, z] }, { awake = true, met = true } = {}) => {
+    const seen = new Set(rooms);
+    const [dx, dz] = [[2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].find(([bx, bz]) => zoneAt(x + bx, z + bz) === room && deck.parkable(x + bx, z + bz)) ?? [0, 0];
+    Object.assign(sim.s, { px: x, pz: z, map: true, known: { reached: (other) => reached(beat, other), seen } });
+    sim.aim(goalAt(beat, rooms));
+    sim.lines.said.clear();
+    sim.mind.place(x + dx, z + dz, 0, awake, met);
+    let read = sim.said.length;
+    visits++;
+    const listen = () => {
+      const zone = zoneAt(sim.s.px, sim.s.pz);
+      if (zone) seen.add(zone);
+      for (; read < sim.said.length; read++) {
+        const { key, text } = sim.said[read];
+        heard.set(key, (heard.get(key) ?? 0) + 1);
+        for (const what of leaksOf(text, sim.s.known)) given.add(`"${text}" at ${beat} in ${zone}, not seen ${ZONE_IDS.filter((id) => !seen.has(id)).join(', ') || 'nothing'}: ${what}`);
+      }
+    };
+    return (seconds, each, until) => sim.run(seconds, each, () => (listen(), until?.() ?? false), 0.1);
+  };
+  /** The player does something, and what it says to that has its time. */
+  const talk = (sim, go, does) => {
+    const n = sim.said.length;
+    does();
+    go(12, undefined, () => sim.said.length > n && sim.time >= sim.upUntil);
+  };
+  const lead = (sim, go) => {
+    sim.ask('lead');
+    sim.send(sim.s.gx, sim.s.gz);
+    const n = sim.modes.length;
+    go(120, (dt) => follows(sim, dt, true), () => sim.mind.mode === 'idle' && sim.modes.slice(n).includes('showing'));
+    go(6);
+  };
+  const sims = Object.fromEntries(BEAT_ORDER.map((beat) => [beat, new Sim({ open: openAt(beat) })]));
+  const visit = (beat, rooms, spot) => {
+    const sim = sims[beat];
+    const go = meet(sim, beat, rooms, spot);
+    const began = sim.time;
+    go(0.3);
+    talk(sim, go, () => sim.mind.hail(sim.s));
+    talk(sim, go, () => sim.ask('way'));
+    sim.s.map = false;
+    talk(sim, go, () => sim.ask('way'));
+    sim.s.map = true;
+    talk(sim, go, () => sim.ask('with'));
+    talk(sim, go, () => sim.ask('stay'));
+    talk(sim, go, () => sim.mind.hail(sim.s));
+    sim.mind.leave();
+    // Its first remark is due within this long of its being stood there.
+    go(Math.max(0, began + 0.65 * ORION.REMARK_GAP - sim.time));
+    lead(sim, go);
+    talk(sim, go, () => sim.ask('way'));
+  };
+  // Every state, the player each time in another of the rooms they know; and at every beat every spot, to a player who has seen the least there is to see on the way there.
+  LIT.forEach(({ beat, rooms }, i) => {
+    const known = SPOTS.filter((spot) => rooms.includes(spot.room));
+    visit(beat, rooms, known[i % known.length]);
+  });
+  const least = (beat, room) => LIT.filter((state) => state.beat === beat && state.rooms.includes(room)).sort((a, b) => a.rooms.length - b.rooms.length)[0]?.rooms;
+  for (const beat of BEAT_ORDER) for (const spot of SPOTS) if (least(beat, spot.room)) visit(beat, least(beat, spot.room), spot);
+  // What it says of its own to that player: waking, waiting for one who does not come along, offering a lead to one who wanders; and to what it is seldom asked.
+  for (const beat of BEAT_ORDER.filter((b) => reached(b, 'doorA'))) {
+    const sim = sims[beat];
+    const rooms = least(beat, 'watch');
+    const go = (options) => meet(sim, beat, rooms, SPOTS[0], options);
+    go({ awake: false, met: false })(20);
+    for (let k = 0; k < ORION_LINES.leadWait.length; k++) {
+      const on = go();
+      on(0.3);
+      sim.ask('lead');
+      on(ORION.WAIT_LINE_GAP + 5);
+    }
+    for (let k = 0; k < ORION_LINES.lost.length; k++) {
+      const on = go();
+      on(ORION.LOST_COOLDOWN);
+      let way = 1;
+      on(2 * ORION.LOST_WALK, (dt) => {
+        if (Math.abs(sim.s.pz - SPOTS[0].at[1] + way * 3.8 * dt) > 3) way = -way;
+        sim.s.pz += way * 3.8 * dt;
+      }, () => ORION_LINES.lost.includes(sim.said[sim.said.length - 1].key));
+      on(5);
+    }
+    const on = go();
+    on(0.3);
+    const route = sim.nav.route;
+    sim.nav.route = () => false;
+    talk(sim, on, () => sim.ask('way'));
+    sim.nav.route = route;
+    // A thing to lead to that it has no line of its own for.
+    sim.aim({ goal: 'board', stand: { x: 0, z: -3 }, thing: { x: 0, z: -4.8 } });
+    lead(sim, on);
+    sim.s.goal = 'none';
+    talk(sim, on, () => sim.ask('way'));
+  }
+  // A door in the way that is still shut: the one just unlocked, as it opens.
+  for (const [beat, room] of [['gunner', 'portPassage'], ['pilot', 'foreCorridor']]) {
+    const sim = new Sim({ open: openAt(BEAT_ORDER[BEAT_ORDER.indexOf(beat) - 1]) });
+    const rooms = LIT.filter((state) => state.beat === beat && state.rooms.includes(room) && !state.rooms.includes(beat === 'pilot' ? 'bridge' : 'turret'))[0].rooms;
+    const go = meet(sim, beat, rooms, { room, at: centre(room) });
+    go(0.3);
+    talk(sim, go, () => sim.ask('way'));
+    sim.ask('lead');
+    go(30);
+  }
+  const unheard = all.filter((key) => !heard.has(key));
+  check(`[S4.6a] by every road it speaks, it tells no player what they have not found: ${[...heard.values()].reduce((sum, n) => sum + n, 0)} lines said in ${visits} meetings, over the ${LIT.length} states with the power back`, given.size === 0, [...given].slice(0, 3).join(' | '));
+  check('[S4.6a] and between them those meetings had every line it has', unheard.length === 0, unheard.length ? `never said: ${unheard.join(', ')}` : `${heard.size} lines`);
+
+  // The list of secrets is held to the story: each of the game's own lines that tells the player something would be a leak
+  // from the frame a beat, or a room, before they hear it; and is none once they have, unless it is one for the game alone to say.
+  const unlisted = [];
+  const strict = [];
+  for (const [key, beat, room] of TOLD) {
+    const text = t(key);
+    const by = (at, without) => ({ reached: (other) => reached(at, other), seen: new Set([...reachable('watch', openAt(at))].filter((id) => id !== without)) });
+    const last = beat === null ? 'pilot' : room ? beat : BEAT_ORDER[BEAT_ORDER.indexOf(beat) - 1];
+    if (leaksOf(text, by(last, room)).length === 0) unlisted.push(`"${text}" ${beat === null ? 'ever' : room ? `with the ${room} not seen` : `at ${last}`}`);
+    if (beat !== null && leaksOf(text, by(beat)).length > 0) strict.push(`"${text}" at ${beat}: ${leaksOf(text, by(beat)).join(', ')}`);
+  }
+  // The same told in other words, at the first door of the story.
+  const OTHER_WORDS = ['The turret bay is locked. So is the bridge.', 'Someone cut that lock\'s power by hand.', 'Stand still five minutes and something will hit us.', 'After the turret, the bridge. Then we go home.', 'Sealed doors stay sealed. I have asked them nicely.'];
+  for (const text of OTHER_WORDS) if (leaksOf(text, LIT[0].known).length === 0) unlisted.push(`"${text}" at ${LIT[0].beat}`);
+  check(`[S4.6b] the list of secrets knows this story: said by the frame, each of ${TOLD.length} of the game's own lines would be a leak before the player has heard it, and none after; and so would ${OTHER_WORDS.length} in other words`, unlisted.length + strict.length === 0, [...unlisted.map((line) => `let by: ${line}`), ...strict.map((line) => `too strict: ${line}`)].slice(0, 5).join(' | '));
   check('[S5.8] before the lights are back it has no line at all', early === 0);
   check('[S4.6b] no line touches what the story keeps for later', spoken.every(([, text]) => !NEVER.test(text)), spoken.filter(([, text]) => NEVER.test(text)).map(([k]) => k).join(', '));
   const roomLeaks = [];
