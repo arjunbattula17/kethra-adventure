@@ -105,6 +105,8 @@ const withThing = (page, tx, tz) =>
     }
     return null;
   }, { tx, tz });
+/** The slab it points with is as good as out: from here on it is held. */
+const RAISED = 0.9 * ORION.SHOW_PITCH;
 const state = (page) =>
   page.evaluate(() => {
     const o = window.__DEBUG__.flow.orion;
@@ -114,6 +116,8 @@ const state = (page) =>
       gait: g.mode,
       still: g.still,
       lifted: g.pose.planted.some((down) => !down),
+      // How far the slab it points with is swung out. (Standing: in a walk or a turn on the spot pads are off the deck too.)
+      raised: g.mode === 'stand' ? Math.max(...g.pose.pitch.map((swing, i) => (g.pose.planted[i] ? 0 : Math.abs(swing)))) : 0,
       lamp: o.mind.lamp,
       prompt: document.querySelector('#interact-prompt.visible span:last-child')?.textContent ?? null,
       card: !!document.querySelector('.orion-card.visible'),
@@ -236,8 +240,8 @@ async function card() {
   const key = await page.evaluate((words) => [...document.querySelectorAll('.orion-card.visible .orion-row')].find((row) => row.lastElementChild?.textContent === words)?.querySelector('.keycap')?.textContent ?? null, t('orion.card.way'));
   if (key === null) throw new Error(`"${t('orion.card.way')}" is not on its card`);
   await page.keyboard.press(`Digit${key}`);
-  await until(page, 'a slab raised along the way', (s) => s.mode === 'showing' && s.lifted, 30);
-  await page.waitForTimeout(500);
+  await until(page, 'a slab raised along the way', (s) => s.mode === 'showing' && s.raised > RAISED, 30);
+  await freeze(page, true);
   await shot(page, 'which-way');
   await page.locator('#minimap').screenshot({ path: join(outDir, 'which-way-minimap.png') });
   console.log('shot which-way-minimap.png');
@@ -269,12 +273,17 @@ async function door() {
       scene.player.pitch = -0.1;
     });
   });
-  await until(page, 'it to point at the door', (s) => s.mode === 'showing' && s.lifted, 180);
-  await page.waitForTimeout(600);
+  await until(page, 'it to point at the door', (s) => s.mode === 'showing' && s.raised > RAISED, 180);
   await freeze(page, true);
   const thing = await page.evaluate(() => [window.__DEBUG__.flow.orion.senses.ax, window.__DEBUG__.flow.orion.senses.az]);
   const eye = await withThing(page, thing[0], thing[1]);
   if (eye === null) throw new Error('nowhere to see it and the door from');
+  // The view has been moved with the clock stopped: what E would do from here, not from where the player was.
+  await page.evaluate(() => {
+    const scene = window.__DEBUG__.engine.getCurrentScene();
+    scene.camera.updateWorldMatrix(true, false);
+    scene.interaction.update(scene.camera);
+  });
   await shot(page, 'led-to-the-door');
   // Asked to walk with the player, who is then put the far side of that locked door.
   const at = await page.evaluate(() => [window.__DEBUG__.flow.orion.gait.x, window.__DEBUG__.flow.orion.gait.z]);
