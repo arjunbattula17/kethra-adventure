@@ -116,7 +116,7 @@ is a row here, and every test and picture a row names exists.
 | S5.2 | The player can ask it the way, ask its help, or dismiss it | `OrionCard`; `OrionMind.options`, `ask` | N; B; S card.jpg |
 | S5.2a | Ask the way | `OrionMind.direct`; the way drawn on the minimap (`MapView.way`) | N; B; S which-way.jpg, which-way-minimap.png |
 | S5.2b | Ask its help | `OrionMind.ask` with `lead` or `with` | N as S3.1, S3.2; B as S3.1, S3.2 |
-| S5.2c | Dismiss it | E again (`OrionMind.leave`); and "Stay here" on its card while it is with the player, after which it neither comes after them nor comes over with the offer of S3.7a until asked to come along or to lead | N; B |
+| S5.2c | Dismiss it | E again (`OrionMind.leave`); and "Stay here" on its card while it is with the player (`OrionMind.options`, `company`: pointing the way or stepping aside it is with them still), after which it neither comes after them nor comes over with the offer of S3.7a until asked to come along or to lead | N; B |
 | S5.3 | Guiding, it visibly walks through the ship | `OrionMind.lead` | B |
 | S5.4a | It stops at the destination | `OrionMind.lead`, `berth` (`ORION.STOP_NEAR`, `STOP_FAR`): beside where the player will stand for the thing, or clear of them if they are standing by it already | N; B |
 | S5.4b | And shows the thing to use | `OrionMind.point`, `show`: a slab raised at it; lines.ts `ARRIVAL_LINES` | N; B; S led-to-the-door.jpg |

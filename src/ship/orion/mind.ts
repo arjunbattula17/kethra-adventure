@@ -262,7 +262,14 @@ export class OrionMind {
 
   /** What its card offers just now. */
   options(): readonly Ask[] {
-    return this.mode === 'following' ? WHEN_FOLLOWING : this.mode === 'leading' ? WHEN_LEADING : WHEN_IDLE;
+    const company = this.company();
+    return company === 'following' ? WHEN_FOLLOWING : company === 'leading' ? WHEN_LEADING : WHEN_IDLE;
+  }
+
+  /** What it is keeping the player company in, whatever it is doing this moment (pointing, or stepping aside): following, leading, or neither. */
+  private company(): 'following' | 'leading' | 'idle' {
+    const mode = this.mode === 'showing' || this.mode === 'moving' ? this.after : this.mode;
+    return mode === 'following' || mode === 'leading' ? mode : 'idle';
   }
 
   /** The deck or a door has changed: any way it has may be out of date. */
@@ -1095,7 +1102,7 @@ export class OrionMind {
       if (next !== null) place = this.lines.place(next, s.known);
     }
     const key: StringKey = way.doorCount === 0 ? 'orion.way.near' : place !== null ? 'orion.way.far' : 'orion.way.room';
-    this.after = this.mode === 'following' || this.mode === 'leading' ? this.mode : 'idle';
+    this.after = this.company();
     this.point(p[2 * k], p[2 * k + 1], null);
     this.answer(key, n, dir, place);
   }

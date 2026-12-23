@@ -1049,6 +1049,63 @@ const trails = (sim, dt) => {
   far.run(0.2);
   check('[S3.3] a room the player has seen, and must walk through, is named', far.said[far.said.length - 1].key === 'orion.way.far' && /through the passage/.test(far.said[far.said.length - 1].text), `"${far.said[far.said.length - 1].text}"`);
 
+  // Asked the way of a frame that is keeping the player company, and asked again while it is still pointing.
+  {
+    const along = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+    along.aim(GOALS.helmSeat());
+    along.run(1);
+    along.ask('with');
+    along.run(ORION.HOLD_SECONDS + 0.6);
+    along.ask('way');
+    along.run(0.6);
+    const pointing = along.mind.mode;
+    along.mind.hail(along.s);
+    const card = along.mind.options().join();
+    along.mind.ask('way', along.s);
+    along.run(ORION.SHOW_SECONDS + 3);
+    along.send(...centre('cargo'));
+    along.run(90, (dt) => along.walking(dt), () => along.walkLeg >= along.walkPath.count);
+    const came = along.run(30, () => {}, () => along.parkedFor > 0.5 && along.toPlayer <= ORION.FOLLOW_FAR + 0.5);
+    check('[S5.2c] asked the way while it walks with the player, it is still with them as it points: its card still offers "Stay here"', pointing === 'showing' && card === 'way,lead,stay', `${pointing}, its card ${card}`);
+    check('[S3.2] and asked the way again it still follows: the player walks off to the hold and it comes', came && along.mind.mode === 'following' && along.said.filter((l) => /^orion\.way\./.test(l.key)).length === 2, `${along.modes.join(' ')}; ${along.toPlayer.toFixed(1)} m from the player`);
+
+    // Stepping out of the way of a player it follows, it is with them still.
+    const aside = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+    aside.aim(GOALS.helmSeat());
+    aside.run(1);
+    aside.ask('with');
+    aside.send(-12, 20);
+    aside.run(10, (dt) => aside.walking(dt));
+    aside.run(10, () => {}, () => aside.parkedFor > 0.5);
+    const from = aside.modes.length;
+    aside.send(aside.gait.pose.x, aside.gait.pose.z);
+    const stepped = aside.run(6, (dt) => aside.walking(dt), () => aside.mind.mode === 'moving');
+    aside.mind.hail(aside.s);
+    const stepping = aside.mind.options().join();
+    aside.mind.ask('way', aside.s);
+    aside.run(ORION.SHOW_SECONDS + 3);
+    check('[S5.2c] stepping out of their way it is with them still: its card offers "Stay here", and asked the way then it goes on following', stepped && stepping === 'way,lead,stay' && aside.mind.mode === 'following', `${stepping}; ${aside.modes.slice(from - 1).join(' ')}`);
+
+    const guide = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+    const seat = GOALS.helmSeat();
+    guide.aim(seat);
+    guide.run(1);
+    guide.ask('lead');
+    guide.send(seat.stand.x, seat.stand.z);
+    const front = () => guide.nav.distance(guide.gait.pose.x, guide.gait.pose.z, seat.stand.x, seat.stand.z) <= guide.nav.distance(guide.s.px, guide.s.pz, seat.stand.x, seat.stand.z) + 1.5;
+    guide.run(4, (dt) => follows(guide, dt, front()));
+    guide.ask('way');
+    guide.run(0.6);
+    guide.mind.hail(guide.s);
+    const leading = guide.mind.options().join();
+    guide.mind.ask('way', guide.s);
+    // They stand while it points, and come on after it when it goes on.
+    guide.run(ORION.SHOW_SECONDS + 1, () => {}, () => guide.mind.mode === 'leading');
+    const since = guide.modes.length;
+    const shown = guide.run(150, (dt) => follows(guide, dt, front()), () => guide.mind.mode === 'idle' && guide.modes.slice(since).includes('showing'));
+    check('[S3.1] asked the way twice of a frame that is leading, it goes on leading: its card still offers its company or to stay, and it brings them to the thing', leading === 'way,with,stay' && shown && Math.hypot(guide.gait.pose.x - seat.stand.x, guide.gait.pose.z - seat.stand.z) <= ORION.STOP_FAR + 0.2, `its card ${leading}; ${guide.modes.join(' ')}`);
+  }
+
   const locked = new Sim({ open: [], at: [-12, 30, 0], player: [-12, 27] });
   locked.aim(GOALS.helmSeat());
   locked.run(1);
