@@ -2240,6 +2240,22 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   const walking = told(sim, 3, (dt) => sim.walking(dt));
   const went = Math.hypot(sim.gait.pose.x - from[0], sim.gait.pose.z - from[1]);
   check('[S6.5b] walking with them it goes on walking, with the lamps it talks with', walking.lamps === 'talk' && went > 3, `lamps ${walking.lamps}; ${went.toFixed(1)} m in 3 s`);
+  // The story speaks while a line it says once is up, and takes its place on the screen.
+  const cut = new Sim({ at: [-12, 30, 0], player: [-12, 27.5] });
+  cut.run(1);
+  cut.press();
+  cut.run(1);
+  const begun = keys(cut).join();
+  told(cut, 4);
+  cut.run(ORION.ATTEND_SECONDS);
+  const kept = cut.kept.length;
+  cut.press();
+  cut.run(8);
+  check(
+    '[S4.3] a line it says once that the story’s line cuts off is not counted as said: it says it another time, in full, and only then is it kept as said',
+    begun === 'orion.room.commons' && kept === 0 && keys(cut).join() === 'orion.room.commons,orion.room.commons' && cut.kept.map((l) => l.key).join() === 'orion.room.commons' && cut.kept[0].at >= cut.said[1].at + cut.said[1].seconds - 0.05,
+    `began ${begun}; ${kept} kept as said once it was cut off; then ${keys(cut).slice(1).join() || 'nothing'}, kept: ${cut.kept.map((l) => l.key).join() || 'none'}`,
+  );
   const asleep = new Sim({ at: [-24.4, 24.9, -Math.PI / 2], player: [-22, 24.9], awake: false, met: false, powered: false });
   asleep.run(1);
   const slept = told(asleep, 3);

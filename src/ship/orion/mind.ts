@@ -365,6 +365,11 @@ export class OrionMind {
     cmd.face = NaN;
     cmd.rise = 0;
     this.shownFor = Math.max(0, this.shownFor - dt);
+    if (s.speaking && this.time < this.talkUntil) {
+      // The story's line has taken the place of its own, which has not been said: one it says once, it owes still.
+      this.talkUntil = this.time;
+      this.saying = null;
+    }
     if (this.saying !== null && this.time >= this.talkUntil) {
       if (this.greet === this.saying) this.greet = null;
       this.lines.use(this.saying);
