@@ -2920,7 +2920,7 @@ function goalAt(beat, rooms) {
   });
   const least = (beat, room) => LIT.filter((state) => state.beat === beat && state.rooms.includes(room)).sort((a, b) => a.rooms.length - b.rooms.length)[0]?.rooms;
   for (const beat of BEAT_ORDER) for (const spot of SPOTS) if (least(beat, spot.room)) visit(beat, least(beat, spot.room), spot);
-  // What it says of its own to that player: waking, waiting for one who does not come along, offering a lead to one who wanders; and to what it is seldom asked.
+  // What it says of its own to that player: waking, waiting for one who does not come along or who stands in its way, offering a lead to one who wanders; and to what it is seldom asked.
   for (const beat of BEAT_ORDER.filter((b) => reached(b, 'doorA'))) {
     const sim = sims[beat];
     const rooms = least(beat, 'watch');
@@ -2944,6 +2944,18 @@ function goalAt(beat, rooms) {
     }
     const on = go();
     on(0.3);
+    // Led by it out of the room, they walk to the doorway and stand in it.
+    const out = PORTALS.find((p) => p.low === SPOTS[0].room);
+    const doorway = out.axis === 'z' ? [out.centre, out.at] : [out.at, out.centre];
+    sim.ask('lead');
+    on(25, (dt) => {
+      const [dx, dz] = [doorway[0] - sim.s.px, doorway[1] - sim.s.pz];
+      const left = Math.hypot(dx, dz);
+      const step = left > 0 ? Math.min(1, (3.8 * dt) / left) : 0;
+      sim.s.px += dx * step;
+      sim.s.pz += dz * step;
+    }, () => sim.said[sim.said.length - 1].key === 'orion.lead.barred');
+    on(5);
     const route = sim.nav.route;
     sim.nav.route = () => false;
     talk(sim, on, () => sim.ask('way'));
