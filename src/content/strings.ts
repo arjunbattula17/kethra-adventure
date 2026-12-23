@@ -266,8 +266,8 @@ export const STRINGS = {
   'orion.place.hall': 'the passage',
   // Leading the player somewhere, waiting for them, and what it says on getting there.
   'orion.lead.go.1': 'This way. I will set the pace.',
-  'orion.lead.go.2': 'With me. I know every plate of this deck.',
-  'orion.lead.go.3': 'This way. It is not far. I measured.',
+  'orion.lead.go.2': 'With me. I take corners slowly. It is the slabs.',
+  'orion.lead.go.3': 'This way. Drop behind and I will stop.',
   'orion.lead.wait.1': 'I will wait. It is most of what I do.',
   'orion.lead.wait.2': 'Still here. Take your time.',
   'orion.lead.wait.3': 'You stopped. So did I.',

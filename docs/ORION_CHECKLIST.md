@@ -104,7 +104,7 @@ is a row here, and every test and picture a row names exists.
 | S4.2 | Natural and restrained: does not talk too much | `ORION.SPEAK_GAP`, `REPLY_PATIENCE`; `OrionLines.spacing`; `OrionMind.voice`, `answer` | N; B; H |
 | S4.3 | No repeated lines | `OrionLines.next` takes its lines in turn; `use`: a remark is made once, marked as said when it has had its time (`OrionMind.saying`): a flag (`orion_said_`) that the story's next save writes | N; B |
 | S4.4 | No generic assistant phrasing | content/strings.ts, the keys under `orion.` | N; H |
-| S4.5 | Original lines that fit the story and its people | content/strings.ts, the keys under `orion.` | N as S1.9; B; H |
+| S4.5 | Original lines that fit the story and its people | content/strings.ts, the keys under `orion.` | N; N as S1.9; B; H |
 | S4.6a | Never says what the player has not found out | lines.ts `allowed`, `OrionLines.place`, `arrival`; tools/lib/orion-secrets.mjs | N; B |
 | S4.6b | Never gives away what is coming | lines.ts `allowed`: a line is tied to the beat of the story it may first be said at; tools/lib/orion-secrets.mjs (`NEVER`, and `TOLD`, which holds the list to the story) | N |
 

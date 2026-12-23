@@ -2904,6 +2904,27 @@ function goalAt(beat, rooms) {
   const OTHER_WORDS = ['The turret bay is locked. So is the bridge.', 'Someone cut that lock\'s power by hand.', 'Stand still five minutes and something will hit us.', 'After the turret, the bridge. Then we go home.', 'Sealed doors stay sealed. I have asked them nicely.'];
   for (const text of OTHER_WORDS) if (leaksOf(text, LIT[0].known).length === 0) unlisted.push(`"${text}" at ${LIT[0].beat}`);
   check(`[S4.6b] the list of secrets knows this story: said by the frame, each of ${TOLD.length} of the game's own lines would be a leak before the player has heard it, and none after; and so would ${OTHER_WORDS.length} in other words`, unlisted.length + strict.length === 0, [...unlisted.map((line) => `let by: ${line}`), ...strict.map((line) => `too strict: ${line}`)].slice(0, 5).join(' | '));
+  // Its word on setting off comes before it has looked for the way, and is the same for a few steps as for the length of the ship:
+  // it may claim no distance it has not measured, nor to know the deck where its own remark is that it is guessing.
+  const claims = [];
+  const setOff = new Map();
+  for (const from of ['driveCore', 'bridge']) {
+    for (let k = 0; k < ORION_LINES.leadGo.length; k++) {
+      const [x, z] = centre(from);
+      const sim = new Sim({ at: [x, z, 0], player: [x + 2.2, z] });
+      sim.aim(GOALS.helmSeat());
+      sim.run(0.3);
+      for (let turn = 0; turn < k; turn++) sim.lines.next('leadGo');
+      sim.ask('lead');
+      sim.run(ORION.HOLD_SECONDS + 1);
+      const line = sim.said.find((l) => ORION_LINES.leadGo.includes(l.key));
+      const metres = sim.nav.distance(x, z, sim.s.gx, sim.s.gz);
+      setOff.set(line.key, [...(setOff.get(line.key) ?? []), metres]);
+      if (/\b(far|near|close|short|long|quick|metres?|steps?|minutes?|moments?|seconds?|measured?|count(ed)?|exactly)\b|\bknow\b|\bevery\b/i.test(line.text)) claims.push(`"${line.text}" on setting off for a place ${metres.toFixed(0)} m away`);
+    }
+  }
+  const ways = [...setOff.values()];
+  check(`[S4.5] on setting off to lead it claims nothing it has not measured, nor to know a deck its sensors do not reach: ${ORION_LINES.leadGo.length} lines, each heard on a short way and a long one`, ways.length === ORION_LINES.leadGo.length && ways.every((of) => Math.max(...of) > 60 && Math.min(...of) < 10) && claims.length === 0, claims.length ? claims.join('; ') : `${Math.min(...ways.flat()).toFixed(0)} m to ${Math.max(...ways.flat()).toFixed(0)} m`);
   check('[S5.8] before the lights are back it has no line at all', early === 0);
   check('[S4.6b] no line touches what the story keeps for later', spoken.every(([, text]) => !NEVER.test(text)), spoken.filter(([, text]) => NEVER.test(text)).map(([k]) => k).join(', '));
   const roomLeaks = [];
