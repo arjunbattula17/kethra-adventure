@@ -987,6 +987,10 @@ export class OrionMind {
       else if (this.time - this.waitSince > c.LEAD_PATIENCE) {
         this.rest();
         return;
+      } else if (g.still && !this.nav.parkable(g.x, g.z)) {
+        // The step it was in has carried it on to where it may not stand, the mouth of a doorway: it
+        // goes on to the next place on its way where it may, and stops for them there.
+        this.waiting = false;
       } else {
         this.cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
         if (g.still && !this.waitSaid && this.time >= this.waitLineAt) {

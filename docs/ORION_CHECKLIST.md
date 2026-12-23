@@ -64,7 +64,7 @@ is a row here, and every test and picture a row names exists.
 | A3 | Turning: deliberate mechanical pivoting | `OrionGait.pivot`, `beginTwist`; `ORION.PIVOT_MAX`, `PIVOT_RATE` | N; S turn-2.jpg |
 | A4 | Following: an appropriate distance behind or beside the player | `OrionMind.follow`, `flank`, `gone`; `ORION.FOLLOW_NEAR`, `FOLLOW_FAR` | N; B |
 | A5a | Guiding: moves ahead of the player | `OrionMind.lead` | N; B as S5.3 |
-| A5b | Guiding: periodically checks that the player is following | `OrionMind.lead`: when the player drops `ORION.LEASH_FAR` behind, it stops, turns to look and waits until they are within `LEASH_NEAR`, for up to `LEAD_PATIENCE` seconds | N; B |
+| A5b | Guiding: periodically checks that the player is following | `OrionMind.lead`: when the player drops `ORION.LEASH_FAR` behind, it stops, turns to look and waits until they are within `LEASH_NEAR`, for up to `LEAD_PATIENCE` seconds; where it may stand (`OrionNav.parkable`), going on to the next such place on its way if its last step has carried it into a doorway's mouth | N; B |
 | A6 | Communicating: stops moving and turns a little toward the player | `OrionMind.hail`, and `update` while its card is up | N; B |
 | A7 | Restricted movement: at an inaccessible doorway it waits and does not try to pass | `OrionMind.blocked`, `shutDoor`; `OrionNav.besideOf` | N; B; S waiting-at-a-locked-door.jpg |
 | S2.9a | All movement smoothly interpolated | `OrionGait.step` advances by the frame's own time, at any frame rate; `smooth` | N |

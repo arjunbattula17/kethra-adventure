@@ -1171,6 +1171,57 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   gone.run(ORION.LEAD_PATIENCE + 60);
   check('[S3.6] a player who never comes is not waited for for ever: it stands down where it may stand', gone.mind.mode === 'idle' && gone.nav.parkable(gone.gait.pose.x, gone.gait.pose.z));
 
+  // Asked to lead from the middle of every room and passage, to each thing, by a player who stands by it there, no nearer the thing than it is, and then does not come.
+  {
+    const wrong = [];
+    let leads = 0;
+    let waits = 0;
+    let farthest = 0;
+    for (const [name, make] of Object.entries(GOALS)) {
+      const goal = make();
+      for (const from of ZONE_IDS) {
+        for (const [dx, dz] of [[1.5, 2], [-1.5, -2], [0, 3], [0, -3]]) {
+          const [x, z] = centre(from);
+          const sim = new Sim({ at: [x, z, 0], player: [x + dx, z + dz] });
+          if (sim.nav.gapAt(x + dx, z + dz) < 0.45 || zoneAt(x + dx, z + dz) !== from || sim.nav.distance(x + dx, z + dz, goal.stand.x, goal.stand.z) < sim.nav.distance(x, z, goal.stand.x, goal.stand.z)) continue;
+          sim.aim(goal);
+          sim.run(1);
+          sim.ask('lead');
+          leads++;
+          // Where it stops for them, for more than a moment: ten seconds of it. (A short way may bring it to the thing first.)
+          let stopped = 0;
+          let where = null;
+          sim.run(45, () => {}, () => {
+            const p = sim.gait.pose;
+            if (!sim.mind.waiting || sim.parkedFor <= 1) return sim.mind.mode === 'idle';
+            stopped += DT;
+            if (!sim.nav.parkable(p.x, p.z)) where ??= `(${p.x.toFixed(2)}, ${p.z.toFixed(2)}) in ${zoneAt(p.x, p.z)}`;
+            return stopped >= 10;
+          });
+          const said = sim.said.filter((l) => ORION_LINES.leadWait.includes(l.key)).length;
+          const why = [];
+          if (sim.modes.includes('showing')) {
+            // It is at the thing: then they are no farther behind than it lets them fall.
+            if (sim.toPlayer > ORION.LEASH_FAR || said > 0) why.push(`went on to the thing, ${sim.toPlayer.toFixed(1)} m from them, with ${said} lines about waiting`);
+          } else {
+            waits++;
+            farthest = Math.max(farthest, sim.toPlayer);
+            if (stopped < 10) why.push(`it stopped for them for ${stopped.toFixed(0)} s in 45`);
+            if (where) why.push(`waited at ${where}, where it may not stand`);
+            if (said !== 1) why.push(`said ${said} lines about waiting`);
+          }
+          if (!clean(sim)) why.push(cleanly(sim));
+          if (why.length) wrong.push(`${from} to ${name}, the player at (${dx}, ${dz}) from it: ${why.join('; ')}`);
+        }
+      }
+    }
+    check(
+      `[A5b] wherever it is asked to lead from, where it stops for a player who does not come is somewhere it may stand, never a doorway's mouth, and it says so once: ${leads} leads from ${ZONE_IDS.length} rooms and passages to ${Object.keys(GOALS).length} things`,
+      leads >= 100 && waits >= 0.9 * leads && wrong.length === 0,
+      wrong.length ? `${wrong.length} wrong: ${wrong.slice(0, 4).join(' | ')}` : `it stopped for them in ${waits}, and the farthest it stopped from them was ${farthest.toFixed(1)} m`,
+    );
+  }
+
   // The player sets off for the goal at once and does not look back.
   const keen = led('driveCore', goal, (sim, dt) => sim.walking(dt));
   check('[A5b] a player who goes on ahead of it is not waited for: it comes on to the end and shows them the thing', keen.arrived && keen.waited === 0 && keen.said.every((l) => !ORION_LINES.leadWait.includes(l.key)) && clean(keen), `${keen.took.toFixed(0)} s; ${cleanly(keen)}`);
