@@ -59,6 +59,8 @@ export interface Senses {
   gz: number;
   ax: number;
   az: number;
+  /** The player is about something it asked of them that is not on the way to `goal`: the aft check. */
+  errand: boolean;
   known: Known;
 }
 
@@ -380,8 +382,11 @@ export class OrionMind {
         const k = 1 - Math.exp(-8 * dt);
         this.pvx += (mx / dt - this.pvx) * k;
         this.pvz += (mz / dt - this.pvz) * k;
-        // A walk made in its company is no wandering: only what they walk while it stands about is counted.
-        if (this.mode === 'idle' || (this.mode === 'moving' && this.after === 'idle')) this.walked += m;
+        // An errand it asked for is no wandering, and nor is a walk made in its company: only what they
+        // walk otherwise, while it stands about, is counted. Back from the errand, getting nearer is
+        // measured from where it took them.
+        if (s.errand) this.lostBest = Infinity;
+        else if (this.mode === 'idle' || (this.mode === 'moving' && this.after === 'idle')) this.walked += m;
       } else {
         this.pvx = this.pvz = 0;
         this.stale = true;

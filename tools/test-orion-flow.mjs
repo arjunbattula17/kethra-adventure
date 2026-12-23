@@ -29,8 +29,8 @@ import { STRINGS, t } from '../src/content/strings.ts';
 import { ARRIVAL_LINES, ORION_LINES, ROOM_LINES } from '../src/ship/orion/lines.ts';
 import { hipX } from '../src/ship/orion/gait.ts';
 import { PAD_PIECE } from '../src/ship/orion/rig.ts';
-import { BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, boxPoint, portal, portalApproach, zoneAt } from '../src/ship/interior/shipLayout.ts';
-import { reached } from '../src/ship/wake/beats.ts';
+import { BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, ZONES, boxPoint, portal, portalApproach, zoneAt } from '../src/ship/interior/shipLayout.ts';
+import { AFT_CHECKS, aftFlag, reached } from '../src/ship/wake/beats.ts';
 import { leaksOf } from './lib/orion-secrets.mjs';
 
 const args = process.argv.slice(2);
@@ -1491,6 +1491,20 @@ await section(7, 'its mark on the minimap', async (context) => {
   const kept = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').orionMarker, SETTINGS);
   check('[S5.5] Settings has a switch for it (“Minimap: show ORION”), on to begin with', was === 'true' && now === 'false' && kept === false, `${was} then ${now}; saved as ${kept}`);
   check('[S5.5] switched off, the frame is still there and the map no longer marks it', off === 0 && (await snap(page)).onMap, `${off} pixels with the setting off`);
+
+  // The aft check, which ORION asks for and nothing needs: what the frame is told of a player who
+  // is about it. Last here, since it ends by marking all four of its places looked over.
+  const about = async (x, z) => {
+    await stand(page, x, z, x, 1, z - 4);
+    await gameSeconds(page, 0.3);
+    return page.evaluate(() => window.__DEBUG__.flow.orion.senses.errand);
+  };
+  const passage = [(ZONES.aftSpine.x0 + ZONES.aftSpine.x1) / 2, (ZONES.aftSpine.z0 + ZONES.aftSpine.z1) / 2];
+  const hold = [passage[0], ZONES.cargo.z0 + 2];
+  const told = { commons: await about(-10, 28), passage: await about(...passage), hold: await about(...hold) };
+  await page.evaluate((flags) => flags.forEach((flag) => window.__DEBUG__.gameState.setFlag(flag)), AFT_CHECKS.map(aftFlag));
+  told.done = await about(...passage);
+  check('[S3.7a] with the aft check still to do, a player aft of the Commons is about it, and the frame is told so: not in the Commons, and not once the check is done', told.commons === false && told.passage === true && told.hold === true && told.done === false, JSON.stringify(told));
   await page.close();
 });
 

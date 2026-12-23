@@ -765,7 +765,7 @@ class Sim {
     this.said = [];
     this.time = 0;
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
-    this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, known };
+    this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, errand: false, known };
     if (twisted) {
       // One twist where it stands first, so that the pair it last stood on is the other one.
       this.gait.place(at[0], at[1], at[2] - 0.3);
@@ -1604,6 +1604,62 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
       walked > ORION.LOST_WALK && since.length === 1 && ORION_LINES.stay.includes(since[0].key) && along.mind.mode === 'idle',
       `${walked.toFixed(0)} m walked with it; then ${since.map((l) => `"${l.text}"`).join(' ')}`,
     );
+  }
+
+  // The aft check: optional, asked for by ORION itself, and a walk of some hundred and sixty metres
+  // away from what the player is to do next. Round the four rooms aft, to within 2.5 m of each one's
+  // aft wall, six seconds at each, and then straight to the Turret Bay door. Once from the Commons;
+  // and once from the door itself by way of a turn about the Commons, so that all the way back they
+  // are no nearer it than they have been, and have walked far enough outside the check to look lost.
+  for (const first of ['in the Commons', 'at the door itself, with a turn about the Commons on the way aft']) {
+    const goal = GOALS.turretDoor();
+    const round = new Sim(first === 'in the Commons' ? { at: [-12, 30, 0], player: [-12, 26] } : { at: [goal.stand.x + 3, goal.stand.z + 2, 0], player: [goal.stand.x, goal.stand.z] });
+    round.aim(goal);
+    let left = ['cargo', 'portEngine', 'driveCore', 'stbdEngine'];
+    let walked = 0;
+    let errand = 0;
+    let came = false;
+    const stroll = (dt) => {
+      const x = round.s.px;
+      const z = round.s.pz;
+      round.walking(dt);
+      walked += Math.hypot(round.s.px - x, round.s.pz - z);
+      // As Orion.ts tells it: some of the aft check is still to do, and the player is aft of the Commons.
+      const zone = zoneAt(round.s.px, round.s.pz);
+      round.s.errand = left.length > 0 && zone !== null && ZONES[zone].z0 >= ZONES.commons.z1;
+      if (round.s.errand) errand += dt;
+      came ||= round.mind.mode === 'meeting';
+    };
+    round.run(3, stroll);
+    for (const [x, z] of first === 'in the Commons' ? [] : [[-20, 30], [-4, 32], [-20, 16], [-4, 16], [-12, 30]]) {
+      round.send(x, z);
+      round.run(60, stroll, () => round.walkLeg >= round.walkPath.count);
+    }
+    const before = walked;
+    for (const room of [...left]) {
+      round.send((ZONES[room].x0 + ZONES[room].x1) / 2, ZONES[room].z1 - 2.5);
+      round.run(120, stroll, () => round.walkLeg >= round.walkPath.count);
+      left = left.filter((id) => id !== room);
+      round.run(6, stroll);
+    }
+    const out = walked;
+    round.send(goal.stand.x, goal.stand.z);
+    const back = round.run(120, stroll, () => round.walkLeg >= round.walkPath.count);
+    round.run(20, stroll);
+    const lost = () => round.said.filter((l) => ORION_LINES.lost.includes(l.key));
+    check(
+      `[S3.7a] a player who does the aft check it asked for, and walks straight back to what they are to do, is not taken for lost: having begun ${first}`,
+      back && walked > ORION.LOST_WALK && errand > 30 && lost().length === 0 && !came,
+      `${before.toFixed(0)} m before it, ${(out - before).toFixed(0)} m round the four rooms and ${(walked - out).toFixed(0)} m back to the door, ${errand.toFixed(0)} s of it about the check; ${lost().length ? `it said "${lost()[0].text}" ${lost()[0].at.toFixed(0)} s in` : 'no offer'}`,
+    );
+    if (first !== 'in the Commons') continue;
+    // The check done, it is no excuse: the same player goes back to the hold and walks up and down it.
+    let leg = 0;
+    round.send(-15.2, 60);
+    round.run(ORION.LOST_WALK / 3.8 + 90, (dt) => {
+      if (!round.walking(dt)) round.send(-15.2 + (leg++ % 2 ? 5 : -5), 60);
+    }, () => lost().length > 0);
+    check('[S3.7a] with the aft check done, a long walk about those rooms that gets them no nearer is offered the way as before', lost().length === 1 && !round.s.errand && round.toPlayer < ORION.MEET + 4, lost().length ? `"${lost()[0].text}" from ${round.toPlayer.toFixed(1)} m` : 'no offer');
   }
 }
 

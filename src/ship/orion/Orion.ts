@@ -16,7 +16,7 @@ import { PanelManager } from '../../ui/PanelManager';
 import { UIManager } from '../../ui/UIManager';
 import { LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
 import type { ShipInteriorScene } from '../ShipInteriorScene';
-import { reached } from '../wake/beats';
+import { AFT_CHECKS, aftFlag, reached } from '../wake/beats';
 import type { WakeDirector } from '../wake/WakeDirector';
 import { OrionBody } from './body';
 import { OrionGait } from './gait';
@@ -56,6 +56,10 @@ function boxStand(id: (typeof LOCKED_IDS)[number]): { x: number; z: number } {
   const box = boxPoint(portal(id));
   return { x: box.x + box.nx * ORION.BOX_STAND, z: box.z + box.nz * ORION.BOX_STAND };
 }
+
+/** The aft check's flags in the save, and whether one of them is still to be set. */
+const AFT_FLAGS = AFT_CHECKS.map(aftFlag);
+const unchecked = (flag: string): boolean => !gameState.hasFlag(flag);
 
 const _eye = new THREE.Vector3();
 const _look = new THREE.Vector3();
@@ -137,6 +141,7 @@ export class Orion {
       gz: 0,
       ax: 0,
       az: 0,
+      errand: false,
       known: { reached: (beat) => reached(director.beat, beat), seen: director.map.seen },
     };
     this.mind.place(PARK.x, PARK.z, PARK.yaw, false, false);
@@ -274,6 +279,9 @@ export class Orion {
     s.hushed = this.clock < this.hushUntil;
     const target = director.objective();
     if (target !== this.aimed) this.aim(target);
+    // About the aft check: some of it is still to do, and the player is aft of the Commons, where nothing else they are asked to do is.
+    const zone = zoneAt(p.x, p.z);
+    s.errand = zone !== null && ZONES[zone].z0 >= ZONES.commons.z1 && reached(director.beat, 'doorA') && AFT_FLAGS.some(unchecked);
 
     // Drawn while its room is (ShipInteriorScene.cullBySight, as of the frame before).
     const room = nav.roomAt(gait.x, gait.z);
