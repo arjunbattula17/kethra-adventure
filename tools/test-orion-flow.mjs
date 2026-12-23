@@ -1492,6 +1492,23 @@ await section(7, 'its mark on the minimap', async (context) => {
   check('[S5.5] Settings has a switch for it (“Minimap: show ORION”), on to begin with', was === 'true' && now === 'false' && kept === false, `${was} then ${now}; saved as ${kept}`);
   check('[S5.5] switched off, the frame is still there and the map no longer marks it', off === 0 && (await snap(page)).onMap, `${off} pixels with the setting off`);
 
+  // Asked the way with the minimap put away (M), and again with it back.
+  const ask = async () => {
+    await gameSeconds(page, ORION.SHOW_SECONDS + 1);
+    const before = (await snap(page)).spoken;
+    await hail(page);
+    await choose(page, t('orion.card.way'));
+    await until(page, 'it to say the way', (v) => v.spoken > before && v.caption !== null, 10);
+    const said = await spoken(page);
+    return { ...said[said.length - 1], map: await page.evaluate(() => window.__DEBUG__.flow.orion.senses.map), hidden: await page.evaluate(() => document.getElementById('minimap').classList.contains('off')) };
+  };
+  await press(page, 'KeyM');
+  const unmapped = await ask();
+  await press(page, 'KeyM');
+  const mapped = await ask();
+  check('[S5.2a] with the minimap put away the frame is told so, and asked the way it speaks of no map', unmapped.hidden && unmapped.map === false && ['orion.way.far.nomap', 'orion.way.room.nomap'].includes(unmapped.key) && !/\bmap\b/i.test(unmapped.text), `"${unmapped.text}"`);
+  check('[S5.2a] and with it back, it says the way is on it', !mapped.hidden && mapped.map === true && ['orion.way.far', 'orion.way.room'].includes(mapped.key) && /\bmap\b/.test(mapped.text), `"${mapped.text}"`);
+
   // The aft check, which ORION asks for and nothing needs: what the frame is told of a player who
   // is about it. Last here, since it ends by marking all four of its places looked over.
   const about = async (x, z) => {

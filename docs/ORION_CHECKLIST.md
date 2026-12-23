@@ -114,7 +114,7 @@ is a row here, and every test and picture a row names exists.
 |---|---|---|---|
 | S5.1 | Uses the existing E interaction | `scene.interaction.register` (Orion.ts); the prompt `prompt.orion` | N; B; S prompt.jpg |
 | S5.2 | The player can ask it the way, ask its help, or dismiss it | `OrionCard`; `OrionMind.options`, `ask` | N; B; S card.jpg |
-| S5.2a | Ask the way | `OrionMind.direct`; the way drawn on the minimap (`MapView.way`) | N; B; S which-way.jpg, which-way-minimap.png |
+| S5.2a | Ask the way | `OrionMind.direct`; the way drawn on the minimap (`MapView.way`); with the minimap switched off (`Senses.map`, from `Orion.update`) its line speaks of no map | N; B; S which-way.jpg, which-way-minimap.png |
 | S5.2b | Ask its help | `OrionMind.ask` with `lead` or `with` | N as S3.1, S3.2; B as S3.1, S3.2 |
 | S5.2c | Dismiss it | E again (`OrionMind.leave`); and "Stay here" on its card while it is with the player (`OrionMind.options`, `company`: pointing the way or stepping aside it is with them still), after which it neither comes after them nor comes over with the offer of S3.7a until asked to come along or to lead | N; B |
 | S5.3 | Guiding, it visibly walks through the ship | `OrionMind.lead` | B |

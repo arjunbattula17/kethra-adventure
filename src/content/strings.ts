@@ -241,7 +241,10 @@ export const STRINGS = {
   'orion.stencil.frame': 'WALKING FRAME',
   // Asked the way: how far, which way by the ship, and through which room if the player knows it.
   'orion.way.far': '{n} metres, {way} through {place}. On your map.',
+  // The same with the minimap switched off: there is no map to send them to, and it is pointing.
+  'orion.way.far.nomap': '{n} metres, {way} through {place}. I am pointing.',
   'orion.way.room': '{n} metres {way}. Marked on your map.',
+  'orion.way.room.nomap': '{n} metres {way}. The way I am pointing.',
   'orion.way.near': 'It is {n} metres {way}. No doors in between.',
   'orion.way.here': 'You are standing at it.',
   'orion.way.none': 'Nothing needs you this minute. Enjoy it.',

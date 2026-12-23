@@ -61,6 +61,8 @@ export interface Senses {
   az: number;
   /** The player is about something it asked of them that is not on the way to `goal`: the aft check. */
   errand: boolean;
+  /** The minimap is showing: the way it tells can be seen there. */
+  map: boolean;
   known: Known;
 }
 
@@ -1068,7 +1070,7 @@ export class OrionMind {
     }
   }
 
-  /** Asked the way: how far, which way by the ship, drawn on the map, and a slab raised along it. */
+  /** Asked the way: how far, which way by the ship, drawn on the map (for when it is showing), and a slab raised along it. */
   private direct(s: Senses): void {
     const c = this.cfg;
     const nav = this.nav;
@@ -1101,7 +1103,8 @@ export class OrionMind {
       const next = from >= 0 && q.low === nav.zones[from].id ? q.high : q.low;
       if (next !== null) place = this.lines.place(next, s.known);
     }
-    const key: StringKey = way.doorCount === 0 ? 'orion.way.near' : place !== null ? 'orion.way.far' : 'orion.way.room';
+    // With no map showing it does not send them to one.
+    const key: StringKey = way.doorCount === 0 ? 'orion.way.near' : place !== null ? (s.map ? 'orion.way.far' : 'orion.way.far.nomap') : s.map ? 'orion.way.room' : 'orion.way.room.nomap';
     this.after = this.company();
     this.point(p[2 * k], p[2 * k + 1], null);
     this.answer(key, n, dir, place);

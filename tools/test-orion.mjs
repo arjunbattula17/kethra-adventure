@@ -765,7 +765,7 @@ class Sim {
     this.said = [];
     this.time = 0;
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), SIGHTS, (key, n, way, place) => this.hear(key, n, way, place), stream(seed + 1));
-    this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, errand: false, known };
+    this.s = { px: player[0], pz: player[1], powered, held: false, hushed: false, watched: true, goal: 'none', gx: 0, gz: 0, ax: 0, az: 0, errand: false, map: true, known };
     if (twisted) {
       // One twist where it stands first, so that the pair it last stood on is the other one.
       this.gait.place(at[0], at[1], at[2] - 0.3);
@@ -1048,6 +1048,31 @@ const trails = (sim, dt) => {
   far.ask('way');
   far.run(0.2);
   check('[S3.3] a room the player has seen, and must walk through, is named', far.said[far.said.length - 1].key === 'orion.way.far' && /through the passage/.test(far.said[far.said.length - 1].text), `"${far.said[far.said.length - 1].text}"`);
+
+  // With the minimap switched off there is no map to send the player to: through a room they know, and by rooms they do not.
+  {
+    const told = [];
+    for (const [goal, known] of [[GOALS.helmSeat(), undefined], [GOALS.turretDoor(), { reached: (beat) => reached('doorA', beat), seen: new Set(['watch', 'watchPass', 'commons', 'electrical']) }]]) {
+      for (const map of [false, true]) {
+        const asked = new Sim({ at: [-12, 30, 0], player: [-12, 27], known });
+        asked.aim(goal);
+        asked.s.map = map;
+        asked.run(1);
+        asked.ask('way');
+        asked.run(0.2);
+        const line = asked.said[asked.said.length - 1];
+        told.push({ map, key: line.key, text: line.text, way: asked.mind.shown.length, turned: asked.modes.includes('showing') });
+      }
+    }
+    const off = told.filter((l) => !l.map);
+    const on = told.filter((l) => l.map);
+    check(
+      '[S5.2a] asked the way with the minimap switched off, it says how far and which way and speaks of no map',
+      off.length === 2 && off.every((l) => !/\bmap\b/i.test(l.text) && Math.abs(Number(/\d+/.exec(l.text)?.[0]) - l.way) <= 0.5 && /to port|to starboard|toward the bow|aft/.test(l.text) && wordCount(l.text) <= 12 && l.turned) && /through the passage/.test(off[0].text) && new Set(off.map((l) => l.key)).size === 2,
+      off.map((l) => `"${l.text}"`).join(' '),
+    );
+    check('[S5.2a] with the minimap showing it says the way is on it', on.length === 2 && on.every((l) => /\bmap\b/.test(l.text)) && on.map((l) => l.key).join() === 'orion.way.far,orion.way.room', on.map((l) => `"${l.text}"`).join(' '));
+  }
 
   // Asked the way of a frame that is keeping the player company, and asked again while it is still pointing.
   {

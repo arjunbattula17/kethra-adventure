@@ -13,6 +13,7 @@ import type { LevelCard } from '../../ui/LevelCard';
 import { orionSays } from '../../ui/orion';
 import { OrionCard } from '../../ui/OrionCard';
 import { PanelManager } from '../../ui/PanelManager';
+import { SettingsPanel } from '../../ui/SettingsPanel';
 import { UIManager } from '../../ui/UIManager';
 import { LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
 import type { ShipInteriorScene } from '../ShipInteriorScene';
@@ -142,6 +143,7 @@ export class Orion {
       ax: 0,
       az: 0,
       errand: false,
+      map: true,
       known: { reached: (beat) => reached(director.beat, beat), seen: director.map.seen },
     };
     this.mind.place(PARK.x, PARK.z, PARK.yaw, false, false);
@@ -282,6 +284,7 @@ export class Orion {
     // About the aft check: some of it is still to do, and the player is aft of the Commons, where nothing else they are asked to do is.
     const zone = zoneAt(p.x, p.z);
     s.errand = zone !== null && ZONES[zone].z0 >= ZONES.commons.z1 && reached(director.beat, 'doorA') && AFT_FLAGS.some(unchecked);
+    s.map = SettingsPanel.hud('minimap');
 
     // Drawn while its room is (ShipInteriorScene.cullBySight, as of the frame before).
     const room = nav.roomAt(gait.x, gait.z);
