@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { OrionGait, hipX, OUTER, INNER } from '../src/ship/orion/gait.ts';
-import { PIECES, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, posePieces } from '../src/ship/orion/rig.ts';
+import { PIECES, AXLE_PIECE, SLEEVE_PIECE, LEG_PIECE, PAD_PIECE, SLEEVE_REACH, LEG_REACH, posePieces } from '../src/ship/orion/rig.ts';
 import { OrionNav, navPath } from '../src/ship/orion/nav.ts';
 import { OrionMind, swingRoom } from '../src/ship/orion/mind.ts';
 import { OrionLines, ORION_LINES, ROOM_LINES, PLACE_NAMES, ARRIVAL_LINES, allowed, everyLine, sightsIn } from '../src/ship/orion/lines.ts';
@@ -420,13 +420,28 @@ function drive(dt, seconds, command) {
     );
   }
   check('[S2.1] every piece only turns and shifts: nothing is stretched or sheared to fake a step', worst((r) => r.watch.warped) < 1e-9);
-  const across = 4 * ORION.SLAB_W + 3 * ORION.SLAB_GAP;
-  check('[S1.1] the body stands tall: higher than it is wide, and wider than it is deep', ORION.HEIGHT > across && across > ORION.SLAB_D, `${ORION.HEIGHT} m tall, ${across.toFixed(2)} m wide, ${ORION.SLAB_D} m deep`);
-  check(
-    '[S1.2] it is four long slabs close together on one axle, each a sleeve, a leg and a pad',
-    new Set([0, 1, 2, 3].map((i) => hipX(ORION, i).toFixed(4))).size === 4 && ORION.HEIGHT >= 4 * ORION.SLAB_W && ORION.SLAB_GAP > 0 && ORION.SLAB_GAP < ORION.SLAB_W / 4 && PIECES === 1 + 4 * 3,
-    `each ${ORION.SLAB_W} m wide and ${ORION.HEIGHT} m tall, ${ORION.SLAB_GAP * 1000} mm apart; ${PIECES} pieces`,
-  );
+  {
+    // The body as it is built and stands (body.ts, rig.ts), not the numbers it is built from.
+    const [wide, tall, deep] = [0, 1, 2].map((r) => Math.max(...STOOD.map((reach) => reach[r][1])) - Math.min(...STOOD.map((reach) => reach[r][0])));
+    check('[S1.1] the body as built stands tall: higher than it is wide, and wider than it is deep', tall > wide && wide > deep && Math.abs(tall - ORION.HEIGHT) < 1e-6, `${tall.toFixed(2)} m tall, ${wide.toFixed(2)} m wide, ${deep.toFixed(2)} m deep`);
+    const slabs = [0, 1, 2, 3].map((i) => {
+      const [sleeve, leg, foot] = [SLEEVE_PIECE + i, LEG_PIECE + i, PAD_PIECE + i].map((piece) => STOOD[piece]);
+      const own = [sleeve, leg, foot];
+      return {
+        left: Math.min(...own.map((reach) => reach[0][0])),
+        right: Math.max(...own.map((reach) => reach[0][1])),
+        long: Math.max(...own.map((reach) => reach[1][1])) - Math.min(...own.map((reach) => reach[1][0])),
+        // The sleeve hangs about the axle, the leg comes out of the sleeve's lower end, and the pad is under the leg, on the deck.
+        joined: sleeve[1][0] < STOOD[AXLE_PIECE][1][0] && sleeve[1][1] > STOOD[AXLE_PIECE][1][1] && leg[1][1] > sleeve[1][0] && leg[1][0] < sleeve[1][0] && foot[1][1] >= leg[1][0] && Math.abs(foot[1][0]) < 1e-6,
+      };
+    });
+    const gaps = slabs.slice(1).map((slab, i) => slab.left - slabs[i].right);
+    check(
+      '[S1.2] as built it is four long slabs close together on one axle, each a sleeve, a leg and a pad',
+      new Set(SHELL.piece).size === 1 + 4 * 3 && slabs.every((slab) => slab.joined && slab.long >= 4 * (slab.right - slab.left)) && gaps.every((gap) => gap > 0 && gap < ORION.SLAB_W / 4) && STOOD[AXLE_PIECE][0][0] <= slabs[0].left && STOOD[AXLE_PIECE][0][1] >= slabs[3].right,
+      `each ${(slabs[1].right - slabs[1].left).toFixed(2)} m wide and ${slabs[1].long.toFixed(2)} m tall, ${gaps.map((gap) => (gap * 1000).toFixed(0)).join(', ')} mm apart; ${new Set(SHELL.piece).size} pieces`,
+    );
+  }
 
   const walking = all.filter((r) => r.name !== 'a turn on the spot');
   check('[A2] walking, the outer pair and the inner pair swing in turn', walking.every((r) => r.watch.lifts.length >= 4 && r.watch.lifts.every((pair, i) => i === 0 || pair !== r.watch.lifts[i - 1])), `${Math.min(...walking.map((r) => r.watch.lifts.length))} to ${Math.max(...walking.map((r) => r.watch.lifts.length))} steps a walk`);
