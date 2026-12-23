@@ -148,6 +148,9 @@ export class OrionGait {
   private readonly fromSide = new Float64Array(4);
   private readonly fromTurn = new Float64Array(4);
   private readonly down = new Uint8Array(4);
+  /** Each pad in the pose being worked out: how far along the way from under the axle, and how far off the deck. */
+  private readonly fore = new Float64Array(4);
+  private readonly high = new Float64Array(4);
 
   /** The pair carrying the body. */
   private stance = OUTER;
@@ -238,9 +241,9 @@ export class OrionGait {
     return true;
   }
 
-  /** Standing, turns the frame `angle` on its planted pads and back again. */
+  /** Standing, turns the frame `angle` on its planted pads and back again; not while a pair is still to be set square, which may have no side play to give it. */
   sway(angle: number, seconds: number): boolean {
-    if (!this.still) return false;
+    if (!this.still || this.skewed(OUTER) || this.skewed(INNER)) return false;
     this.raised = -2;
     this.moveAt = 0;
     this.moveTime = seconds;
@@ -670,9 +673,9 @@ export class OrionGait {
     this.twist = 0;
     this.twistFrom = this.yaw;
     for (const i of PAIRS[1 - this.stance]) this.lift(i);
-    // That far for pads standing square; less where the carrying pads are already off to one side.
+    // That far for pads standing square; less, or none till they too are set square, where the carrying pads are already off to one side.
     let turn = by > most ? most : by < -most ? -most : by;
-    for (let i = 0; i < 4 && turn !== 0 && this.play(this.yaw + turn) > c.PAD_FLOAT; i++) turn /= 2;
+    for (let i = 0; turn !== 0 && this.play(this.yaw + turn) > c.PAD_FLOAT; i++) turn = i < 4 ? turn / 2 : 0;
     this.twistBy = turn;
     this.twistTime = Math.max(c.PIVOT_SECONDS, Math.abs(turn) / c.PIVOT_RATE + 0.1);
     this.emit(turn === 0 ? 'lift' : 'pivot', 1 - this.stance, Math.abs(turn));
@@ -756,7 +759,6 @@ export class OrionGait {
     p.x = this.x;
     p.z = this.z;
     p.yaw = this.yaw;
-    p.axle = height + this.rise + this.bounce;
 
     let air = 0;
     let lift = 0;
@@ -794,9 +796,22 @@ export class OrionGait {
         p.padYaw[i] = this.fromTurn[i] * (1 - along);
         up = lift;
       }
-      const drop = p.axle - up;
-      p.pitch[i] = this.lead * Math.atan2(u, drop);
-      p.length[i] = Math.hypot(u, drop);
+      this.fore[i] = u;
+      this.high[i] = up;
+    }
+
+    // It rides no higher than its longest-stretched leg reaches and no lower than its most drawn-in leg allows, whatever it is told.
+    const shortest = c.AXLE - c.LEG_IN;
+    const longest = c.AXLE + c.LEG_OUT;
+    let axle = height + this.rise + this.bounce;
+    for (let i = 0; i < 4; i++) axle = Math.max(axle, this.high[i] + Math.sqrt(Math.max(shortest * shortest - this.fore[i] * this.fore[i], 0)));
+    for (let i = 0; i < 4; i++) axle = Math.min(axle, this.high[i] + Math.sqrt(Math.max(longest * longest - this.fore[i] * this.fore[i], 0)));
+    p.axle = axle;
+    for (let i = 0; i < 4; i++) {
+      const up = this.high[i];
+      const drop = axle - up;
+      p.pitch[i] = this.lead * Math.atan2(this.fore[i], drop);
+      p.length[i] = Math.hypot(this.fore[i], drop);
       p.padTilt[i] = up > 0 ? p.pitch[i] * 0.3 * Math.min(1, up / c.LIFT) : 0;
       p.planted[i] = this.down[i];
     }
@@ -805,7 +820,7 @@ export class OrionGait {
       const k = smooth(this.moveAt / 0.3) * smooth((1 - this.moveAt) / 0.3);
       if (k > 0) {
         p.pitch[i] += (this.movePitch - p.pitch[i]) * k;
-        p.length[i] -= this.moveShorten * k;
+        p.length[i] = Math.max(p.length[i] - this.moveShorten * k, shortest);
         p.padTilt[i] = p.pitch[i] * 0.3 * k;
         p.planted[i] = 0;
       }

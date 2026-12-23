@@ -339,6 +339,42 @@ function drive(dt, seconds, command) {
       `in ${inside.length} of ${all.length + spins.length} they do${inside.length ? `, ${(1000 * Math.max(...inside.map((r) => r.watch.clash))).toFixed(1)} mm deep at most` : ''}`,
     );
   }
+  {
+    // Told a new pace, way, face and height at odd moments, most of them within a stride of the last, with the small moves it makes standing.
+    const rand = stream(29);
+    const any = (list) => list[Math.floor(rand() * list.length)];
+    const watches = [];
+    for (const dt of [1 / 60, 1 / 30]) {
+      for (let k = 0; k < 60; k++) {
+        let next = 0;
+        const { watch } = drive(dt, 40, (time, g, c) => {
+          if (time < next) return;
+          next = time + (rand() < 0.7 ? 0.03 + rand() * 0.35 : 0.5 + rand() * 2.5);
+          c.speed = rand() < 0.2 ? 0 : any([1.2, ORION.SPEED_STROLL, ORION.SPEED_TIGHT, ORION.SPEED_MEET, 3.5, ORION.SPEED_LEAD, ORION.SPEED_FOLLOW]);
+          c.heading = wrap(g.way + (rand() * 2 - 1) * (rand() < 0.8 ? ORION.PIVOT_STOP : Math.PI));
+          c.remain = Infinity;
+          c.face = c.speed > 0 || rand() < 0.5 ? NaN : (rand() * 2 - 1) * Math.PI;
+          c.rise = any(c.speed > 0 ? [0, ORION.TALK_RISE] : [0, ORION.TALK_RISE, -ORION.CROUCH]);
+          if (c.speed > 0) return;
+          if (rand() < 0.5) g.sway(any([-1, 1]) * ORION.FIDGET_SWAY, ORION.FIDGET_SECONDS);
+          else g.raise(any([0, 1, 2, 3]), any([-1, 1]) * ORION.SHOW_PITCH, ORION.SHOW_SHORTEN, ORION.SHOW_SECONDS);
+        });
+        watches.push(watch);
+      }
+    }
+    const past = watches.filter((w) => !inJoint(w)).length;
+    const top = (f) => Math.max(...watches.map(f));
+    check(
+      `[S2.9e] told a new pace, way and height at any moment of a stride, it never asks a joint for more than its travel: ${watches.length} random walks of 40 seconds`,
+      past === 0,
+      `${past} of them do: legs ${Math.min(...watches.map((w) => w.shortest)).toFixed(4)} to ${top((w) => w.longest).toFixed(4)} m, side play ${top((w) => w.sideways).toFixed(4)} m, ankle ${deg(top((w) => w.ankle))}`,
+    );
+    check(
+      '[S2.9d] nor does a planted pad move in them, nor one pad pass through its neighbour, nor both pairs leave the deck',
+      watches.every((w) => w.scrub < 1e-6 && w.sunk < 1e-6 && w.clash === 0 && w.airborne === 0),
+      `moved ${top((w) => w.scrub).toExponential(1)} m, ${(top((w) => w.clash) * 1000).toFixed(1)} mm into a neighbour`,
+    );
+  }
   check('[S2.1] every piece only turns and shifts: nothing is stretched or sheared to fake a step', worst((r) => r.watch.warped) < 1e-9);
   const across = 4 * ORION.SLAB_W + 3 * ORION.SLAB_GAP;
   check('[S1.1] the body stands tall: higher than it is wide, and wider than it is deep', ORION.HEIGHT > across && across > ORION.SLAB_D, `${ORION.HEIGHT} m tall, ${across.toFixed(2)} m wide, ${ORION.SLAB_D} m deep`);
