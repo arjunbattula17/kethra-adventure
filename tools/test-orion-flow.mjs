@@ -10,7 +10,9 @@
 //   5. coach marks and the tutorial's prompts;
 //   6. the same story played without touching the frame at all;
 //   7. its mark on the minimap, and the setting that leaves it off;
-//   8. the frame coming back into view far from the eye, after walking where it was not seen.
+//   8. the frame coming back into view far from the eye, after walking where it was not seen;
+//   9. the frame walking with the player through the nine rooms and passages the story never
+//      sends them to, from the Drive Core to the Watch Room.
 //
 // Real key presses hail it (E), choose from its card (1 to 3) and work the doors, boxes and seats;
 // the three puzzles' insides are finished through their debug solvers (window.__kethra.solve), as
@@ -25,19 +27,19 @@
 // It fails on any console error or warning. --software-gl is for a machine with no GPU (Chrome's
 // SwiftShader): it leaves out the two warnings that renderer raises on every page of the game.
 import { chromium } from 'playwright';
-import { ORION } from '../src/content/tuning.ts';
+import { ORION, PLAYER } from '../src/content/tuning.ts';
 import { STRINGS, t, wordCount } from '../src/content/strings.ts';
 import { ARRIVAL_LINES, ORION_LINES, ROOM_LINES } from '../src/ship/orion/lines.ts';
 import { hipX } from '../src/ship/orion/gait.ts';
 import { PAD_PIECE } from '../src/ship/orion/rig.ts';
-import { BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, ZONES, boxPoint, portal, portalApproach, zoneAt } from '../src/ship/interior/shipLayout.ts';
+import { BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, zoneAt } from '../src/ship/interior/shipLayout.ts';
 import { AFT_CHECKS, aftFlag, reached } from '../src/ship/wake/beats.ts';
 import { leaksOf } from './lib/orion-secrets.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
-const ONLY = opt('only', '1,2,3,4,5,6,7,8').split(',').map(Number);
+const ONLY = opt('only', '1,2,3,4,5,6,7,8,9').split(',').map(Number);
 const SOFTWARE_GL = args.includes('--software-gl');
 const SAVE = 'kethra_save_v3_ship';
 const SETTINGS = 'kethra_settings_v2';
@@ -76,7 +78,7 @@ const aboard = async (page, query, coach = false) => {
 /** The fastest the frame is ever told to walk, and its half-width across the slabs. */
 const TOP_SPEED = Math.max(ORION.SPEED_LEAD, ORION.SPEED_FOLLOW, ORION.SPEED_MEET, ORION.SPEED_STROLL);
 /** What the page's measuring is told of the frame. */
-const MEASURED = { topSpeed: TOP_SPEED, lodSeconds: ORION.LOD_SECONDS, padPiece: PAD_PIECE, height: ORION.HEIGHT, swing: ORION.STRIDE_MAX, patience: ORION.REPLY_PATIENCE, quiet: ORION.SPEAK_GAP };
+const MEASURED = { topSpeed: TOP_SPEED, lodSeconds: ORION.LOD_SECONDS, padPiece: PAD_PIECE, height: ORION.HEIGHT, swing: ORION.STRIDE_MAX, patience: ORION.REPLY_PATIENCE, quiet: ORION.SPEAK_GAP, zones: ZONE_IDS.map((id) => ZONES[id]) };
 const HALF_WIDTH = hipX(ORION, 3) + ORION.SLAB_W / 2;
 
 /**
@@ -85,7 +87,7 @@ const HALF_WIDTH = hipX(ORION, 3) + ORION.SLAB_W / 2;
  * take()). It can also walk the player: along behind the frame (follow), or through a list of
  * points (walk).
  */
-function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, quiet }) {
+function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, quiet, zones }) {
   const D = window.__DEBUG__;
   const o = D.flow.orion;
   const scene = D.engine.getCurrentScene();
@@ -187,7 +189,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   let clock = 0;
   let otherAt = -Infinity;
   T.reset = () => {
-    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, back: [], parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
+    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, back: [], rooms: {}, parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
     prev = null;
     drawn = null;
     unseenFor = 0;
@@ -283,6 +285,11 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
       }
       if (w.at >= w.points.length) T.walk = null;
     }
+    // Looking back at the frame, walking or stopped, where a section asks: it is then drawn, and so measured, all the way.
+    if (T.watching && Math.hypot(g.x - player.x, g.z - player.z) > 0.3) {
+      scene.player.yaw = Math.atan2(-(g.x - player.x), -(g.z - player.z));
+      scene.player.pitch = -0.12;
+    }
     if (T.follow) {
       const f = T.follow;
       const trail = T.trail;
@@ -325,6 +332,13 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     m.lamps[o.mind.lamp] = (m.lamps[o.mind.lamp] ?? 0) + 1;
     if (o.senses.held) m.held++;
     if (o.senses.hushed) m.hushed++;
+    // The room or passage it is in, by the layout's own footprints: for how long, and for how much of that it was drawn.
+    const room = zones.find((z) => p.x >= z.x0 && p.x <= z.x1 && p.z >= z.z0 && p.z <= z.z1);
+    if (room) {
+      const there = (m.rooms[room.id] ??= [0, 0]);
+      there[0] += dt;
+      if (mesh.visible) there[1] += dt;
+    }
     // Since it first raised a slab at something: for how long, and for how much of its patience the floor was free.
     clock += dt;
     if (others() !== null) otherAt = clock;
@@ -1659,6 +1673,77 @@ await section(8, 'coming back into view far from the eye, after walking unseen',
   check('[S2.9d] and in all of that a pad that is down is drawn where it was put, and on the deck', m.drawnFrames > 0 && m.slip < 1e-4 && m.under < 1e-4, `moved ${m.slip.toExponential(1)} m, off the deck ${m.under.toExponential(1)} m`);
   check('[S7.1] nothing of its body was written while it was out of sight', m.unseen >= TURNS * (AWAY - 4) && m.unseenWrites === 0, `${m.unseen} frames out of sight, written in ${m.unseenWrites}`);
   check('[S3.2] and it was walking with the player all the while', s.mode === 'following', s.mode);
+  await page.close();
+});
+
+// ------------------------------------------- 9. with the player through the rest of the ship
+await section(9, 'walking with the player through the nine rooms and passages no other section has it in', async (context) => {
+  const page = await newPage(context);
+  await aboard(page, 'beat=doorA');
+  await prepare(page);
+  await place(page, -17, 27, 0);
+  await hail(page);
+  await choose(page, t('orion.card.with'));
+  await until(page, 'it to fall in', (v) => v.mode === 'following', 6);
+  await gameSeconds(page, ORION.HOLD_SECONDS + 0.6);
+  // The player's walk, in legs: each ends where they stop and wait for the frame. Down the aft
+  // passage and through the Cargo Hold; out through the port engine room and down the passage
+  // beyond it; into the Drive Core and round behind the core; up the starboard passage and
+  // through the starboard engine room; back to the Commons; and forward into the Watch Room. They
+  // look back at the frame all the way, so that it is drawn, and its body measured, in every room.
+  const NINE = ['aftSpine', 'cargo', 'portEngine', 'portLink', 'driveCore', 'stbdLink', 'stbdEngine', 'watchPass', 'watch'];
+  const LEGS = [
+    ['down the aft passage into the Cargo Hold', [[-16.5, 31], [-15.2, 34], [-15.2, 54], [-15.2, 58], [-19, 58]]],
+    ['through the port engine room into the passage beyond it', [[-25.2, 58], [-25.2, 63], [-25.2, 70]]],
+    ['into the Drive Core and round behind the core', [[-25.2, 74], [-22, 74], [-20.7, 76], [-19.7, 78.2], [-17.5, 79], [-12.9, 79], [-10.7, 78.2], [-9.7, 76]]],
+    ['up the starboard passage into the starboard engine room', [[-8.5, 74], [-5.4, 74], [-5.4, 66], [-5.2, 63], [-4.7, 56]]],
+    ['back through the Cargo Hold and the aft passage to the Commons', [[-5.2, 58], [-9, 58], [-15.2, 58], [-15.2, 54], [-15.2, 34], [-17.5, 28]]],
+    ['across the Commons and through the short passage into the Watch Room', [[-17.5, 15], [-6, 14], [-3.2, 13.2], [-3.2, 9.5], [-3.1, 6.6], [-2.5, 5], [-1, 1]]],
+  ];
+  await page.evaluate(() => (window.__orionTest.watching = true));
+  const rooms = {};
+  const tight = [];
+  let clip = 0;
+  for (const [name, points] of LEGS) {
+    let s = await snap(page);
+    // Only where a player can walk: every step of the leg clear of the ship's colliders by the player's own radius.
+    const blocked = await page.evaluate(({ points, radius }) => {
+      const boxes = window.__DEBUG__.engine.getCurrentScene().player.colliders.map((c) => c.box).filter((b) => b.min.x <= b.max.x && b.max.y > 0.25 && b.min.y < 1.8);
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      for (let i = 1; i < points.length; i++) {
+        const [ax, az] = points[i - 1];
+        const [bx, bz] = points[i];
+        const steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05);
+        for (let k = 0; k <= steps; k++) {
+          const x = ax + ((bx - ax) * k) / steps;
+          const z = az + ((bz - az) * k) / steps;
+          if (boxes.some((b) => Math.hypot(x - clamp(x, b.min.x, b.max.x), z - clamp(z, b.min.z, b.max.z)) < radius)) return [+x.toFixed(2), +z.toFixed(2)];
+        }
+      }
+      return null;
+    }, { points: [[s.px, s.pz], ...points], radius: PLAYER.PLAYER_RADIUS });
+    if (blocked) tight.push(`${name} at ${blocked}`);
+    await take(page);
+    const end = points[points.length - 1];
+    await page.evaluate(({ points, speed }) => window.__orionTest.walkTo(points, speed), { points, speed: PLAYER.WALK_SPEED });
+    s = await until(page, `${name}: the player to finish the walk`, (v) => Math.hypot(v.px - end[0], v.pz - end[1]) < 0.1, 180);
+    const stopped = s.time;
+    s = await until(page, `${name}: it to come to rest by the player`, (v) => v.still && v.mode === 'following' && Math.hypot(v.x - v.px, v.z - v.pz) <= ORION.FOLLOW_FAR + 0.6, 90);
+    const m = await take(page);
+    for (const [id, [there, seen]] of Object.entries(m.rooms)) {
+      rooms[id] ??= [0, 0];
+      rooms[id][0] += there;
+      rooms[id][1] += seen;
+    }
+    clip = Math.max(clip, m.clip);
+    const by = Math.hypot(s.x - s.px, s.z - s.pz);
+    check(`[A4] ${name}: it comes after the player all the way, and when they stop it is soon standing near them, not on them`, s.time - stopped <= 10 && by > 1 && zoneAt(s.x, s.z) !== null, `${(s.time - stopped).toFixed(1)} s after they stop, ${by.toFixed(1)} m away, in ${zoneAt(s.x, s.z)}; ${m.walked.toFixed(1)} m walked, ${(m.apart.slice().sort((p, q) => p - q)[m.apart.length >> 1] ?? 0).toFixed(1)} m from them in the middle of the walk and ${m.farthest.toFixed(1)} m at most`);
+    check(`[G3] ${name}: where it stops is no doorway`, inDoorway(s.x, s.z) === null, `${inDoorway(s.x, s.z) ?? 'clear'} at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
+    walkedWell(m, name);
+  }
+  const spent = NINE.map((id) => `${id} ${(rooms[id]?.[0] ?? 0).toFixed(1)} s (${(rooms[id]?.[1] ?? 0).toFixed(1)} s drawn)`).join(', ');
+  check('[D4] walking with the player over the ship’s own colliders, it goes into every room and passage the story does not: all nine, aft to the Drive Core and forward to the Watch Room', tight.length === 0 && NINE.every((id) => (rooms[id]?.[0] ?? 0) > 0), tight.length ? `the player’s own walk is blocked: ${tight.join('; ')}` : spent);
+  check('[S2.6] and in each of the nine it was drawn, its body measured there against everything solid: no vertex inside any of it', NINE.every((id) => rooms[id] && rooms[id][1] >= 0.9 * rooms[id][0]) && clip < 0.02, `${clip.toFixed(3)} m at most; ${spent}`);
   await page.close();
 });
 
