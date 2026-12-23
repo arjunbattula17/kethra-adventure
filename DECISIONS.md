@@ -1994,7 +1994,7 @@ dead as it came to rest. Those are fixed too, and held to checks.
 | `test-relink`, `test-bypass`, `test-clearance`, `test-endings`, `test-arcade-rules`, `test-hidden` | all passed |
 | `smoke`, `test-arcade`, `collision-check`, `test-resilience`, `test-title` | all passed |
 | `test-wake-flow` (the whole story, opening to end screen, with the frame aboard), `test-aft-check`, `test-opening-skip` | 108, 38 and 14 pass; one check fails in each, "no console warning", on the software renderer's own messages, as it does without the frame |
-| `test-levels` | 37 pass, 1 fail: the Watch Room, meant to have no room hum, has the passage's. The build from before the frame does the same |
+| `test-levels` | 37 pass, 1 fail: the room hum it should not hear in the Watch Room is read before this machine has drawn that room. Given two seconds of play it has stopped. The build from before the frame fails the same check |
 | `test-low-merge` | its half for the ship built for the Performance tier: 22 pass, 2 fail, two views 1 and 14 pixels over its limit at the size it was run (below), the same two by the same number on the build from before the frame. Its other half was not run to the end |
 | `stress_tests` | saves and reduced motion: 58 pass, and the console check as above. The input scene passes its first 8 checks; its fourth page then never gets through loading here, the first three still open and drawing in the same one software renderer. The build from before the frame stops at the same line |
 
