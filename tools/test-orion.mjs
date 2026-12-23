@@ -624,13 +624,23 @@ function drive(dt, seconds, command) {
 // ---------------------------------------------------------------------------------------------
 const zones = ZONE_IDS.map((id) => ZONES[id]);
 const LOCKED = PORTALS.filter((p) => p.kind === 'locked').map((p) => p.id);
-/** A point well inside each room: its middle, or in the Commons, where the column stands in the middle, beside that. */
-const centre = (id) => (id === 'commons' ? [STATUS_COLUMN.x + 5, STATUS_COLUMN.z + 4] : [(ZONES[id].x0 + ZONES[id].x1) / 2, (ZONES[id].z0 + ZONES[id].z1) / 2]);
+/**
+ * The rooms whose middle is solid in the game, and a point of each that is not. The status column
+ * is the layout's; the rest is built with the scene, in src/ship/zones, and is no data for Node to
+ * read: the engines' casings and rails (`buildEngine` in engines.ts, its last `colliders.push`), so
+ * a point on the walkway inboard of the rail; and the core inside its railing (`buildDriveCore` in
+ * driveCore.ts, the disc of strips), so a point on the deck to starboard of it. Each leaves deck
+ * for a player to stand on too, a few metres off, where the checks put them.
+ */
+const BESIDE = { commons: [STATUS_COLUMN.x + 5, STATUS_COLUMN.z + 4], portEngine: [-26.2, 55], stbdEngine: [-5.2, 55], driveCore: [-10.7, 70.9] };
+/** A point well inside each room, walkable in the game: its middle, or where that is solid, beside it. */
+const centre = (id) => BESIDE[id] ?? [(ZONES[id].x0 + ZONES[id].x1) / 2, (ZONES[id].z0 + ZONES[id].z1) / 2];
 
 /**
  * The ship's walls from the layout alone: each room's four sides with a gap at each doorway that
  * is not sealed, the short tunnel where a doorway runs through a thick wall, and the column in the
- * Commons. (The real ship's furniture is walked round in tools/test-orion-flow.mjs.)
+ * Commons. No furniture: the game builds that with its scene, and tools/test-orion-flow.mjs walks
+ * the frame round it there, in every room and passage but the fore spine, which has bare walls.
  */
 function walls() {
   const out = [];
