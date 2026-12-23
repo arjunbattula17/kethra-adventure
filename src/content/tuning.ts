@@ -518,7 +518,7 @@ export const ORION = {
   /** Coming over to the player it stops this far off, and gives up after this long. */
   MEET: 2.4,
   MEET_SECONDS: 40,
-  /** Its card stays up this long and while the player is this near; with it up, or speaking, it stands this much taller. */
+  /** Its card stays up this long and while the player is this near (hailed on the move, while they are no more than `ATTEND_RANGE - TALK_RANGE` farther from where it stops than the place they pressed E is); with it up, or speaking, it stands this much taller. */
   ATTEND_SECONDS: 14,
   ATTEND_RANGE: 4.5,
   ATTEND_ANGLE: 0.25,

@@ -1022,6 +1022,107 @@ const trails = (sim, dt) => {
   check('[S5.6] with nothing for the player to do it says so and leads nowhere', sim.mind.mode === 'idle' && sim.said.length === before + 1 && sim.said[before].key === 'orion.way.none');
 }
 
+// Hailed on the move: it is leading, the player comes along a few steps behind at a stroll, a walk or a run, presses E on it and stops to read its card.
+{
+  const unstopped = [];
+  const lost = [];
+  const after = [];
+  const stayed = [];
+  const ends = { off: 0, up: 0, alone: 0, stay: 0 };
+  let presses = 0;
+  let slowest = Infinity;
+  let fastest = 0;
+  let farthest = 0;
+  for (const fps of [30, 60, 144]) {
+    const dt = 1 / fps;
+    for (const [from, make] of [['driveCore', GOALS.helmSeat], ['cargo', GOALS.turretSeat]]) {
+      for (const walk of [2.6, PLAYER.WALK_SPEED, PLAYER.SPRINT_SPEED]) {
+        for (let k = 0; k < 6; k++) {
+          const goal = make();
+          const [x, z] = centre(from);
+          const way = navPath();
+          ship(LOCKED).route(x, z, goal.stand.x, goal.stand.z, way);
+          const ux = way.points[2] - x;
+          const uz = way.points[3] - z;
+          const u = Math.hypot(ux, uz);
+          const start = [x - (ux / u) * 3, z - (uz / u) * 3];
+          const sim = new Sim({ at: [x, z, 0], player: start });
+          const g = sim.gait;
+          sim.aim(goal);
+          sim.run(1, undefined, undefined, dt);
+          sim.ask('lead');
+          sim.send(goal.stand.x, goal.stand.z);
+          const comes = (step) => {
+            if (sim.toPlayer > 2.5) sim.walking(step, walk);
+          };
+          // Pressed at a different moment each time: as it gets going, and at its pace.
+          sim.run(1.2 + 0.45 * k, comes, undefined, dt);
+          if (!sim.run(6, comes, () => sim.mind.mode === 'leading' && sim.mind.offering && sim.toPlayer <= ORION.TALK_RANGE && g.speed > 1, dt)) continue;
+          const name = `to ${goal.goal} from ${from} at ${fps} frames a second, the player at ${walk} m/s, press ${k}`;
+          const v = g.speed;
+          const pressed = [sim.s.px, sim.s.pz];
+          const from0 = [g.pose.x, g.pose.z];
+          const at0 = sim.time;
+          presses++;
+          slowest = Math.min(slowest, v);
+          fastest = Math.max(fastest, v);
+          sim.mind.hail(sim.s);
+          let upFor = Infinity;
+          const kept = () => {
+            if (!sim.mind.attending) upFor = Math.min(upFor, sim.time - at0);
+            return false;
+          };
+          // The time to brake and a second for the step it is in; the distance to brake and that step.
+          sim.run(v / ORION.DECEL + 1, undefined, kept, dt);
+          const carried = Math.hypot(g.pose.x - from0[0], g.pose.z - from0[1]);
+          const room = (v * v) / (2 * ORION.DECEL) + ORION.STRIDE_MAX;
+          sim.run(2, undefined, kept, dt);
+          farthest = Math.max(farthest, sim.toPlayer);
+          if (upFor < Infinity) {
+            lost.push(`${name}: pressed at ${v.toFixed(1)} m/s, its card was up for ${upFor.toFixed(2)} s and it is ${sim.toPlayer.toFixed(1)} m off, ${sim.mind.mode}`);
+            continue;
+          }
+          if (carried > room || !g.still || sim.facesPlayer >= 0.3) unstopped.push(`${name}: from ${v.toFixed(1)} m/s it went on ${carried.toFixed(2)} m with ${room.toFixed(2)} m to stop in, and ${g.still ? 'stands' : 'is still moving'} ${deg(sim.facesPlayer)} off the player`);
+          // What the player does next: whichever of the four has been done least, walking back only where they have come far enough to.
+          const can = Object.keys(ends).filter((end) => end !== 'off' || Math.hypot(start[0] - pressed[0], start[1] - pressed[1]) > ORION.ATTEND_RANGE + 0.3);
+          const then = can.reduce((least, end) => (ends[end] < ends[least] ? end : least));
+          if (then === 'off') {
+            // Back the way they came: by the time they are as far from where they pressed E as its card reaches, it is gone.
+            ends.off++;
+            sim.send(...start);
+            const back = () => Math.hypot(sim.s.px - pressed[0], sim.s.pz - pressed[1]);
+            sim.run(10, (step) => sim.walking(step), () => !sim.mind.attending || back() >= ORION.ATTEND_RANGE, dt);
+            if (sim.mind.attending || sim.mind.mode !== 'leading') after.push(`${name}: the player walked ${back().toFixed(1)} m back from where they pressed E, ${sim.toPlayer.toFixed(1)} m from it: its card is ${sim.mind.attending ? 'still up' : 'gone'}, ${sim.mind.mode}`);
+          } else if (then === 'up') {
+            // Up to it: the card is theirs all the way.
+            ends.up++;
+            sim.send(g.pose.x, g.pose.z);
+            sim.run(10, (step) => sim.walking(step), () => !sim.mind.attending || sim.toPlayer < 1.6, dt);
+            if (!sim.mind.attending) after.push(`${name}: the player walked up to it and its card went with them ${sim.toPlayer.toFixed(1)} m off`);
+          } else if (then === 'stay') {
+            ends.stay++;
+            sim.mind.ask('stay', sim.s);
+            sim.run(3, undefined, undefined, dt);
+            if (sim.mind.mode === 'leading' || sim.mind.attending) stayed.push(`${name}: ${sim.mind.mode} three seconds after "Stay here"`);
+          } else {
+            // Left alone, the card has its time and no more, and the lead goes on.
+            ends.alone++;
+            sim.run(ORION.ATTEND_SECONDS - 0.5 - (sim.time - at0), undefined, kept, dt);
+            const early = upFor < Infinity;
+            sim.run(1, undefined, undefined, dt);
+            if (early || sim.mind.attending || sim.mind.mode !== 'leading') after.push(`${name}: left alone, its card ${early ? `went after ${upFor.toFixed(1)} s` : sim.mind.attending ? `is still up after ${(sim.time - at0).toFixed(1)} s` : 'went in its time'}, ${sim.mind.mode}`);
+          }
+        }
+      }
+    }
+  }
+  const tried = `${presses} presses at 30, 60 and 144 frames a second, it at ${slowest.toFixed(1)} to ${fastest.toFixed(1)} m/s`;
+  check(`[A6] hailed as it leads, its card stays up for a player who stops to read it, however far it takes to stop: ${tried}`, presses >= 72 && slowest < 2 && fastest >= ORION.SPEED_LEAD - 0.05 && lost.length === 0, lost.length ? `${lost.length} lost the card: ${lost.slice(0, 3).join(' | ')}` : `the farthest it came to rest from them was ${farthest.toFixed(1)} m`);
+  check('[S2.7] it stops in the distance it takes to brake and the step it is in, and stands turned to them', presses >= 72 && lost.length + unstopped.length === 0, [...unstopped, ...lost].slice(0, 3).join(' | '));
+  check(`[S5.2] from there a player who walks off loses the card (${ends.off} times), one who walks up to it keeps it (${ends.up}), and left alone it goes in its time (${ends.alone}): the lead goes on`, Math.min(ends.off, ends.up, ends.alone) >= 9 && after.length === 0, after.slice(0, 3).join(' | '));
+  check(`[S5.2c] and "Stay here" from that card ends the lead (${ends.stay} times)`, ends.stay >= 9 && stayed.length === 0, stayed.slice(0, 3).join(' | '));
+}
+
 // Asked the way.
 {
   const sim = new Sim({ at: [-29, 24, 0], player: [-29, 21.5], known: { reached: (beat) => reached('doorA', beat), seen: new Set(['watch', 'watchPass', 'commons', 'electrical']) } });

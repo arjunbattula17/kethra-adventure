@@ -192,6 +192,9 @@ export class OrionMind {
   private pointed = false;
 
   private attendUntil = 0;
+  /** Where the player stood when they last pressed E on it. */
+  private hailX = 0;
+  private hailZ = 0;
   /** It holds where it is, turned to the player, until then: the start of an answer. */
   private holdUntil = 0;
   private hails = 0;
@@ -284,6 +287,8 @@ export class OrionMind {
     if (!this.offering) return false;
     this.attending = true;
     this.attendUntil = this.time + this.cfg.ATTEND_SECONDS;
+    this.hailX = s.px;
+    this.hailZ = s.pz;
     this.hails++;
     // What it was coming over to say; or what the room is for, the first time it is asked there;
     // or, to someone who keeps asking, a word about itself.
@@ -357,7 +362,10 @@ export class OrionMind {
     if (this.mode === 'asleep' || this.mode === 'waking') this.rouse(dt, s);
     else if (s.held) this.attending = false;
     else {
-      if (this.attending && (this.time > this.attendUntil || dp > c.ATTEND_RANGE)) this.attending = false;
+      // Hailed on the move it takes some metres to stop. Its card goes for a player who has walked off: beyond `ATTEND_RANGE`, and
+      // farther from it than where they pressed E by the step back a frame hailed standing, from as far as E reaches, would give them.
+      const stood = Math.hypot(this.hailX - g.x, this.hailZ - g.z);
+      if (this.attending && (this.time > this.attendUntil || dp > Math.max(c.ATTEND_RANGE, stood + c.ATTEND_RANGE - c.TALK_RANGE))) this.attending = false;
       if (this.attending || this.time < this.holdUntil) {
         cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
         cmd.rise = c.TALK_RISE;
