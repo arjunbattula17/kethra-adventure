@@ -94,6 +94,8 @@ export class Orion {
 
   private clock = 0;
   private placed = false;
+  /** How long its body has gone undrawn: the body is told when it is next drawn. */
+  private unseen = 0;
   /** The objective the goal was last worked out from. */
   private aimed: THREE.Vector3 | null = null;
   /** Its own line, while it is the one on screen; and until when someone else's holds it quiet. */
@@ -330,8 +332,12 @@ export class Orion {
       else this.sounds.click();
     }
 
+    // Far or near by where it is now stood, and posed for all the time since it was last drawn.
     body.mesh.visible = shown;
-    if (shown) body.update(dt, gait.pose, mind.lamp, distance > ORION.LOD_FAR);
+    if (shown) {
+      body.update(dt + this.unseen, gait.pose, mind.lamp, Math.hypot(gait.pose.x - eye.x, gait.pose.z - eye.z) > ORION.LOD_FAR);
+      this.unseen = 0;
+    } else this.unseen += dt;
 
     // On the map once it is up, and the way it has told for as long as the mind keeps it.
     this.mark.x = gait.x;

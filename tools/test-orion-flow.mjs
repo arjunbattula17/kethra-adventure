@@ -9,7 +9,8 @@
 //   4. the frame leading the player to every objective from the first locked door to the helm;
 //   5. coach marks and the tutorial's prompts;
 //   6. the same story played without touching the frame at all;
-//   7. its mark on the minimap, and the setting that leaves it off.
+//   7. its mark on the minimap, and the setting that leaves it off;
+//   8. the frame coming back into view far from the eye, after walking where it was not seen.
 //
 // Real key presses hail it (E), choose from its card (1 to 3) and work the doors, boxes and seats;
 // the three puzzles' insides are finished through their debug solvers (window.__kethra.solve), as
@@ -36,7 +37,7 @@ import { leaksOf } from './lib/orion-secrets.mjs';
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
-const ONLY = opt('only', '1,2,3,4,5,6,7').split(',').map(Number);
+const ONLY = opt('only', '1,2,3,4,5,6,7,8').split(',').map(Number);
 const SOFTWARE_GL = args.includes('--software-gl');
 const SAVE = 'kethra_save_v3_ship';
 const SETTINGS = 'kethra_settings_v2';
@@ -173,6 +174,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
 
   let prev = null;
   let drawn = null;
+  let unseenFor = 0;
   let writes = -1;
   let written = o.body.writes;
   let stillFor = 0;
@@ -185,9 +187,10 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
   let clock = 0;
   let otherAt = -Infinity;
   T.reset = () => {
-    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
+    T.m = { frames: 0, unseen: 0, unseenWalk: 0, unseenWrites: 0, hushed: 0, pointed: 0, pointFree: 0, seconds: 0, walked: 0, jump: -Infinity, drawnJump: -Infinity, spin: 0, slip: 0, under: 0, clip: 0, clipAt: null, back: [], parked: [], gestures: 0, pointYaw: null, nearest: Infinity, farthest: 0, behind: 0, moving: 0, prompts: {}, cards: 0, captions: {}, lamps: {}, modes: {}, held: 0, drawnFrames: 0, stops: 0, apart: [], events: {}, heard: {} };
     prev = null;
     drawn = null;
+    unseenFor = 0;
     stillFor = 0;
     noted = false;
   };
@@ -409,7 +412,14 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
           for (let k = 0; k < now.w[i].length; k += 2) m.slip = Math.max(m.slip, Math.hypot(now.w[i][k] - drawn.w[i][k], now.w[i][k + 1] - drawn.w[i][k + 1]));
         }
       }
-      if (drawn) m.drawnJump = Math.max(m.drawnJump, Math.hypot(now.x - drawn.x, now.z - drawn.z) - topSpeed * (dt + lodSeconds) - Math.abs(wrap(now.yaw - drawn.yaw)) * swing);
+      // From where it was last drawn: no farther than it can have walked since, out of sight or in it.
+      if (drawn) m.drawnJump = Math.max(m.drawnJump, Math.hypot(now.x - drawn.x, now.z - drawn.z) - topSpeed * (dt + unseenFor + lodSeconds) - Math.abs(wrap(now.yaw - drawn.yaw)) * swing);
+      // Coming back into view: how far from the eye it then is, and how far it has walked since it was last drawn.
+      if (drawn && unseenFor > 0) {
+        scene.camera.getWorldPosition(eye);
+        m.back.push([Math.hypot(p.x - eye.x, p.z - eye.z), Math.hypot(p.x - drawn.x, p.z - drawn.z)]);
+      }
+      unseenFor = 0;
       drawn = now;
 
       // Every vertex of the body against every solid thing near it.
@@ -429,7 +439,7 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
           }
         }
       }
-    } else drawn = null;
+    } else unseenFor += dt;
     prev = { x: p.x, z: p.z, yaw: p.yaw, px: player.x, pz: player.z };
   });
 }
@@ -1594,6 +1604,61 @@ await section(7, 'its mark on the minimap', async (context) => {
   await page.evaluate((flags) => flags.forEach((flag) => window.__DEBUG__.gameState.setFlag(flag)), AFT_CHECKS.map(aftFlag));
   told.done = await about(...passage);
   check('[S3.7a] with the aft check still to do, a player aft of the Commons is about it, and the frame is told so: not in the Commons, and not once the check is done', told.commons === false && told.passage === true && told.hold === true && told.done === false, JSON.stringify(told));
+  await page.close();
+});
+
+// ------------------------------------------------- 8. back into view, far from the eye
+await section(8, 'coming back into view far from the eye, after walking unseen', async (context) => {
+  const page = await newPage(context);
+  await aboard(page, 'beat=doorA');
+  await prepare(page);
+  // Asked to walk with the player at the aft end of the aft passage. The player is then stood at
+  // the fore end of the ship's spine, forty metres off, looking back down it through two doorways
+  // at the frame coming after them.
+  await place(page, -15.2, 46, 0);
+  await stand(page, -15.2, 43, -15.2, 1, 46);
+  await gameSeconds(page, 1);
+  await hail(page);
+  await choose(page, t('orion.card.with'));
+  await until(page, 'it to fall in', (v) => v.mode === 'following', 6);
+  await gameSeconds(page, ORION.HOLD_SECONDS + 0.6);
+  await stand(page, -15.2, 6, -15.2, 1.7, 46);
+  await until(page, 'it to set off after the player, in view', (v) => !v.still && v.visible, 20);
+  /**
+   * Turns the player's view (aft, at the frame, or forward, away from it) and runs the game for
+   * `n` frames of a sixtieth of a second each, on the clock's own stepping: this machine's frames
+   * are longer than `ORION.LOD_SECONDS`, and a far body is posed in every one of those.
+   */
+  const run = (aft, n) =>
+    page.evaluate(async ({ aft, n }) => {
+      const D = window.__DEBUG__;
+      const T = window.__orionTest;
+      D.engine.getCurrentScene().player.yaw = aft ? Math.PI : 0;
+      D.motion.frozen = true;
+      const end = T.m.frames + n;
+      for (let k = 0; k < n; k++) D.motion.step();
+      while (T.m.frames < end) await new Promise((res) => requestAnimationFrame(res));
+    }, { aft, n });
+  await run(true, 30);
+  await take(page);
+  // Looked at, looked away from, looked back at: four times, a frame longer in view each time, so
+  // that it goes out of sight at every point between two posings of a far body.
+  const TURNS = 4;
+  const AWAY = 24;
+  for (let k = 0; k < TURNS; k++) {
+    await run(true, 9 + k);
+    await run(false, AWAY);
+  }
+  await run(true, 9);
+  const m = await take(page);
+  await page.evaluate(() => (window.__DEBUG__.motion.frozen = false));
+  const s = await snap(page);
+  const nearest = Math.min(...m.back.map(([d]) => d));
+  const least = Math.min(...m.back.map(([, moved]) => moved));
+  check('[S2.9b] coming back into view far from the eye after walking unseen, its body is drawn where it has walked to: not where it was last seen, to jump from there', m.back.length === TURNS && nearest > ORION.LOD_FAR && least > TOP_SPEED * (1 / 60 + ORION.LOD_SECONDS) && m.unseenWalk >= TURNS * (AWAY - 4) && m.drawnJump <= 1e-6, `back in view ${m.back.length} times, ${m.back.map(([d, moved]) => `${d.toFixed(1)} m off having walked ${moved.toFixed(1)} m unseen`).join('; ')}; drawn over its top speed and its turning by ${m.drawnJump.toFixed(3)} m in a frame at most, over ${m.drawnFrames} drawn frames of ${m.frames}`);
+  check('[S2.9d] and in all of that a pad that is down is drawn where it was put, and on the deck', m.drawnFrames > 0 && m.slip < 1e-4 && m.under < 1e-4, `moved ${m.slip.toExponential(1)} m, off the deck ${m.under.toExponential(1)} m`);
+  check('[S7.1] nothing of its body was written while it was out of sight', m.unseen >= TURNS * (AWAY - 4) && m.unseenWrites === 0, `${m.unseen} frames out of sight, written in ${m.unseenWrites}`);
+  check('[S3.2] and it was walking with the player all the while', s.mode === 'following', s.mode);
   await page.close();
 });
 
