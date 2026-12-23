@@ -1657,7 +1657,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[A5a] walking ahead of them, for nine-tenths of the way or more (they may pass it at a corner), and never waiting for them', sim.frames > 0 && sim.ahead >= 0.9 * sim.frames && sim.waited === 0, `ahead for ${((100 * sim.ahead) / Math.max(1, sim.frames)).toFixed(0)}% of the walk`);
   check('[A5a] and not keeping them long: there in under twice the time they would walk it alone, and a few seconds to set off', sim.took <= 2 * sim.solo + 4, `${sim.took.toFixed(1)} s; alone, ${sim.solo.toFixed(1)} s`);
   check('[S5.4a] beside the place, not on it, and not between the player and the thing', off >= ORION.STOP_NEAR - 0.2 && aside >= ORION.STOP_OFF - 0.2 && sim.nav.parkable(p.x, p.z), `${off.toFixed(1)} m off, ${aside.toFixed(1)} m from the line to it`);
-  check('[S5.4b] turned to the thing, a slab raised at it, with a line for it', faces < 0.15 && Object.values(ARRIVAL_LINES).includes(last.key) && last.mode === 'showing', `off by ${deg(faces)}, "${last.text}"`);
+  check('[S5.4b] turned to the thing, a slab raised at it, with a line for it', faces < 0.15 && Object.values(ARRIVAL_LINES).flat().includes(last.key) && last.mode === 'showing', `off by ${deg(faces)}, "${last.text}"`);
   check('[S2.6] without a pad sliding, a joint over-reaching, a wall touched or a shut door crossed', clean(sim), cleanly(sim));
 }
 
@@ -1804,7 +1804,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
         nearest = Math.min(nearest, near);
         const why = [];
         if (!shown) why.push(`never shown the thing: still ${sim.mind.mode}, ${sim.toPlayer.toFixed(2)} m from them`);
-        else if (!sim.said.some((l) => l.mode === 'showing' && Object.values(ARRIVAL_LINES).includes(l.key))) why.push('shown it without a word');
+        else if (!sim.said.some((l) => l.mode === 'showing' && Object.values(ARRIVAL_LINES).flat().includes(l.key))) why.push('shown it without a word');
         if (near < GIRTH + PLAYER.PLAYER_RADIUS) why.push(`walked into them: ${near.toFixed(2)} m between its middle and theirs`);
         if (!clean(sim)) why.push(cleanly(sim));
         if (why.length) wrong.push(`${name}, standing at (${dx}, ${dz}) from where one stands for it: ${why.join('; ')}`);
@@ -2536,7 +2536,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
     const each = sim.said.map((l) => `"${l.text}" at ${l.at.toFixed(1)} s for ${l.seconds.toFixed(1)} s`).join(', ');
     check(
       '[S4.2] on a short lead each of its lines has its time: what the room is for, its word on setting off, its word on getting there',
-      said.length === 6 && [0, 3].every((i) => rooms.includes(said[i]) && ORION_LINES.leadGo.includes(said[i + 1]) && said[i + 2] === 'orion.lead.box') && sim.over.length === 0,
+      said.length === 6 && [0, 3].every((i) => rooms.includes(said[i]) && ORION_LINES.leadGo.includes(said[i + 1]) && ORION_LINES.box.includes(said[i + 2])) && sim.over.length === 0,
       sim.over.length ? `${sim.over.join(' | ')}; ${each}` : each,
     );
   }
@@ -2925,6 +2925,30 @@ function goalAt(beat, rooms) {
   }
   const ways = [...setOff.values()];
   check(`[S4.5] on setting off to lead it claims nothing it has not measured, nor to know a deck its sensors do not reach: ${ORION_LINES.leadGo.length} lines, each heard on a short way and a long one`, ways.length === ORION_LINES.leadGo.length && ways.every((of) => Math.max(...of) > 60 && Math.min(...of) < 10) && claims.length === 0, claims.length ? claims.join('; ') : `${Math.min(...ways.flat()).toFixed(0)} m to ${Math.max(...ways.flat()).toFixed(0)} m`);
+  // Led to every thing the story has them do, from the Turret Bay's door to the helm; and then to one box three times over.
+  const again = [];
+  let leads = 0;
+  for (const seed of [3, 4, 5]) {
+    const sim = new Sim({ open: [], at: [-25, 14, 0], player: [-22, 14], seed });
+    /** Leads the player to a thing, and gives what it says on getting there. */
+    const arriving = (beat, goal) => {
+      for (const id of openAt(beat)) if (!sim.open.includes(id)) sim.unlock(id);
+      sim.s.known = { reached: (other) => reached(beat, other), seen: new Set(ZONE_IDS) };
+      sim.aim(goal);
+      sim.run(5);
+      const n = sim.said.length;
+      lead(sim, (seconds, each, until) => sim.run(seconds, each, until, 0.1));
+      leads++;
+      return sim.said.slice(n).filter((l) => Object.values(ARRIVAL_LINES).flat().includes(l.key)).map((l) => l.text).join(' and ');
+    };
+    const story = ['doorA', 'bypassA', 'gunner', 'doorB', 'bypassB', 'pilot'].map((beat) => arriving(beat, goalAt(beat, ['portPassage'])));
+    const box = [1, 2, 3].map(() => arriving('pilot', GOALS.turretBox()));
+    for (const [where, texts] of [['from the first door to the helm', story], ['to one box, three times over', box]]) {
+      const said = texts.filter((text, k) => text === '' || texts.indexOf(text) < k);
+      if (said.length) again.push(`${where}: ${said.map((text) => (text ? `"${text}" again` : 'nothing')).join(', ')}`);
+    }
+  }
+  check(`[S4.3] led through the whole story it says no line on arriving that it has said before, nor led to one thing three times over: ${leads} leads`, leads === 27 && again.length === 0, again.slice(0, 2).join(' | '));
   check('[S5.8] before the lights are back it has no line at all', early === 0);
   check('[S4.6b] no line touches what the story keeps for later', spoken.every(([, text]) => !NEVER.test(text)), spoken.filter(([, text]) => NEVER.test(text)).map(([k]) => k).join(', '));
   const roomLeaks = [];

@@ -25,6 +25,9 @@ export const ORION_LINES = {
   withGo: ['orion.with.go.1', 'orion.with.go.2'],
   stay: ['orion.stay.1', 'orion.stay.2'],
   lost: ['orion.lost.1', 'orion.lost.2'],
+  door: ['orion.lead.door.1', 'orion.lead.door.2', 'orion.lead.door.3'],
+  box: ['orion.lead.box.1', 'orion.lead.box.2', 'orion.lead.box.3'],
+  seat: ['orion.lead.seat.1', 'orion.lead.seat.2', 'orion.lead.seat.3'],
 } as const satisfies Record<string, readonly StringKey[]>;
 
 export type LineGroup = keyof typeof ORION_LINES;
@@ -69,13 +72,13 @@ export const PLACE_NAMES: Record<string, StringKey> = {
   stbdLink: 'orion.place.hall',
 };
 
-/** What it says on bringing the player to each kind of thing. */
+/** What it says on bringing the player to each kind of thing, taken in turn; for the power board, only the plain line. */
 export const ARRIVAL_LINES = {
-  door: 'orion.lead.door',
-  box: 'orion.lead.box',
-  seat: 'orion.lead.seat',
-  board: 'orion.lead.here',
-} as const satisfies Record<string, StringKey>;
+  door: ORION_LINES.door,
+  box: ORION_LINES.box,
+  seat: ORION_LINES.seat,
+  board: ['orion.lead.here'],
+} as const satisfies Record<string, readonly StringKey[]>;
 
 /**
  * What it remarks on in passing, where the layout has it (ship/interior/shipLayout.ts): the status
@@ -98,8 +101,12 @@ const AFT_ROOMS = ['cargo', 'portEngine', 'stbdEngine', 'portLink', 'stbdLink', 
  */
 const GATES: Partial<Record<StringKey, (k: Known) => boolean>> = {
   // The lock's box is found by trying the door, which is what moves the story on to the box.
-  'orion.lead.box': (k) => k.reached('bypassA'),
-  'orion.lead.seat': (k) => k.reached('gunner'),
+  'orion.lead.box.1': (k) => k.reached('bypassA'),
+  'orion.lead.box.2': (k) => k.reached('bypassA'),
+  'orion.lead.box.3': (k) => k.reached('bypassA'),
+  'orion.lead.seat.1': (k) => k.reached('gunner'),
+  'orion.lead.seat.2': (k) => k.reached('gunner'),
+  'orion.lead.seat.3': (k) => k.reached('gunner'),
   // The laser and its rocks are the Turret Bay's to show.
   'orion.room.turret': (k) => k.reached('gunner') && k.seen.has('turret'),
   'orion.room.bridge': (k) => k.reached('pilot') && k.seen.has('bridge'),
@@ -126,14 +133,14 @@ export function everyLine(): StringKey[] {
   const all = new Set<StringKey>(['orion.body.wake', 'orion.way.far', 'orion.way.far.nomap', 'orion.way.room', 'orion.way.room.nomap', 'orion.way.near', 'orion.way.here', 'orion.way.none', 'orion.way.shut', 'orion.way.lost', 'orion.lead.barred', 'orion.door.wait', 'orion.note.column', 'orion.note.aft', 'orion.note.self']);
   for (const group of Object.values(ORION_LINES)) for (const key of group) all.add(key);
   for (const key of Object.values(ROOM_LINES)) all.add(key);
-  for (const key of Object.values(ARRIVAL_LINES)) all.add(key);
+  for (const key of ARRIVAL_LINES.board) all.add(key);
   return [...all];
 }
 
 export class OrionLines {
   /** The lines said once and not again: the caller may fill it from a save and read it back. */
   readonly said = new Set<StringKey>();
-  private readonly turn: Record<LineGroup, number> = { leadGo: 0, leadWait: 0, withGo: 0, stay: 0, lost: 0 };
+  private readonly turn: Record<LineGroup, number> = { leadGo: 0, leadWait: 0, withGo: 0, stay: 0, lost: 0, door: 0, box: 0, seat: 0 };
   private readonly rand: () => number;
   private readonly keep: (key: StringKey) => void;
 
@@ -185,10 +192,10 @@ export class OrionLines {
     return known.seen.has(zone) ? (PLACE_NAMES[zone] ?? null) : null;
   }
 
-  /** What to say on bringing the player to a kind of thing: the plain line where the telling one may not be said yet. */
+  /** What to say on bringing the player to a kind of thing, the next of its lines; the plain one where those may not be said yet. */
   arrival(kind: keyof typeof ARRIVAL_LINES, known: Known): StringKey {
-    const key = ARRIVAL_LINES[kind];
-    return allowed(key, known) ? key : ARRIVAL_LINES.board;
+    if (kind === 'board' || !ORION_LINES[kind].every((key) => allowed(key, known))) return ARRIVAL_LINES.board[0];
+    return this.next(kind);
   }
 
   /** How long to leave between two remarks nobody asked for: `gap`, give or take a quarter. */

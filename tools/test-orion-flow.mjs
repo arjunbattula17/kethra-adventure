@@ -1515,7 +1515,7 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
     await page.evaluate(() => (window.__orionTest.follow = null));
     // Its word on arriving waits for the floor, a few seconds at most: so does this.
     const arrived = s.time;
-    await until(page, `${name}: its word on arriving, or the end of its patience`, (v) => v.time - arrived > ORION.REPLY_PATIENCE || v.lastLine === ARRIVAL_LINES[goal.kind], 60);
+    await until(page, `${name}: its word on arriving, or the end of its patience`, (v) => v.time - arrived > ORION.REPLY_PATIENCE || ARRIVAL_LINES[goal.kind].includes(v.lastLine), 60);
     const m = await take(page);
     const said = (await spoken(page)).slice(first);
     lines.push(...said);
@@ -1531,7 +1531,7 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
     // Its word on arriving it keeps to itself only if the story had the floor, by what was on screen,
     // from the moment it raised the slab until its patience ran out.
     const keys = said.map((l) => l.key);
-    const spoke = keys.length >= 2 && keys[keys.length - 1] === ARRIVAL_LINES[goal.kind];
+    const spoke = keys.length >= 2 && ARRIVAL_LINES[goal.kind].includes(keys[keys.length - 1]);
     const between = keys.slice(1, spoke ? -1 : keys.length);
     const calls = between.filter((k) => ORION_LINES.leadWait.includes(k)).length;
     const rooms = between.filter((k) => Object.values(ROOM_LINES).includes(k)).length;
