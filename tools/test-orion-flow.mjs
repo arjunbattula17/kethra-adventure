@@ -125,6 +125,13 @@ function instrument({ topSpeed, lodSeconds, padPiece, height, swing, patience, q
     if (taken) T.hails.push(D.motion.gameTime);
     return taken;
   };
+  // How many lines it had spoken when a choice was last made from its card.
+  T.asked = 0;
+  const asked = o.mind.ask;
+  o.mind.ask = function (what, senses) {
+    T.asked = T.spoken.length;
+    return asked.call(this, what, senses);
+  };
   const stepped = g.step;
   g.step = function (dt, cmd) {
     stepped.call(this, dt, cmd);
@@ -1256,8 +1263,9 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
   /** Asks to be led, comes along behind, and checks the arrival. `pause` stops the player once on the way. */
   async function led(name, pause = false) {
     let s = await hail(page);
-    const first = (await spoken(page)).length;
     await choose(page, t('orion.card.lead'));
+    // Its lines from the choice on: what it has to say on being hailed waits for the line before it, and is no part of the lead.
+    const first = await page.evaluate(() => window.__orionTest.asked);
     s = await until(page, `${name}: it to set off`, (v) => v.mode === 'leading', 8);
     const from = { x: s.x, z: s.z, time: s.time };
     const goal = { kind: s.goal, gx: s.gx, gz: s.gz, ax: s.ax, az: s.az };
