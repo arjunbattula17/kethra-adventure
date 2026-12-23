@@ -10,9 +10,10 @@
 //     school laptop, as in perf-wake), on Quality without.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort        (this build)
-//   node tools/perf-orion.mjs [--before=<a build without it>] [--after=<this build>] [--only=counts|cost] [--tier=low|high] [--software-gl]
+//   node tools/perf-orion.mjs [--before=<a build without it>] [--after=<this build>] [--only=counts|cost] [--tier=low|high] [--views=<name,...>] [--scale=<pixel ratio>] [--software-gl]
 //
-// The counts are the renderer's own and are the same on any GPU. Frame times are not taken here:
+// The counts are the renderer's own and are the same on any GPU, and at any --scale: the same view
+// drawn in fewer pixels, for a machine that draws them in software. Frame times are not taken here:
 // in a browser with no real GPU they say nothing of one, and with one they are perf-wake's to take.
 import { chromium } from 'playwright';
 import { portal } from '../src/ship/interior/shipLayout.ts';
@@ -24,6 +25,8 @@ const AFTER = opt('after', process.env.BASE_URL || 'http://localhost:4180/kethra
 const ONLY = opt('only', '');
 const TIER = opt('tier', '');
 const SOFTWARE_GL = args.includes('--software-gl');
+const SCALE = Number(opt('scale', 1));
+const ONLY_VIEWS = opt('views', '').split(',').filter(Boolean);
 const STEPS = 36;
 const SHIP = () => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true;
 
@@ -56,6 +59,8 @@ const VIEWS = {
   'drive-core': [-15.2, 70],
 };
 
+const views = Object.entries(VIEWS).filter(([name]) => ONLY_VIEWS.length === 0 || ONLY_VIEWS.includes(name));
+
 const browser = await chromium.launch({
   channel: process.env.PW_CHANNEL || undefined,
   args: [
@@ -69,7 +74,7 @@ const browser = await chromium.launch({
 });
 
 async function aboard(base, tier, cpu = 1) {
-  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: SCALE });
   const page = await context.newPage();
   if (cpu > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: cpu });
   await page.goto(`${base}?beat=pilot&tier=${tier}&seed=7&coach=off`, { waitUntil: 'domcontentloaded' });
@@ -170,7 +175,7 @@ for (const tier of ONLY === 'cost' ? [] : tiers) {
   let lightsBefore = null;
   if (BEFORE) {
     const before = await aboard(BEFORE, tier);
-    for (const [name, [x, z]] of Object.entries(VIEWS)) without[name] = await turn(before.page, x, z);
+    for (const [name, [x, z]] of views) without[name] = await turn(before.page, x, z);
     hb = await held(before.page);
     lightsBefore = await lightsIn(before.page);
     await before.context.close();
@@ -181,7 +186,7 @@ for (const tier of ONLY === 'cost' ? [] : tiers) {
   console.log(`|---|${BEFORE ? '---|' : ''}---|---|---|---|`);
   const most = { calls: 0, tris: 0 };
   const over = [];
-  for (const [name, [x, z]] of Object.entries(VIEWS)) {
+  for (const [name, [x, z]] of views) {
     const a = without[name] ?? null;
     // Out of sight: the farthest of four rooms off the ship's middle line that no step of the turn draws it in.
     let b = null;

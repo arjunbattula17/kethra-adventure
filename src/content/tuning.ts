@@ -370,6 +370,8 @@ export const ORION = {
   LIFT_PER_STRIDE: 0.03,
   /** The share of a step, at each end, with both pairs on the deck. */
   DOUBLE_SUPPORT: 0.1,
+  /** The least time (seconds) a walking step may have its pads off the deck. Where a halt leaves less than that for its closing step, it comes to rest over the pads as they are and sets them square standing. */
+  STEP_LEAST: 0.08,
   ACCEL: 3,
   DECEL: 3.6,
   /** The speed it never drops under while a step is unfinished, so a stride always completes. */
@@ -388,7 +390,7 @@ export const ORION = {
   /** A step begun `TURN_STEP_AT` or more off its way is this share of its usual length. */
   TURN_STEP: 0.7,
   TURN_STEP_AT: 0.5,
-  /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, the rate, the least time one twist takes, and the lift. */
+  /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, and the widest it may be. A twist takes a tenth of a second more than its angle at `PIVOT_RATE` would, and `PIVOT_SECONDS` at least; it is eased, so at its quickest it turns at up to about one and a half times `PIVOT_RATE`. Then the lift. */
   PIVOT_FLOAT: 0.03,
   PIVOT_MAX: 0.7,
   PIVOT_RATE: 2.6,
@@ -408,7 +410,7 @@ export const ORION = {
   LAMP_COOL: 0xcfe4ff,
   LAMP_GAIN: 1.5,
   LAMP_RATE: 5,
-  /** Each lamp's level in each state: the corner lamp, the side markers, the collar bars, the display's three lines, its cursor. */
+  /** Each lamp's level in each state: the corner lamp, the side markers, the collar bar, the display's three lines, its cursor. */
   LAMPS: {
     sleep: [0.2, 0, 0, 0, 0, 0, 0],
     idle: [0.7, 0, 0.16, 0.3, 0, 0, 0.45],
@@ -427,8 +429,8 @@ export const ORION = {
   /**
    * Its sounds (audio/orionSounds.ts), all quieter than the player's own footstep (0.06). How loud
    * each is close by: a pad coming down at a walk, a servo, the click as it comes to rest, the two
-   * notes before it speaks, the hum of it standing awake. They fall to half at `HEAR_HALF` metres
-   * and are silent beyond `HEAR_FAR`; `PAN` is how far to one side a sound from that side sits.
+   * notes as it is hailed or speaks, the hum of it standing awake. They fall to half at `HEAR_HALF`
+   * metres and are silent beyond `HEAR_FAR`; `PAN` is how far to one side a sound from that side sits.
    */
   SOUND: { STEP: 0.045, SERVO: 0.016, CLICK: 0.04, CHIRP: 0.028, HUM: 0.004, HEAR_HALF: 4.5, HEAR_FAR: 24, PAN: 0.7 },
 
@@ -453,10 +455,10 @@ export const ORION = {
 
   /** Finding its way (nav.ts). The deck is read in squares this far across. */
   CELL: 0.25,
-  /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.44. */
+  /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.42 to the face of an outer slab and 0.45 to the cap on the axle's end. */
   CLEAR: 0.8,
   CLEAR_TIGHT: 0.56,
-  /** A way asked for from where it could not stand itself (a player between the tables) begins with the straight walk, this clear of everything, to the nearest place it could: no farther off than this. */
+  /** A way asked for from where it could not stand itself (a player between the tables) begins with the straight walk, this clear of everything, to the nearest place it could: no farther off than this. A way to such a place ends at the nearest it could stand, as near as this too. */
   START_WALK: 0.2,
   START_FAR: 6,
   /** What it can step over, and how much more than its own height it wants overhead. */
@@ -518,7 +520,7 @@ export const ORION = {
   /** Coming over to the player it stops this far off, and gives up after this long. */
   MEET: 2.4,
   MEET_SECONDS: 40,
-  /** Its card stays up this long and while the player is this near; with it up, or speaking, it stands this much taller. */
+  /** Its card stays up this long and while the player is this near (hailed on the move, while they are no more than `ATTEND_RANGE - TALK_RANGE` farther from where it stops than the place they pressed E is); with it up, or speaking, it stands this much taller. */
   ATTEND_SECONDS: 14,
   ATTEND_RANGE: 4.5,
   ATTEND_ANGLE: 0.25,
@@ -533,8 +535,9 @@ export const ORION = {
   LEAD_GAP: 4,
   LEASH_FAR: 7.5,
   LEASH_NEAR: 4.5,
-  /** It waits this long for a player who has stopped following, and then stands down. */
+  /** It waits this long for a player who has stopped following, or who stands in its only way, and then stands down; the one in its way it tells so after this many seconds. */
   LEAD_PATIENCE: 60,
+  PENNED_SECONDS: 2.5,
   /** Where it stops on bringing the player to something: this far from where they will stand, and this far off the line from there to the thing. */
   STOP_NEAR: 1.2,
   STOP_FAR: 3.2,
@@ -575,16 +578,21 @@ export const ORION = {
   FIDGET_SECONDS: 1.4,
   /** How often, standing about, it takes stock of where the player is. */
   CHECK_EVERY: 1,
-  /** Left this far behind (metres of walking) for this long, it moves to a place about `TAG_NEAR` from the player. */
+  /** Left this far behind (metres of walking) for this long, and not told to stay, it moves to a place about `TAG_NEAR` from the player. */
   TAG_FAR: 18,
   TAG_SECONDS: 12,
   TAG_NEAR: 3.5,
   /** A player who has walked this far and got no nearer what they are to do next is offered a lead: once for each thing, and no more often than `LOST_COOLDOWN`. */
   LOST_WALK: 150,
   LOST_COOLDOWN: 180,
-  /** Speaking. An answer waits this long for quiet; a pause after each line; unasked remarks this far apart, to a player this near; told again that it is waiting no more often than this. */
+  /** What they walk about the aft check it asks for is not counted, up to this far: twice the round of its four places. */
+  ERRAND_WALK: 250,
+  /** Speaking. An answer waits this long for quiet; a pause after each line; its two notes not twice within `NOTE_GAP`, so that a hail and the line that comes with it share them; unasked remarks this far apart, to a player this near; told again that it is waiting no more often than this. */
   REPLY_PATIENCE: 4,
+  /** A line it says once that another takes the place of counts as said if it has been up for this share of its time: the words are read by then, and the rest is time to spare. */
+  HEARD: 0.7,
   SPEAK_GAP: 1.5,
+  NOTE_GAP: 0.5,
   REMARK_GAP: 75,
   REMARK_RANGE: 9,
   WAIT_LINE_GAP: 25,

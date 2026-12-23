@@ -6,23 +6,23 @@ import type { StringKey } from '../../content/strings';
 import { ORION } from '../../content/tuning';
 import { gameState } from '../../core/GameState';
 import { InputManager } from '../../core/InputManager';
-import { SaveSystem } from '../../core/SaveSystem';
 import { RAYCAST_ONLY_LAYER } from '../../player/InteractionSystem';
 import { coachShowing } from '../../ui/CoachMark';
 import type { LevelCard } from '../../ui/LevelCard';
-import { orionSays } from '../../ui/orion';
+import { orionLine, orionSays } from '../../ui/orion';
 import { OrionCard } from '../../ui/OrionCard';
 import { PanelManager } from '../../ui/PanelManager';
+import { SettingsPanel } from '../../ui/SettingsPanel';
 import { UIManager } from '../../ui/UIManager';
 import { LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
 import type { ShipInteriorScene } from '../ShipInteriorScene';
-import { reached } from '../wake/beats';
+import { AFT_CHECKS, aftFlag, reached } from '../wake/beats';
 import type { WakeDirector } from '../wake/WakeDirector';
 import { OrionBody } from './body';
 import { OrionGait } from './gait';
-import { OrionLines, everyLine } from './lines';
+import { OrionLines, everyLine, sightsIn } from './lines';
 import { OrionMind } from './mind';
-import type { Ask, GoalKind, Senses, Sight } from './mind';
+import type { Ask, GoalKind, Senses } from './mind';
 import { OrionNav, navPath } from './nav';
 
 /**
@@ -40,7 +40,10 @@ import { OrionNav, navPath } from './nav';
  * rest, offers nothing and says nothing. While another line is up it waits its turn.
  */
 
-/** A flag in the save for each line it says only once: `orion_said_` and the line's key. */
+/**
+ * A flag in the game's state for each line it says only once: `orion_said_` and the line's key.
+ * Setting one writes no save: it goes into the save the next time the story writes one.
+ */
 const SAID = 'orion_said_';
 const CARD: Record<Ask, StringKey> = { way: 'orion.card.way', lead: 'orion.card.lead', with: 'orion.card.with', stay: 'orion.card.stay' };
 
@@ -57,6 +60,10 @@ function boxStand(id: (typeof LOCKED_IDS)[number]): { x: number; z: number } {
   return { x: box.x + box.nx * ORION.BOX_STAND, z: box.z + box.nz * ORION.BOX_STAND };
 }
 
+/** The aft check's flags in the save, and whether one of them is still to be set. */
+const AFT_FLAGS = AFT_CHECKS.map(aftFlag);
+const unchecked = (flag: string): boolean => !gameState.hasFlag(flag);
+
 const _eye = new THREE.Vector3();
 const _look = new THREE.Vector3();
 
@@ -65,7 +72,7 @@ export class Orion {
   readonly body = new OrionBody();
   readonly gait = new OrionGait(ORION);
   readonly nav = new OrionNav(ORION, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
-  readonly lines = new OrionLines(Math.random);
+  readonly lines = new OrionLines(Math.random, (key) => gameState.setFlag(SAID + key));
   readonly mind: OrionMind;
   readonly card = new OrionCard();
   /** What the mind was last told: the tools read it. */
@@ -87,6 +94,8 @@ export class Orion {
 
   private clock = 0;
   private placed = false;
+  /** How long its body has gone undrawn: the body is told when it is next drawn. */
+  private unseen = 0;
   /** The objective the goal was last worked out from. */
   private aimed: THREE.Vector3 | null = null;
   /** Its own line, while it is the one on screen; and until when someone else's holds it quiet. */
@@ -96,6 +105,8 @@ export class Orion {
   private reachable = false;
   private offered: readonly Ask[] | null = null;
   private choices: StringKey[] = [];
+  /** How many of the dialogues the mind has begun have had their two notes. */
+  private noted = 0;
 
   /**
    * @param away whether the game is somewhere else: not aboard, or between two scenes
@@ -117,13 +128,10 @@ export class Orion {
     keep.push(RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, ORION.KEEP_OFF);
     this.keepOff = new Float32Array(keep);
     this.nav.build(scene.player.colliders, this.keepOff);
+    this.warm();
     this.doors = LOCKED_IDS.map((id) => ({ id, collider: scene.ship.doors[id].door.collider, open: false }));
 
-    const sights: Sight[] = [
-      { key: 'orion.note.column', x: STATUS_COLUMN.x, z: STATUS_COLUMN.z, r: 5 },
-      { key: 'orion.note.aft', ...portalPoint(portal('aftCargo')), r: 6 },
-    ];
-    for (const p of PORTALS) if (p.kind === 'sealed') sights.push({ key: 'orion.note.sealed', ...portalPoint(p), r: 4 });
+    const sights = sightsIn(STATUS_COLUMN, (id) => portalPoint(portal(id)));
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), sights, (key, n, way, place) => this.speak(key, n, way, place), Math.random);
     this.senses = {
       px: 0,
@@ -137,6 +145,9 @@ export class Orion {
       gz: 0,
       ax: 0,
       az: 0,
+      errand: false,
+      map: true,
+      speaking: false,
       known: { reached: (beat) => reached(director.beat, beat), seen: director.map.seen },
     };
     this.mind.place(PARK.x, PARK.z, PARK.yaw, false, false);
@@ -183,6 +194,23 @@ export class Orion {
       mind.place(at.x, at.z, Math.atan2(at.x - p.x, at.z - p.z), true, true);
     } else mind.place(PARK.x, PARK.z, PARK.yaw, awake, met);
     this.placed = true;
+  }
+
+  /**
+   * Reads the deck again, and finds a way to the middle of every room and back. The first of these
+   * are many times slower than those after them, while the browser compiles the code for them: they
+   * are had here, behind the loading cover, and not as a door opens or as it first sets off.
+   */
+  private warm(): void {
+    const { nav } = this;
+    const way = navPath();
+    nav.build(this.scene.player.colliders, this.keepOff);
+    for (const id of ZONE_IDS) {
+      const x = (ZONES[id].x0 + ZONES[id].x1) / 2;
+      const z = (ZONES[id].z0 + ZONES[id].z1) / 2;
+      nav.route(PARK.x, PARK.z, x, z, way);
+      nav.route(x, z, PARK.x, PARK.z, way);
+    }
   }
 
   /** The locked doors as they stand: one that has opened, or shut, means the deck is read again. */
@@ -241,18 +269,13 @@ export class Orion {
     s.az = thing.z;
   }
 
-  /** Says a line in the game's one caption channel, with the two notes that come before its voice. */
+  /** Says a line in the game's one caption channel. */
   private speak(key: StringKey, n: number, way: StringKey | null, place: StringKey | null): number {
     this.vars.n = String(n);
     this.vars.way = way ? t(way) : '';
     this.vars.place = place ? t(place) : '';
     const seconds = orionSays(key, this.vars);
     this.ownCaption = UIManager.captionEl.firstChild;
-    this.sounds.chirp();
-    if (this.lines.said.has(key) && !gameState.hasFlag(SAID + key)) {
-      gameState.setFlag(SAID + key);
-      SaveSystem.save();
-    }
     return seconds;
   }
 
@@ -270,10 +293,16 @@ export class Orion {
     s.held = this.away() || director.cinematic || director.teaching || !director.free || !scene.player.enabled || PanelManager.isOpen || coachShowing();
     // Someone else's line on screen, or a level's card: it waits, and a moment longer.
     const caption = UIManager.captionEl;
-    if ((caption.classList.contains('visible') && caption.firstChild !== this.ownCaption) || this.levelCard.showing !== null) this.hushUntil = this.clock + ORION.SPEAK_GAP;
+    const other = caption.classList.contains('visible') && caption.firstChild !== this.ownCaption;
+    if (other || this.levelCard.showing !== null) this.hushUntil = this.clock + ORION.SPEAK_GAP;
     s.hushed = this.clock < this.hushUntil;
+    s.speaking = other && caption.firstChild === orionLine;
     const target = director.objective();
     if (target !== this.aimed) this.aim(target);
+    // About the aft check: some of it is still to do, and the player is aft of the Commons, where nothing else they are asked to do is.
+    const zone = zoneAt(p.x, p.z);
+    s.errand = zone !== null && ZONES[zone].z0 >= ZONES.commons.z1 && reached(director.beat, 'doorA') && AFT_FLAGS.some(unchecked);
+    s.map = SettingsPanel.hud('minimap');
 
     // Drawn while its room is (ShipInteriorScene.cullBySight, as of the frame before).
     const room = nav.roomAt(gait.x, gait.z);
@@ -293,6 +322,10 @@ export class Orion {
       }
     }
     mind.update(dt, s);
+    if (mind.notes !== this.noted) {
+      this.noted = mind.notes;
+      this.sounds.chirp();
+    }
 
     if (mind.attending) {
       const options = mind.options();
@@ -316,8 +349,12 @@ export class Orion {
       else this.sounds.click();
     }
 
+    // Far or near by where it is now stood, and posed for all the time since it was last drawn.
     body.mesh.visible = shown;
-    if (shown) body.update(dt, gait.pose, mind.lamp, distance > ORION.LOD_FAR);
+    if (shown) {
+      body.update(dt + this.unseen, gait.pose, mind.lamp, Math.hypot(gait.pose.x - eye.x, gait.pose.z - eye.z) > ORION.LOD_FAR);
+      this.unseen = 0;
+    } else this.unseen += dt;
 
     // On the map once it is up, and the way it has told for as long as the mind keeps it.
     this.mark.x = gait.x;

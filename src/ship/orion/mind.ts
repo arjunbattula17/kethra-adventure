@@ -59,6 +59,12 @@ export interface Senses {
   gz: number;
   ax: number;
   az: number;
+  /** The player is about something it asked of them that is not on the way to `goal`: the aft check. */
+  errand: boolean;
+  /** The minimap is showing: the way it tells can be seen there. */
+  map: boolean;
+  /** The line on screen is one of ORION's that the story tells: the frame is seen to say it. */
+  speaking: boolean;
   known: Known;
 }
 
@@ -99,7 +105,7 @@ export class OrionMind {
   readonly lines: OrionLines;
 
   mode: Mode = 'asleep';
-  /** Whether E may be offered on it. */
+  /** Whether E may be offered on it: to hail it, or to put away its card. */
   offering = false;
   /** Its card is up: it has stopped and turned to the player. */
   attending = false;
@@ -113,6 +119,8 @@ export class OrionMind {
   /** The way it last showed the player, and how many more seconds the map draws it. */
   readonly shown: NavPath;
   shownFor = 0;
+  /** How many dialogues it has begun, hailed or of its own: its two notes sound for each. */
+  notes = 0;
 
   private own: NavPath;
   /** A way found while it walks, till it is known whether it can be turned onto. */
@@ -129,6 +137,8 @@ export class OrionMind {
   private after: Mode = 'idle';
   /** How fast it walks an errand of its own, or over to the player. */
   private pace = 0;
+  /** Told to stay: it keeps to where it was left until it is asked to come along or to lead. */
+  private stayed = false;
 
   private hasWay = false;
   private leg = 1;
@@ -154,6 +164,8 @@ export class OrionMind {
   private pvx = 0;
   private pvz = 0;
   private walked = 0;
+  /** How far they have walked about the errand it asked of them, since they went to it. */
+  private errandWalk = 0;
 
   private nearFor = 0;
   private farFor = 0;
@@ -178,6 +190,8 @@ export class OrionMind {
   private playerAhead = false;
   /** Walking, the player is in its way and it is stopping short of them. */
   private barred = false;
+  /** Leading, it has stopped short of them, and there is no way round. */
+  private penned = false;
   /** Where the player stood when it last looked for a way round them. */
   private stoodX = NaN;
   private stoodZ = NaN;
@@ -186,20 +200,28 @@ export class OrionMind {
   private pointed = false;
 
   private attendUntil = 0;
+  private notedAt = -Infinity;
+  /** Where the player stood when they last pressed E on it. */
+  private hailX = 0;
+  private hailZ = 0;
   /** It holds where it is, turned to the player, until then: the start of an answer. */
   private holdUntil = 0;
   private hails = 0;
   /** Something to say on reaching the player, and until when it is worth saying. */
   private greet: StringKey | null = null;
   private greetUntil = Infinity;
-  /** An answer waiting for quiet. */
+  /** An answer waiting for quiet, and whether it is one of the lines it says once. */
   private reply: StringKey | null = null;
+  private replyOnce = false;
   private replyN = 0;
   private replyWay: StringKey | null = null;
   private replyPlace: StringKey | null = null;
   private replyUntil = 0;
+  private talkFrom = 0;
   private talkUntil = 0;
   private quietUntil = 0;
+  /** A line it says once, while it is up: it counts as said when it has had its time. */
+  private saying: StringKey | null = null;
   private remarkAt = 0;
   private waitLineAt = 0;
   private doorSaid = -1;
@@ -237,6 +259,7 @@ export class OrionMind {
     this.pace = c.SPEED_MEET;
     this.attending = false;
     this.waiting = false;
+    this.stayed = false;
     this.shutDoor = -1;
     this.hasWay = false;
     this.keeping = false;
@@ -257,7 +280,14 @@ export class OrionMind {
 
   /** What its card offers just now. */
   options(): readonly Ask[] {
-    return this.mode === 'following' ? WHEN_FOLLOWING : this.mode === 'leading' ? WHEN_LEADING : WHEN_IDLE;
+    const company = this.company();
+    return company === 'following' ? WHEN_FOLLOWING : company === 'leading' ? WHEN_LEADING : WHEN_IDLE;
+  }
+
+  /** What it is keeping the player company in, whatever it is doing this moment (pointing, or stepping aside): following, leading, or neither. */
+  private company(): 'following' | 'leading' | 'idle' {
+    const mode = this.mode === 'showing' || this.mode === 'moving' ? this.after : this.mode;
+    return mode === 'following' || mode === 'leading' ? mode : 'idle';
   }
 
   /** The deck or a door has changed: any way it has may be out of date. */
@@ -268,20 +298,25 @@ export class OrionMind {
   /** The player has pressed E on it. False, and nothing done, when it is not to be spoken to. */
   hail(s: Senses): boolean {
     if (!this.offering) return false;
+    this.note();
     this.attending = true;
     this.attendUntil = this.time + this.cfg.ATTEND_SECONDS;
+    this.hailX = s.px;
+    this.hailZ = s.pz;
     this.hails++;
     // What it was coming over to say; or what the room is for, the first time it is asked there;
     // or, to someone who keeps asking, a word about itself.
     const zone = this.nav.roomAt(s.px, s.pz);
     const room = zone < 0 ? null : this.lines.room(this.nav.zones[zone].id, s.known);
     if (this.greet !== null) {
-      const key = this.greet === 'orion.body.wake' ? this.lines.once(this.greet, s.known) : this.greet;
-      this.greet = null;
-      if (key !== null) this.answer(key);
+      // An offer of a lead is made now or not at all; who it is, it owes until that has been said and has had its time.
+      if (this.greet !== 'orion.body.wake') this.answer(this.greet);
+      else if (this.owed(this.greet, s.known)) this.tell(this.greet);
+      if (this.greet !== 'orion.body.wake' || !this.lines.due(this.greet, s.known)) this.greet = null;
       if (this.mode === 'meeting') this.rest();
-    } else if (room !== null) this.answer(this.lines.use(room));
-    else if (this.hails >= 3 && this.lines.due('orion.note.self', s.known)) this.answer(this.lines.use('orion.note.self'));
+    } else if (room !== null) {
+      if (room !== this.saying) this.tell(room);
+    } else if (this.hails >= 3 && this.owed('orion.note.self', s.known)) this.tell('orion.note.self');
     return true;
   }
 
@@ -296,8 +331,10 @@ export class OrionMind {
     const c = this.cfg;
     const g = this.gait;
     this.attending = false;
+    this.cut();
     if (what === 'with') {
       this.mode = 'following';
+      this.stayed = false;
       this.hasWay = false;
       this.asideX = NaN;
       this.holdUntil = this.time + c.HOLD_SECONDS;
@@ -305,11 +342,14 @@ export class OrionMind {
     } else if (what === 'stay') {
       this.answer(this.lines.next('stay'));
       this.rest();
+      this.stayed = true;
       if (this.spot(g.x, g.z, 0, c.STAY_FAR, c.STAY_WANT, s)) this.go(this.at.x, this.at.z);
     } else if (s.goal === 'none') {
       this.answer('orion.way.none');
     } else if (what === 'lead') {
       this.mode = 'leading';
+      this.stayed = false;
+      this.penned = false;
       this.goalKind = 'none';
       this.hasWay = false;
       this.waiting = false;
@@ -332,6 +372,12 @@ export class OrionMind {
     cmd.face = NaN;
     cmd.rise = 0;
     this.shownFor = Math.max(0, this.shownFor - dt);
+    if (s.speaking) this.cut();
+    if (this.saying !== null && this.time >= this.talkUntil) {
+      if (this.greet === this.saying) this.greet = null;
+      this.lines.use(this.saying);
+      this.saying = null;
+    }
     const dx = s.px - g.x;
     const dz = s.pz - g.z;
     const dp = Math.hypot(dx, dz);
@@ -340,7 +386,10 @@ export class OrionMind {
     if (this.mode === 'asleep' || this.mode === 'waking') this.rouse(dt, s);
     else if (s.held) this.attending = false;
     else {
-      if (this.attending && (this.time > this.attendUntil || dp > c.ATTEND_RANGE)) this.attending = false;
+      // Hailed on the move it takes some metres to stop. Its card goes for a player who has walked off: beyond `ATTEND_RANGE`, and
+      // farther from it than where they pressed E by the step back a frame hailed standing, from as far as E reaches, would give them.
+      const stood = Math.hypot(this.hailX - g.x, this.hailZ - g.z);
+      if (this.attending && (this.time > this.attendUntil || dp > Math.max(c.ATTEND_RANGE, stood + c.ATTEND_RANGE - c.TALK_RANGE))) this.attending = false;
       if (this.attending || this.time < this.holdUntil) {
         cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
         cmd.rise = c.TALK_RISE;
@@ -349,19 +398,20 @@ export class OrionMind {
       else if (this.mode === 'moving') this.move();
       else if (this.mode === 'following') this.follow(dt, s, dp, toPlayer);
       else if (this.mode === 'leading') this.lead(s, dp, toPlayer);
-      else if (this.mode === 'showing') this.show();
+      else if (this.mode === 'showing') this.show(s);
       this.voice(s, dp);
-      // Speaking, and not walking: it stands a little taller, turned to the player.
-      if (this.time < this.talkUntil && cmd.speed === 0) {
+      // Speaking, and not walking: it stands a little taller, and standing about, turned to a player near enough to be spoken to.
+      if ((this.time < this.talkUntil || s.speaking) && cmd.speed === 0) {
         cmd.rise = Math.max(cmd.rise, c.TALK_RISE);
-        if (Number.isNaN(cmd.face)) cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
+        if (Number.isNaN(cmd.face) || (cmd.face === this.facing && dp < c.REMARK_RANGE)) cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
       }
     }
     g.step(dt, cmd);
 
-    this.offering = this.awake >= 1 && !s.held && !s.hushed;
+    // While another line is up E opens no card; one that is up it still puts away.
+    this.offering = this.awake >= 1 && !s.held && (!s.hushed || this.attending);
     this.lamp =
-      this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil ? 'talk' : this.waiting || this.shutDoor >= 0 ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
+      this.mode === 'asleep' ? 'sleep' : this.attending || this.time < this.talkUntil || (s.speaking && this.awake >= 1) ? 'talk' : this.waits ? 'wait' : this.mode === 'leading' ? 'lead' : 'idle';
   }
 
   /** The player's speed, from where they were a frame ago; a jump too far to have been walked is a new start. */
@@ -374,7 +424,14 @@ export class OrionMind {
         const k = 1 - Math.exp(-8 * dt);
         this.pvx += (mx / dt - this.pvx) * k;
         this.pvz += (mz / dt - this.pvz) * k;
-        this.walked += m;
+        // An errand it asked for is no wandering, up to the walk it can take, and nor is a walk made in
+        // its company: only what they walk otherwise, while it stands about, is counted. Back from the
+        // errand, getting nearer is measured from where it took them.
+        if (!s.errand) this.errandWalk = 0;
+        if (s.errand && this.errandWalk < this.cfg.ERRAND_WALK) {
+          this.errandWalk += m;
+          this.lostBest = Infinity;
+        } else if (this.mode === 'idle' || (this.mode === 'moving' && this.after === 'idle')) this.walked += m;
       } else {
         this.pvx = this.pvz = 0;
         this.stale = true;
@@ -402,6 +459,16 @@ export class OrionMind {
     this.pace = c.SPEED_MEET;
     this.greet = 'orion.body.wake';
     this.greetUntil = Infinity;
+  }
+
+  /** Whether it is stopped and waiting on something: the player to come, or to let it by, or a door to be opened. */
+  private get waits(): boolean {
+    return this.waiting || this.shutDoor >= 0 || (this.mode === 'leading' && this.penned);
+  }
+
+  /** Whether a line begun now would be seen: none is up, the story's or its own last. What is true only of this moment is said now or not yet. */
+  private hasFloor(s: Senses): boolean {
+    return !s.hushed && this.time >= this.talkUntil;
   }
 
   /** Back to standing about. */
@@ -795,7 +862,7 @@ export class OrionMind {
       if (this.nearFor > c.GLANCE_AFTER) this.settle(toPlayer, c.GLANCE_ANGLE);
     } else this.nearFor = 0;
     this.cmd.face = this.facing;
-    if (s.watched && this.time >= this.fidgetAt && this.time >= this.talkUntil) {
+    if (s.watched && this.time >= this.fidgetAt && this.time >= this.talkUntil && !s.speaking) {
       // Now and then a small adjustment: a slight turn and back, or a slab eased up and set down.
       this.fidgetAt = this.time + c.FIDGET_MIN + this.rand() * (c.FIDGET_MAX - c.FIDGET_MIN);
       const r = this.rand();
@@ -810,6 +877,11 @@ export class OrionMind {
     const g = this.gait;
     if (!this.stand(dt, s, dp, toPlayer) || this.time < this.checkAt) return;
     this.checkAt = this.time + c.CHECK_EVERY;
+    // Told to stay, it stays: it does not go after the player, nor over to them with an offer.
+    if (this.stayed) {
+      this.walked = 0;
+      return;
+    }
     // After the player, once they have been a long way off for a while.
     const far = dp > c.TAG_FAR * 0.6 && this.nav.distance(g.x, g.z, s.px, s.pz) > c.TAG_FAR;
     this.farFor = far ? this.farFor + c.CHECK_EVERY : 0;
@@ -970,9 +1042,13 @@ export class OrionMind {
       else if (this.time - this.waitSince > c.LEAD_PATIENCE) {
         this.rest();
         return;
+      } else if (g.still && !this.nav.parkable(g.x, g.z)) {
+        // The step it was in has carried it on to where it may not stand, the mouth of a doorway: it
+        // goes on to the next place on its way where it may, and stops for them there.
+        this.waiting = false;
       } else {
         this.cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
-        if (g.still && !this.waitSaid && this.time >= this.waitLineAt) {
+        if (g.still && !this.waitSaid && this.time >= this.waitLineAt && this.hasFloor(s)) {
           this.waitSaid = true;
           this.waitLineAt = this.time + c.WAIT_LINE_GAP;
           this.answer(this.lines.next('leadWait'));
@@ -987,8 +1063,24 @@ export class OrionMind {
     }
     // It keeps its distance ahead of a player who is coming along, at their pace.
     const pace = there ? c.SPEED_LEAD : Math.min(c.SPEED_LEAD, Math.max(c.SPEED_STROLL, Math.hypot(this.pvx, this.pvz) + (c.LEAD_GAP - dp) * 0.9));
-    // Stopped short of a player who stands by the thing, with no way round them: it shows them from where it is.
-    if (!this.walk(pace, 0, true) && !(this.barred && g.still && by)) return;
+    const come = this.walk(pace, 0, true);
+    const penned = !come && this.barred && g.still;
+    if (penned && !this.penned) {
+      this.waitSince = this.time;
+      this.waitSaid = false;
+    }
+    this.penned = penned;
+    if (!come && !penned) return;
+    // Stopped short of a player it has no way round, it tells them so and waits for them to let it by. By the thing it shows them from where it is.
+    if (this.penned && !by) {
+      if (this.time - this.waitSince > c.LEAD_PATIENCE) this.rest();
+      else if (!this.waitSaid && this.time - this.waitSince > c.PENNED_SECONDS && this.time >= this.waitLineAt && this.hasFloor(s)) {
+        this.waitSaid = true;
+        this.waitLineAt = this.time + c.WAIT_LINE_GAP;
+        this.answer(this.lines.next('leadBarred'));
+      }
+      return;
+    }
     if (this.own.shut >= 0) {
       this.blocked(toPlayer);
       return;
@@ -1021,17 +1113,23 @@ export class OrionMind {
     this.waiting = false;
   }
 
-  private show(): void {
+  private show(s: Senses): void {
     const c = this.cfg;
     const g = this.gait;
     this.cmd.face = this.showYaw;
     if (!this.pointed && g.still && Math.abs(half(this.showYaw - g.yaw)) < 0.12) {
-      // The outer slab on the side facing the thing swings out toward it.
-      const front = Math.abs(wrap(this.showYaw - g.yaw)) < Math.PI / 2;
-      this.pointed = g.raise(front ? 3 : 0, (front ? 1 : -1) * c.SHOW_PITCH, c.SHOW_SHORTEN, c.SHOW_SECONDS);
-      if (this.pointed) {
-        this.since = this.time;
-        if (this.showLine !== null) this.answer(this.showLine);
+      if (this.showLine !== null) {
+        // The story speaking as they get there, it shows the thing and leaves the talking to it.
+        if (!s.hushed) this.answer(this.showLine);
+        this.showLine = null;
+      }
+      // Its words and the slab go together: while those wait for its last line to have had its time, so does the slab.
+      if (this.reply !== null) this.since = this.time;
+      else {
+        // The outer slab on the side facing the thing swings out toward it.
+        const front = Math.abs(wrap(this.showYaw - g.yaw)) < Math.PI / 2;
+        this.pointed = g.raise(front ? 3 : 0, (front ? 1 : -1) * c.SHOW_PITCH, c.SHOW_SHORTEN, c.SHOW_SECONDS);
+        if (this.pointed) this.since = this.time;
       }
     }
     if (this.time - this.since > (this.pointed ? c.SHOW_SECONDS + 0.3 : c.SHOW_PATIENCE)) {
@@ -1040,7 +1138,7 @@ export class OrionMind {
     }
   }
 
-  /** Asked the way: how far, which way by the ship, drawn on the map, and a slab raised along it. */
+  /** Asked the way: how far, which way by the ship, drawn on the map (for when it is showing), and a slab raised along it. */
   private direct(s: Senses): void {
     const c = this.cfg;
     const nav = this.nav;
@@ -1073,25 +1171,60 @@ export class OrionMind {
       const next = from >= 0 && q.low === nav.zones[from].id ? q.high : q.low;
       if (next !== null) place = this.lines.place(next, s.known);
     }
-    const key: StringKey = way.doorCount === 0 ? 'orion.way.near' : place !== null ? 'orion.way.far' : 'orion.way.room';
-    this.after = this.mode === 'following' || this.mode === 'leading' ? this.mode : 'idle';
+    // With no map showing it does not send them to one.
+    const key: StringKey = way.doorCount === 0 ? 'orion.way.near' : place !== null ? (s.map ? 'orion.way.far' : 'orion.way.far.nomap') : s.map ? 'orion.way.room' : 'orion.way.room.nomap';
+    this.after = this.company();
     this.point(p[2 * k], p[2 * k + 1], null);
     this.answer(key, n, dir, place);
   }
 
-  /** Something to say in answer to the player: as soon as nothing else is being said, or not at all. */
+  /** Something to say in answer to the player: as soon as nothing else is being said, its own last line included, or not at all. */
   private answer(key: StringKey, n = 0, way: StringKey | null = null, place: StringKey | null = null): void {
     this.reply = key;
+    this.replyOnce = false;
     this.replyN = n;
     this.replyWay = way;
     this.replyPlace = place;
-    this.replyUntil = this.time + this.cfg.REPLY_PATIENCE;
+    this.replyUntil = Math.max(this.time, this.talkUntil) + this.cfg.REPLY_PATIENCE;
   }
 
-  private say(key: StringKey, n: number, way: StringKey | null, place: StringKey | null): void {
+  /** An answer that is one of the lines it says once. */
+  private tell(key: StringKey): void {
+    this.answer(key);
+    this.replyOnce = true;
+  }
+
+  /** Whether a line it says once is still to be said, may be, and is not the one that is up. */
+  private owed(key: StringKey, known: Known): boolean {
+    return key !== this.saying && this.lines.due(key, known);
+  }
+
+  /**
+   * What it is saying ends here: the player has chosen from its card, and is answered at once, or the
+   * story's line has taken the place of its own. A line it says once counts as said if it has been up
+   * for `HEARD` of its time; otherwise it owes it still.
+   */
+  private cut(): void {
+    if (this.time >= this.talkUntil) return;
+    if (this.time - this.talkFrom < this.cfg.HEARD * (this.talkUntil - this.talkFrom)) this.saying = null;
+    this.talkUntil = this.time;
+  }
+
+  /** A dialogue begins: its two notes, once for a hail and the line that comes with it. */
+  private note(): void {
+    if (this.time - this.notedAt < this.cfg.NOTE_GAP) return;
+    this.notedAt = this.time;
+    this.notes++;
+  }
+
+  private say(key: StringKey, n: number, way: StringKey | null, place: StringKey | null, once = false): void {
+    this.note();
     const seconds = this.speak(key, n, way, place);
+    this.lines.hear(key);
+    this.talkFrom = this.time;
     this.talkUntil = this.time + seconds;
     this.quietUntil = this.talkUntil + this.cfg.SPEAK_GAP;
+    this.saying = once ? key : null;
   }
 
   private voice(s: Senses, dp: number): void {
@@ -1100,19 +1233,24 @@ export class OrionMind {
     if (this.greet !== null && this.time > this.greetUntil) this.greet = null;
     if (s.hushed) return;
     if (this.reply !== null) {
+      // One line at a time: it waits for the line before it to have had its time.
+      if (this.time < this.talkUntil) return;
       const key = this.reply;
       this.reply = null;
-      this.say(key, this.replyN, this.replyWay, this.replyPlace);
+      this.say(key, this.replyN, this.replyWay, this.replyPlace, this.replyOnce);
       return;
     }
     // Nobody asked: only standing, to a player close by, with a pause since it last spoke.
-    if (this.attending || this.waiting || this.shutDoor >= 0 || !this.gait.still || this.time < this.quietUntil || dp > c.REMARK_RANGE) return;
+    if (this.attending || this.waits || !this.gait.still || this.time < this.quietUntil || dp > c.REMARK_RANGE) return;
     if (this.mode === 'meeting' || this.mode === 'moving' || this.mode === 'showing') return;
     if (this.greet !== null) {
       if (dp > c.MEET + 1.5) return;
-      const key = this.greet === 'orion.body.wake' ? this.lines.once(this.greet, s.known) : this.greet;
-      this.greet = null;
-      if (key !== null) this.say(key, 0, null, null);
+      const key = this.greet;
+      if (key !== 'orion.body.wake') {
+        this.greet = null;
+        this.say(key, 0, null, null);
+      } else if (this.lines.due(key, s.known)) this.say(key, 0, null, null, true);
+      else this.greet = null;
       this.remarkAt = this.time + this.lines.spacing(c.REMARK_GAP);
       return;
     }
@@ -1126,6 +1264,6 @@ export class OrionMind {
     }
     if (key === null) return;
     this.remarkAt = this.time + this.lines.spacing(c.REMARK_GAP);
-    this.say(this.lines.use(key), 0, null, null);
+    this.say(key, 0, null, null, true);
   }
 }
