@@ -72,7 +72,7 @@ nights; the Anchorage keeps a ledger from the day its first ship arrived.
    Kindling lamps east of the landing, and leaves. They do not say thank you (Pip remembers).
    Their steel box is still there, lid sprung, six padded cradles empty.
 
-**Present, days 1–23 of the voyage.** The survey freighter *Wren* leaves port on a contract from
+**Present, days 1–23 of the voyage.** The survey ship *Wren* leaves port on a contract from
 ARK Ltd to find out what happens to ships in the Kessic Drift. Day 14: the charts keep solving
 for a mass that isn't on any survey. Day 22: a repeating signal with a structure to it. Day 23:
 light from every direction at once, and every system fails. The Wren is now in this system,
@@ -317,9 +317,14 @@ their machines lit the world.
 
 ## Places
 
-- **The Wren.** An ARK Ltd survey freighter: one main deck (navigation console at the fore,
+- **The Wren.** An ARK Ltd survey ship: one main deck (navigation console at the fore,
   repair station, bunks, storage), Airlock 04 aft, cold-sleep berths in section 4-B (sealed behind
-  the breach). A long spine, four engine pods, stern hex panels. Everything patched.
+  the breach). From outside (`src/galaxy/title/titleShip.ts`): one heavy hull to a blunt nose, broad
+  armoured shoulders down its after two thirds, the bridge on a block amidships with a blade tower
+  either side of it, a swept fin off each shoulder, and at the stern a door between two banks of small
+  engines.
+  Light grey armour over black works, blue-white light in the seams. Marked ARK LTD, HULL 2291-07 and
+  AR-07: the name is on the signs inside, not on the hull. Inside, everything is patched.
 - **Kethra's grove.** A valley under giant lantern trees (`src/planets/kethra/land.ts`). The skiff
   lands in the south; a paved road runs north over a bridge to the **crossing**, where an
   armillary waymark carries three signs. West, the **Root Hollow** and the lantern tree's loom.
@@ -405,7 +410,7 @@ their machines lit the world.
 | Vessek | VESS-ek | The ringed world the Anchorage orbits |
 | White sky | — | What everyone calls a Choir firing |
 | Wickmoth | — | The large, territorial moth of Kethra's canopy |
-| Wren | — | The player's ship: an ARK Ltd survey freighter |
+| Wren | — | The player's ship, on survey for ARK Ltd |
 | Carrow, Ines | KAR-oh | The Wren's drive engineer, in cold sleep |
 | Dace | DAYSS | A twelve-year-old duct-crawler on the Anchorage |
 | Ledger, the | — | The Anchorage's record of every ship pulled in |
@@ -472,3 +477,5 @@ their machines lit the world.
   Vesper); the Heart has been asleep since the White Sky, not dimming for three seasons; the Rite
   is a pattern given back, not three colours in order. The rest of this document (level 1's
   "reveal" and "course plot", replaced by Belt Run in D-41) was not brought up to date in this pass.
+- **2026-12-24** The Wren's outside rewritten for the ship the game now flies everywhere, the one on the
+  title screen (DECISIONS D-57). It was "a long spine, four engine pods, stern hex panels".

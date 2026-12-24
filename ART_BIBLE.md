@@ -21,7 +21,8 @@ file; if this file is wrong, change it here first (as an UPGRADE in DECISIONS.md
 ## Light
 - Interiors are lit by motivated practicals (strip lights, screens, the pendant tube), with an
   environment map for metal response and static shadows from one key light.
-- Space is lit by an unseen distant star as a cool rim, plus a faint fill. Emissives carry the
+- Space is lit by an unseen distant star, a warm key and a rim from behind, plus a faint cool fill: the
+  title's light, wherever the Wren is seen from outside (DECISIONS D-57). Emissives carry the
   story: a system is "on" when it glows.
 - Bloom is reserved for genuinely hot sources. Nothing blooms to fake polish; no lens flares.
 

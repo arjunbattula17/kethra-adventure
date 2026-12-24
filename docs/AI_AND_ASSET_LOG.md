@@ -13,6 +13,46 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-24 (Claude Code): one ship
+
+**What the team asked for:** the ship on the title screen to be the player's ship for the whole game: the
+same model, not a copy; in place of the old one everywhere (a new game, play, cutscenes, menus, a loaded
+save, respawning); the right size, facing the way it moves, with its camera, engines and anything else
+lined up to it; as good-looking as on the title; nothing else about the game changed; and pictures from
+the running game to show it.
+
+**What the AI did (DECISIONS D-57):** found that the title and the ending flew one model and the opening
+another; rebuilt the opening round the title's; deleted the old one; gave the ending the title's light;
+drew the ship's real outline on two screens aboard; took a small freighter out of the view through a
+window; and corrected every document that described the old ship. Three AI readers searched the game for
+any other picture of a ship before the work, and three AI reviewers were set to find fault after it.
+No model, texture, sound or font file was added: the ship is the one already in the
+repository, built in code.
+
+**What the AI decided, which the team should check:** the camera's path and the light in the opening; that
+the emergency light turns the ship's marker lamps amber too; that the ending takes the title's warmer,
+brighter light; that the small vessel outside the window goes.
+
+**Mistakes the AI made and caught**
+- It first left the ending in its own dimmer light, since that already showed the right ship. Set beside
+  the title it did not look like the same ship.
+- Its first camera path had the engines' three coughs at the edge of the frame, and its first light put a
+  glare over the bridge's windows in the last picture. Both showed only in pictures of the running game.
+- Its second camera path let the ship's near fin slide behind the caption, with empty sky above the ship.
+- When the engines coughed, the launch tubes on the ship's side flashed brighter than the engines did.
+- It gave the ending the title's colours, and left the light coming from the wrong side.
+- Its first test for all this could be passed by a ship at half its size, or black, or flying backwards,
+  and by the old ship coming back halfway. A reviewer set to break the game on purpose showed it, in
+  twenty ways, and the test was rewritten until it caught every one.
+
+**What the team must be able to explain**
+- How the light sweeps along the ship: one number moves from bow to stern, and the shader compares each
+  lamp's place along the hull with it.
+- Why the scene has no lights: the ship's shader works out its own, from a few colours and directions the
+  scene hands it.
+- That the point in the 2026-10-16 entry below, "why the title's ship differs from the intro's Wren", no
+  longer applies: there is one ship.
+
 ## Session 2026-12-22 to 23 (Claude Code): ORION's walking frame
 
 **What the team asked for:** one pasted brief: build §10.5 of the design, "ORION — The Ship's

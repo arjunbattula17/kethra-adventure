@@ -79,7 +79,7 @@ frame in pictures: its body, a walk and a turn frame by frame, its card, a wait 
 |---|---|
 | `src/core/` | engine, game flow (boot, intro, ship, outro, end card), save system, quality tiers |
 | `src/content/` | **string table** (`strings.ts`), **tuning file** (`tuning.ts`), **key bindings** (`controls.ts`) |
-| `src/galaxy/` | the title's backdrop and black hole, the intro cinematic, the hull and sky |
+| `src/galaxy/` | the title's backdrop and black hole, the Wren from outside (`title/titleShip.ts`), the intro cinematic, the sky |
 | `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
 | `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core |

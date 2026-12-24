@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { PlottedCourse } from '../../core/GameState';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { centralNormals } from '../../core/pixelOps';
+import { traceHullPlan } from '../../galaxy/title/shipPlan';
 
 // Procedural surfacing for the nav-console piece. The shipped `ship_console` PBR albedo is a very
 // dark brown corrugate, which is what made the console read as a black slab against the brief's
@@ -1039,33 +1040,27 @@ export function buildSecondaryScreenTexture(variant: 'sys' | 'diag'): THREE.Canv
     ctx.fillStyle = 'rgba(216,166,58,0.9)';
     ctx.font = 'bold 23px "Atkinson Hyperlegible", sans-serif';
     ctx.fillText('HULL DIAGNOSTIC', 26, 40);
-    // Top-down wireframe hull with two flagged sections.
+    // The ship from above, nose up, with two flagged sections. The pane stretches it sideways by a
+    // quarter, so it is drawn that much narrower.
     ctx.save();
     ctx.translate(w / 2, h * 0.56);
     ctx.strokeStyle = 'rgba(120,220,235,0.8)';
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, -133);
-    ctx.lineTo(60, -35);
-    ctx.lineTo(80, 91);
-    ctx.lineTo(32, 123);
-    ctx.lineTo(-32, 123);
-    ctx.lineTo(-80, 91);
-    ctx.lineTo(-60, -35);
-    ctx.closePath();
+    traceHullPlan(ctx, (x, z) => [z * 17, -x * 21.1]);
     ctx.stroke();
+    ctx.clip();
     ctx.strokeStyle = 'rgba(79,216,240,0.35)';
     ctx.lineWidth = 1.5;
     for (let i = -105; i < 123; i += 31) {
       ctx.beginPath();
-      ctx.moveTo(-80, i);
-      ctx.lineTo(80, i);
+      ctx.moveTo(-90, i);
+      ctx.lineTo(90, i);
       ctx.stroke();
     }
     ctx.fillStyle = 'rgba(224,85,47,0.5)';
-    ctx.fillRect(-80, 28, 52, 35);
+    ctx.fillRect(-50, 28, 44, 35);
     ctx.fillStyle = 'rgba(216,166,58,0.5)';
-    ctx.fillRect(28, -38, 46, 31);
+    ctx.fillRect(6, -38, 36, 31);
     ctx.restore();
     ctx.fillStyle = 'rgba(255,150,120,0.9)';
     ctx.font = '17px "Atkinson Hyperlegible", sans-serif';
