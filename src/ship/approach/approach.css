@@ -147,6 +147,10 @@ body.reduced-motion .approach-guide.offered { background-color: rgba(217, 164, 6
   transform: translateX(-50%);
   transition: opacity var(--dur-medium) var(--ease-decelerate);
 }
+/* A short window has Kethra close under the bar. */
+@media (max-height: 680px) {
+  .approach-brief { padding: 8px 22px 10px; font-size: min(30px * var(--text-scale), var(--middle) / 15, 3.9vh); line-height: 1.22; }
+}
 .approach-brief.visible { opacity: 1; }
 .approach-hud:has(.approach-brief.visible) :is(.approach-guide, .approach-note) { opacity: 0; pointer-events: none; }
 

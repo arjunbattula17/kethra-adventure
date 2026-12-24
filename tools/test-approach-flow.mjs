@@ -607,8 +607,18 @@ const parts = {
     await lose();
     await begin();
 
-    // The display, at every window and text size: nothing lies on anything, nothing is cut off.
-    await page.evaluate(() => { window.__DEBUG__.engine.setPaused(true); });
+    // The display, at every window and text size: nothing lies on anything, nothing is cut off. Kethra is as large
+    // for it as it gets while the words before the rocks are up: 4.5 s into a first try (BRIEF_HOW_SECONDS).
+    await page.evaluate(() => {
+      const { engine } = window.__DEBUG__;
+      engine.setPaused(true);
+      const s = engine.getCurrentScene();
+      const far = s.sim.flown(4.5) / s.sim.flown(s.sim.cfg.SECONDS);
+      while (s.sim.progress < far) {
+        s.sim.safeLeft = 1;
+        s.update(1 / 60);
+      }
+    });
     const SETS = {
       brief: ['.approach-top', '.approach-brief', '.hud-left', '.sound-button', '#cinematic-caption span'],
       play: ['.approach-top', '.approach-guide', '.approach-note', '.hud-left', '.sound-button', '#cinematic-caption span'],
@@ -619,7 +629,7 @@ const parts = {
     /** The least room (pixels) between the words before the rocks and what is under them: Kethra, and the ship. */
     const room = { kethra: Infinity, ship: Infinity };
     for (const text of ['', 'text-larger']) {
-      for (const [width, height] of [[1280, 720], [1366, 768], [1366, 650], [1024, 768], [900, 700], [768, 720], [683, 700], [1920, 1080], [2560, 1080]]) {
+      for (const [width, height] of [[1280, 720], [1366, 768], [1366, 650], [1280, 600], [1024, 768], [900, 700], [768, 720], [683, 700], [1920, 1080], [2560, 1080]]) {
         await page.setViewportSize({ width, height });
         for (const [name, list] of Object.entries(SETS)) {
           await page.evaluate(([cls, set]) => {
