@@ -68,7 +68,7 @@ const flightLoadingProgress = stagedProgress('Warming the engines');
  * Scene-level states of a playthrough (DECISIONS D-44): the cinematic after the title's black hole,
  * the Wren, the flight to Kethra, the pull-out to the whole ship, and the end card. Everything aboard
  * the Wren is one state; its beats (waking, the puzzles, the doors) are the ship's own, in ship/wake.
- * The flight (D-58) leaves from aboard and comes back there: the ship is put aside whole meanwhile.
+ * The flight (D-59) leaves from aboard and comes back there: the ship is put aside whole meanwhile.
  * One transition runs at a time, and only along EDGES, so a double click or a stale callback can't
  * start a second or out-of-place transition.
  */

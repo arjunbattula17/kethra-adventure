@@ -306,7 +306,7 @@ player who is lost has someone to ask. It is never needed, so it cannot break th
 behind, through the asteroids to the planet Kethra. `sim.ts` holds the rules and knows nothing about the
 screen; `ApproachScene.ts` draws what they say and feeds them the player's hands; `hud.ts` is the display;
 every number is in the `APPROACH` table in `src/content/tuning.ts`.
-**Why:** the owner asked for it in place of the debris laser (DECISIONS D-58): no gun, the title screen's own
+**Why:** the owner asked for it in place of the debris laser (DECISIONS D-59): no gun, the title screen's own
 ship, a planet that grows, and always a way through.
 - *"How do you know there is always a gap?"* Rocks come in groups, and a whole group is worked out before any
   of it is in sight. First a gap is chosen that the ship has time to reach, then rocks are put round it. If

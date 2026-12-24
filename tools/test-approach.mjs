@@ -1,4 +1,4 @@
-// Unit test of the flight to Kethra's rules (src/ship/approach/sim.ts, DECISIONS D-58) against what was
+// Unit test of the flight to Kethra's rules (src/ship/approach/sim.ts, DECISIONS D-59) against what was
 // asked for: the ship is steered to dodge asteroids, it starts manageable and gets harder on the way in,
 // there is always a gap to get through, a hit damages the ship and too many start the flight again, and
 // reaching Kethra ends it. Loads the TypeScript module straight into Node (type stripping, Node 23.6+, or

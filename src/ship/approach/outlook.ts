@@ -7,7 +7,7 @@ import type { PlanetInstance } from '../../galaxy/planetShader';
 import { RockBatch, unitRock } from './rocks';
 
 /**
- * What is outside the Wren's glass (DECISIONS D-58): a few rocks adrift beyond the Flight Bay's dome
+ * What is outside the Wren's glass (DECISIONS D-59): a few rocks adrift beyond the Flight Bay's dome
  * until the ship has been flown out of them, and from then on Kethra, off the port side. That is the side
  * the ending has it on too, so it is never in the view out over the bow, where the last shot opens.
  */

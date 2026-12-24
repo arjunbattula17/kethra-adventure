@@ -125,7 +125,7 @@ is a row here, and every test and picture a row names exists.
 | S5.7 | Does not interfere with the game's own moments: it is held through all of them | `Senses.held` (Orion.ts `update`); `OrionMind.update` | N |
 | S5.7a | Relink | the board is worked before the power is back, while the frame is asleep, and the game is paused behind it (boot.ts) | B |
 | S5.7b | Bypass | held from the frame in which the box is opened (`PanelManager.isOpen`), which puts its card away, and the game is paused behind it | B |
-| S5.7c | The flight to Kethra (Clearance until D-58) | not aboard: the ship is put aside whole, and the frame with it, until the player is back (`GameFlow.takeOff`, `land`); held while the seat is taken, before and after | B |
+| S5.7c | The flight to Kethra (Clearance until D-59) | not aboard: the ship is put aside whole, and the frame with it, until the player is back (`GameFlow.takeOff`, `land`); held while the seat is taken, before and after | B |
 | S5.7d | The coach marks | held while `coachShowing()` or `director.teaching` | B |
 | S5.7e | Cutscenes | held while `director.cinematic`; it wakes only after the lights-return shot (`OrionMind.rouse`) | B |
 | S5.8 | The story's beats and lines are kept | `Senses.hushed`: someone else's caption, or a level's card; in ship/wake/ only `map` was made readable | N; B as S5.8, D5 |

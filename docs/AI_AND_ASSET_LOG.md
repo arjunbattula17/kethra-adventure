@@ -22,7 +22,7 @@ but always a gap; a hit that is felt, and a restart after too many; and the stor
 did. The old shooting code was to go, nothing unrelated was to change, and the game was to be played through
 and photographed.
 
-**What the AI did (DECISIONS D-58):** wrote the flight (its rules, its picture, its display and its sounds),
+**What the AI did (DECISIONS D-59):** wrote the flight (its rules, its picture, its display and its sounds),
 took the laser and its gun out, and joined the new game to the story at the same place. It wrote the lines
 ORION says about it and the names Flight Bay and FLIGHT. It measured the difficulty with pretend players and
 chose the numbers from that. Six AI readers mapped everything the old game touched before the work, and AI

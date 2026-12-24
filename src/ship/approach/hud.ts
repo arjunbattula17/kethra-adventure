@@ -3,7 +3,7 @@ import type { StringKey } from '../../content/strings';
 import { BINDINGS } from '../../content/controls';
 
 /**
- * The flight to Kethra's display (DECISIONS D-58): along the top how far there is to go, as a figure and
+ * The flight to Kethra's display (DECISIONS D-59): along the top how far there is to go, as a figure and
  * as the ship's place on a line that ends in Kethra, and what the hull still takes; under it ORION's
  * guidance switch, there while the ship is being flown, or in its place what to do before the rocks; and in
  * the middle of the view the words nobody may miss (that the ship is lost and how to try again, that Kethra

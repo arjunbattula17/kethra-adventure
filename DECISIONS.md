@@ -732,7 +732,7 @@ seat, and the camera pulls out to show the whole ship.
   (deleted by D-41) and the Hush (deleted by D-42), before the snapshot. They were put back from
   `4c47d90` into `src/archive/` (and their tests into `tools/archive/`), so "the files stay" holds
   for them too. They were written against September's code and are not expected to compile as is.
-- **Deleted** (§2.3; *2026-12-24: a flight through asteroids to Kethra is back, as Level 2, D-58*): Belt Run,
+- **Deleted** (§2.3; *2026-12-24: a flight through asteroids to Kethra is back, as Level 2, D-59*): Belt Run,
   the game where the ship dodges asteroids: `src/ship/beltrun/`
   (`BeltRunGame.ts`, `hud.ts`, `sim.ts`, `world.ts`), `tools/capture-beltrun.mjs`,
   `tools/test-beltrun-sim.mjs`, the `BELT_RUN` table in `content/tuning.ts` and its `mg1.*` strings.
@@ -1022,7 +1022,7 @@ skipped past.
   the arrow itself is unchanged. Once per playthrough. The corner
   list stays, larger and at full contrast, and is drawn over the puzzles' dimming.
 - **The arrow** bounces as a thrown ball does (`ARROW.BOUNCE`, `BOUNCE_HZ`); less under reduced motion.
-- **Asteroid game** *(2026-12-24: replaced by the flight to Kethra, D-58)*. Rocks come only inside the front pane (arcs 50/56/60°, turret limits 40°/24°).
+- **Asteroid game** *(2026-12-24: replaced by the flight to Kethra, D-59)*. Rocks come only inside the front pane (arcs 50/56/60°, turret limits 40°/24°).
   A subtitle and ORION give the reason before the first rock. "ROUND n" in large white letters at the
   start of each round. A yellow "+1" at every hit. Round 3: five medium, one large, one small (was
   more and faster). Aim assist: an always-visible switch (or T); the turret turns to the next rock and
@@ -1064,7 +1064,7 @@ skipped past.
 
 The brief ("KETHRA — The whole ship") turns the one cabin and its two side rooms into a ship to walk
 through, in three levels: BLACKOUT (wake in the Watch Room, walk to Electrical, Relink, every light
-comes on), TURRET (hotwire either turret bay door, Clearance; *2026-12-24: since D-58 FLIGHT, the Flight Bay
+comes on), TURRET (hotwire either turret bay door, Clearance; *2026-12-24: since D-59 FLIGHT, the Flight Bay
 and the flight to Kethra*) and BRIDGE (hotwire the bridge door, take the helm, the ending). The puzzles' rules and looks, the wake, the title, the black hole, the
 cold open, the story text and the end card stay as they are. A second brief ("Resume, audit,
 complete and verify") asked for the interrupted work to be audited, finished and proved; what it
@@ -2061,7 +2061,7 @@ freighter with a long spine and four engine pods).
 **Where there was nothing to change.** The game is played inside the ship. Continue, the level select
 and Restart from checkpoint go straight aboard and show no ship from outside. The only part of it seen
 through a window is the turret's own barrels, which the title's ship has. *(Later the same day: the flight
-to Kethra shows the ship from outside, and the barrels are gone, D-58.)* The minimap, the status column,
+to Kethra shows the ship from outside, and the barrels are gone, D-59.)* The minimap, the status column,
 the deck screens and the Relink board are plans of the rooms, with no hull drawn round them. No
 collision, interaction point or route aboard depends on the hull.
 
@@ -2096,7 +2096,7 @@ compiled after its first frame. Building it takes about half as long here as it 
 - **To undo:** revert the commits of 2026-12-24 that name D-57 or the ship; the old hull is also on
   `archive/full-game`.
 
-### D-58 · CHANGE · The flight to Kethra: the player flies the Wren through the asteroids to the planet, in place of the debris laser — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; not merged into master, so not live; reversible*
+### D-59 · CHANGE · The flight to Kethra: the player flies the Wren through the asteroids to the planet, in place of the debris laser — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; not merged into master, so not live; reversible*
 
 The owner asked for it: "In my game Kethra, there's a mini game where you shoot asteroids with a gun. Find
 it and replace it with a new mini game where you fly our ship, dodge asteroids and try to reach planet
@@ -2185,4 +2185,4 @@ inside the brief's 4:30; it has not been timed there.
   its sounds, which were measured and not heard.
 - Frame times on a real GPU have not been taken.
 - `docs/DESIGN.md` and older entries here still name Clearance and the turret, as records of their time.
-- **To undo:** revert the commits of 2026-12-24 that name D-58, the flight or the tour.
+- **To undo:** revert the commits of 2026-12-24 that name D-59, the flight or the tour.

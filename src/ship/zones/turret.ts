@@ -7,7 +7,7 @@ import { buildChevronTexture } from '../interior/wallsTextures';
 import { t } from '../../content/strings';
 
 /**
- * The Flight Bay (DECISIONS D-50, D-58): a seat with the ship's spare flight controls, in a glass dome
+ * The Flight Bay (DECISIONS D-50, D-59): a seat with the ship's spare flight controls, in a glass dome
  * looking out to port, in a room with a door at each end. The flight to Kethra begins from the seat. Every
  * size comes from shipLayout.ts, where the room's id is still `turret`, from when it had one.
  */

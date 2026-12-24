@@ -1085,7 +1085,7 @@ this machine, with other work running on it, and are for comparing the two build
 
 **Not measured:** frame times on a real GPU. `node tools/intro-check.mjs` takes them on a laptop.
 
-## 2026-12-24 · The flight to Kethra (D-58)
+## 2026-12-24 · The flight to Kethra (D-59)
 
 One whole flight, stepped by hand from the seat to Kethra with ORION's rings on, and the renderer's own
 counts read 56 times on the way: a whole frame each time, with its post passes. This sandbox has no GPU;

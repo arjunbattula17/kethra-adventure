@@ -70,7 +70,7 @@ for (const c of CHECKPOINTS) {
   await page.context().close();
 }
 
-// A save from before the flight to Kethra (DECISIONS D-58), when a game with a debris laser stood in its place,
+// A save from before the flight to Kethra (DECISIONS D-59), when a game with a debris laser stood in its place,
 // under the name `clearance`: Continue resumes at the same checkpoint, and how the player did is kept.
 {
   const record = (mistakes, hintsUsed, hintsOffered, solved) => ({ mistakes, hintsUsed, hintsOffered, solved });

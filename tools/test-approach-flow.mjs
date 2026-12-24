@@ -1,4 +1,4 @@
-// The flight to Kethra as it is played (src/ship/approach, DECISIONS D-58), in the running game with real
+// The flight to Kethra as it is played (src/ship/approach, DECISIONS D-59), in the running game with real
 // keys and a real mouse. Where tools/test-approach.mjs proves the rules, this flies them:
 //
 //   1. from the seat in the Flight Bay to Kethra on the arrow keys and WASD, Kethra growing and the distance

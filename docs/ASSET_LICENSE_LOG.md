@@ -68,7 +68,7 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
   lichen_rock above; the ship's markings are drawn at load in the Rajdhani font above.
   *(AI-written code)*
 - The Wren from outside: the title's ship above (`src/galaxy/title/titleShip.ts`), flown by the last
-  shot since 2026-12-09, and by the opening and the flight to Kethra since 2026-12-24 (DECISIONS D-57, D-58). The hull it replaced,
+  shot since 2026-12-09, and by the opening and the flight to Kethra since 2026-12-24 (DECISIONS D-57, D-59). The hull it replaced,
   `src/galaxy/shipHull.ts` (2026-09-27, also built in code, in place of the CC BY "Colored Freighter"
   model), is out of the game. *(AI-written code)*
 - ORION's walking frame (2026-12-22, DECISIONS D-56): the body is built in code

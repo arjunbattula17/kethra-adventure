@@ -80,7 +80,7 @@ export const AFT_WALL = { face: 7.565, upper: 7.914, back: 8.77, step: 3.02 } as
 
 const HALL_H = 4;
 
-/** `turret` is the Flight Bay: its id is from when it had a turret (until D-58), and saves and the tools hold it. */
+/** `turret` is the Flight Bay: its id is from when it had a turret (until D-59), and saves and the tools hold it. */
 export const ZONES: Record<ZoneId, Zone> = {
   watch: { id: 'watch', kind: 'room', name: 'room.watch', x0: CABIN.x0, x1: CABIN.x1, z0: CABIN.z0, z1: CABIN.z1, height: CABIN.height },
   watchPass: { id: 'watchPass', kind: 'hall', name: 'room.hall', x0: -5.2, x1: -1.2, z0: AFT_WALL.back, z1: 12, height: HALL_H },

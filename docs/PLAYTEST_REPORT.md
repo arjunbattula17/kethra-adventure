@@ -38,7 +38,7 @@ Walks between objectives, on foot: 12.6 s (the Watch Room to the power board), 5
 measurement of people.
 
 **Since 2026-12-24** the flight to Kethra stands where Clearance did, and the Turret Bay is the Flight
-Bay (DECISIONS D-58). The build before it and the build with it were timed one after the other on a
+Bay (DECISIONS D-59). The build before it and the build with it were timed one after the other on a
 machine with no graphics card, where everything loads more slowly: 280.2 s and 283.4 s after the title,
 so it adds 3.2 s (Clearance 42.8, the flight 46.3). On the machine of the table above that comes to about
 264 s (4:24). It has not been timed there.

@@ -1,5 +1,5 @@
 /**
- * Approach, the rules: the Wren flown by hand through the rocks to Kethra (DECISIONS D-58). There is
+ * Approach, the rules: the Wren flown by hand through the rocks to Kethra (DECISIONS D-59). There is
  * nothing to shoot with: the player steers, and what comes has to be dodged. ApproachScene.ts draws what
  * this says and feeds it the player's hands; nothing in this file knows about three.js or the page.
  *

@@ -8,7 +8,7 @@ Measured numbers cite their files; the rest is description.
 
 ## You fly the ship to Kethra: the debris laser is gone (2026-12-24)
 
-Details: DECISIONS D-58. Branch `claude/gifted-knuth-p235ee`, not merged into `master`, so the production
+Details: DECISIONS D-59. Branch `claude/gifted-knuth-p235ee`, not merged into `master`, so the production
 site does not have it yet. Pictures: `docs/screens/flight/setting-off-to-kethra.jpg`.
 - **What changed for a player:** the second half of Level 2 used to be a gun in a glass dome and rocks to
   shoot. Now you sit in the same seat and fly the ship. The view goes outside, behind the Wren, with rocks

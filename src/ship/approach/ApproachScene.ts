@@ -35,7 +35,7 @@ import { ApproachSim } from './sim';
 import type { PilotInput, SimEvent } from './sim';
 
 /**
- * Approach, as the pilot sees it (DECISIONS D-58): the Wren from behind and a little above, flown by hand
+ * Approach, as the pilot sees it (DECISIONS D-59): the Wren from behind and a little above, flown by hand
  * through the rocks to Kethra. The rules are in sim.ts; this draws what they say and feeds them the
  * player's hands. It is a scene of its own, prepared while the player is still on the way to the seat, and
  * the rooms aboard wait, whole, for it to be over (GameFlow.takeOff, land).

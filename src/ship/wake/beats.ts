@@ -34,7 +34,7 @@ export const BEAT_ORDER: Beat[] = ['wake', 'console', 'lights', 'doorA', 'bypass
  * The checkpoints: the flag that marks each one reached, the beat a save resumes at, and the stat
  * the puzzle before it raised (the theme layer, THEME_STATS in content/tuning.ts). In order; the
  * last flag a save holds decides. `hull_clear` is Kethra reached: the flight took the place of a game that
- * cleared rocks off the hull (D-58), and saves from before it hold the flag by that name.
+ * cleared rocks off the hull (D-59), and saves from before it hold the flag by that name.
  */
 export const CHECKPOINTS: { flag: string; beat: Beat; award?: 'engineering' | 'perception' }[] = [
   { flag: 'awake', beat: 'console' },

@@ -127,7 +127,7 @@ function defaultState(): GameStateData {
 }
 
 /**
- * How the player did at the debris laser, which stood where the flight to Kethra does now (DECISIONS D-58),
+ * How the player did at the debris laser, which stood where the flight to Kethra does now (DECISIONS D-59),
  * from a save made then, under the flight's names. The next lock's line and the ending go by it, so a save
  * past it keeps it. One left part-way through has nothing the flight can use, and starts it clean.
  */

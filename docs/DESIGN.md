@@ -263,7 +263,7 @@ recovery; arrival titles; the ending's transmission.
 - skiff scrapes;
 - the pulse;
 - the Heart waking;
-- an asteroid striking the ship (since D-49 and D-58).
+- an asteroid striking the ship (since D-49 and D-59).
 
 ---
 
