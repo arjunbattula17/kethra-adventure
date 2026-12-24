@@ -65,6 +65,8 @@ const GONE = [
   ['?unlockKethra', 'unlockKethra'],
   ['?unlockVessek', 'unlockVessek'],
   ['?chapter', "get('chapter')"],
+  ['the old hull', 'wren-hull'],
+  ['the old hull’s stencils', 'ARK LTD  SURVEY 9'],
 ];
 
 const archiveText = walk(join(ROOT, 'src', 'archive')).map((f) => readFileSync(f, 'utf8')).join('\n');
