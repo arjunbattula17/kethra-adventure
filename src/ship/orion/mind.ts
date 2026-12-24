@@ -660,11 +660,15 @@ export class OrionMind {
     return this.time - this.plannedAt > this.cfg.REPLAN && Math.hypot(s.px - this.planX, s.pz - this.planZ) > 0.6;
   }
 
-  /** Whether it is on a corner it is rounding, or about to be: a new way found now would have it stop there. */
+  /**
+   * Whether it is on a corner it is rounding, or about to be: a new way found now would have it stop there.
+   * Only while it walks. Where its way to the player ends just past such a corner it comes to rest on it, and
+   * would otherwise never look for a new one, however far they went.
+   */
   private rounding(): boolean {
     const o = this.own;
     const k = this.leg;
-    if (k >= o.count || o.eased[k] === 0) return false;
+    if (this.gait.mode !== 'walk' || k >= o.count || o.eased[k] === 0) return false;
     return o.eased[k] === 2 || Math.hypot(o.points[2 * k] - this.gait.x, o.points[2 * k + 1] - this.gait.z) < this.cfg.ROLL_SPARE;
   }
 

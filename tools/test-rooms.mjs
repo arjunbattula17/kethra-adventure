@@ -120,12 +120,15 @@ async function company(page, id) {
   const p = portal(id);
   const side = sideOf(id);
   const out = portalApproach(p, -side, 1.9);
-  // Someone only standing by a door does not open it. The player is well out of its reach.
+  // Someone only standing by a door does not open it. The player is well out of its reach, and it has had
+  // the second and a half it takes to shut behind them.
   const away = portalApproach(p, -side, 1.9);
-  const by = await page.evaluate(({ id, x, z }) => {
+  const by = await page.evaluate(async ({ id, x, z }) => {
     const S = window.__DEBUG__.engine.getCurrentScene();
     const { orion } = window.__DEBUG__.flow;
     S.player.rig.position.set(-15.2, 0, 47 - (id === 'medBay' || id === 'security' ? 9.5 : 0));
+    orion.mind.place(-15.2, 28, 0, true, true);
+    for (const end = performance.now() + 8000; S.ship.autos.openness(id) > 0 && performance.now() < end; ) await new Promise((r) => requestAnimationFrame(r));
     orion.lines.said.add('orion.body.wake');
     orion.mind.place(x, z, 0, true, true);
     return new Promise((done) => setTimeout(() => done({ slide: S.ship.autos.openness(id), near: Math.hypot(orion.gait.x - x, orion.gait.z - z) }), 700));

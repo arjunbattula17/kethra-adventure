@@ -2181,6 +2181,7 @@ if (mine()) {
 // Wherever the player stops: on a grid over every room and passage, doorways' mouths and corners included. (Shared out by --part.)
 {
   const lost = [];
+  const left = [];
   let stops = 0;
   for (const id of ZONE_IDS) {
     const r = ZONES[id];
@@ -2214,10 +2215,53 @@ if (mine()) {
         if (to.toPlayer > ORION.TAG_FAR) why.push(`left ${to.toPlayer.toFixed(1)} m behind`);
         if (!clean(to)) why.push(cleanly(to));
         if (why.length) lost.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): ${why.join('; ')}`);
+        // They walk off again, back the way they came.
+        to.send(-12, 27);
+        to.run(60, (dt) => to.walking(dt), () => to.walkLeg >= to.walkPath.count);
+        if (!to.run(20, () => {}, () => to.toPlayer <= ORION.FOLLOW_FAR + 0.6)) left.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): ${to.toPlayer.toFixed(1)} m behind`);
       }
     }
   }
   check(`[A4] wherever in the ship the player stops, it comes to rest and never brings itself nearer them than it passes anyone: ${stops} stopping places in ${ZONE_IDS.length} rooms and passages`, stops > 400 / PARTS && lost.length === 0, lost.slice(0, 6).join(' | '));
+  check('[A4] and when they walk off again it comes after them, from every one of those places', left.length === 0, `${left.length} left behind: ${left.slice(0, 6).join(' | ')}`);
+}
+
+// Come to rest on a corner it was rounding, it goes after the player when they walk off. A new way is not
+// looked for in the middle of a rounded corner, and it once took itself to be in the middle of that one
+// for as long as it stood there: 14 walks in 300 round the end of the mess tables left it behind for good.
+if (mine()) {
+  const next = stream(0x5e7);
+  const near = () => (next() - 0.5) * 0.8;
+  const left = [];
+  let resting = 0;
+  let walks = 0;
+  for (; walks < 120; walks++) {
+    const sim = new Sim({ at: [-27.6, 14.9, 1.5], player: [-31, 14], furniture: TABLES });
+    const walk = (points) => {
+      let k = 0;
+      sim.run(120, (dt) => {
+        for (let step = 3.2 * dt; k < points.length && step > 1e-9; ) {
+          const [dx, dz] = [points[k][0] - sim.s.px, points[k][1] - sim.s.pz];
+          const d = Math.hypot(dx, dz);
+          const share = d > step ? step / d : 1;
+          sim.s.px += dx * share;
+          sim.s.pz += dz * share;
+          step -= d * share;
+          if (share === 1) k++;
+        }
+      }, () => k >= points.length);
+    };
+    sim.run(1);
+    sim.ask('with');
+    sim.run(4);
+    walk([[-27.7, 14], [-20, 14], [-12 + near(), 18 + near()], [-10.4 + near(), 25.6 + near()], [-9 + near(), 26.8 + near()]]);
+    sim.run(10);
+    const { own, leg } = sim.mind;
+    if (leg < own.count && own.eased[leg] !== 0) resting++;
+    walk([[-10.4, 25.6], [-12, 18], [-20, 14], [-31, 14]]);
+    if (!sim.run(20, () => {}, () => sim.toPlayer <= ORION.FOLLOW_FAR + 0.6)) left.push(`${sim.toPlayer.toFixed(1)} m`);
+  }
+  check(`[A4] come to rest on a corner it was rounding (${resting} times in ${walks} walks), it goes after a player who walks off`, resting > 5 && left.length === 0, `left behind ${left.length} times: ${left.slice(0, 5).join(', ')}`);
 }
 
 // A door that is shut.

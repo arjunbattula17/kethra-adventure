@@ -1846,7 +1846,9 @@ await section(8, 'coming back into view far from the eye, after walking unseen',
       for (let k = 0; k < n; k++) D.motion.step();
       while (T.m.frames < end) await new Promise((res) => requestAnimationFrame(res));
     }, { aft, n });
-  await run(true, 30);
+  // It stands clear of the Med Bay's and Security's doors there, and turns before it walks: a second and a
+  // quarter on it is at its pace.
+  await run(true, 75);
   await take(page);
   // Looked at, looked away from, looked back at: four times, a frame longer in view each time, so
   // that it goes out of sight at every point between two posings of a far body.
