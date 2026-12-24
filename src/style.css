@@ -289,7 +289,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: absolute;
   left: 0; right: 0;
   height: 12vh;
-  background: var(--void);
+  /* The picture's own black: a cutscene in the dark is graded to it. */
+  background: #000;
   z-index: 20;
   transform: translateY(-100%);
   transition: transform 0.9s var(--ease-decelerate);
@@ -303,11 +304,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 13vh;
+  /* Down to the letterbox bar and a pixel under it, or a strip of undimmed picture shows between them. */
+  bottom: calc(12vh - 1px);
   display: flex;
   justify-content: center;
-  padding: 26px 24px 18px;
-  background: radial-gradient(60% 100% at 50% 100%, rgba(7, 8, 10, 0.7), rgba(7, 8, 10, 0));
+  padding: 26px 24px calc(18px + 1vh);
+  background: radial-gradient(46% 66% at 50% 68%, rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0));
   opacity: 0;
   transition: opacity 220ms var(--ease-decelerate);
   z-index: 21;
@@ -353,6 +355,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .intro-text.active .intro-scrim { opacity: 1; }
+/* While the sky is white: dark ink on it, and no scrim, which would lie across it like a hill. */
+.intro-text.on-white .intro-scrim { opacity: 0; transition-duration: 0.18s; }
+.intro-text.on-white .intro-line { color: #0b1220; text-shadow: none; }
 .intro-line {
   position: absolute;
   left: clamp(20px, 5vw, 110px);
@@ -604,13 +609,14 @@ body:has(#cinematic-caption.visible) .look-prompt { padding-bottom: calc(13vh + 
    band, no frame: it is a title, not a panel. */
 .level-card {
   position: absolute;
-  top: max(16vh, 150px);
+  top: calc(max(16vh, 150px) - 32px);
   left: 50%;
   transform: translate(-50%, -10px);
   width: min(640px, 92vw);
-  padding: 16px 28px 18px;
+  padding: 48px 28px 50px;
   text-align: center;
-  background: linear-gradient(90deg, rgba(7, 8, 10, 0), rgba(7, 8, 10, 0.97) 22%, rgba(7, 8, 10, 0.97) 78%, rgba(7, 8, 10, 0));
+  /* A shade with no edge of its own: the picture goes on behind it. Dark enough at the words for them to read on anything. */
+  background: radial-gradient(50% 50% at 50% 50%, rgba(7, 8, 10, 0.95) 34%, rgba(7, 8, 10, 0.78) 58%, rgba(7, 8, 10, 0) 100%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 240ms var(--ease-accelerate), transform 240ms var(--ease-accelerate);
