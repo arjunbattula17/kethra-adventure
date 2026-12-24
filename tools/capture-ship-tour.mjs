@@ -373,7 +373,8 @@ writeFileSync(join(outDir, 'index.html'), `<!doctype html>
 <style>
   body { margin: 0; padding: 32px; background: #0b0c0f; color: #d9dce2; font: 15px/1.45 system-ui, sans-serif; }
   h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.04em; }
-  p { margin: 0 0 28px; color: #8b93a1; }
+  p { margin: 0 0 12px; color: #8b93a1; }
+  a { color: #f2b13c; }
   h2 { margin: 34px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #f2b13c55; color: #f2b13c; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
   h2 span { color: #8b93a1; font-weight: 400; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
@@ -384,6 +385,7 @@ writeFileSync(join(outDir, 'index.html'), `<!doctype html>
 </style>
 <h1>The Wren: ship tour</h1>
 <p>${all.length} pictures, taken by tools/capture-ship-tour.mjs from the built game. Click one for its full size.</p>
+<p>Most are from before the engines and the rooms behind the self-opening doors (DECISIONS D-58): a door captioned Sealed here opens now. Those are in <a href="../engines-and-rooms/index.html">engines-and-rooms</a>.</p>
 ${sections}
 </html>
 `);

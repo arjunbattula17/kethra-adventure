@@ -106,7 +106,8 @@ Scale (1366×768 baseline; the text-size setting multiplies all of it by 1.15 or
 - **Camera shake** is reserved for real impacts: an asteroid striking the ship (the flight to Kethra, and
   the secret ending) and, in the archived levels, the Anchorage pulse and the Cistern Heart waking.
   The intro's white sky swells light instead of shaking, because the player isn't holding the
-  camera yet. Nothing else shakes.
+  camera yet. The one thing that shakes it all the time is a running engine, in its own room: a few
+  millimetres, more beside the drive. Nothing else shakes. The Camera shake setting scales it all.
 
 ## Sound
 

@@ -126,7 +126,7 @@ can look around. Press \`E\` again, or any key that walks, to get up.
 **The engine rooms (optional).** Each drive runs through a slow cycle: four pistons in turn, a pulse
 in the core, and a big release of steam every fourth time. A ladder at each end of a drive goes up
 to a catwalk beside it: walk into it to climb, and walk on at the top. The rooms shake the view a
-little; **Camera shake** in Settings turns that down or off.
+little; **Camera shake** in Settings turns that down or off, and with it the jolt of a hit in the flight.
 
 **The map.** It turns so that the way you face is up; Settings has a switch to keep the bow up
 instead. A room appears on it once you have looked into it. A padlock marks a locked door and the
