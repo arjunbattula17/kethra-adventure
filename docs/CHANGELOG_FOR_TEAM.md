@@ -6,6 +6,26 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The guide trail: arrows on the floor that lead to the objective (2026-12-24)
+
+Details: DECISIONS D-61. Merged into `master` on 2026-12-24, so the production site has it.
+- **What changed for a player:** glowing yellow arrows on the floor lead to the next thing to do, round the
+  furniture and through the doorways. Walk another way and they find the way from there. Close to the thing
+  they give way to a ring to stand on, with the bouncing arrow over what to use. **Guide Trail** in Settings
+  turns it off, and the marks there were before come back.
+- **What did not change:** the objectives, the map, ORION, and how the player moves. The arrows cannot be
+  bumped into.
+- **Why:** the owner saw players get lost. The old mark was a small chevron at the edge of the screen.
+- **To change how it looks:** `SPACING`, `LENGTH`, `COLOR` and `SPEED` in the `GUIDE` table of
+  `src/content/tuning.ts`.
+- **Rubric line:** directions and usability; technical skill (path-finding over the ship's own rooms, one draw
+  call however many arrows).
+- **Still open:** no person has played it, so whether it is clear enough, or too much, is for a playtest to say.
+  At one place in the Watch Room it makes 151 draw calls on Performance, one over the budget (`docs/PERF_LOG.md`).
+- **To a judge, in two sentences:** "Players were getting lost, so the floor now shows them the way, and it is
+  worked out from the same rooms and walls the ship is built from, so it is right even if we move the
+  furniture. It is one draw call on a school laptop, and anyone who would rather explore can turn it off."
+
 ## The blackout can be seen in (2026-12-24)
 
 Details: DECISIONS D-60. Pictures: `docs/screens/blackout-lighting/`.

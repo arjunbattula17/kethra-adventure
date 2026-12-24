@@ -253,7 +253,7 @@ if (want('play')) {
   // The game as it is played, HUD on: the objective and the map, each puzzle, the cards.
   page = await open('console', 'high', true);
   await page.waitForTimeout(600);
-  await shot(page, 'Playing it', 'play-blackout-objective', 'Level 1: awake in the dark, the chevron pointing the way out', 'blackout');
+  await shot(page, 'Playing it', 'play-blackout-objective', 'Level 1: awake in the dark, the chevron pointing back to the trail on the deck', 'blackout');
   await stand(page, RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, RELINK_TERMINAL.x, RELINK_TERMINAL.y, RELINK_TERMINAL.z);
   await page.waitForTimeout(600);
   await shot(page, 'Playing it', 'play-electrical-terminal', 'Level 1: at the power board in Electrical', 'blackout');

@@ -1117,7 +1117,9 @@ found is under "Audit" below.
   chevron at the screen's edge points to the next doorway on the way there (the route is worked
   out over the openings, not as the crow flies). The minimap shows the whole ship, only zones the
   player has seen into, a padlock on each locked door, the objective's dot; it turns with the
-  player unless Settings keeps the bow up; M hides it.
+  player unless Settings keeps the bow up; M hides it. *(2026-12-24: a trail of arrows on the deck leads
+  there now, D-61. The floating arrow waits for its end, and the chevron stands in where there is no trail,
+  or the player is looking away from it.)*
 - **Level 1's card comes after the tutorial**, not with it. Both stand in the upper middle of the
   screen, and a quick player had the second prompt drawn over the card. With the tutorial already
   seen, the card comes as control is given, as before.
@@ -2450,3 +2452,86 @@ frustrating instead of atmospheric.
   Keep the toe under about 0.02, or the shadows go flat again.
 - **Pictures:** `docs/screens/blackout-lighting/`, the same spots with the power out and on, before and after.
 - **To undo:** revert the commit.
+
+### D-61 · ADD · The guide trail: glowing arrows on the deck that lead to the objective — *Done 2026-12-24, merged into `master` at the owner's request, for Vercel's production build; reversible*
+
+The owner asked for it: "When players get an objective, the game points them in a direction, but it isn't
+clear and they get lost. I want something like the optional guidance in Super Mario Odyssey's Assist Mode:
+markers on the ground that a clueless player can follow without thinking."
+
+**What was there.** A floating yellow arrow over the objective, drawn only when its room is in view, and
+otherwise a chevron 30 pixels across at the screen's edge that points at the next doorway (D-50). ORION's
+frame leads whoever asks it to (D-56).
+
+**What was built.**
+- **Arrows on the deck**, from just ahead of the player's feet to 10 m along the way, round furniture and
+  through doorways. They come up ahead, go out as the player reaches them, and glide slowly toward the
+  objective with a wave of light running along them. For a new objective they run out from the player's feet.
+- **The way is found, not drawn by hand.** It is ORION's path-finder (`ship/orion/nav.ts`), with a second
+  copy of it read for the player's body (`GUIDE.BODY`): ORION is wider, and read for ORION it began some
+  ways through a gap of 0.25 m between the mess tables. It is looked for when the objective changes, and when the
+  player is 1.2 m off the way or has stopped beside it, at most twice a second; never because they walked along it.
+- **Near the end** (5 m to walk, or 3 in a straight line) a ring on the deck shows where to stand, and the floating
+  arrow comes up over the thing to use. The arrows go once nothing is left to walk round on the way there. Both
+  marks go when it is done.
+- **The old marks stand in** where there is no trail: with the setting off, or no way along the deck (up on
+  an engine's catwalk), they are as they were.
+- **Settings has a switch**, Guide Trail, on to begin with and saved with the others.
+- **It is one mesh and one draw call** (`ui/GuideTrail.ts`): a fixed set of squares, with the arrow, its dark
+  edge and its glow drawn by a small shader. The glow is in the drawing, not the bloom, so it is the same on
+  every graphics setting.
+
+**Where to change it.** The `GUIDE` table in `src/content/tuning.ts`: `SPACING` (between arrows), `LENGTH`
+(how far ahead the trail reaches), `COLOR` and `SPEED` (of the glide) come first.
+
+**Decisions to check.**
+1. While the trail shows, the chevron and the floating arrow are away. The chevron comes back when the player
+   looks away from the trail for 0.4 s, and points to it: someone facing the wrong way would otherwise see
+   nothing at all. At the end of the trail it comes back for someone who has not turned to the thing itself: a
+   lock's box, as a rule, whose door they have just tried.
+2. The trail ends where the player stands to use a thing, not at the thing: 1.5 m out from a door, 1.2 m from
+   its box, behind a chair. At the box itself, the frame of the door beside it caught someone walking straight
+   at the ring.
+3. The arrows are the objective arrow's yellow. The style bible gives the objective marker amber; the game has
+   used this yellow since D-44, and amber lines already run down every hall.
+4. Under reduced motion the arrows stand still and only the light moves along them. A still mark was missed in
+   the playtests (D-49).
+5. It points to the objective only, never to the aft check or the rooms nobody has to visit.
+6. The switch is called Guide Trail, as the owner wrote it; the other labels are in sentence case.
+7. The railings either side of the flight seat are drawn and are not solid. The trail goes round them; the
+   player can still walk through their ends, as before.
+
+**Found on the way.** A test in which a player walks at the next arrow and knows nothing else played the whole
+story, and moved the end of every trail out from the wall (2). Five AI reviewers, set to find fault, ran the
+ship's own code and found among them that the chevron pointed behind anyone standing at an objective, that it
+blinked as arrows glided through a doorway, that arrows behind furniture counted as seen, that arrows still
+slid under reduced motion, that they were painted over ORION's feet, and the railings (7). Beside a lock's
+box the arrows went out so far ahead of the player that the nearest left was already through the door, and
+whoever walked at it met the door's frame, which stops the player dead: one start in eight was held up there.
+They now go out only as the player comes to them, and the trail begins at the feet again of anyone who has
+stopped beside it. And with a locked door just tried, nothing in the picture pointed to the box beside it. All
+are mended, and all but ORION's feet and the furniture have a check of their own.
+
+**Tests** (this sandbox, software renderer):
+
+| Check | Result |
+| --- | --- |
+| `tools/test-guide-trail.mjs`: the route, in Node, over the ship's layout: 1,071 ways from every room to every objective | all pass |
+| `tools/test-guide-flow.mjs`: the real ship, six parts: a new objective, the whole story by the arrows alone, wandering off, the setting, no way, reduced motion | all 76 pass |
+| Somebody dropped anywhere in the ship who turns to the nearest arrow and holds W, 420 walks and 16.5 km to all the objectives (a one-off, the game's own player and rooms in Node) | every one arrives, never stopped for more than 0.2 s. In 490 walks before that, two were stopped for 1.4 and 1.9 s at one corner of the Survey Office |
+| The same from beside each lock's box, 360 starts | all through the door, 2 held up for more than 0.7 s, 0.9 s at most |
+| From every place a player can reach, a quarter of a metre apart, to all nine objectives (a one-off count) | no way from 7 of 26,900; once the Flight Bay is open from 56 of 29,633, 49 of them in the railings beside its seat. The old marks show there |
+| `tools/test-wake-flow.mjs`, the game from title to end card | 108 pass; the "no console warning" line fails on the software renderer's own messages, as it does here on `master` |
+| `smoke`, `test-title`, `test-resilience`, `test-levels`, `test-endings`, `test-hidden`, `test-arcade`, `test-orion`; and but for that same line `test-opening-skip`, `test-aft-check` and the three stress tests | all pass |
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-24). One draw call in a view the trail is in; about 0.01 ms a frame;
+40 to 50 ms more to build the ship here, behind the loading cover.
+
+**Not met, or not done.**
+- No person has played it. Whether it is clear enough, and whether it is too much, is for a playtest.
+- With the trail in view, one place of 766 takes 151 draw calls on Performance against the budget of 150: the
+  starboard fore corner of the Watch Room, looking aft. `tools/budget-scan.mjs` does not see it, because it
+  takes the player's controls away and the trail goes with them. Quality was not counted again: it is one call
+  there too, where six places were already over (D-58).
+- Frame rates on a real graphics card have not been measured with it.
+- **To undo:** `git revert -m 1` of the commit on `master` that merged it takes all of it out at once.
