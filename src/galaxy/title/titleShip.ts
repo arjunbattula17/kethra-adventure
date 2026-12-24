@@ -4,13 +4,15 @@ import { displayFontsReady } from '../../core/loadFonts';
 import { bakeInto } from './bake';
 
 /**
- * The ship on the title: a heavy survey cruiser, seen from above and behind, cruising over Kethra.
+ * The Wren, the player's ship, wherever the game shows it from outside: over Kethra on the title, under
+ * way in the opening (IntroScene.ts) and leaving in the ending (WakeOutroScene.ts). A heavy survey cruiser.
  *
  * Silhouette: one central hull running the full length into a single faceted nose, with broad armoured
  * shoulders fused along its after two thirds (their leading faces swept back, so the nose is the only
  * thing that points forward), thick swept fins off the shoulders, a dorsal fin over the stern and a deep
- * keel underneath. The stern stays as broad as the hull: three engine nests (six cells in the centre,
- * four in each shoulder) set in armoured surrounds, plus a small pair under the keel.
+ * keel underneath. The stern stays as broad as the hull: a door in its middle and, either side of it
+ * and deep in the shoulders, a framed cluster of eight small boosters; two more at each fin's tip and a
+ * pair under the keel.
  *
  * Built in code like the rest of the backdrop, as one merged mesh of flat triangles. The big shapes are
  * lofts of faceted sections. Their surfaces are then plated: every face of a loft is cut into panels
@@ -33,8 +35,8 @@ import { bakeInto } from './bake';
  * core; a camera-facing glow sits in its mouth and a plume runs aft as a ribbon turned toward the camera
  * about its own axis. Plumes and glows are one additive draw.
  *
- * Ship axes: +X nose, -X stern (engines), +Y dorsal, +Z starboard. About 11.5 units from nose to the
- * engine mouths, 9 across the fins, 3 from keel to the top of the dorsal fin.
+ * Ship axes: +X nose, -X stern (engines), +Y dorsal, +Z starboard. 12.1 units from the nose to the
+ * aftmost engine mouths, 10.4 across the fins, 4.6 from the keel to the top of the dorsal fin.
  */
 
 /** Material classes, carried per vertex (aMat.x). Below LAMP they are lit; from LAMP up they glow. */
@@ -1975,9 +1977,13 @@ const HULL_FRAGMENT = /* glsl */ `
   uniform vec3 uEngineC;
   uniform vec3 uEngineColor;
   uniform vec3 uLampColor;
+  uniform vec3 uMarkerColor;
   uniform vec3 uFillDir;
   uniform vec3 uFillColor;
   uniform float uPower;
+  uniform float uLampFront;
+  uniform float uLampStutter;
+  uniform vec3 uCabinColor;
   uniform float uBump;
   uniform float uFade;
   uniform float uDetailScale;
@@ -2018,6 +2024,13 @@ const HULL_FRAGMENT = /* glsl */ `
     return max(dot(ln, d * inversesqrt(dd)), 0.0) / (1.0 + dd * 0.8);
   }
 
+  // How far on the lamps are here: dark aft of the front, unsteady just ahead of it, with a surge as it passes.
+  float lampLevel() {
+    float behind = vLocal.x - uLampFront;
+    float leading = 1.0 - smoothstep(0.0, 1.5, behind);
+    return smoothstep(-0.35, 0.35, behind) * mix(1.0, uLampStutter, leading) * (1.0 + 0.9 * exp(-behind * behind * 3.0));
+  }
+
   void main() {
     float kind = vMat.x;
     float tint = vMat.y;
@@ -2028,7 +2041,7 @@ const HULL_FRAGMENT = /* glsl */ `
       vec3 e;
       // The white marker lamps follow the lamp colour's level (1 on the title), so a ship with its
       // lamps turned down (the outro's stranded ending) has no lamp left at full white.
-      if (kind < 5.5) e = mix(uLampColor, vec3(0.86, 0.93, 1.0) * max(uLampColor.r, max(uLampColor.g, uLampColor.b)), clamp(tint - 1.0, 0.0, 1.0)) * (0.7 + 2.6 * min(tint, 1.0) + 2.0 * max(tint - 1.0, 0.0));
+      if (kind < 5.5) e = mix(uLampColor, uMarkerColor * max(uLampColor.r, max(uLampColor.g, uLampColor.b)), clamp(tint - 1.0, 0.0, 1.0)) * (0.7 + 2.6 * min(tint, 1.0) + 2.0 * max(tint - 1.0, 0.0)) * lampLevel();
       else if (kind < 6.5) e = uEngineColor * tint * tint * 2.3 * uPower;
       else e = mix(uEngineColor, vec3(1.0), 0.6) * 2.6 * uPower;
       gl_FragColor = vec4(e * uFade, 1.0);
@@ -2127,8 +2140,13 @@ const HULL_FRAGMENT = /* glsl */ `
     float glow = engineGlow(uEngineA, ln) + engineGlow(uEngineB, ln) + engineGlow(uEngineC, ln) * 0.4;
     col += uEngineColor * glow * uPower * 0.6 * (diffuse * 2.0 + F0 * 0.5);
 
+    // Light spilling from the bridge's windows, over the deck and the nose ahead of them.
+    vec3 toCabin = vec3(1.6, 2.3, 0.0) - vLocal;
+    float reach = dot(toCabin, toCabin);
+    col += uCabinColor * max(dot(ln, toCabin * inversesqrt(reach)), 0.0) / (0.4 + reach) * (diffuse * 2.0 + F0 * 0.5) * ao;
+
     // Lit ports from the panel sheet, on some of the dark plates.
-    col += uLampColor * s.a * isPlate * step(0.6, fract(seed * 13.7)) * 1.4;
+    col += uLampColor * s.a * isPlate * step(0.6, fract(seed * 13.7)) * 1.4 * lampLevel();
 
     // The black recess material with a tint below 1 is inside something: that much of the light reaches it.
     col *= mix(1.0, min(tint, 1.0), isFrame);
@@ -2261,11 +2279,36 @@ function buildPlumes(engines: EngineSpec[]): THREE.BufferGeometry {
 
 // ---------------------------------------------------------------------------------------------
 
+/** What a scene may set of the hull's look: the light that falls on it, and its own. As built, the title's. */
+export interface HullShade {
+  uKeyColor: { value: THREE.Color };
+  uSunColor: { value: THREE.Color };
+  uFillColor: { value: THREE.Color };
+  uBounceColor: { value: THREE.Color };
+  uLampColor: { value: THREE.Color };
+  /** The marker lamps' own colour, which they show at the lamps' level. */
+  uMarkerColor: { value: THREE.Color };
+  uEngineColor: { value: THREE.Color };
+  /** Light spilling from the bridge's windows; none as built. */
+  uCabinColor: { value: THREE.Color };
+  /** The chambers' glow. Set by update(): scale it after. */
+  uPower: { value: number };
+  /** Lamps aft of here (hull axes, x) are dark, and those just ahead of it are as steady as uLampStutter. As built, all are lit. */
+  uLampFront: { value: number };
+  uLampStutter: { value: number };
+}
+
 export interface TitleShip {
-  /** Placed and flown by TitleScene; its child carries the ship's own small station-keeping drift. */
+  /** Placed and flown by the scene; its child (`body`) carries the ship's own small station-keeping drift. */
   group: THREE.Group;
-  /** `thrust` 0..1: the plumes' strength and length; at 0 the plumes are out and the chambers only glow. */
-  update(elapsed: number, thrust: number): void;
+  /** What moves with the hull: a scene hangs its own lights here, in hull axes. */
+  body: THREE.Group;
+  shade: HullShade;
+  /**
+   * `thrust` 0..1: the plumes' strength and length; at 0 the plumes are out and the chambers only glow.
+   * `adrift` 0..1: how much of the small drift it makes, which being under thrust holds it from.
+   */
+  update(elapsed: number, thrust: number, adrift?: number): void;
   setFade(k: number): void;
   dispose(): void;
 }
@@ -2320,7 +2363,11 @@ export async function buildTitleShip(renderer: THREE.WebGLRenderer, o: TitleShip
     uEngineC: { value: v(-5.6, -0.95, 0) },
     uEngineColor: { value: engineColor },
     uLampColor: { value: new THREE.Color(0.3, 0.72, 1.0) },
+    uMarkerColor: { value: new THREE.Color(0.86, 0.93, 1.0) },
     uPower: power,
+    uLampFront: { value: -1e3 },
+    uLampStutter: { value: 1 },
+    uCabinColor: { value: new THREE.Color(0) },
     uBump: { value: 0.013 },
     uDetailScale: { value: 0.42 },
     uFade: fade,
@@ -2373,11 +2420,12 @@ export async function buildTitleShip(renderer: THREE.WebGLRenderer, o: TitleShip
 
   return {
     group,
-    update(elapsed, thrust) {
+    body: drift,
+    shade: uniforms,
+    update(elapsed, thrust, hold = 1 - thrust) {
       // Cruising: a slow heave and the small corrections of a ship holding station, each on its own
       // period so nothing repeats in step. Held still while it is under thrust.
       const e = elapsed;
-      const hold = 1 - thrust;
       drift.position.set(Math.sin(e * 0.21) * 0.1 * hold, (Math.sin(e * 0.29 + 1.1) * 0.07 + Math.sin(e * 0.11) * 0.05) * hold, Math.sin(e * 0.17 + 2.0) * 0.12 * hold);
       drift.rotation.set(Math.sin(e * 0.19 + 0.4) * 0.022 * hold, Math.sin(e * 0.13 + 1.3) * 0.012 * hold, Math.sin(e * 0.23 + 2.2) * 0.01 * hold);
       time.value = elapsed;

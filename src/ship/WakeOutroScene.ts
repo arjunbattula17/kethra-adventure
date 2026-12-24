@@ -4,7 +4,8 @@ import { getActiveEngine } from '../core/EngineRegistry';
 import { GRADES } from '../core/GradeGlowPass';
 import type { Pacer } from '../core/prepare';
 import { buildTitleShip } from '../galaxy/title/titleShip';
-import type { TitleShip } from '../galaxy/title/titleShip';
+import type { HullShade, TitleShip } from '../galaxy/title/titleShip';
+import { ShipBeacons } from '../galaxy/shipBeacons';
 import { buildSpaceSky } from '../galaxy/spaceSky';
 import type { SpaceSky } from '../galaxy/spaceSky';
 import { buildOutroSystem } from '../galaxy/outroSystem';
@@ -31,28 +32,27 @@ import { motion, CameraPath, ease } from '../motion';
  * its beacons out (No Hints Left), or hangs dark and slowly turning with one distress light
  * (stranded). Behind it all is the solar system (galaxy/outroSystem.ts).
  *
- * The hull is the title screen's (galaxy/title/titleShip.ts): the ship the player has now walked
- * the length of is the one they saw before New Game. It is lit by its own shader, so this scene has
- * no lights: the hull's light colours, its lamps and its engines are set through its uniforms, by
- * ending. The two beacons are this scene's, on top of its two blade towers. GameFlow prepares the
- * scene while the player is on the bridge, so the cut to it has no loading pause.
+ * The hull is the title screen's (galaxy/title/titleShip.ts), as in the opening: the ship the player
+ * has now walked the length of is the one they saw before New Game. It is lit by its own shader, in the
+ * title's colours, so this scene has no lights: its lamps, its engines and how dark it lies are set
+ * through its uniforms, by ending. The beacons on its two blade towers are the opening's too
+ * (galaxy/shipBeacons.ts). GameFlow prepares the scene while the player is on the bridge, so the cut
+ * to it has no loading pause.
  *
  * Budget: the hull's three draws, two beacons, two star layers, five worlds; no shadows.
  */
 
-/** The hull is built 11.5 long; the shot is composed round a ship of about 9. */
+/** The hull is built 12 long; the shot is composed round a ship of about 9. */
 const SHIP_SCALE = 0.72;
 /** How the ship lies at the cut. */
 const SHIP_TILT = new THREE.Euler(0.1, 0, 0.06);
-/** Hull axes: +X nose, +Y up, +Z starboard. The top of the starboard blade tower, beside the bridge. */
-const TOWER_TOP = new THREE.Vector3(-0.69, 2.72, 0.5);
 
 /** Toward the system's sun as the wide shot sees it (outroSystem.ts): off the left of the frame. */
 const SUN = new THREE.Vector3(-0.64, 0.34, 0.69);
-/** A second, cooler light from behind the ship, for its edges. */
+/** A second light, from behind the ship, for its edges. */
 const RIM = new THREE.Vector3(-6, 3, -10).normalize();
-const HULL_LIGHT = { key: 0xb9c6e4, keyLevel: 1.3, rim: 0x8fb4ff, rimLevel: 1.7, fill: 0x5a70a0, fillLevel: 0.6, under: 0x1c2436 } as const;
-const BEACON = { starboard: 0x4fd8f0, port: 0xe0552f } as const;
+/** No planet below to throw its light up, as Kethra does on the title: only a little of the sky's. */
+const UNDER_LIGHT = 0x1c2436;
 const LEVEL = { window: 1.1, engine: 0.5, beacon: 1.4, sky: 0.8 } as const;
 const BEACON_PERIOD = 2.4;
 const DRIFT_PER_SECOND = 0.1;
@@ -72,18 +72,6 @@ const LOOKS: Record<EndingId, { window: number; engine: number; engineColor: num
   stranded: { window: 0.05, engine: 0, engineColor: null, beacons: false, flicker: false, away: 0, cruise: 0, tumble: 0.045 },
 };
 
-/** The hull shader's uniforms this scene sets (titleShip.ts, buildTitleShip). */
-type HullUniforms = Record<'uKeyColor' | 'uSunColor' | 'uFillColor' | 'uBounceColor' | 'uLampColor' | 'uEngineColor', { value: THREE.Color }> & { uPower: { value: number } };
-
-interface Beacon {
-  tint: THREE.Color;
-  material: THREE.MeshBasicMaterial;
-}
-
-function light(beacon: Beacon, level: number): void {
-  beacon.material.color.copy(beacon.tint).multiplyScalar(level);
-}
-
 export class WakeOutroScene implements GameScene {
   readonly kind = 'WakeOutroScene';
   readonly usesAO = false;
@@ -96,10 +84,8 @@ export class WakeOutroScene implements GameScene {
   private sky!: SpaceSky;
   private system!: OutroSystem;
   private ship!: TitleShip;
-  private shade!: HullUniforms;
-  /** Starboard, then port. */
-  private beacons: Beacon[] = [];
-  private beaconLamp = new THREE.SphereGeometry(0.07, 8, 6);
+  private shade!: HullShade;
+  private beacons!: ShipBeacons;
   private ending: EndingId = 'smooth';
   private readout: HTMLElement | null = null;
   private readoutShown = false;
@@ -135,21 +121,9 @@ export class WakeOutroScene implements GameScene {
     ship.rotation.copy(SHIP_TILT);
     this.scene.add(ship);
     this.ship.setFade(1);
-    const hull = ship.getObjectByName('title-ship-hull') as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-    this.shade = hull.material.uniforms as HullUniforms;
-    const u = this.shade;
-    u.uKeyColor.value.setHex(HULL_LIGHT.key).multiplyScalar(HULL_LIGHT.keyLevel);
-    u.uSunColor.value.setHex(HULL_LIGHT.rim).multiplyScalar(HULL_LIGHT.rimLevel);
-    u.uFillColor.value.setHex(HULL_LIGHT.fill).multiplyScalar(HULL_LIGHT.fillLevel);
-    u.uBounceColor.value.setHex(HULL_LIGHT.under);
-    // The beacons ride the hull's own small heave, on the group the hull is in.
-    this.beacons = [BEACON.starboard, BEACON.port].map((color, i) => {
-      const beacon = { tint: new THREE.Color(color), material: new THREE.MeshBasicMaterial({ color: 0x000000 }) };
-      const mesh = new THREE.Mesh(this.beaconLamp, beacon.material);
-      mesh.position.set(TOWER_TOP.x, TOWER_TOP.y, i === 0 ? TOWER_TOP.z : -TOWER_TOP.z);
-      hull.parent!.add(mesh);
-      return beacon;
-    });
+    this.shade = this.ship.shade;
+    this.shade.uBounceColor.value.setHex(UNDER_LIGHT);
+    this.beacons = new ShipBeacons(this.ship);
 
     // Out over the bridge windows looking down the bow at the stars, round to the hull, and away to
     // the wide shot. The first two keys are in the hull's own axes, the last two round the origin.
@@ -183,10 +157,10 @@ export class WakeOutroScene implements GameScene {
     u.uLampColor.value.multiplyScalar(look.window / LEVEL.window);
     if (look.engineColor !== null) u.uEngineColor.value.setHex(look.engineColor);
     // A rough trip's beacons are its warnings: amber, both of them.
-    if (ending === 'rough') for (const beacon of this.beacons) beacon.tint.setHex(AMBER);
+    if (ending === 'rough') for (const beacon of [this.beacons.starboard, this.beacons.port]) beacon.tint.setHex(AMBER);
     if (ending === 'stranded') {
       // Dark: nothing of its own lit but one amber distress light, and half the light on its hull.
-      this.beacons[1].tint.setHex(AMBER);
+      this.beacons.port.tint.setHex(AMBER);
       for (const light of [u.uKeyColor, u.uSunColor, u.uFillColor, u.uBounceColor]) light.value.multiplyScalar(0.45);
     }
     this.readout = buildStatusReadout(status);
@@ -205,7 +179,7 @@ export class WakeOutroScene implements GameScene {
   update(dt: number): void {
     this.elapsed += dt;
     const look = LOOKS[this.ending];
-    const [starboard, port] = this.beacons;
+    const { starboard, port } = this.beacons;
     const ship = this.ship.group;
     // Reduced motion holds the wide shot from the start instead of travelling to it.
     const settled = motion.reduced ? 2.5 : WAKE.OUTRO_ARC;
@@ -221,11 +195,11 @@ export class WakeOutroScene implements GameScene {
     if (look.beacons) {
       // Port and starboard beacons, half a period apart.
       const blink = (offset: number) => ((this.elapsed + offset) % BEACON_PERIOD < 0.16 ? LEVEL.beacon : 0);
-      light(port, blink(0));
-      light(starboard, blink(BEACON_PERIOD / 2));
+      port.light(blink(0));
+      starboard.light(blink(BEACON_PERIOD / 2));
     } else {
-      light(port, this.ending === 'stranded' && this.elapsed % DISTRESS_PERIOD < 0.32 ? LEVEL.beacon * 0.7 : 0);
-      light(starboard, 0);
+      port.light(this.ending === 'stranded' && this.elapsed % DISTRESS_PERIOD < 0.32 ? LEVEL.beacon * 0.7 : 0);
+      starboard.light(0);
     }
     // The engines idle through the arc (their chambers glow, no exhaust) and open up as the ship leaves.
     let thrust = 0;
@@ -280,8 +254,7 @@ export class WakeOutroScene implements GameScene {
     this.readout?.remove();
     this.system.dispose();
     this.ship.dispose();
-    this.beaconLamp.dispose();
-    for (const beacon of this.beacons) beacon.material.dispose();
+    this.beacons.dispose();
     this.finished = true;
   }
 }

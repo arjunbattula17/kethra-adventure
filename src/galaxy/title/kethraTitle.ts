@@ -23,10 +23,9 @@ import { Singularity } from './singularity/singularity';
 import type { Cue, SingularityFrame } from './singularity/singularity';
 
 /**
- * The title screen's backdrop for a first visit, when there is no save yet (TitleScreen.ts picks; a
- * returning player gets the astronaut by Isilthe, TitleScene.ts): a survey cruiser on blue engines over
- * Kethra's day side at sunrise, inside the belt the planet orbits, with Isilthe's rings over the
- * horizon and a small moon off the limb. It sits behind the DOM menu (TitleScreen.ts), drawn by the engine like any scene, and is gone
+ * The title screen's backdrop, for every player (TitleScreen.ts; ?title=isilthe shows the astronaut by
+ * Isilthe instead, TitleScene.ts): the Wren on blue engines over Kethra's day side at sunrise, inside
+ * the belt the planet orbits, with Isilthe's rings over the horizon and a small moon off the limb. It sits behind the DOM menu (TitleScreen.ts), drawn by the engine like any scene, and is gone
  * (disposed by Engine.setScene) once the player picks.
  *
  * Composition is authored on a 16:9 frame (COMPOSITION, SHIP, ROCKS: screen fractions from the top

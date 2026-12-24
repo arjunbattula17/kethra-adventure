@@ -19,8 +19,8 @@ import type { Level } from '../core/LevelsReached';
  * The title screen: the first thing a judge sees. The menu is plain DOM and CSS, and the first click
  * on it is what unlocks audio (browsers block sound until the page gets a gesture).
  *
- * Behind it, once the engine exists (boot.ts), runs the 3D backdrop: the survey cruiser over Kethra at
- * sunrise (galaxy/title/kethraTitle.ts), for every player. The astronaut by ringed Isilthe
+ * Behind it, once the engine exists (boot.ts), runs the 3D backdrop: the Wren over Kethra at sunrise
+ * (galaxy/title/kethraTitle.ts), for every player. The astronaut by ringed Isilthe
  * (galaxy/title/TitleScene.ts) is kept as an alternative and shown only with ?title=isilthe
  * (pickBackdrop). Only the one picked is downloaded and built. The page shows only a dark sky of its own
  * until the backdrop's first frame; then the menu and the backdrop come in together, in one fade
