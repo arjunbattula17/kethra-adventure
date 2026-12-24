@@ -184,8 +184,10 @@ function leafShape(kit: ShipKit): THREE.BufferGeometry {
   const H = DOOR.height;
   const a = new Fused();
   a.add(chamferBox(W - 0.012, H - 0.012, 0.07, 0.012), kit.leaf, W / 2 + 0.006, H / 2, 0);
-  // The seal where the two leaves meet.
+  // The seal where the two leaves meet, and the one along the top, let into the header: while the door is shut
+  // the room behind is not drawn, and what is outside the ship showed over the leaf.
   a.add(new THREE.BoxGeometry(0.012, H - 0.03, 0.05), f.rubber, 0.006, H / 2, 0);
+  a.add(new THREE.BoxGeometry(W, 0.024, 0.05), f.rubber, W / 2, H - 0.002, 0);
   for (const s of [-1, 1]) {
     const face = s * 0.035;
     a.add(chamferBox(W - 0.26, 0.92, 0.014, 0.006), f.greyDark, W / 2 + 0.02, 0.62, face + s * 0.004);
