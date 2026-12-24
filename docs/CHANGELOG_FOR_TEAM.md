@@ -6,6 +6,17 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The blackout can be seen in (2026-12-24)
+
+Details: DECISIONS D-60. Pictures: `docs/screens/blackout-lighting/`.
+- **What changed for a player:** from waking until the power is back, the deck, walls and furniture can be made
+  out. The ship is cold blue with amber backup light, and the power board throws a red glow you can see from the
+  Commons. When the lights come back, the ship goes from blue to its usual look.
+- **What did not change:** the powered ship, the puzzles, the story, the controls and the draw calls.
+- **Why:** the lights were turned down into the range that the colour grade flattens to one grey.
+- **To a judge, in two sentences:** "Our dark ship was unreadable, and making the lights brighter only made fog. The
+  real fault was a colour setting made for the lit ship, so the blackout now has its own."
+
 ## You fly the ship to Kethra: the debris laser is gone (2026-12-24)
 
 Details: DECISIONS D-59. Branch `claude/gifted-knuth-p235ee`, merged into `master` on 2026-12-24 (pull

@@ -3,7 +3,7 @@ import { RELINK_TERMINAL, ZONES } from '../interior/shipLayout';
 import { SKIN, buildShell, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
 import type { WallLine } from '../interior/zoneShell';
 import { aimTarget, block, box3, deckStripe, extinguisher, metricBox, nameplate, pipe, place, screen, stencil } from '../interior/zoneKit';
-import type { ZoneBuild } from '../interior/zoneKit';
+import type { Fixture, ZoneBuild } from '../interior/zoneKit';
 import { lamp } from '../interior/roomKit';
 import { buildBreakerPanelTexture } from '../interior/starfieldWindowTextures';
 import { buildFloorStainTexture } from '../ShipTextures';
@@ -205,6 +205,14 @@ function buildTerminal(z: ZoneBuild, face: number, m: ZoneBuild['kit']['m'], dar
   block(g, metricBox(2.4, 0.07, 0.42, [1, 1]), m.rail, 0, 0.95, 0.4).rotation.x = 0.22;
   block(g, metricBox(2.3, 0.05, 0.34, [1, 1]), dark, 0, 0.99, 0.4).rotation.x = 0.22;
   let fault = true;
+  // The board's red falls on the deck and the wall round it while the fault stands, so that it is found from
+  // across the Commons. A fixture for the light pool like any other (never a light of its own), and
+  // gone from the list with the fault: the lit room's lights are shared out as they always were.
+  const glow: Fixture = { zone: 'electrical', x: face + 1.1, y: 2.95, z: T.z, color: 0xff3b30, intensity: 3, distance: 7, keep: 8, own: true };
+  kit.fixtures.push(glow);
+  // It goes down as the ship's lamps come up, so no red is left on the wall once the board is green.
+  const strength = glow.intensity;
+  kit.withLamps.push((level) => (glow.intensity = strength * THREE.MathUtils.clamp((1 - level) / 0.85, 0, 1)));
   const board = screen(
     z,
     g,
@@ -255,6 +263,9 @@ function buildTerminal(z: ZoneBuild, face: number, m: ZoneBuild['kit']['m'], dar
     anchor: new THREE.Vector3(face + 0.7, 3.05, T.z),
     setFault(on) {
       fault = on;
+      const at = kit.fixtures.indexOf(glow);
+      if (on && at < 0) kit.fixtures.push(glow);
+      else if (!on && at >= 0) kit.fixtures.splice(at, 1);
       light.set(on ? 0xff3b30 : 0x46c27a, on ? 3 : 1.6);
       board.material.emissiveIntensity = on ? 1 : 0.8;
       board.repaint();

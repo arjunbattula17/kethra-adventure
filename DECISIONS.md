@@ -2419,3 +2419,34 @@ into this branch on 2026-12-24. What had to change for the two to be one ship:
 - `docs/DESIGN.md` and older entries here still name Clearance and the turret, as records of their time.
 - **To undo:** `git revert -m 1` of the commit on `master` that merged pull request 5 takes all of it out at once, and
   leaves the engines and rooms.
+
+### D-60 · CHANGE · The blackout can be seen in: a colour grade of its own, more fill, amber backup light, and a red glow at the power board — *Done 2026-12-24 on `master` at the owner's request; reversible.*
+
+The owner's report: from loading in until the power is back, the ship is too dark to see in, and it is
+frustrating instead of atmospheric.
+
+- **What was making it dark: two things that met.** The emergency stage (`power.ts`) kept 30% of the room's
+  fill and 12% of the lamps' light, which put nearly every surface under about 4% luminance. The interior's
+  colour grade, tuned for the lit room, has a shadow toe of 0.035 under that same 4%: it lifts black more than
+  it lifts dark grey, by enough to turn the order round. So walls, deck and furniture all came out as one flat
+  grey: in the Commons and Electrical the middle half of the picture lay between levels 24 and 36 of 255.
+  Raising the lights alone still looked like fog; changing the grade alone had shape and was too dark.
+- **What changed, on emergency power only:**
+  - a grade of its own, `GRADES.blackout`: hardly any toe, no gamma, shadows pushed blue. The scene's grade
+    follows the power, so it crosses to the interior's as the lights flicker back;
+  - the room's fill from 0.3 to 0.42;
+  - the moving lights from 0.12 to 0.42 (`BACKUP_LAMPS`), in amber, as backup light. The lamps' own lenses, the
+    screens and the strips stay as they were, because they are what says the power is out;
+  - the power board's red falls on the wall and deck round it while the fault stands. It is a fixture in the
+    light pool, taken off the list with the fault.
+- **What did not:** with the power on, the pictures are the ones from before (under 0.4% of pixels differ, all of
+  them things that move). No light, mesh or shader program was added. The puzzles, story, controls and other
+  scenes are untouched. The Stranded ending's drop to emergency power aboard uses the same stage, so it has the
+  same look.
+- **Deliberate choices kept:** the strips at deck level in amber, no light added or removed at runtime (D-50), and
+  Level 1 asking one thing, to find the power.
+- **Brighter or darker:** `GRADES.blackout.exposure` (`src/core/GradeGlowPass.ts`, 0.94) for all of it;
+  `emergency.room` and `BACKUP_LAMPS` (`src/ship/interior/power.ts`) for the walls and for the light on the deck.
+  Keep the toe under about 0.02, or the shadows go flat again.
+- **Pictures:** `docs/screens/blackout-lighting/`, the same spots with the power out and on, before and after.
+- **To undo:** revert the commit.

@@ -36,6 +36,14 @@ export function lerpGrade(a: GradeProfile, b: GradeProfile, t: number, out: Grad
 export const GRADES = {
   /** Ship interior; its lighting was tuned against this grade. */
   interior: { exposure: 0.85, knee: 0.48, shoulder: 1.15, gamma: 1.15, toe: 0.035, cool: [0.92, 0.96, 1.05], warm: [1.06, 1.0, 0.9], vignette: 0.85 },
+  /**
+   * The same rooms on emergency power (DECISIONS D-60). The interior grade's toe and gamma press everything
+   * under about 4% luminance into one flat grey, and that is where nearly all of an unlit room lies: walls,
+   * deck and furniture came out within 14 levels of 255 of each other. Neither here, so what little light
+   * there is shows shape; the shadows are pushed blue against the amber of the strips. `exposure` is the
+   * one number for the whole blackout, brighter or darker.
+   */
+  blackout: { exposure: 0.94, knee: 0.48, shoulder: 1.15, gamma: 1.0, toe: 0.006, cool: [0.8, 0.96, 1.18], warm: [1.06, 1.0, 0.9], vignette: 0.85 },
   /** Space: black stays black, highlights roll off warm, a slightly firmer vignette. */
   space: { exposure: 1.0, knee: 0.6, shoulder: 0.9, gamma: 1.0, toe: 0, cool: [0.95, 0.98, 1.04], warm: [1.04, 1.0, 0.94], vignette: 0.8 },
   /** The title backdrop: space's black, shadows pushed a little bluer, a firmer vignette under the menu. */

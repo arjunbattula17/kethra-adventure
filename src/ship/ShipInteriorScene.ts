@@ -9,6 +9,8 @@ import { bus } from '../core/EventBus';
 import { disposeSceneTextures, downscaleCanvasTextures } from '../core/disposeSceneTextures';
 import { clearMemoTextures } from '../core/memoTexture';
 import { getActiveEngine } from '../core/EngineRegistry';
+import { GRADES, lerpGrade } from '../core/GradeGlowPass';
+import type { GradeProfile } from '../core/GradeGlowPass';
 import { getSharedEnvironment } from '../core/Environment';
 import { loadPbr, pbrTexturesReady } from '../core/TextureLibrary';
 import { AudioSystem } from '../audio/AudioSystem';
@@ -126,6 +128,10 @@ export class ShipInteriorScene implements GameScene {
   private readonly animatedMaterials = new Set<THREE.Material>();
   /** Ship power stage: emergency until the lights are restored (ship/wake animates the change). */
   readonly power = new ShipPower();
+  /** The colour grade: the interior's with the power on, the blackout's without, and between them as the lights return. */
+  readonly grade: GradeProfile = { ...GRADES.interior };
+  /** The ShipPower.blackout that `grade` was last worked out for. */
+  private gradedFor = 0;
   /** The drive throttle and its pod lamps: set dressing at the helm. */
   throttle!: Throttle;
   /** The desk nav chart texture. */
@@ -339,9 +345,19 @@ export class ShipInteriorScene implements GameScene {
     this.power.collect(this.scene, this.ownLight, this.floorLedMats);
     for (const follow of this.ship.kit.withLamps) this.power.follow(follow);
     this.power.apply(powerStageFor((f) => gameState.hasFlag(f)));
+    this.gradeByPower();
     this.cullBySight();
     await this.onBuilt?.();
     bus.emit('scene:ship_interior:ready');
+  }
+
+  /** Brings `grade` to where the ship's power is. True if that changed it. */
+  private gradeByPower(): boolean {
+    const { blackout } = this.power;
+    if (blackout === this.gradedFor) return false;
+    this.gradedFor = blackout;
+    lerpGrade(GRADES.interior, GRADES.blackout, blackout, this.grade);
+    return true;
   }
 
   /**
@@ -584,7 +600,9 @@ export class ShipInteriorScene implements GameScene {
     const seen = this.cullBySight();
     for (const z of Object.values(this.ship.zones)) if (z.group.visible) for (const tick of z.ticks) tick(dt, elapsed);
     const eye = this.player.rig.position;
+    if (this.gradeByPower()) getActiveEngine()?.setGrade(this.grade);
     this.pool.gain = this.power.lamps;
+    this.pool.backup = this.power.blackout;
     this.pool.update(dt, eye.x, 1.7, eye.z, seen);
     // The haze thins on the way out of the Watch Room: the rooms beyond are several times its length.
     const fog = this.scene.fog as THREE.FogExp2;

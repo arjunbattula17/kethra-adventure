@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isCool } from './power';
 import type { Fixture } from './zoneKit';
 import type { ZoneId } from './shipLayout';
 
@@ -14,6 +15,8 @@ import type { ZoneId } from './shipLayout';
  */
 const REASSIGN_SECONDS = 0.25;
 const FADE_PER_SECOND = 3.5;
+/** The colour the lamps' light goes to on emergency power: DESIGN.md's "Wren lamp", deeper, since the blackout's grade cools it again. */
+const BACKUP_AMBER = new THREE.Color(0xff9a3c);
 
 interface Slot {
   light: THREE.PointLight;
@@ -31,6 +34,8 @@ export class LightPool {
   private since = REASSIGN_SECONDS;
   /** The ship's power, as a multiple of each fixture's strength (ShipPower's practical level). */
   gain = 1;
+  /** How far the ship is into the blackout (ShipPower.blackout): how far the light has gone to amber. */
+  backup = 0;
 
   constructor(scene: THREE.Scene, fixtures: Fixture[], count: number, ownLight: Set<object>) {
     this.fixtures = fixtures;
@@ -59,13 +64,21 @@ export class LightPool {
           s.fixture = s.next;
           if (s.fixture) {
             s.light.position.set(s.fixture.x, s.fixture.y, s.fixture.z);
-            s.light.color.setHex(s.fixture.color);
             s.light.distance = s.fixture.distance;
           }
         }
       } else if (s.fixture) s.level = Math.min(1, s.level + dt * FADE_PER_SECOND);
-      s.light.intensity = s.fixture ? s.fixture.intensity * s.level * (s.fixture.own ? 1 : this.gain) : 0;
+      this.shine(s);
     }
+  }
+
+  /** A light's strength and colour for the fixture it stands in, as the ship's power has them. */
+  private shine({ light, fixture, level }: Slot): void {
+    light.intensity = fixture ? fixture.intensity * level * (fixture.own ? 1 : this.gain) : 0;
+    if (!fixture) return;
+    light.color.setHex(fixture.color);
+    // A lamp's light only: a screen's or the drive core's keeps its colour.
+    if (this.backup > 0 && !fixture.own && !isCool(light.color)) light.color.lerp(BACKUP_AMBER, this.backup);
   }
 
   /** Keeps only the first `count` lights: the Performance tier's budget, found after the ship was built. */
@@ -82,10 +95,9 @@ export class LightPool {
       s.level = s.fixture ? 1 : 0;
       if (s.fixture) {
         s.light.position.set(s.fixture.x, s.fixture.y, s.fixture.z);
-        s.light.color.setHex(s.fixture.color);
         s.light.distance = s.fixture.distance;
       }
-      s.light.intensity = s.fixture ? s.fixture.intensity * (s.fixture.own ? 1 : this.gain) : 0;
+      this.shine(s);
     }
   }
 

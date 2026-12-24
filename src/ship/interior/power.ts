@@ -8,13 +8,26 @@ import * as THREE from 'three';
 export type PowerStage = 'emergency' | 'navigation' | 'full';
 type Role = 'room' | 'practical' | 'screen' | 'strip';
 
+/**
+ * How bright each role is at each stage. BRIGHTER OR DARKER BLACKOUT (DECISIONS D-60): `emergency.room`
+ * is the fill that shows walls and obstacles, BACKUP_LAMPS below the pools of light on the deck, and
+ * GRADES.blackout (core/GradeGlowPass.ts) the exposure over all of it. The other three are the lamps'
+ * own lenses, the screens and the strips: they say the power is out, so they stay as low as they were.
+ */
 const LEVELS: Record<PowerStage, Record<Role, number>> = {
-  emergency: { room: 0.3, practical: 0.12, screen: 0.1, strip: 1.4 },
+  emergency: { room: 0.42, practical: 0.12, screen: 0.1, strip: 1.4 },
   navigation: { room: 0.45, practical: 0.3, screen: 1, strip: 1 },
   full: { room: 1, practical: 1, screen: 1, strip: 1 },
 };
+/**
+ * What the ship's moving lights (lightPool.ts) keep of their strength on emergency power: backup light
+ * in the deck strips' amber, over lamps whose own lenses stay dark.
+ */
+const BACKUP_LAMPS = 0.42;
 /** Deck strip colour in the emergency stage. */
 const EMERGENCY_AMBER = new THREE.Color(0xd98a2e);
+
+const lampsAt = (stage: PowerStage): number => (stage === 'emergency' ? BACKUP_LAMPS : LEVELS[stage].practical);
 
 export function powerStageFor(hasFlag: (flag: string) => boolean): PowerStage {
   // Emergency power until the ship's power board in Electrical is mended (Relink).
@@ -40,7 +53,8 @@ interface StripWave {
 }
 
 const _c = new THREE.Color();
-const isCool = (c: THREE.Color) => c.b > c.r * 1.05;
+/** A blue or cyan light: a screen's, or something's own glow; a lamp's is warm. */
+export const isCool = (c: THREE.Color) => c.b > c.r * 1.05;
 const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /**
@@ -62,6 +76,8 @@ export class ShipPower {
   stage: PowerStage = 'full';
   /** How bright the lamps are now, 0 to 1 of full: what the moving lights of the ship beyond the Watch Room follow (lightPool.ts). */
   lamps = 1;
+  /** How far the ship is into the blackout: 0 with its power, 1 on emergency power. The colour grade and the moving lights' amber follow it. */
+  blackout = 0;
 
   /** Reads everything's current value as full power. Call once the room is built and settled. */
   collect(scene: THREE.Scene, ownLight: Set<object>, strips: THREE.MeshStandardMaterial[]): void {
@@ -158,7 +174,8 @@ export class ShipPower {
   apply(stage: PowerStage): void {
     this.stage = stage;
     const levels = LEVELS[stage];
-    this.lamps = levels.practical;
+    this.lamps = lampsAt(stage);
+    this.blackout = stage === 'emergency' ? 1 : 0;
     for (const e of this.entries) e.apply(levels[e.role], stage);
   }
 
@@ -169,7 +186,8 @@ export class ShipPower {
   setMix(from: PowerStage, to: PowerStage, k: number): void {
     const a = LEVELS[from];
     const b = LEVELS[to];
-    this.lamps = THREE.MathUtils.lerp(a.practical, b.practical, k);
+    this.lamps = THREE.MathUtils.lerp(lampsAt(from), lampsAt(to), k);
+    this.blackout = THREE.MathUtils.lerp(from === 'emergency' ? 1 : 0, to === 'emergency' ? 1 : 0, k);
     for (const e of this.entries) e.apply(THREE.MathUtils.lerp(a[e.role], b[e.role], k), from);
   }
 
