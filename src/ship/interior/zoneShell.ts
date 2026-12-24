@@ -243,6 +243,16 @@ export async function buildShell(z: ZoneBuild, opts: ShellOptions = {}): Promise
     }
     if (w.along === 'x') for (const a of [w.lo, w.hi]) if (!own.some(([c0, c1]) => a >= c0 - 0.01 && a <= c1 + 0.01)) block(group, metricBox(0.16, H, 0.16, [1, 1]), m.rail, a + (a === w.lo ? SKIN + 0.08 : -SKIN - 0.08), H / 2, w.line + w.inward * (SKIN + 0.08));
 
+    // A wide opening has no frame to cover where this wall ends and the next hall's side wall begins: each
+    // is faced a skin's depth in from the line, and space showed through the slot between them. Once, from the low side.
+    for (const p of wide) {
+      if (p.low !== r.id) continue;
+      for (const side of [-1, 1]) {
+        const c = at(p.centre + (side * p.width) / 2, H / 2, 0);
+        block(group, metricBox(SKIN * 2 + 0.04, H, SKIN * 2 + 0.04, [1, 1]), m.rail, c.x, c.y, c.z);
+      }
+    }
+
     // What the player cannot walk through: the wall, and over each opening.
     const solidCuts = [...openings.map((p): [number, number] => [p.centre - p.width / 2, p.centre + p.width / 2]), ...own];
     for (const [a0, a1] of minus(w.lo, w.hi, solidCuts)) {

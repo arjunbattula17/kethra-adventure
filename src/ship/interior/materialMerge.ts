@@ -365,6 +365,12 @@ function takesSurfaceMerge(mesh: THREE.Mesh): boolean {
 
 /** What mergeSurfaces moves into vertex attributes. */
 const SURFACE_FIELDS = ['color', 'roughness', 'metalness', 'emissive', 'emissiveIntensity'] as const;
+/**
+ * The materials mergeSurfaces made, each with the role (power.ts) of the glow of what it draws. Its parts
+ * carry their colour, finish and glow themselves, so two of these that agree in all else and in that role
+ * draw the same, and the ship's merge for the Performance tier makes them one (materialSignature).
+ */
+export const surfaceRoles = new WeakMap<THREE.Material, string>();
 
 /** atlasCanvasMaterials' loose fields where mergeSurfaces runs after it. */
 export function surfaceLooseFields(mesh: THREE.Mesh): readonly string[] {
@@ -453,6 +459,7 @@ export function mergeSurfaces(meshes: THREE.Mesh[], animated: Set<THREE.Material
     const base = first.emissiveIntensity;
     const glowScale = glowRole(first) ? { get value() { return shared.emissiveIntensity / base; } } : { value: 0 };
     readSurfaceAttributes(shared, glowScale);
+    surfaceRoles.set(shared, glowRole(first) ?? 'none');
     for (const mesh of group) {
       const mat = mesh.material as THREE.MeshStandardMaterial;
       const geo = copyBuffers(mesh.geometry);

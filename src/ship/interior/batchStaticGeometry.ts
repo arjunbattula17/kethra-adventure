@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { InteriorCtx } from './ctx';
-import { atlasCanvasMaterials, copyBuffers, mergeSurfaces, mergeTints, shareTiledTextures, surfaceLooseFields } from './materialMerge';
+import { atlasCanvasMaterials, copyBuffers, mergeSurfaces, mergeTints, shareTiledTextures, surfaceLooseFields, surfaceRoles } from './materialMerge';
 import type { Pacer } from '../../core/prepare';
 
 /**
@@ -57,18 +57,21 @@ const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 
 
 /**
  * Everything about a material that changes how it draws. Two materials with the same signature are
- * interchangeable, so their meshes can share one and merge. Custom shaders never match anything.
+ * interchangeable, so their meshes can share one and merge. Custom shaders never match anything, except,
+ * with `surfaces`, one of mergeSurfaces' another of the same role: what each part looks like is in its
+ * geometry, and the material's own glow is only what the power stages dim it by.
  * `textureKey` says when two textures count as one: by default only the same texture object.
  */
-export function materialSignature(mat: THREE.Material, textureKey: (tex: THREE.Texture) => string = (tex) => tex.uuid): string | null {
-  if (mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return null;
-  if (mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) return null;
+export function materialSignature(mat: THREE.Material, textureKey: (tex: THREE.Texture) => string = (tex) => tex.uuid, surfaces = false): string | null {
+  const role = surfaces ? surfaceRoles.get(mat) : undefined;
+  if (role === undefined && mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return null;
+  if (role === undefined && mat.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) return null;
   const m = mat as THREE.MeshStandardMaterial & THREE.MeshPhysicalMaterial;
   const parts: unknown[] = [
     mat.type, mat.transparent, mat.opacity, mat.side, mat.blending, mat.depthWrite, mat.depthTest, mat.alphaTest,
     mat.vertexColors, mat.toneMapped, mat.polygonOffset, mat.polygonOffsetFactor, mat.polygonOffsetUnits,
     mat.premultipliedAlpha, mat.visible, mat.colorWrite, mat.forceSinglePass,
-    m.color?.getHex(), m.emissive?.getHex(), m.emissiveIntensity, m.roughness, m.metalness, m.flatShading,
+    m.color?.getHex(), ...(role === undefined ? [m.emissive?.getHex(), m.emissiveIntensity] : ['surfaces', role]), m.roughness, m.metalness, m.flatShading,
     // Without an env map of its own, a lit material draws with the scene's environmentIntensity and
     // its own envMapIntensity is never read (three.js WebGLRenderer setProgram).
     m.envMap ? m.envMapIntensity : null, m.normalScale?.x, m.normalScale?.y, m.aoMapIntensity, m.clearcoat, m.clearcoatRoughness, m.fog,

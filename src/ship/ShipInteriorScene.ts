@@ -384,7 +384,7 @@ export class ShipInteriorScene implements GameScene {
     const half = flat < 0.5 ? Math.PI : Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect) / Math.max(0.6, flat);
     const { doors, autos } = this.ship;
     const yaw = Math.atan2(-_look.x, -_look.z);
-    const seen = this.sight.update(p.x, p.z, yaw, half, (id) => (doors[id as keyof typeof doors]?.door ?? { openness: autos.openness(id) }).openness > 0);
+    const seen = this.sight.update(p.x, p.y, p.z, yaw, half, (id) => (doors[id as keyof typeof doors]?.door ?? { openness: autos.openness(id) }).openness > 0);
     if (this.seatView) {
       seen.clear();
       seen.add('turret');
@@ -395,7 +395,7 @@ export class ShipInteriorScene implements GameScene {
     if (this.lowMerge) {
       // The camera's view as it is now; the renderer works its own out only when it draws.
       _view.setFromProjectionMatrix(_viewMatrix.copy(this.camera.matrixWorld).invert().premultiply(this.camera.projectionMatrix));
-      this.lowMerge.update(all ? null : this.sight.windows, p.x, p.z, yaw, _view);
+      this.lowMerge.update(all ? null : this.sight, p, yaw, _view);
     }
     this.cabin.visible = all || seen.has('watch');
     for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
@@ -442,7 +442,7 @@ export class ShipInteriorScene implements GameScene {
       mesh.geometry.dispose();
       mesh.geometry = simpler;
     });
-    const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin, loose: true }];
+    const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin }];
     for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
       const { group, detail, lod } = this.ship.zones[id];
       owners.push({ zones: [id], root: group });

@@ -461,6 +461,13 @@ export class ClearanceGame {
         seed: rand(),
       });
     }
+    // Hidden until there is something to show. update() runs only while this is the level being played: come
+    // to a later one from a save, the bolt, the sparks and the shield were drawn, unseen, from then on.
+    this.drawRocks();
+    this.dust.update(0);
+    this.embers.update(0);
+    this.drawBeam(0);
+    this.drawShield(0);
     await rockTextures().ready;
   }
 
