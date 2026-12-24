@@ -67,8 +67,10 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
   reference images the team supplied, none of which is in the game). It reuses the planet maps and
   lichen_rock above; the ship's markings are drawn at load in the Rajdhani font above.
   *(AI-written code)*
-- The Wren's hull, in every space scene and as the Anchorage's moored ships: built in code,
-  `src/galaxy/shipHull.ts` (2026-09-27). It replaced the CC BY "Colored Freighter" model.
+- The Wren from outside: the title's ship above (`src/galaxy/title/titleShip.ts`), flown by the last
+  shot since 2026-12-09 and by the opening since 2026-12-24 (DECISIONS D-57). The hull it replaced,
+  `src/galaxy/shipHull.ts` (2026-09-27, also built in code, in place of the CC BY "Colored Freighter"
+  model), is out of the game. *(AI-written code)*
 - ORION's walking frame (2026-12-22, DECISIONS D-56): the body is built in code
   (`src/ship/orion/body.ts`), its surface and stencils are painted at load, its lamps are texels of
   its own material, and its sounds are synthesized (`src/audio/orionSounds.ts`). The design is

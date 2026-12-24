@@ -63,8 +63,9 @@ This sharpens the team's sentence (STYLE_BIBLE.md) into rules code can check:
    stays at least one value step quieter.
 4. **Darkness has texture, never grey.** The Void carries a faint cool gradient and sparse stars.
    The grade must never lift black (the root cause of today's grey space, AUDIT A §visual 1).
-5. **Silhouette before surface.** The Wren reads at 20 px (a long spine, four pods); the Aiveth are
-   tall and finned; the Anchorage is a lashed patchwork ring.
+5. **Silhouette before surface.** The Wren reads at 20 px (a blunt nose, broad shoulders, two swept
+   fins); the Aiveth are tall and finned; the Anchorage is a lashed patchwork ring. *(The Wren was a
+   long spine and four pods until 2026-12-24, DECISIONS D-57.)*
 
 ### Palette
 The team's seven colours keep their jobs. The overhaul adds the world's light colours, each with one
@@ -77,7 +78,7 @@ owner.
 | Steel | `#5d666f` | Hairlines, structure, chart grids, instrument lines in 3D. Never text. |
 | Ink / Ink-dim | `#eae2d0` / `#a89e88` | Text. Warm, never pure white. |
 | **Wren amber** | `#d9a441` | UI only: "you can act on this". Primary buttons, key caps, focus, the course line. |
-| **Wren lamp** *(new)* | `#ffb45a` | The ship's own light in the world: running lights, emergency strips, engine plumes. |
+| **Wren lamp** *(new)* | `#ffb45a` | The ship's light on emergency power: its lamps after the white sky, the strips at deck level, the glow in the bridge. *Under way its lamps are blue-white and its engines blue (DECISIONS D-37, D-57).* |
 | **Grove sea-green** | `#5cd1b0` | Kethra's living light. In UI: "you learned something". |
 | **Anchorage tungsten** *(new)* | `#e8c79a` family (2700–4500 K) | Patchwork lamps, never two alike. The colour of people. |
 | **Kindling triad** *(new)* | azure `#6fb6ff`, gold `#f0c24a`, verdant `#7ed48a` | The Rite's three colours. The only fully saturated hues in the game, used only on Kindling machines. Each always paired with its glyph (colour is never the only channel). |
@@ -114,7 +115,7 @@ owner.
 ### Materials and lighting, per world
 | World | Materials | Key | Fill | Rim / accent | Grade (per-scene profile) |
 |---|---|---|---|---|---|
-| **Space** | The Wren: painted steel (rough dielectric), bare steel at wear points, glass viewport bands, lamp-amber emissives only where the ship is alive | The sun: hard directional, 5800 K | None, except a faint cool bounce | The sun's rim on every silhouette | Black stays black; highlights roll off warm |
+| **Space** | The Wren: light grey armour over graphite, bare gunmetal in black recesses, blue-white light in its seams under way, lamp amber on emergency power | The sun: hard directional, 5800 K | None, except a faint cool bounce | The sun's rim on every silhouette | Black stays black; highlights roll off warm |
 | **The Wren (inside)** | Painted steel, rubber, glass screens, amber practicals | **Arc:** emergency strip lights at deck level (lamp amber, low) → navigation online (cool screen fill) → full power after First light (today's rig) | The viewport's starlight | Console screens | Slight warm split tone (kept) |
 | **Kethra** | Dark loam, water-worn stone with vertex-colour variation, Kindling metal (verdigris), living tissue (emissive only where alive) | Cold moon, soft shadow | The canopy's bioluminescence from above | The Heart at the far end | Night green, deep blacks, sea-green highlights |
 | **Vessek** | Twenty-one liveries of painted hull, frost | Tungsten lamps of different temperatures | The white sky through windows (during the pulse) | Grow lights (green) | Warm mids, frost-blue shadows |

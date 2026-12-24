@@ -66,7 +66,7 @@ give the smallest hint that moves them on, and mark that beat **helped**.
 | Moment | What to watch for | Notes |
 |---|---|---|
 | Title | Do they find **New game** without help? | |
-| The opening | Do they watch it or skip it? Do they find the skip? | |
+| The opening | Do they watch it or skip it? Do they find the skip? Do they know the ship for the one on the title? | |
 | The two prompts (look, move) | Seconds from the first prompt to walking freely | |
 | Leaving the Watch Room | Do they follow the yellow chevron and the map, or wander? Seconds to reach Electrical | |
 | Relink (the power board) | Seconds to solve. Do they read the plate? Do they open the hint (?)? Mistakes | |

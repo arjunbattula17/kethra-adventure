@@ -14,6 +14,9 @@ Folders are as they were under `src/`, so a file's old path is its path here wit
 - `galaxy/GalaxyRevealScene.ts`, `galaxy/intercept/`, `planets/kethra/hush/`: restored from commit
   `4c47d90`. They had been deleted before the redesign (D-41, D-42) and were written against older
   code.
+- `galaxy/shipHull.ts`, the hull that the reveal, the cruise, the old ending and the Anchorage's moored
+  ships are built from, is not here: it left the game on 2026-12-24 (D-57). To bring one of them back,
+  bring it too, from the archive branch below: `git checkout origin/archive/full-game -- src/galaxy/shipHull.ts`.
 - Their assets are in `archive/public/` at the repository root, their tests in `tools/archive/` and
   `stress_tests/archive/`.
 
