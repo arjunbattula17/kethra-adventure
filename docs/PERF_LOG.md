@@ -1093,8 +1093,8 @@ counts are the same on any. The budget is the one for scenes in space (`docs/DES
 
 | | Draw calls a frame | Budget | Triangles a frame | Budget |
 |---|---|---|---|---|
-| Performance | 15 to 22 | 80 | 95,000 to 105,000 | 150,000 |
-| Quality | 25 to 32 | 160 | 144,000 to 172,000 | 300,000 |
+| Performance | 15 to 23 | 80 | 95,000 to 105,000 | 150,000 |
+| Quality | 25 to 33 | 160 | 144,000 to 172,000 | 300,000 |
 
 The most is about two thirds of the way there, where the rocks are thickest. The ship is 41,000 of the
 triangles. No shader program is compiled between the first frame and the last, on either tier. The game's
