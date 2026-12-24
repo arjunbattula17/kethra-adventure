@@ -205,6 +205,19 @@ Writers and puzzle designers both lean on these. Keep them consistent.
 The story as the player lives it. Levels 1–2 exist; 3–5 are the plan (DESIGN.md, DECISIONS D-4).
 Each level ends on something the player learns that the previous one didn't tell them.
 
+### The flight to Kethra *(the running game's Level 2, DECISIONS D-58)*
+The running game is the short one aboard the Wren (D-44, D-50). Its second level takes the ship to Kethra.
+- **Where the Wren is:** adrift a little way short of Kethra, among rocks.
+- **Why it goes:** with the power back the engines answer. It is not safe among the rocks, and the helm
+  stays locked while there are any about. Over Kethra, space is clear.
+- **Why by hand, and why from the Flight Bay:** navigation is still out, as ORION says on waking, so the
+  ship is steered by eye. The Flight Bay is where that is done: one seat in a glass dome on the port side.
+  It steers. It does not set a course.
+- **Why the Bridge comes after:** the way home is a course, and only the helm sets one.
+- **If it goes badly:** the Wren falls back, patches its hull and tries again. Nothing breaks apart and
+  nobody is hurt.
+- **How far, how long:** 80,000 km and under a minute, in the story as on the clock.
+
 ### Level 1 — The Wren *(built)*
 - **Beats:** the white sky (intro) → waking alone on emergency power → the tutorial → navigation
   online → the reveal: a system no chart has → the course plot → Kethra in range.
@@ -479,3 +492,5 @@ their machines lit the world.
   "reveal" and "course plot", replaced by Belt Run in D-41) was not brought up to date in this pass.
 - **2026-12-24** The Wren's outside rewritten for the ship the game now flies everywhere, the one on the
   title screen (DECISIONS D-57). It was "a long spine, four engine pods, stern hex panels".
+- **2026-12-24** The flight to Kethra (DECISIONS D-58): why the Wren goes there, by hand, from the Flight
+  Bay, and why the Bridge comes after. Until then the room was the Turret Bay, with a laser for rocks.

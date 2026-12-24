@@ -103,7 +103,8 @@ Scale (1366×768 baseline; the text-size setting multiplies all of it by 1.15 or
   game's verb. Total motion 560 ms; the load itself happens behind it with a real progress bar.
   Used for every scene change and nothing else. Reduced motion replaces the sweep with a 120 ms
   cut.
-- **Camera shake** is reserved for two moments: the Anchorage pulse and the Cistern Heart waking.
+- **Camera shake** is reserved for real impacts: an asteroid striking the ship (the flight to Kethra, and
+  the secret ending) and, in the archived levels, the Anchorage pulse and the Cistern Heart waking.
   The intro's white sky swells light instead of shaking, because the player isn't holding the
   camera yet. Nothing else shakes.
 

@@ -71,9 +71,9 @@ give the smallest hint that moves them on, and mark that beat **helped**.
 | Leaving the Watch Room | Do they follow the yellow chevron and the map, or wander? Seconds to reach Electrical | |
 | Relink (the power board) | Seconds to solve. Do they read the plate? Do they open the hint (?)? Mistakes | |
 | The lights return | Do they understand the power is back and what to do next? | |
-| The locked Turret Bay door | Do they find the box beside the door? | |
+| The locked Flight Bay door | Do they find the box beside the door? | |
 | Bypass, first lock | Seconds. Do they notice the diagram on the cover? Do they understand the spark? | |
-| The turret (Clearance) | Seconds. Do they find aim and fire? Do they notice aim assist (T)? | |
+| The flight to Kethra | Seconds, and times turned back. What do they steer with? Do they notice ORION's guidance (T)? Do they know what a hit did? | |
 | Bypass, second lock | Seconds. Do they work out the burned labels? | |
 | The helm and the ending | Do they understand which ending they got and why? | |
 | The aft check (optional) | Do they notice the line under the objective? Do they go aft? How many of 4? | |

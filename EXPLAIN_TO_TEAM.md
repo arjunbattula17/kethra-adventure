@@ -113,7 +113,7 @@ thing a judge sees.
   seconds on a school laptop, about one on a gaming PC), and the finished scene fades in once.
   Nothing waits on a timer.
 - *"Is that the ship you play on?"* Yes. It is the Wren, and it is the same model wherever the game
-  shows it from outside: over the menu, in the opening and in the last shot. It was designed after
+  shows it from outside: over the menu, in the opening, on the flight to Kethra and in the last shot. It was designed after
   reference images the team chose. Until December 2026 the opening flew an older, smaller hull, which
   was taken out so that there is one ship (DECISIONS D-57).
 - *"How was that ship modelled?"* In code, not in a 3D program: cross-sections are joined into the
@@ -300,6 +300,33 @@ player who is lost has someone to ask. It is never needed, so it cannot break th
   could use. While a puzzle, a cinematic or a prompt has you, it stands still and says nothing.
   One section of its test does every objective from the first locked door to the helm without
   once using it.
+
+## The flight to Kethra (`src/ship/approach/`)
+**What:** the second half of Level 2. From the seat in the Flight Bay the player flies the Wren, seen from
+behind, through the asteroids to the planet Kethra. `sim.ts` holds the rules and knows nothing about the
+screen; `ApproachScene.ts` draws what they say and feeds them the player's hands; `hud.ts` is the display;
+every number is in the `APPROACH` table in `src/content/tuning.ts`.
+**Why:** the owner asked for it in place of the debris laser (DECISIONS D-58): no gun, the title screen's own
+ship, a planet that grows, and always a way through.
+- *"How do you know there is always a gap?"* Rocks come in groups, and a whole group is worked out before any
+  of it is in sight. First a gap is chosen that the ship has time to reach, then rocks are put round it. If
+  there is anywhere the ship could be from which it could not get past, the group gives up rocks until
+  there is not. `tools/test-approach.mjs` checks that without trusting the code that does it: it writes down
+  every rock of a flight, then searches backwards from Kethra for the places from which some way of steering
+  still gets there untouched. It finds all of them, even with numbers far harder than the game's.
+- *"How does it get harder?"* Speed, the time between groups, how many rocks, their size, their drift, how
+  wide the gap is and how far it is from the last one each go evenly from one number at the start to
+  another at Kethra. In the last third three times as many rocks go by as in the first.
+- *"Why does the planet grow slowly and then all at once?"* It is drawn as big as a world that size looks
+  from the distance on the counter. Things do that when you drive towards them too.
+- *"Is it the same planet and ship as the title's?"* Yes, and the same sky and the same stone: the code that
+  builds each is called again, with the light turned for a view from behind. The flight ends on the title
+  screen's view of Kethra.
+- *"What happens to the inside of the ship meanwhile?"* It is put aside whole and brought back afterwards, so
+  there is no loading on the way back (`Engine.setScene`, `keep`).
+- *"How hard is it?"* Pretend players of several kinds fly it in the test: one who sits still never gets there,
+  a slow beginner does on the first try about three times in four, and one who goes from gap to gap is never
+  touched. A flight lost twice comes a little slower, and slower again each time after; the game never says so.
 
 ## The seams test (`stress_tests/s15-seams.mjs`)
 **What:** the stress scenario for where the two branches' work met (2026-10-25): no look prompt

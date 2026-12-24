@@ -732,7 +732,8 @@ seat, and the camera pulls out to show the whole ship.
   (deleted by D-41) and the Hush (deleted by D-42), before the snapshot. They were put back from
   `4c47d90` into `src/archive/` (and their tests into `tools/archive/`), so "the files stay" holds
   for them too. They were written against September's code and are not expected to compile as is.
-- **Deleted** (§2.3): Belt Run, the game where the ship dodges asteroids: `src/ship/beltrun/`
+- **Deleted** (§2.3; *2026-12-24: a flight through asteroids to Kethra is back, as Level 2, D-58*): Belt Run,
+  the game where the ship dodges asteroids: `src/ship/beltrun/`
   (`BeltRunGame.ts`, `hud.ts`, `sim.ts`, `world.ts`), `tools/capture-beltrun.mjs`,
   `tools/test-beltrun-sim.mjs`, the `BELT_RUN` table in `content/tuning.ts` and its `mg1.*` strings.
   All of it is in the archive snapshot. MG2 Canopy is a different game and is archived, not deleted.
@@ -1021,7 +1022,7 @@ skipped past.
   the arrow itself is unchanged. Once per playthrough. The corner
   list stays, larger and at full contrast, and is drawn over the puzzles' dimming.
 - **The arrow** bounces as a thrown ball does (`ARROW.BOUNCE`, `BOUNCE_HZ`); less under reduced motion.
-- **Asteroid game.** Rocks come only inside the front pane (arcs 50/56/60°, turret limits 40°/24°).
+- **Asteroid game** *(2026-12-24: replaced by the flight to Kethra, D-58)*. Rocks come only inside the front pane (arcs 50/56/60°, turret limits 40°/24°).
   A subtitle and ORION give the reason before the first rock. "ROUND n" in large white letters at the
   start of each round. A yellow "+1" at every hit. Round 3: five medium, one large, one small (was
   more and faster). Aim assist: an always-visible switch (or T); the turret turns to the next rock and
@@ -1063,8 +1064,8 @@ skipped past.
 
 The brief ("KETHRA — The whole ship") turns the one cabin and its two side rooms into a ship to walk
 through, in three levels: BLACKOUT (wake in the Watch Room, walk to Electrical, Relink, every light
-comes on), TURRET (hotwire either turret bay door, Clearance) and BRIDGE (hotwire the bridge door,
-take the helm, the ending). The puzzles' rules and looks, the wake, the title, the black hole, the
+comes on), TURRET (hotwire either turret bay door, Clearance; *2026-12-24: since D-58 FLIGHT, the Flight Bay
+and the flight to Kethra*) and BRIDGE (hotwire the bridge door, take the helm, the ending). The puzzles' rules and looks, the wake, the title, the black hole, the
 cold open, the story text and the end card stay as they are. A second brief ("Resume, audit,
 complete and verify") asked for the interrupted work to be audited, finished and proved; what it
 found is under "Audit" below.
@@ -2059,7 +2060,8 @@ freighter with a long spine and four engine pods).
 
 **Where there was nothing to change.** The game is played inside the ship. Continue, the level select
 and Restart from checkpoint go straight aboard and show no ship from outside. The only part of it seen
-through a window is the turret's own barrels, which the title's ship has. The minimap, the status column,
+through a window is the turret's own barrels, which the title's ship has. *(Later the same day: the flight
+to Kethra shows the ship from outside, and the barrels are gone, D-58.)* The minimap, the status column,
 the deck screens and the Relink board are plans of the rooms, with no hull drawn round them. No
 collision, interaction point or route aboard depends on the hull.
 
@@ -2093,3 +2095,65 @@ compiled after its first frame. Building it takes about half as long here as it 
 - On a 4:3 screen the near wing tip leaves the picture at 10 s, before the push in.
 - **To undo:** revert the commits of 2026-12-24 that name D-57 or the ship; the old hull is also on
   `archive/full-game`.
+
+### D-58 · CHANGE · The flight to Kethra: the player flies the Wren through the asteroids to the planet, in place of the debris laser — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; not merged into master, so not live; reversible*
+
+The owner asked for it: "In my game Kethra, there's a mini game where you shoot asteroids with a gun. Find
+it and replace it with a new mini game where you fly our ship, dodge asteroids and try to reach planet
+Kethra." With it came six rules: steer to dodge, no gun; the ship on the loading screen, not a new one;
+Kethra ahead and growing, with the distance left; manageable at first, harder on the way in, but always a
+gap to get through; a hit damages the ship with a shake, a flash and a sound, and too many begin it again;
+and reaching Kethra goes on with the story the way finishing the old game did. The controls were to be
+smooth, to work with every input the game has, and to look and sound like the rest of it; the old shooting
+code was to go if nothing else used it, and nothing unrelated was to change.
+
+**What changed.**
+- **Approach** (`src/ship/approach/`) takes the place of Clearance, at the same point in Level 2 and from
+  the same seat. `sim.ts` is the rules, with no imports, so Node can fly them; `ApproachScene.ts` the
+  picture and the player's hands; `hud.ts` the display; `rocks.ts` the pools of rocks and sparks;
+  `outlook.ts` what is outside the ship's glass before and after. Every number is in `APPROACH`
+  (`src/content/tuning.ts`), the ones for length and difficulty first.
+- **What is seen is the title screen's**: its ship, Kethra, sky and stone, built by the same functions and
+  lit for a view from behind. Kethra is drawn as big as a world of 6,000 km looks from the distance on the
+  counter, and the flight ends on the title's own view of it.
+- **It is steered** with W A S D or the arrow keys, a captured mouse, or a free cursor where a browser will
+  not give the mouse up to the game. A key held always has the ship.
+- **There is always a gap.** Rocks are dealt in whole groups before they are in sight: a gap first, within
+  reach of the last one, then rocks round it. A group that would leave any place in the lane without a way
+  past gives up rocks until none is left without. The first rock of a group is put at the last gap and the
+  second where the ship is, so staying put is never the way.
+- **A hit** takes one of four marks off the hull and is a mistake on the record, as a rock at the shield
+  was. The last mark turns the ship's lamps amber and the edge of the view red. With none left the ship goes
+  dark and drifts, whole, and Space, Enter or a click begins the flight again. From the second loss on it
+  comes a little slower each time; the game never says so.
+- **Help.** ORION's guidance (T, or its switch) marks the gaps with blue rings, and is the flight's one hint,
+  as aim assist was the laser's. Perception 2, which the first lock teaches, marks in red the rock that will
+  hit the ship where it is; it used to mark one on the laser's radar.
+- **The rooms aboard are put aside whole** while the flight is on screen and brought back after
+  (`Engine.setScene`, `keep`; `GameFlow.takeOff`, `land`), so there is no loading on the way back. The flight
+  is made ready while the player works the lock of its door.
+- **After it** everything is as it was after the laser: the checkpoint, LEVEL 2 · COMPLETE, up out of the
+  seat, the Bridge. The checkpoint is now saved as Kethra is reached, before the last look at it.
+- **The Turret Bay is the Flight Bay and Level 2 is FLIGHT.** The gun outside its dome, its two signs and
+  its text are gone. Rocks drift beyond the dome until the flight; after it Kethra hangs there instead.
+
+**What went:** `src/ship/clearance/`, `tools/test-clearance.mjs`, the `CLEARANCE` table, its strings, the
+sounds only it used, the gun and the code that aimed it. **What stayed:** the beats' order, the checkpoints
+and their flags, the record of mistakes and hints, the stat it teaches, the endings, the music section
+`asteroids`. A save made before this resumes where it was: the flag is still `hull_clear`, the room's id is
+still `turret`, and the old game's record is read as the flight's. OFF-WATCH's PERIMETER, a retro shooter on
+the crew's arcade cabinet, is a different, optional game and was left alone.
+
+**Decisions to check.**
+- **The new names**, Flight Bay and FLIGHT. The owner did not ask for them by name; they follow from the gun
+  going. They are eight strings (`src/content/strings.ts`).
+- **The story text in LORE.md** is new: navigation is out, so the ship is steered by eye from the Flight Bay,
+  which cannot set a course; the way home is a course, so the Bridge comes next.
+- **Kilometres.** The counter starts at 80,000 km. The archived game's charts have Kethra millions of
+  kilometres away, and the Watch Room's desk chart still draws the Wren there. At that distance Kethra would
+  be too small to see.
+- **How long it is.** 38 s of flight, about 45 with its beginning and its end, because the brief gives this
+  game 35 to 45 s of a run that must end inside 4:30. `SECONDS` changes it.
+- **The last shot** still shows Kethra as one small world among five. It was to stay as it is.
+- **This brings back the kind of game D-44 took out** (Belt Run), at the owner's request, outside the ship and
+  with the title's ship. None of Belt Run's code was used.

@@ -42,8 +42,8 @@ Tier the game picked (shown in the readout once you are aboard): ______________
 | The lights come back (flicker, wave, turn) | | | | |
 | Door A locked → Bypass A | | | | |
 | Door A opens (the room appears) | | | | |
-| Turret room walk, sitting down | | | | |
-| Clearance (asteroids), each wave | | | | |
+| Flight Bay walk, sitting down | | | | |
+| The flight to Kethra: setting off, the thickest rocks, arriving | | | | |
 | Standing up, door B, Bypass B | | | | |
 | Door B opens, pilot room | | | | |
 | The pilot's seat, the pull-out, the ship ring | | | | |
