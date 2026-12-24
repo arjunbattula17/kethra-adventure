@@ -6,6 +6,40 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## You fly the ship to Kethra: the debris laser is gone (2026-12-24)
+
+Details: DECISIONS D-58. Branch `claude/gifted-knuth-p235ee`, not merged into `master`, so the production
+site does not have it yet. Pictures: `docs/screens/flight/`.
+- **What changed for a player:** the second half of Level 2 used to be a gun in a glass dome and rocks to
+  shoot. Now you sit in the same seat and fly the ship. The view goes outside, behind the Wren, with rocks
+  drifting past and the green planet Kethra ahead. You steer with the mouse, W A S D or the arrow keys, and
+  dodge. The line at the top runs from the ship to Kethra with the kilometres left, and Kethra grows from a
+  small disc until it fills the view. It starts gently and gets fast and thick with rock, but there is
+  always a gap. A hit shakes the view, turns it red at the edges and takes one of four marks off the hull;
+  with none left the ship goes dark and drifts, and Space starts the flight again. T has ORION mark the gaps
+  with blue rings. At the end the ship swings round over the planet, as on the title screen, and you are
+  back in the seat with Kethra outside the glass and the Bridge to reach. The Turret Bay is now the Flight
+  Bay, and Level 2 is FLIGHT.
+- **What did not change:** where it comes in the story and what follows it, the checkpoints, saves made
+  before it, how a slip counts toward the ending, and everything else in the game. The arcade cabinet's own
+  little shooter is a different game and is still there.
+- **Why:** the owner asked for it. It also puts the ship from the title screen in the player's hands, and
+  gives the game's name a place you get to.
+- **Always a way through:** a group of rocks is worked out before any of it is in sight, a gap first and then
+  the rocks round it. A test searches every flight backwards from Kethra and finds a way through from
+  everywhere in the lane, even with numbers far harder than the game's [sourced: `tools/test-approach.mjs`].
+- **The numbers to change** are at the top of the `APPROACH` table in `src/content/tuning.ts`: `SECONDS` for
+  how long it is, `HITS`, `SPEED`, `GROUP_SECONDS`, `ROCKS` and `GAP` for how hard. Run the test after.
+- **Rubric line:** game design (a flight that teaches itself, gets harder and can always be flown), technical
+  skill (a fairness rule that is proved, not hoped for), polish (one ship, one planet, one sky), storytelling
+  (you reach the planet the game is named after).
+- **Still open:** how it feels in a person's hands, and whether the difficulty is right for them: it was set
+  with pretend players (`docs/PLAYTEST_REPORT.md` asks). Frame times on a real laptop.
+- **To a judge, in two sentences:** "Every group of asteroids is worked out before you can see it: the game
+  picks a gap the ship has time to reach, puts the rocks round it, and takes rocks away if there is anywhere
+  you could be that has no way past. Our test doesn't trust that code: it records a whole flight and searches
+  backwards from the planet to prove there was a safe way from everywhere."
+
 ## One ship: the one on the title screen is the Wren from first to last (2026-12-24)
 
 Details: DECISIONS D-57. Branch `claude/gifted-knuth-p235ee`, merged into `master` on 2026-12-24 (pull

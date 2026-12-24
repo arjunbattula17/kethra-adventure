@@ -53,6 +53,7 @@ npm run smoke -- http://localhost:4180/kethra-adventure/   # every scene boots w
 node tools/test-hidden.mjs      # none of the archived game is in the build
 node tools/test-relink.mjs      # a puzzle's rules, in Node (also test-bypass, test-endings, and test-approach for the flight)
 node tools/test-wake-flow.mjs   # all three levels with real key presses; --timing plays a median player, --music checks the tracks
+node tools/test-approach-flow.mjs   # the flight to Kethra as it is played: real keys and mouse, hits, a loss and a restart, the pause, and back aboard
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard at the wake
 node tools/test-aft-check.mjs   # the optional aft check: its four places, its count, its reward

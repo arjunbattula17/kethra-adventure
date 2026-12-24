@@ -8,10 +8,13 @@
 //   node tools/test-approach.mjs --table candidate.json    the same checks with APPROACH keys replaced from a
 //                                                          JSON file, to try numbers before putting them in
 //
+// A check marked (feel) was set for the numbers as they are: with others it may fail, and says the flight is
+// harder, easier, longer or shorter now. The rest are promises, and hold whatever the numbers.
+//
 // "Always a gap" is checked, not taken from the code that deals the rocks: every rock of a flight is written
 // down as it flies by, and the lane is then searched backwards in time from Kethra, square by square, for the
 // places from which some way of steering still gets there untouched.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { ApproachSim } from '../src/ship/approach/sim.ts';
 import { APPROACH as SHIPPED } from '../src/content/tuning.ts';
 
@@ -22,6 +25,15 @@ let failed = 0;
 function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  -- ${detail}` : ''}`);
   if (!ok) failed++;
+}
+/**
+ * A check of how hard or how long the flight is, made for the numbers as they are. Numbers changed on purpose
+ * may fail one: that says the flight plays differently now, not that anything is broken.
+ */
+let felt = 0;
+function feel(name, ok, detail = '') {
+  if (!ok) felt++;
+  check(`(feel) ${name}`, ok, detail);
 }
 
 const DT = 1 / 60;
@@ -181,7 +193,7 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
   const rate = third.map((t) => t.rocks / t.seconds);
   const hurt = third.map((t) => t.hits / t.seconds);
   check('more rocks go by a second in each third of the flight than in the one before', rate[0] < rate[1] && rate[1] < rate[2], rate.map((r) => r.toFixed(1)).join(' < '));
-  check('the last third is at least three times as thick with them as the first', rate[2] > rate[0] * 3, `${(rate[2] / rate[0]).toFixed(1)} times`);
+  feel('the last third is at least three times as thick with them as the first', rate[2] > rate[0] * 3, `${(rate[2] / rate[0]).toFixed(1)} times`);
   check('and it hurts more to sit still in it', hurt[0] < hurt[1] && hurt[1] < hurt[2], hurt.map((r) => `${(r * 10).toFixed(1)} hits in 10 s`).join(', '));
 }
 
@@ -197,7 +209,7 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
   check('a flight that is not begun again takes the look at the ship and SECONDS, no more', Math.abs(sim.time - CFG.INTRO_SECONDS - CFG.SECONDS) < 0.1, `${sim.time.toFixed(1)} s`);
   check('nothing comes until the player has had a moment to steer', first >= CFG.FIRST_SECONDS - 0.1, `first rock past the ship ${first.toFixed(1)} s after setting off`);
   const whole = CFG.INTRO_SECONDS + CFG.SECONDS + CFG.ARRIVE_SECONDS;
-  check('with its beginning and its end, inside the 35 to 47 s the brief’s run of 4:30 leaves it', whole >= 35 && whole <= 47, `${whole.toFixed(1)} s`);
+  feel('with its beginning and its end, inside the 35 to 47 s the brief’s run of 4:30 leaves it', whole >= 35 && whole <= 47, `${whole.toFixed(1)} s`);
 }
 
 // ---------------------------------------------------------------- there is always a gap
@@ -275,6 +287,7 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
   // The promise is not the table's but the rules': with numbers nobody could fly, it is the rocks that go short.
   const brutal = { ROCKS: [4, 12], GROUP_SECONDS: [1, 0.7], SPEED: [70, 120], ROCK_SIZE: [3, 4.4], MAX_ROCKS: 200 };
   const hard = search(deals(['gap to gap', 'average'], 5), brutal, 0.5);
+  check('the ship is as quick as that was proved for: STEER_SPEED 16 or more, STEER_RESPONSE 0.12 or less', CFG.STEER_SPEED >= 16 && CFG.STEER_RESPONSE <= 0.12, `${CFG.STEER_SPEED} m/s in ${CFG.STEER_RESPONSE} s`);
   check('and so there would be with the numbers made far harder than these', hard.worst === 1 && hard.open, `${brutal.ROCKS[1]} rocks a group, ${brutal.GROUP_SECONDS[1]} s apart, at ${brutal.SPEED[1]} m/s: ${hard.groups} groups, ${pct(hard.worst)} of the lane at the worst`);
 
   const best = all('gap to gap');
@@ -302,19 +315,19 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
     const runs = SEEDS.map((seed) => fly(pilot, seed, { limit: CFG.INTRO_SECONDS + CFG.SECONDS + 1 }));
     const through = runs.filter((r) => r.firstTry.arrived).length;
     const most = pilot === 'round and round' ? 0.25 : 0;
-    check(`${pilot} does not get to Kethra`, through <= SEEDS.length * most, `${through} of ${SEEDS.length} did on the first try, lost ${pct(median(runs.map((r) => r.firstTry.at)))} of the way there`);
+    feel(`${pilot} does not get to Kethra`, through <= SEEDS.length * most, `${through} of ${SEEDS.length} did on the first try, lost ${pct(median(runs.map((r) => r.firstTry.at)))} of the way there`);
   }
   const say = (runs) => `${pct(runs.filter((r) => r.firstTry.arrived).length / runs.length)} on the first try, ${median(runs.map((r) => r.firstTry.hits))} hits, ${pct(runs.filter((r) => r.firstTry.arrived && r.firstTry.hits === 0).length / runs.length)} untouched; ${Math.max(...runs.map((r) => r.restarts))} starts again at most`;
   const beginner = all('beginner');
-  check('a slow beginner on the keys gets there on the first try more often than not', beginner.filter((r) => r.firstTry.arrived).length > SEEDS.length / 2, say(beginner));
-  check('and always in the end', beginner.every((r) => r.arrived && r.restarts <= 6));
+  feel('a slow beginner on the keys gets there on the first try more often than not', beginner.filter((r) => r.firstTry.arrived).length > SEEDS.length / 2, say(beginner));
+  feel('and always in the end', beginner.every((r) => r.arrived && r.restarts <= 6));
   for (const pilot of ['average', 'average, mouse']) {
     const runs = all(pilot);
-    check(`an average player ${pilot.includes('mouse') ? 'with a mouse' : 'on the keys'} nearly always does`, runs.filter((r) => r.firstTry.arrived).length >= SEEDS.length * 0.9, say(runs));
-    check('and may do it without a scratch', runs.filter((r) => r.firstTry.arrived && r.firstTry.hits === 0).length >= SEEDS.length * 0.25);
+    feel(`an average player ${pilot.includes('mouse') ? 'with a mouse' : 'on the keys'} nearly always does`, runs.filter((r) => r.firstTry.arrived).length >= SEEDS.length * 0.9, say(runs));
+    feel('and may do it without a scratch', runs.filter((r) => r.firstTry.arrived && r.firstTry.hits === 0).length >= SEEDS.length * 0.25);
   }
   const rings = all('rings');
-  check('ORION’s rings are worth having: the same beginner making for them is hit less', rings.reduce((s, r) => s + r.firstTry.hits, 0) < beginner.reduce((s, r) => s + r.firstTry.hits, 0) * 0.6 && rings.filter((r) => r.firstTry.arrived).length >= SEEDS.length * 0.95, say(rings));
+  feel('ORION’s rings are worth having: the same beginner making for them is hit less', rings.reduce((s, r) => s + r.firstTry.hits, 0) < beginner.reduce((s, r) => s + r.firstTry.hits, 0) * 0.6 && rings.filter((r) => r.firstTry.arrived).length >= SEEDS.length * 0.95, say(rings));
   const most = Math.max(...beginner.map((r) => r.most), ...rings.map((r) => r.most));
   check(`never as many as ${CFG.MAX_ROCKS} rocks at once, so none is ever left out (MAX_ROCKS)`, most < CFG.MAX_ROCKS, `most: ${most}`);
 }
@@ -458,5 +471,76 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
   check('and it cannot be lost, or begun again', sim.phase === 'arrived' && sim.progress === 1);
 }
 
-console.log(failed ? `\n${failed} failed` : '\nAll passed');
+// ---------------------------------------------------------------- what the numbers promise each other
+{
+  // A hit throws the ship: which way, when the rock is off to one side.
+  for (const side of [-1, 1]) {
+    const sim = flying(5, {}, true);
+    const rock = putRock(sim, 12, side * 3);
+    while (sim.hits === 0 && sim.time < 20) sim.step(DT, hands());
+    check(`met on its ${side < 0 ? 'left' : 'right'}, the ship is thrown to the other side at KNOCK, and the rock the other way`, Math.abs(sim.vx + side * CFG.KNOCK) < 0.5 && Math.sign(rock.vx) === side, `${sim.vx.toFixed(1)} m/s`);
+    const z = rock.z;
+    for (let i = 0; i < 10; i++) sim.step(DT, hands());
+    check('and the rock goes on by: it does not vanish', rock.alive && rock.struck && rock.z < z);
+  }
+
+  // To get going, and then across the largest rock there is from dead centre to clear of it.
+  const dodge = (2 * CFG.STEER_RESPONSE) + (CFG.ROCK_SIZE[1] * 1.4 * CFG.ROCK_HIT + CFG.SHIP.HALF_WIDTH + CFG.SHIP.RADIUS) / CFG.STEER_SPEED;
+  check('SAFE_SECONDS is time enough to steer out from under the largest rock there is, twice over: one hit does not make the next', CFG.SAFE_SECONDS > dodge * 2, `${CFG.SAFE_SECONDS} s, ${dodge.toFixed(2)} s to get out from under one`);
+
+  // None in the last of the way.
+  let last = 0;
+  for (const seed of SEEDS.slice(0, 12)) {
+    fly('gap to gap', seed, {
+      each(sim) {
+        if (sim.phase === 'flight' && sim.rocks.some((r) => r.alive && !r.passed && Math.abs(r.z) < 2)) last = Math.max(last, sim.phaseTime);
+      },
+    });
+  }
+  check(`the last of the rocks is by CLEAR_SECONDS (${CFG.CLEAR_SECONDS}) before Kethra`, last > 0 && last <= CFG.SECONDS - CFG.CLEAR_SECONDS + 0.1, `${(CFG.SECONDS - last).toFixed(1)} s before it`);
+
+  // Two in a line: the nearer is the one to mark.
+  const line = flying(4, {}, true);
+  putRock(line, line.speed * CFG.WARN_SECONDS * 0.9);
+  const first = putRock(line, line.speed * CFG.WARN_SECONDS * 0.5);
+  check('of two rocks in a line, the nearer is marked', line.rocks[line.threat()] === first);
+}
+{
+  // A flight lost half way in and begun again, beside one that was never flown, dealt the same rocks: step for
+  // step the same, or something of the lost try is still about.
+  let deal = stream(1);
+  const lost = new ApproachSim(CFG, () => deal());
+  while (lost.progress < 0.5) {
+    lost.safeLeft = 1;
+    lost.step(DT, hands({ steerX: Math.sin(lost.time), steerY: Math.cos(lost.time * 0.7) }));
+  }
+  lost.fail();
+  while (!lost.mayRetry) lost.step(DT, hands());
+  deal = stream(77);
+  lost.again();
+  const fresh = new ApproachSim({ ...CFG, INTRO_SECONDS: 0 }, stream(77));
+  fresh.step(DT, hands());
+  const all = (s) => JSON.stringify([s.phase, s.x, s.y, s.vx, s.vy, s.progress, s.speed, s.hull, s.safeLeft, s.rocks.filter((r) => r.alive), s.gaps.filter((g) => g.alive)]);
+  let same = 0;
+  while (fresh.phase === 'flight' && all(lost) === all(fresh)) {
+    same++;
+    const h = hands({ steerX: Math.sin(same / 40), steerY: Math.cos(same / 70) });
+    lost.step(DT, h);
+    fresh.step(DT, h);
+  }
+  check('begun again, it is step for step the flight a new game would have had', fresh.phase !== 'flight' && all(lost) === all(fresh), `${same} steps the same${fresh.phase === 'flight' ? ', then not' : `, to the ${fresh.phase === 'arrived' ? 'end' : 'last hit'}`}`);
+}
+{
+  // Nothing to shoot with, in the flight's own code either (its comments may say so).
+  const dir = new URL('../src/ship/approach/', import.meta.url);
+  const GUN = /\b(lasers?|guns?|gunner|turrets?|shoots?|shooting|fir(?:e|es|ed|ing)|aim(?:s|ed|ing)?|beams?|bullets?|weapons?|barrels?|zap)\b/i;
+  const found = readdirSync(dir).flatMap((f) => readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').split('\n').filter((line) => GUN.test(line)).map((line) => `${f}: ${line.trim()}`));
+  check('there is nothing to shoot with', found.length === 0, found.slice(0, 3).join(' | '));
+  // A number that nothing reads does nothing when it is changed.
+  const code = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(new URL(f, dir), 'utf8').replace(/export interface \w+Config \{[\s\S]*?\n\}/g, '')).join('\n');
+  const idle = Object.keys(SHIPPED).filter((key) => !new RegExp(`\\b${key}\\b`).test(code));
+  check('every number in APPROACH is one the flight reads', idle.length === 0, idle.join(', '));
+}
+
+console.log(failed ? `\n${failed} failed${felt ? `, ${felt} of them (feel): the flight plays differently now` : ''}` : '\nAll passed');
 process.exit(failed ? 1 : 0);

@@ -5,8 +5,7 @@
 //   npm run smoke            (or: node tools/smoke.mjs [baseUrl])
 //
 // Scenes: the title screen, the opening cinematic, the Wren in the blackout, with its power back,
-// and with the Flight Bay and the Bridge open. The flight to Kethra has no address of its own: the full
-// playthrough reaches it.
+// and with the Flight Bay and the Bridge open, and the flight to Kethra, from its seat.
 // Plus one boot with browser storage blocked (some private modes and managed school Chromebooks),
 // which used to leave a black screen: the game must boot and play without saving.
 import { chromium } from 'playwright';
@@ -21,6 +20,8 @@ const CASES = [
   { name: 'ship-lit', query: '?beat=doorA&tier=low', kind: 'ShipInteriorScene' },
   // All three locked doors open.
   { name: 'ship-rooms', query: '?beat=pilot&tier=low', kind: 'ShipInteriorScene' },
+  // No address of its own: from the seat it is flown from.
+  { name: 'flight', query: '?beat=flightSeat&tier=low', kind: 'ApproachScene', sit: true },
   { name: 'storage-blocked', query: '?newGame=1&tier=low', kind: 'IntroScene', blockStorage: true },
 ];
 
@@ -50,6 +51,10 @@ for (const c of CASES) {
       await c.go(page);
     } else {
       await page.waitForFunction(() => !!window.__DEBUG__?.engine.getCurrentScene(), undefined, { timeout: 180000, polling: 250 });
+    }
+    if (c.sit) {
+      await page.waitForFunction(() => window.__DEBUG__.flow.director?.free === true && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 180000, polling: 250 });
+      await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
     }
     await page.waitForFunction(
       (kind) => window.__DEBUG__?.engine.getCurrentScene()?.kind === kind,

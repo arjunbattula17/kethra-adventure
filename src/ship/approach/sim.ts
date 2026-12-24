@@ -11,8 +11,10 @@
  *  - one gap, GAP metres clear on every side of the ship, near enough to the last group's gap to be
  *    reached from it in the time between the two;
  *  - and wherever in the lane the ship is, room for it to pass within the same reach: a group that would
- *    leave none gives up rocks until it does (dealGroup(), escape()). So the numbers can be made as hard as
- *    anyone likes, and it is the rocks that go short, never the way through.
+ *    leave none gives up rocks until it does (dealGroup(), escape()). So the rocks' numbers can be made as
+ *    hard as anyone likes, and it is the rocks that go short, never the way through. The ship's own cannot be
+ *    made as slow: reach() counts from a ship at rest, and one that takes much over a tenth of a second to
+ *    turn round (STEER_RESPONSE) may be caught going the wrong way.
  *
  * No imports, so tools/test-approach.mjs loads it straight into Node; the numbers come in as the
  * APPROACH table (content/tuning.ts) and the random stream as a function. step() allocates nothing:

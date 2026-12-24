@@ -394,16 +394,23 @@ const parts = {
 
     // Esc: the browser gives the mouse up, which is what the game hears.
     await clear();
+    await page.evaluate(() => {
+      const { thrusters } = window.__DEBUG__.engine.getCurrentScene();
+      const { set } = thrusters;
+      thrusters.set = (power, slide) => set((window.__power = power), slide);
+    });
     await page.evaluate(() => document.exitPointerLock());
     await until(page, 'the pause menu', () => document.querySelector('#pause-panel') !== null && document.querySelector('.panel-overlay.visible') !== null, 10);
     const a = await flight(page);
     await page.waitForTimeout(700);
     const b = await flight(page);
     check('Esc brings up the pause menu, and the flight stands still under it', a.time === b.time && a.x === b.x && a.distance === b.distance);
+    check('and its engines fall quiet', await page.evaluate(() => window.__power === 0));
     await shot(page, '3-paused');
     await page.keyboard.press('Escape');
     await until(page, 'the flight to go on', (t) => window.__DEBUG__.engine.getCurrentScene().sim.time > t, 15, b.time);
     check('Esc again goes on with it, where it was', Math.abs((await flight(page)).x - b.x) < 3);
+    check('and its engines are heard again', await page.evaluate(() => window.__power > 0.4));
 
     // Restart from checkpoint: out of the flight, to the seat it began from.
     await page.evaluate(() => { window.__gone = 0; const ship = window.__DEBUG__.engine.aside.scene; const dispose = ship.dispose; ship.dispose = function () { window.__gone++; return dispose.call(this); }; });

@@ -310,7 +310,10 @@ export const APPROACH = {
   EASE_MOST: 0.6,
 
   // ---- How it handles.
-  /** The ship's top speed sideways, and about how long it takes to get there or to stop. */
+  /**
+   * The ship's top speed sideways, and about how long it takes to get there or to stop. The way through every
+   * group of rocks is proved for a ship at least this quick: keep them over 16 and under 0.13.
+   */
   STEER_SPEED: 24,
   STEER_RESPONSE: 0.1,
   /** Following the mouse: how hard the ship is drawn to where it points. Kept near half of 1 / STEER_RESPONSE it does not swing past. */
