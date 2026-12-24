@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { mulberry32 } from '../core/rng';
 import { PLANETS } from './planetData';
 import type { PlanetDefinition } from './planetData';
-import { buildPlanetInstance, planetTexturesReady } from './planetShader';
+import { buildAir } from './planetAir';
+import type { PlanetAir } from './planetAir';
+import { buildPlanetInstance, planetTexture, planetTexturesReady } from './planetShader';
 import type { PlanetInstance } from './planetShader';
 
 /**
@@ -13,10 +15,15 @@ import type { PlanetInstance } from './planetShader';
  * planet shader, so the scene compiles one program for all five.
  *
  * Each is placed by where it sits in the wide shot's frame, far enough out that the camera's move
- * round the ship does not shift it.
+ * round the ship does not shift it. All five are lit by the shot's own star (`sun`), wherever the
+ * ending puts it, the ring with them: it takes the giant's shadow, and glows when the star is beyond it.
  */
 
 const SIZE = 512;
+const _at = new THREE.Vector3();
+const _basis = new THREE.Matrix4();
+const _lean = new THREE.Quaternion();
+const _euler = new THREE.Euler();
 
 /** Smooth noise on the unit sphere, so a map has no seam and no pinch at its poles. */
 function sphereNoise(seed: number): (x: number, y: number, z: number) => number {
@@ -174,26 +181,85 @@ function night(): THREE.DataTexture {
   return tex;
 }
 
+const RING_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vFrom;
+  varying vec3 vPosW;
+  void main() {
+    vUv = uv;
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vPosW = world.xyz;
+    vFrom = world.xyz - vec3(modelMatrix[3]);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+const RING_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uMap;
+  uniform vec3 uSunDir;
+  uniform vec3 uNormal;
+  uniform float uRadius;
+  uniform float uFade;
+  varying vec2 vUv;
+  varying vec3 vFrom;
+  varying vec3 vPosW;
+  void main() {
+    vec4 c = texture2D(uMap, vUv);
+    vec3 view = normalize(cameraPosition - vPosW);
+    // Lit on the star's side, and by what comes through from the other.
+    float side = dot(uNormal, uSunDir) * dot(uNormal, view);
+    float lit = mix(0.16, 0.85, smoothstep(-0.05, 0.05, side)) * (0.35 + 0.65 * abs(dot(uNormal, uSunDir)));
+    // Ice scatters forward: looking past it at the star, it burns.
+    float past = max(dot(-view, uSunDir), 0.0);
+    lit += 0.9 * pow(past, 14.0) * (1.0 - 0.6 * c.a);
+    // The world's shadow lies across it.
+    float along = dot(vFrom, uSunDir);
+    float off = length(vFrom - uSunDir * along);
+    lit *= along < 0.0 ? smoothstep(0.96, 1.05, off / uRadius) : 1.0;
+    gl_FragColor = vec4(c.rgb * lit * uFade, c.a * (0.55 + 0.45 * smoothstep(0.0, 0.3, lit)));
+  }
+`;
+
+/**
+ * Where a world stands in a shot: `across` and `up` as tangents from the middle of the view, `angle` its
+ * radius as seen, in degrees, `tilt` its poles' lean across the frame. `round` is how far the light on it is
+ * brought round from the star's side to ours (0 where the star is, 1 ours): beyond a star that is nearly
+ * behind it a small world would be only a black disc.
+ */
+export interface Place {
+  across: number;
+  up: number;
+  angle: number;
+  tilt: number;
+  round?: number;
+}
+/** The five, in this order. */
+export const WORLDS = ['giant', 'kethra', 'isilthe', 'rust', 'moon'] as const;
+
 export interface OutroSystem {
   group: THREE.Group;
+  /** The five worlds: where each is, and how big. */
+  readonly bodies: readonly { group: THREE.Group; radius: number }[];
+  /** Stands them in a shot: seen from `eye` looking at `look`. */
+  arrange(places: readonly Place[], eye: THREE.Vector3, look: THREE.Vector3): void;
+  /** Moves one of them across the shot it was last stood in. */
+  move(i: number, across: number, up: number): void;
+  /** The air of one of them: how it blazes round the star, how much of its edge shows elsewhere, and its colour. */
+  air(i: number, blaze: number, edge: number, color: THREE.ColorRepresentation): void;
+  /** How brightly the star lights them. */
+  setLight(k: number): void;
   update(elapsed: number, dt: number): void;
   /** Paints the three maps made here, `pace` awaited between rows, and waits for the two loaded ones. */
   ready(pace: () => Promise<void>): Promise<void>;
   dispose(): void;
 }
 
-/**
- * `eye` and `look` are the wide shot's camera and its target. Each world's place is given in that
- * frame: `across` and `up` as tangents from the middle of the view (0.75 is its right edge at 16:9),
- * `distance` out, and `angle` its radius as seen, in degrees.
- */
-export function buildOutroSystem(camera: THREE.Camera, eye: THREE.Vector3, look: THREE.Vector3): OutroSystem {
+/** How far off each is drawn: well inside the camera's range, and far past the ship. */
+const FAR = [900, 520, 700, 640, 760];
+
+/** `star` is the way to the star they are lit by: it is read every frame, so a scene may move it. */
+export function buildOutroSystem(camera: THREE.Camera, star: THREE.Vector3): OutroSystem {
   const group = new THREE.Group();
-  const ahead = look.clone().sub(eye).normalize();
-  const right = ahead.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
-  const up = right.clone().cross(ahead);
-  // The sun is off the left of the frame and a little toward the camera, so every world shows most of its day side.
-  const sun = eye.clone().addScaledVector(ahead, -700).addScaledVector(right, -3400).addScaledVector(up, 1100);
   const def = (id: string): PlanetDefinition => PLANETS.find((p) => p.id === id)!;
   const painted: THREE.Texture[] = [];
   const keep = <T extends THREE.Texture>(tex: T): T => {
@@ -207,27 +273,86 @@ export function buildOutroSystem(camera: THREE.Camera, eye: THREE.Vector3, look:
     fills.push(fill);
     return keep(tex);
   };
-  const worlds: { world: PlanetInstance; spin: number }[] = [];
-  const place = (across: number, rise: number, distance: number, angle: number, base: PlanetDefinition, spin: number, tilt: number, maps?: Parameters<typeof buildPlanetInstance>[4]) => {
-    const at = eye.clone().addScaledVector(ahead, distance).addScaledVector(right, across * distance).addScaledVector(up, rise * distance);
-    const world = buildPlanetInstance({ ...base, radius: distance * Math.tan(THREE.MathUtils.degToRad(angle)) }, at, sun, camera, maps);
-    world.group.rotation.z = tilt;
-    group.add(world.group);
-    worlds.push({ world, spin });
+  const bodies: { group: THREE.Group; radius: number }[] = [];
+  const worlds: { world: PlanetInstance; spin: number; light: THREE.Vector3; air: PlanetAir['uniforms']; round: number; ring: { mesh: THREE.Mesh; uniforms: { uSunDir: { value: THREE.Vector3 }; uNormal: { value: THREE.Vector3 }; uRadius: { value: number }; uFade: { value: number } } } | null }[] = [];
+
+  // Each is built a unit across and scaled where it stands.
+  const add = (base: PlanetDefinition, spin: number, air: number, maps?: Parameters<typeof buildPlanetInstance>[4]) => {
+    const light = new THREE.Vector3(0, 1e4, 0);
+    const instance = buildPlanetInstance({ ...base, radius: 1 }, new THREE.Vector3(), light, camera, maps);
+    group.add(instance.group);
+    bodies.push({ group: instance.group, radius: 1 });
+    const { mesh: haze, uniforms } = buildAir(air);
+    instance.group.add(haze);
+    const entry: (typeof worlds)[number] = { world: instance, spin, light, air: uniforms, round: 0, ring: null };
+    for (const child of instance.group.children) {
+      const ring = child as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+      if (ring.geometry.type !== 'RingGeometry') continue;
+      const u = { uMap: { value: ring.material.map }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uNormal: { value: new THREE.Vector3(0, 1, 0) }, uRadius: { value: 1 }, uFade: { value: 1 } };
+      ring.material.dispose();
+      (ring as THREE.Mesh).material = new THREE.ShaderMaterial({ vertexShader: RING_VERTEX, fragmentShader: RING_FRAGMENT, uniforms: u, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+      entry.ring = { mesh: ring, uniforms: u };
+    }
+    worlds.push(entry);
   };
-  place(-0.5, 0.2, 900, 6.4, { ...def('vessek'), color: 0xd9b98a, hasRing: true }, 0.012, 0.32, { day: world(giantMap()), night: dark, ring: keep(ringMap()) });
-  place(0.47, 0.19, 520, 3.9, def('kethra'), 0.02, -0.2);
-  place(0.13, 0.3, 700, 1.9, def('isilthe'), 0.016, 0.5);
-  place(-0.17, -0.26, 640, 1.5, { ...def('orrun'), color: 0xc27048, hasRing: false }, 0.03, 0.1, { day: world(rustMap()), night: dark });
-  place(-0.3, 0.07, 760, 0.62, { ...def('orrun'), color: 0x9aa0a8, hasRing: false }, 0.05, 0, { day: world(moonMap()), night: dark });
+  add({ ...def('vessek'), color: 0xd9b98a, hasRing: true }, 0.012, 0xffc890, { day: world(giantMap()), night: dark, ring: keep(ringMap()) });
+  // By day, as it is in the game: its night side's own glow would be all there was of it from here.
+  add(def('kethra'), 0.02, 0x7fc4ff, { day: planetTexture('kethra_day.jpg', true), night: dark });
+  add(def('isilthe'), 0.016, 0x9fc0ff);
+  add({ ...def('orrun'), color: 0xc27048, hasRing: false }, 0.03, 0xffb088, { day: world(rustMap()), night: dark });
+  add({ ...def('orrun'), color: 0x9aa0a8, hasRing: false }, 0.05, 0x20242c, { day: world(moonMap()), night: dark });
+
+  const seen = { eye: new THREE.Vector3(), ahead: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0), up: new THREE.Vector3(0, 1, 0) };
+  const stand = (i: number, across: number, up: number) => {
+    bodies[i].group.position.copy(seen.eye).addScaledVector(seen.ahead, FAR[i]).addScaledVector(seen.right, across * FAR[i]).addScaledVector(seen.up, up * FAR[i]);
+  };
 
   return {
     group,
-    update(elapsed, dt) {
-      for (const { world, spin } of worlds) {
-        world.group.rotateY(spin * dt);
-        world.update(elapsed, dt);
+    bodies,
+    arrange(places, eye, look) {
+      seen.eye.copy(eye);
+      seen.ahead.copy(look).sub(eye).normalize();
+      seen.right.crossVectors(seen.ahead, THREE.Object3D.DEFAULT_UP).normalize();
+      seen.up.crossVectors(seen.right, seen.ahead);
+      places.forEach((p, i) => {
+        stand(i, p.across, p.up);
+        const body = bodies[i];
+        body.radius = FAR[i] * Math.tan(THREE.MathUtils.degToRad(p.angle));
+        body.group.scale.setScalar(body.radius);
+        // Stood up in the frame, its poles leaning `tilt` across it, so a ring is seen a third open from below.
+        body.group.quaternion.setFromRotationMatrix(_basis.makeBasis(seen.right, seen.up, _at.copy(seen.ahead).negate())).multiply(_lean.setFromEuler(_euler.set(-0.12, 0, p.tilt)));
+        worlds[i].round = p.round ?? 0;
+        if (worlds[i].ring) worlds[i].ring!.uniforms.uRadius.value = body.radius;
+      });
+    },
+    move: stand,
+    air(i, blaze, edge, color) {
+      const u = worlds[i].air;
+      u.uFade.value = blaze;
+      u.uEdge.value = edge;
+      u.uColor.value.set(color);
+    },
+    setLight(k) {
+      for (const { world, air, ring } of worlds) {
+        world.setFade(k);
+        air.uFade.value = k;
+        if (ring) ring.uniforms.uFade.value = k;
       }
+    },
+    update(elapsed, dt) {
+      worlds.forEach(({ world, spin, light, air, round, ring }, i) => {
+        const { group: g } = bodies[i];
+        g.rotateY(spin * dt);
+        // The star's side, brought round toward ours by as much as this one asks.
+        const way = air.uSunDir.value.copy(star).multiplyScalar(1 - round).addScaledVector(_at.copy(camera.position).sub(g.position).normalize(), round).normalize();
+        light.copy(g.position).addScaledVector(way, 1e4);
+        world.update(elapsed, dt);
+        if (!ring) return;
+        ring.mesh.updateWorldMatrix(true, false);
+        ring.uniforms.uNormal.value.setFromMatrixColumn(ring.mesh.matrixWorld, 2).normalize();
+        ring.uniforms.uSunDir.value.copy(way);
+      });
     },
     async ready(pace) {
       for (const fill of fills) await fill(pace);

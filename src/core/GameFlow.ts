@@ -408,7 +408,15 @@ export class GameFlow {
   private async pullOut(): Promise<void> {
     const ending = chooseEnding(gameState.data.performance, false, this.smoothMistakes());
     const ready = this.prepareOutro();
-    await this.director?.helmWakes(ending);
+    const sky = ready
+      .then((prep) => prep.done)
+      .then((outro) => {
+        outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
+        return outro.heavens();
+      });
+    // Whatever stops it being ready is the cut's to report, not the sky's.
+    sky.catch(() => {});
+    await this.director?.helmWakes(ending, sky);
     await this.cutToOutro(ready, ending);
   }
 

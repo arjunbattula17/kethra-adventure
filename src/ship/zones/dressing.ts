@@ -256,6 +256,12 @@ export function dressBridge(z: ZoneBuild): void {
     const face = stillScreen(s, key, 1.38, 0.8, side < 0 ? 240 : 239, paint);
     face.position.z = 0.0475;
     g.add(face);
+    if (side < 0) {
+      const at = new THREE.Object3D();
+      at.name = DECKS;
+      at.position.z = 0.052;
+      g.add(at);
+    }
     for (const dx of [-0.5, 0.5]) rod(g, V(dx, 0.46, 0), V(dx, 1.7, 0), 0.018, f.steelDark, 8);
     slab(g, 1.3, 0.02, 0.05, f.ledCyan, 0, -0.475, 0, 0.005);
     g.rotation.x = 0.12;
@@ -522,7 +528,10 @@ function gyroRings(): THREE.BufferGeometry {
 }
 
 /** The ship's decks as bars: how each part of her is, for somebody standing back from the helm. */
-function paintDecks(g: CanvasRenderingContext2D, w: number, h: number): void {
+/** Where that readout hangs, by name, for the scene that changes it (wake/cine/readout.ts). */
+export const DECKS = 'bridge-decks-readout';
+/** Engine, hull, power and doors, 0 to 1. Under a half the bar is amber, under two fifths red. */
+export function paintDecks(g: CanvasRenderingContext2D, w: number, h: number, values: readonly number[] = [0.86, 0.7, 0.94, 0.8]): void {
   g.fillStyle = '#04161c';
   g.fillRect(0, 0, w, h);
   g.strokeStyle = '#5cd1b0';
@@ -539,8 +548,14 @@ function paintDecks(g: CanvasRenderingContext2D, w: number, h: number): void {
     g.fillStyle = '#5cd1b0';
     g.fillRect(w * 0.42, y - 6, w * 0.5, 12);
     g.globalAlpha = 1;
-    g.fillStyle = i === 1 ? '#f0b040' : '#5cd1b0';
-    g.fillRect(w * 0.42, y - 6, w * 0.5 * [0.86, 0.7, 0.94, 0.8][i], 12);
+    const k = values[i];
+    g.fillStyle = k < 0.4 ? '#ff5a3c' : i === 1 || k < 0.5 ? '#f0b040' : '#5cd1b0';
+    g.fillRect(w * 0.42, y - 6, w * 0.5 * k, 12);
+    // Empty, its frame says so.
+    if (k < 0.04) {
+      g.strokeStyle = '#ff5a3c';
+      g.strokeRect(w * 0.42, y - 6, w * 0.5, 12);
+    }
   });
 }
 

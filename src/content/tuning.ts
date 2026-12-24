@@ -48,16 +48,17 @@ export const WAKE = {
   /**
    * Waking on the deck (WakeDirector.wake), seconds from the first frame. Each beat ends at its time:
    * on the back looking at the ceiling as the eyes open (CEILING), the head rolled to the blinking
-   * console (CONSOLE), then the other way to the doors (DOORS), down at your own body (BODY), pushed
-   * up onto a knee (KNEEL), stood (STAND), and turned to face the console, where control is given
-   * (CONTROL). Hold Space to skip.
+   * console (CONSOLE), then the other way to the doors (DOORS), down along your own body (BODY), pushed
+   * up onto a knee (KNEEL), stood (STAND), and turned to face the console (FACE), which is seen by itself
+   * for a moment before control is given (CONTROL). Hold Space to skip.
    */
   CEILING: 1.3,
-  CONSOLE: 2.55,
+  CONSOLE: 2.3,
   DOORS: 3.8,
-  BODY: 4.7,
-  KNEEL: 6.4,
-  STAND: 7.65,
+  BODY: 4.95,
+  KNEEL: 6.05,
+  STAND: 6.95,
+  FACE: 8.0,
   CONTROL: 8.5,
   /** The eye's height lying on the deck, with the head lifted to look along the body, and kneeling. */
   FLOOR_EYE: 0.25,
@@ -83,17 +84,8 @@ export const WAKE = {
   LAMP_HZ: 1,
   /** "Reach the navigation console" becomes "Restore the lights" inside this distance. */
   CONSOLE_NEAR: 2.5,
-  /**
-   * Every light coming back at once: the silence after the board closes, the stutters and how long
-   * they take together, the snap to full, the turn to the doorway, and the status column lighting
-   * bow to stern.
-   */
-  LIGHTS_SILENCE: 0.4,
-  FLICKERS: 3,
-  FLICKER_SECONDS: 0.75,
+  /** Every light coming back at once, under reduced motion: how long they take to come up (the scene itself has its own beats, src/ship/wake/cine/lightsOn.ts). */
   LIGHTS_SNAP: 0.5,
-  TURN_SECONDS: 1.2,
-  COLUMN_SECONDS: 1.6,
   /** ORION's line that both Flight Bay doors have opened, this long after the lock gives. */
   BOTH_OPEN_AFTER: 1.1,
   /** A locked door, tried: how far it shudders and for how long. */
@@ -101,9 +93,8 @@ export const WAKE = {
   DOOR_SHUDDER_SECONDS: 0.15,
   /** A door sliding open. */
   DOOR_OPEN_SECONDS: 1,
-  /** The pull-out to the whole ship: the hold at the helm, the push through the glass, the arc. */
-  OUTRO_HOLD: 1.0,
-  OUTRO_PUSH: 1.7,
+  /** The pull-out to the whole ship: the helm waking under reduced motion (its own beats: src/ship/wake/cine/helm.ts), and the arc outside. */
+  HELM_REDUCED: 1.0,
   OUTRO_ARC: 4.6,
   /** The end card returns to the title by itself after this long with no input. */
   END_IDLE_SECONDS: 45,
@@ -123,12 +114,9 @@ export const ENDINGS = {
   AFT_CHECK_FORGIVES: 1,
   /** Rough Trip: from this many mistakes the engine shows a warning too, and ORION says so at the helm. */
   ROUGH_MISTAKES: 6,
-  /** The secret ending aboard: the jolt, then the dark, before the cut outside (seconds). */
-  STRIKE_SHAKE: 0.9,
-  STRIKE_HOLD: 3.6,
-  /** The last shot: when the status readout comes up, and how long the ship's leaving (or drifting) is watched after the camera settles. */
-  OUTRO_STATUS_AT: 2.2,
-  OUTRO_DEPART: 2.6,
+  /** The last shot: how long before the camera settles the status readout comes up (the ship is clear of its third of the frame by then), and how long her leaving (or drifting) is watched after. */
+  OUTRO_STATUS_LEAD: 0.5,
+  OUTRO_DEPART: 3.6,
 } as const;
 
 /** The two prompts after waking (src/ui/Tutorial.ts): how much of each the player must do. */

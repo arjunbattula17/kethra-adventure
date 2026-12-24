@@ -222,10 +222,10 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   seatGroup.position.set(seat.x, 0, seat.z + 0.1);
   seatGroup.rotation.y = Math.PI;
   group.add(seatGroup);
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x2f4a63, roughness: 0.95, metalness: 0 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x1a2733, roughness: 0.95, metalness: 0 });
   block(seatGroup, metricBox(0.6, 0.5, 0.14, [1, 1]), cloth, 0, 1.12, -0.29).rotation.x = -0.12;
   block(seatGroup, metricBox(0.62, 0.07, 0.22, [1, 1]), cloth, 0, 1.36, -0.3);
-  for (const side of [-1, 1]) block(seatGroup, metricBox(0.13, 0.52, 0.12, [1, 1]), cloth, side * 0.33, 0.98, -0.36).rotation.z = side * 0.12;
+  for (const side of [-1, 1]) block(seatGroup, metricBox(0.12, 0.34, 0.1, [1, 1]), cloth, side * 0.24, 1.02, -0.37).rotation.z = side * 0.06;
   block(group, new THREE.CylinderGeometry(0.42, 0.46, 0.06, 24), dark, seat.x, 0.03, seat.z + 0.1).castShadow = false;
   colliders.push(box3(seat.x - 0.42, 0, seat.z - 0.32, seat.x + 0.42, 1.5, seat.z + 0.55));
 

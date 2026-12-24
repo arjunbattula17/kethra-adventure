@@ -7,6 +7,9 @@ import { motion } from '../../motion';
  * view soft until the eyes have cleared. Both are page elements over the canvas (under the HUD),
  * driven from the scene's clock by the director, so they pause with the game.
  *
+ * That is how reduced motion wakes; otherwise the picture itself carries the eyes (cine/waking.ts) and
+ * these stay clear.
+ *
  * dissolve() is the same cover used as a quick cross-fade, which is what reduced motion gets in
  * place of every camera move aboard.
  */
@@ -67,6 +70,11 @@ export class WakeEyes {
     // Soft at first; clear by the end of the beat.
     const clear = Math.min(1, t / WAKE.CEILING);
     this.setBlur(WAKE.BLUR_PX * (1 - clear * clear * (3 - 2 * clear)));
+  }
+
+  /** Gets out of the picture's way: the waking draws its own lids and focus unless motion is reduced (cine/waking.ts). */
+  clear(): void {
+    this.el.style.opacity = '0';
   }
 
   private setBlur(px: number): void {
