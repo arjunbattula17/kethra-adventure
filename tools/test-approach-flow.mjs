@@ -253,7 +253,7 @@ const parts = {
 
     // And after: the same ship, the level's end, up out of the seat, the next thing to do.
     await until(page, 'the ship again', () => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ShipInteriorScene', 60);
-    const back = await page.evaluate(() => ({ same: window.__DEBUG__.engine.getCurrentScene() === window.__ship && window.__DEBUG__.flow.director === window.__director, aside: window.__DEBUG__.engine.aside, hud: document.querySelectorAll('.approach-hud').length, flying: document.body.classList.contains('flying'), kethra: window.__ship.sky.group.getObjectByName('kethra-outside').visible }));
+    const back = await page.evaluate(() => ({ same: window.__DEBUG__.engine.getCurrentScene() === window.__ship && window.__DEBUG__.flow.director === window.__director, aside: window.__DEBUG__.engine.aside, hud: document.querySelectorAll('.approach-hud').length, flying: document.body.classList.contains('flying'), kethra: (({ visible, parent }) => visible && parent.visible && window.__ship.sky.group.visible)(window.__ship.sky.group.getObjectByName('kethra-outside')) }));
     check('the player is back aboard the same ship, as it was left', back.same && back.aside === null);
     check('nothing of the flight’s display is left behind', back.hud === 0 && !back.flying);
     check('and Kethra is outside the glass', back.kethra);
@@ -282,7 +282,8 @@ const parts = {
 
     // Kethra hangs to port of the halls by the Flight Bay, and their walls and doors meet with a hair between them.
     // From each of these places, looking to port or a turn aft of it (degrees) at three heights, and none with a way
-    // to look out through glass, the view is drawn with it and without.
+    // to look out through glass, the view is drawn with it and without. (Not at exactly 45 degrees: there the
+    // software renderer drops a floor whose diagonal runs through the eye.)
     const through = await page.evaluate((spots) => {
       const { engine } = window.__DEBUG__;
       const s = engine.getCurrentScene();
@@ -325,7 +326,7 @@ const parts = {
       }
       target.dispose();
       return out;
-    }, [[-11.4, 3.5], [-13.6, 3.6], [-16.8, 3.6], [-20, 2], [-21.6, 2], [-26.4, 2], [-28, 2], [-26.4, 14], [-28, 14], [-30, 14], [-15.2, 6, 135], [-13.8, 6.4, 135], [-15.2, 36.4, 135], [-13.8, 46, 45], [-14, 54.6, 45]]);
+    }, [[-11.4, 3.5], [-13.6, 3.6], [-16.8, 3.6], [-20, 2], [-21.6, 2], [-26.4, 2], [-28, 2], [-26.4, 14], [-28, 14], [-30, 14], [-15.2, 6, 134], [-13.8, 6.4, 134], [-15.2, 36.4, 134], [-13.8, 46, 46], [-14, 54.6, 46]]);
     const worst = through.reduce((a, b) => (b.differ > a.differ ? b : a));
     check('Kethra shows through no seam of the halls and the hold', through.some((v) => v.sky) && worst.differ <= 8, `${worst.differ} pixels of 262,144 at the most, at ${worst.at}`);
     await page.context().close();
