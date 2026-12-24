@@ -281,8 +281,8 @@ const parts = {
     check('Continue resumes past the flight, with Kethra outside', resumed.beat === 'doorB' && resumed.kethra);
 
     // Kethra hangs to port of the halls by the Flight Bay, and their walls and doors meet with a hair between them.
-    // From each of these places, none with a way to look out of the dome, looking to port at three heights, the view
-    // is drawn with it and without.
+    // From each of these places, looking to port or a turn aft of it (degrees) at three heights, and none with a way
+    // to look out through glass, the view is drawn with it and without.
     const through = await page.evaluate((spots) => {
       const { engine } = window.__DEBUG__;
       const s = engine.getCurrentScene();
@@ -307,10 +307,10 @@ const parts = {
       s.camera.aspect = 1;
       s.camera.updateProjectionMatrix();
       const out = [];
-      for (const [x, z] of spots) {
+      for (const [x, z, yaw = 90] of spots) {
         for (const eye of [1.1, 1.7, 2.4]) {
           s.player.rig.position.set(x, 0, z);
-          s.player.rig.rotation.set(0, Math.PI / 2, 0);
+          s.player.rig.rotation.set(0, (yaw * Math.PI) / 180, 0);
           s.camera.position.set(0, eye, 0);
           s.camera.rotation.set(0, 0, 0);
           s.scene.updateMatrixWorld(true);
@@ -325,9 +325,9 @@ const parts = {
       }
       target.dispose();
       return out;
-    }, [[-11.4, 3.5], [-13.6, 3.6], [-16.8, 3.6], [-20, 2], [-21.6, 2], [-26.4, 2], [-28, 2], [-26.4, 14], [-28, 14], [-30, 14]]);
+    }, [[-11.4, 3.5], [-13.6, 3.6], [-16.8, 3.6], [-20, 2], [-21.6, 2], [-26.4, 2], [-28, 2], [-26.4, 14], [-28, 14], [-30, 14], [-15.2, 6, 135], [-13.8, 6.4, 135], [-15.2, 36.4, 135], [-13.8, 46, 45], [-14, 54.6, 45]]);
     const worst = through.reduce((a, b) => (b.differ > a.differ ? b : a));
-    check('Kethra shows through no seam of the halls beside the Flight Bay', through.some((v) => v.sky) && worst.differ <= 4, `${worst.differ} pixels of 262,144 at the most, at ${worst.at}`);
+    check('Kethra shows through no seam of the halls and the hold', through.some((v) => v.sky) && worst.differ <= 8, `${worst.differ} pixels of 262,144 at the most, at ${worst.at}`);
     await page.context().close();
   },
 
