@@ -790,7 +790,8 @@ export class ApproachScene implements GameScene {
     camera.up.set(0, 1, 0);
     camera.lookAt(look);
     if (this.shake > 0 && !motion.reduced) {
-      const s = this.shake * this.shake;
+      // As much of it as the Camera shake setting lets through: all of this at its default of 60 %.
+      const s = this.shake * this.shake * (PlayerController.shake / 0.6);
       const t = this.time;
       camera.position.x += Math.sin(t * 38) * 0.6 * s;
       camera.position.y += Math.sin(t * 51 + 1.3) * 0.5 * s;
