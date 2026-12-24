@@ -11,7 +11,7 @@ import { t } from '../../../content/strings';
 import { LivePicture, V, ceilingLight, deckPaint, plate, solid, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * The Deflectors (DECISIONS D-55), off the fore corridor: a ring twice a person's height, turning slowly
+ * The Deflectors (DECISIONS D-57), off the fore corridor: a ring twice a person's height, turning slowly
  * on nothing, with the field that keeps dust off the hull standing in it like the skin of a bubble. The
  * banks beside it feed it; the board opposite shows the hull it covers, and the one square of it that
  * something got through.

@@ -8,7 +8,7 @@ import { Through } from './doorway';
 import type { ShipKit } from './zoneKit';
 
 /**
- * The doors of the rooms nobody has to visit (DECISIONS D-55): two leaves that part into the wall as a
+ * The doors of the rooms nobody has to visit (DECISIONS D-57): two leaves that part into the wall as a
  * player walks up, and close behind them. They run on the ship's power, so in the blackout they stay
  * shut and dark, and no prompt or lamp says otherwise. Until its door moves a room is not drawn at
  * all (zoneSight.ts asks `openness`), which is what lets the ship have eight more of them.
@@ -35,6 +35,19 @@ interface Walker {
   overlaps(box: THREE.Box3): boolean;
 }
 
+/**
+ * Someone else a door parts for: ORION's walking frame (ship/orion). It is no obstacle to the player and
+ * stands about near them, so a door minds it only when it means to come through (`through`) or is in the
+ * doorway: one that opened for it merely being near would show, and draw, the room behind for nothing.
+ */
+export interface DoorGuest {
+  x: number;
+  z: number;
+  through(id: AutoId): boolean;
+}
+/** Metres from the wall within which the guest is in the doorway, and the door waits for it to be clear. */
+const IN_DOORWAY = 1;
+
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _one = new THREE.Vector3(1, 1, 1);
@@ -45,6 +58,8 @@ export class AutoDoors {
   readonly doors: AutoDoor[];
   /** Heard as a door starts to open or shut (audio/shipSounds.ts): the ship's own scene sets it. */
   onMove: ((door: AutoDoor, opening: boolean) => void) | null = null;
+  /** ORION's walking frame, while it is aboard. */
+  guest: DoorGuest | null = null;
   private readonly byId = new Map<string, AutoDoor>();
   private readonly places = new Map<AutoId, { th: Through; turn: [THREE.Quaternion, THREE.Quaternion] }>();
   private readonly glow: { value: number };
@@ -106,16 +121,24 @@ export class AutoDoors {
     return this.byId.get(id)?.slide ?? 0;
   }
 
+  /** How far someone is from a door: from the wall, and more than that to one side of the opening. */
+  private away({ axis, at, centre, width }: Portal, x: number, z: number): number {
+    const out = Math.abs(axis === 'z' ? z - at : x - at);
+    const aside = Math.max(0, Math.abs(axis === 'z' ? x - centre : z - centre) - width / 2);
+    return Math.hypot(out, aside * AUTO_DOOR.ASIDE);
+  }
+
   update(dt: number, player: Walker): void {
     const { x, z } = player.rig.position;
+    const { guest } = this;
     for (const d of this.doors) {
-      const { axis, at, centre, width } = d.portal;
-      // How far the player is from the wall, and how far to one side of the opening.
-      const out = Math.abs(axis === 'z' ? z - at : x - at);
-      const aside = Math.max(0, Math.abs(axis === 'z' ? x - centre : z - centre) - width / 2);
-      const away = Math.hypot(out, aside * AUTO_DOOR.ASIDE);
-      const open = this.live && away < (d.opening ? AUTO_DOOR.SHUT_BEYOND : AUTO_DOOR.OPEN_WITHIN);
-      const go = open || (d.slide > 0 && player.overlaps(d.closedBox));
+      const reach = d.opening ? AUTO_DOOR.SHUT_BEYOND : AUTO_DOOR.OPEN_WITHIN;
+      let open = this.away(d.portal, x, z) < reach;
+      if (!open && guest) {
+        const from = this.away(d.portal, guest.x, guest.z);
+        open = from < IN_DOORWAY || (from < reach && guest.through(d.id));
+      }
+      const go = (this.live && open) || (d.slide > 0 && player.overlaps(d.closedBox));
       if (go !== d.opening) {
         d.opening = go;
         this.onMove?.(d, go);

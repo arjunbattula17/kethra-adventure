@@ -9,7 +9,7 @@ import { buildPlant } from './engine/plant';
 import { Vapour } from './engine/vapour';
 
 /**
- * The two engine rooms (DECISIONS D-50, D-55), mirror images of each other: `side` is -1 for port, +1
+ * The two engine rooms (DECISIONS D-50, D-57), mirror images of each other: `side` is -1 for port, +1
  * for starboard. Each is a plasma-compression drive lying fore and aft, its intake toward the bow and
  * its nozzle through the outer wall astern, with a walkway round it and a catwalk over it, so that from
  * the Cargo Hold's door its four pistons, its core and its pipework are seen along their whole length.

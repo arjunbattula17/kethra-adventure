@@ -37,7 +37,7 @@
  *                +----------+
  *
  * L is a locked door, A one that opens by itself once the ship has power, = a plain doorway. The
- * eight rooms behind the A's (DECISIONS D-55) are off the way to the helm: nothing needs them.
+ * eight rooms behind the A's (DECISIONS D-57) are off the way to the helm: nothing needs them.
  *
  * Plain data with no imports, so the tools load it straight into Node.
  */
@@ -324,3 +324,10 @@ export const LANDMARKS: Partial<Record<ZoneId, readonly Mark[]>> = {
 
 /** The ship status column, in the middle of the Commons. */
 export const STATUS_COLUMN = { x: -13.2, z: 24, radius: 1.1 } as const;
+
+/**
+ * OFF-WATCH, the crew's arcade cabinet (DECISIONS D-55): in the Commons' cafeteria, on the starboard
+ * wall between the Survey door and the water station, facing the mess tables (yaw as the zones'
+ * own: 0 faces +Z, -PI/2 faces -X). `x` is the middle of its footprint, 0.45 m out from the wall.
+ */
+export const ARCADE = { x: ZONES.commons.x1 - 0.1 - 0.45, z: 28.2, yaw: -Math.PI / 2 } as const;

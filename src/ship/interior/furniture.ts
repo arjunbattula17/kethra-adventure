@@ -7,7 +7,7 @@ import { SKIN, wallFacing, wallPoint } from './zoneShell';
 import type { WallLine } from './zoneShell';
 
 /**
- * The furniture of the rooms behind the doors and the engine rooms (DECISIONS D-55), in the Watch
+ * The furniture of the rooms behind the doors and the engine rooms (DECISIONS D-57), in the Watch
  * Room's idiom: chamfered shells, dark frames, latches and handles that read as something a hand
  * would use, amber where a thing is to be noticed. Each is a group that stands on y = 0 and faces its
  * own +Z; a room sets it down with `stand` or hangs it with `mount`, which also give it its shadow on

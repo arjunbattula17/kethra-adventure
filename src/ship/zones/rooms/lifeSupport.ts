@@ -13,7 +13,7 @@ import { t } from '../../../content/strings';
 import { V, ceilingLight, deckPaint, finish, plate, solid, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * Life Support (DECISIONS D-55), off the port passage: where the ship breathes. Four tall tanks of green
+ * Life Support (DECISIONS D-57), off the port passage: where the ship breathes. Four tall tanks of green
  * water stand across the far end with the light coming through them and bubbles going up; round them
  * the ducts, fans and filters that carry what they make. Someone has been keeping a plant alive by the
  * door, and has left instructions.

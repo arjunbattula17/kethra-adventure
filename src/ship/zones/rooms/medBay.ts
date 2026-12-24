@@ -14,7 +14,7 @@ import { Frost, blanketShape, buildCapsule, canopyShape, sleeper } from './capsu
 import { LivePicture, V, ceilingLight, deckPaint, finish, hangingCloth, plate, seat, solid, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * The Med Bay (DECISIONS D-55), off the aft spine: a pale, quiet, cool-lit room, and across its far end
+ * The Med Bay (DECISIONS D-57), off the aft spine: a pale, quiet, cool-lit room, and across its far end
  * the three cold-sleep capsules. The middle one and the one to starboard of the door have the ship's
  * other two in them, asleep under frosted glass; the third is the player's own, empty since their watch
  * began. Nothing in here can be opened or mended: the ship can only keep them, and its panels say for

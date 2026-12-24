@@ -8,7 +8,7 @@ import { drumOf, rod, slab } from '../../interior/furniture';
 import { V } from './common';
 
 /**
- * A cold-sleep capsule (DECISIONS D-55), built once and stood three times in the Med Bay: a tub on a
+ * A cold-sleep capsule (DECISIONS D-57), built once and stood three times in the Med Bay: a tub on a
  * heavy pedestal, tilted back so that whoever is in it is seen lying there from across the room, under
  * a curved canopy in a chamfered steel frame, with coolant running from the pedestal into the deck.
  *

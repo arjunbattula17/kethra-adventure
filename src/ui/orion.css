@@ -1,0 +1,24 @@
+/* ORION's card (src/ui/OrionCard.ts): what its walking frame can be asked, in one strip under the
+   interaction prompt. One line deep, so that in a laptop's browser window (some 650 pixels high) a
+   caption two lines deep still clears it. It takes no clicks and holds nothing up: the game goes
+   on behind it. */
+.orion-card {
+  top: calc(50% + 92px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 7px 16px 7px 12px;
+  font-size: calc(15px * var(--text-scale));
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 140ms var(--ease-decelerate), transform 140ms var(--ease-decelerate);
+}
+.orion-card.visible { opacity: 1; transform: translate(-50%, 0); }
+/* The mouse free and a caption up, the "Click to look around" frame stands where the card does:
+   it is not drawn while the card is up. A click anywhere still captures the mouse. */
+body:has(.orion-card.visible) .look-prompt-inner { visibility: hidden; }
+.orion-card .eyebrow { margin: 0; color: var(--accent); }
+.orion-row { display: flex; align-items: center; }

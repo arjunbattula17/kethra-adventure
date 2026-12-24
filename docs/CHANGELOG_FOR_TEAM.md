@@ -8,8 +8,9 @@ Measured numbers cite their files; the rest is description.
 
 ## Living engines and finished rooms: two working drives, the crew in cold sleep, and a room behind every door (2026-12-23)
 
-Details: DECISIONS D-55. Branch `feat/engines-and-rooms`, from the end of `integration/whole-ship-final`
-(`79c6f02`). Not pushed, not merged, not deployed. Pictures: `docs/screens/engines-and-rooms/index.html`.
+Details: DECISIONS D-57. Branch `feat/engines-and-rooms`, from the end of `integration/whole-ship-final`
+(`79c6f02`), pushed; `master`, with the arcade and ORION's walking frame, merged into it. Not merged into
+`master`. Pictures: `docs/screens/engines-and-rooms/index.html`.
 - **What changed for a player:** the two engine rooms have drives that run: four pistons in a wave, a
   core that flares as they land, steam, a big release every fourth cycle, a catwalk to climb to, and a
   sound that comes through the hold's doorways as a heartbeat. The six sealed doors are gone. Eight
@@ -17,6 +18,9 @@ Details: DECISIONS D-55. Branch `feat/engines-and-rooms`, from the end of `integ
   Office, Life Support, Comms and the Deflectors. Each has things to sit in, read or work. The Med Bay
   matters most to the story: Carrow and Mbeki are in two cold-sleep capsules and both are critical,
   and the third capsule is yours. Having seen that, the crew panel at the helm says so too.
+- **With ORION and the arcade:** asked to walk along, ORION comes into the new rooms, the doors part for
+  it, and it has a remark in each. It keeps quiet while the player is sitting down. The arcade cabinet
+  stands by the Survey Office's door.
 - **What did not change:** the three levels, their puzzles, the story's beats and the endings. No level
   needs any of these rooms, and in the blackout their doors have no power.
 - **Why:** the engine rooms were one glowing drum behind bars, six doors led nowhere, and the Bridge,
@@ -32,7 +36,7 @@ Details: DECISIONS D-55. Branch `feat/engines-and-rooms`, from the end of `integ
 - **Rubric line:** environment design and storytelling (the crew are now people whose cabins, mugs and
   letters can be found), sound design (made in code, no recordings), technical skill (every room inside
   the draw budget with no new permanent light).
-- **For the team to check:** twenty choices the brief left open are listed in D-55. The ones most worth a
+- **For the team to check:** twenty choices the brief left open are listed in D-57. The ones most worth a
   look: the crew's cabins and what they say about each person, ORION's new lines in
   `src/content/strings.ts`, and Mbeki's letter, which reuses the archived text word for word.
 - **To a judge, in two sentences:** "Every door on the ship used to be a painting of a door, so we built
@@ -40,6 +44,76 @@ Details: DECISIONS D-55. Branch `feat/engines-and-rooms`, from the end of `integ
   to two people asleep in capsules, not by reading a log. To keep that running on a school laptop, all
   eight rooms share four sheets of lettering and pictures, nothing is drawn until its door opens, and we
   wrote a tool that counts how full each room is so that none was left bare."
+
+## ORION's walking frame: the ship's companion on the deck with you (2026-12-22 and 23)
+
+Details: DECISIONS D-56. The brief is DESIGN §10.5, and `docs/ORION_CHECKLIST.md` lists every line
+of it with what implements it and what proves it. Branch `claude/gifted-knuth-p235ee`, merged into
+`master` on 2026-12-23 in two parts (pull request 2, then the rest of its review's fixes), so the
+production site has it.
+- **What changed for a player:** once the power is back, a machine of four tall steel slabs stands
+  up in the Commons beside Electrical's door. ORION, until now a voice in the captions, has a body.
+  It walks on the slabs, two at a time, and comes over once. Look at it and press E for a small
+  card: 1 asks which way the next thing is (it points and says), 2 has it walk there ahead of you,
+  waiting when you fall behind, 3 has it walk along with you until you tell it to stay. E again puts
+  the card away. It moves out of your way, does not stand about in doorways, shows on the minimap
+  as four small bars (Settings can hide them), and the game never needs it: every door, puzzle and
+  ending is the same if you never touch it.
+- **Why:** the brief asks for a companion that is in the room, not only a voice. A first-time
+  player who is lost has someone to ask; one who is not is left alone.
+- **Put right in the second part:** told "Stay here", it stays. It no longer takes a player who is
+  about the aft check for a lost one. Its card stays up when you stop it at pace. A choice from the
+  card is answered at once, in the middle of whatever it was saying, and a remark cut short that way
+  is made in full another time. It waits for you in the open, not in a doorway; says nothing about a
+  sealed door before you have tried it; and has one collar lamp, where two could be read as eyes.
+- **Measured:** the body is one draw call and 800 triangles on every tier, and all 19 lit views stay
+  inside both tiers' budgets with it in them [sourced: `docs/PERF_LOG.md`, 2026-12-23]. A pad on the
+  deck does not slide: 3.7e-15 m at most over eleven walks at 10 to 240 frames a second. 259
+  logic checks pass in Node, and 274 in the browser test, which plays the story with the frame
+  in nine sections [sourced: DECISIONS D-56, Tests].
+- **Rubric line:** technical skill (a walk in which a planted foot stays planted, way-finding read
+  from the ship's own layout and colliders, one draw call), game design (a guide that is optional
+  and neither blocks nor spoils), polish (its own sounds and lamps).
+- **Still open:** how the walk, the sounds and the lines feel to a person; frame times on a real
+  laptop (D-56, Remaining).
+- **To a judge, in two sentences:** "ORION's body is four slabs on one axle, and it walks by
+  planting two of them and carrying itself over them, so a foot on the deck is a fixed place in the
+  ship and cannot slide at any frame rate. It finds its own way from the same rooms, doorways and
+  colliders the player uses, with no hand-drawn paths, and the game never needs it: it is a guide
+  you can ask, not a gate."
+
+## OFF-WATCH: the crew's arcade cabinet in the cafeteria, three original games (2026-12-16)
+
+Details: DECISIONS D-55. Branch `claude/wonderful-heisenberg-vtqgwd`, committed, not pushed (no
+GitHub access from the session that built it), not merged, not deployed.
+- **What changed for a player:** in the Commons' cafeteria, against the starboard wall between the
+  Survey door and the water station, stands OFF-WATCH, the crew's recreation machine. It is dark in
+  the blackout and lights up with the ship. Within reach, E walks the view into its screen until the
+  screen is all you see; the menu offers PERIMETER (hold a ring of hull plating against drifting
+  debris), HULL BREAKER (bounce a probe to knock corroded plates off five sections of hull) and CARGO
+  SHIFT (slide crates in the hold to get the PRIORITY crate onto the lift, eight holds). Each has a
+  title card with its keys, a pause, an end with score and best, and a top-five table. Esc on the
+  menu backs the view out to exactly where you stood. It is optional and never on the way.
+- **The quiet part:** the PERIMETER table's top score is SVL's, set at 02:09 on Day 23, five minutes
+  before the doors were locked. SVL is the survey lead: the player. Nothing on screen says so.
+- **Why:** a believable lived-in ship (the crew had an off-duty life), a moment of play that rewards
+  curiosity, and a clue for the player who reads high-score tables.
+- **Measured:** 91 rule checks pass (each game's rules, all eight holds solved with their fewest moves
+  3 to 15, the tables, the screen fit); the browser test plays every game through, and the camera
+  comes back to within 0 of where it was. The first download grows by 7 kB; the arcade itself loads
+  on first use. Draw calls in the Commons stay inside both budgets [sourced: docs/PERF_LOG.md,
+  2026-12-16].
+- **Rubric line:** game design (three original games with their own rules, art and sound, all made
+  in code), technical skill (one canvas shown in two places for a seamless move into the screen; a
+  solver proves every puzzle), story (an environmental clue).
+- **Still open:** frame times on a real laptop; no person has played the games yet.
+- **To a judge, in two sentences:** "The crew's arcade machine is a real object in the room: when you
+  press E the camera moves into its screen, and the same canvas the machine was displaying becomes
+  your full screen, so there is no menu popping up over the game. The three games are our own
+  designs drawn entirely in code, every CARGO SHIFT puzzle is proved solvable by a solver that also
+  sets its star targets, and the high-score table hides a clue about where the player was the night
+  the ship went dark."
+
 
 ---
 

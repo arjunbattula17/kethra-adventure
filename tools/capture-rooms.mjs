@@ -1,4 +1,4 @@
-// The engine rooms and the rooms round the ship in pictures (DECISIONS D-55): each new room from four
+// The engine rooms and the rooms round the ship in pictures (DECISIONS D-57): each new room from four
 // angles or more, each engine room from six or more (running, at its big release of steam, and idling
 // in the blackout), the Med Bay and the port engine on Performance as well as Quality, and the five
 // older rooms that were filled out. It writes the pictures and a contact sheet that shows them by room.
@@ -217,6 +217,16 @@ const ROOMS = [
     views: [V('open', 'Med Bay, opening', -14.2, 44, 90, 2), V('commons', 'Two of them off the Commons', -8, 21, 270, 4)],
     dark: [V('dark', 'The same door in the blackout: shut', -14.2, 44, 90, 2)],
   },
+  {
+    id: 'orion',
+    title: 'With ORION',
+    about: 'ORION’s walking frame can be asked to come along, and the doors part for it too.',
+    views: [
+      V('door', 'Coming into the Med Bay behind the player', -22.6, 44.6, 277, -4, 1.7, { orion: [-18.7, 44, 90] }),
+      V('staff', 'In the Staff Room', 4.4, 18.9, 62, -6, 1.7, { orion: [1.4, 19.4, 20] }),
+      V('engine', 'By the port engine', -25.1, 55.2, 150, 4, 1.7, { orion: [-25.4, 59.6, 100] }),
+    ],
+  },
 ];
 
 const wanted = ROOMS.filter((r) => only.length === 0 || only.includes(r.id));
@@ -244,6 +254,14 @@ async function visit({ beat, tier, pick, suffix, state }) {
       p.rig.rotation.set(0, p.yaw, 0);
       S.camera.position.set(0, v.eye, 0);
       S.camera.rotation.set(p.pitch, 0, 0);
+      // ORION's walking frame goes where the player goes, and would stand in half the pictures: it is in
+      // those that are of it, where they say, and out of the rest.
+      const { orion } = window.__DEBUG__.flow;
+      if (!orion) return;
+      if (v.orion) {
+        S.scene.add(orion.body.mesh);
+        orion.mind.place(v.orion[0], v.orion[1], (v.orion[2] * Math.PI) / 180, true, true);
+      } else orion.body.mesh.removeFromParent();
     }, { v });
     await page.waitForTimeout(STILL);
     if (v.js) {

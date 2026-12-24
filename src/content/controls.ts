@@ -32,6 +32,8 @@ export const BINDINGS = {
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
   hideControls: { action: 'Hide or show the controls panel', keys: ['H', 'Click its tab'], codes: ['KeyH'], note: 'The tab on the panel’s edge folds it to the screen’s left edge and back.' },
   minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
+  // ORION's walking frame (src/ship/orion): the card E puts up on it.
+  orionChoose: { action: 'ORION: choose from its card', keys: ['1', '2', '3'], codes: ['Digit1', 'Digit2', 'Digit3'], note: 'Look at ORION’s walking frame and press E to ask it something. E again puts the card away. It never has to be used.' },
   // Relink, the cabin power bus at the navigation console (src/ship/relink).
   relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.' },
   relinkCursor: { action: 'Power bus: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
@@ -47,6 +49,12 @@ export const BINDINGS = {
   turretAim: { action: 'Debris laser: aim', keys: ['Mouse', 'W', 'A', 'S', 'D', '←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'The turret does not walk, so the movement keys turn it.' },
   turretFire: { action: 'Debris laser: fire', keys: ['Click', 'Space'], codes: ['Mouse0', 'Space'], note: 'Hold to keep firing.' },
   turretAssist: { action: 'Debris laser: aim assist on or off', keys: ['T', 'Click its button'], codes: ['KeyT'], note: 'With aim assist on the turret turns to the nearest rock by itself. Press Space to fire.' },
+  // OFF-WATCH, the crew's arcade cabinet in the Commons (src/arcade, DECISIONS D-55). Optional.
+  arcadePlay: { action: 'Arcade: step up to the screen', keys: ['E'], codes: ['KeyE'], note: 'At the crew’s arcade cabinet in the Commons, once the ship has power. It is optional and never on the way.' },
+  arcadeMove: { action: 'Arcade: move the choice, steer, aim', keys: ['W', 'A', 'S', 'D', '←', '→', '↑', '↓', 'Mouse'], codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
+  arcadeChoose: { action: 'Arcade: choose, fire, launch', keys: ['Enter', 'Space', 'Click'], codes: ['Enter', 'NumpadEnter', 'Space'] },
+  arcadeUndo: { action: 'CARGO SHIFT: undo, reset the hold', keys: ['Z', 'Backspace', 'R'], codes: ['KeyZ', 'Backspace', 'KeyR'] },
+  arcadeBack: { action: 'Arcade: pause, back, leave', keys: ['Esc'], codes: ['Escape'], note: 'In a game Esc pauses it; Esc again goes to the arcade’s menu; Esc on the menu steps back from the cabinet.' },
   mute: { action: 'Sound on or off', keys: ['N', 'Click the speaker'], codes: ['KeyN'], note: 'The speaker button is in the top right corner. Volume sliders are in Settings.' },
 };
 
@@ -82,6 +90,11 @@ export const CONTROL_CONTEXTS = {
     { keys: ['T'], word: 'controls.word.assist' },
     { keys: ['Esc'], word: 'controls.word.pause' },
   ],
+  arcade: [
+    { keys: ['WASD', 'Arrows', 'Mouse'], word: 'controls.word.move' },
+    { keys: ['Enter', 'Space', 'Click'], word: 'controls.word.choose' },
+    { keys: ['Esc'], word: 'controls.word.back' },
+  ],
 };
 
 export type ControlContext = keyof typeof CONTROL_CONTEXTS;
@@ -89,4 +102,4 @@ export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist'];
+export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'orionChoose', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist', 'arcadePlay', 'arcadeMove', 'arcadeChoose', 'arcadeUndo', 'arcadeBack'];

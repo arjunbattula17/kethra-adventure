@@ -7,7 +7,7 @@ Room** below it is the original cabin's own measured contract, still true for th
 ## The whole ship
 
 The ship is one table, `src/ship/interior/shipLayout.ts`: twenty-four zones (rooms and halls, each an
-axis-aligned box; the first sixteen on the kit's 4 m grid, the eight rooms of D-55 fitted between
+axis-aligned box; the first sixteen on the kit's 4 m grid, the eight rooms of D-57 fitted between
 them) and the openings between them. `node tools/ship-plan.mjs`
 draws it (`docs/screens/ship-tour/plan.svg`) and checks it. Bow is −Z, port is −X, the deck is
 y = 0. Change a size or a doorway in the table and nowhere else.
@@ -78,11 +78,14 @@ Rules a new prop must keep:
 4. **Keep the walks.** Each walk between objectives is at most 45 m and 15 s; Level 1's (wake to
    the power board) is within a metre of that. Nothing may stand in the line from the Watch Room's
    passage to Electrical's doorway, or in any doorway's 2 m of clear width.
-   `node tools/collision-check.mjs` measures all of it.
+   `node tools/collision-check.mjs` measures all of it. ORION's walking frame (D-56) finds its own way
+   round whatever has a collider, and needs 1.15 m between two of them: `tools/test-rooms.mjs` takes it
+   into every room behind a self-opening door and out again.
 5. **Stay in the budget.** On Quality a mesh in view is a draw call (350 in all, 300,000
    triangles); on Performance the same against 150 and 150,000. A room's own dressing has stayed
    under about 30 meshes. `node tools/ship-count.mjs high` lists each zone's meshes;
-   `node tools/perf-wake.mjs` measures every view.
+   `node tools/perf-wake.mjs` measures every view, and `node tools/budget-scan.mjs low` counts from everywhere a
+   player can stand: run it after adding anything that shows through a doorway.
 6. **Nothing taller than its room, nothing through a wall.** A hall's ceiling is 4 m; a prop's
    collider goes back to the wall if the gap behind it is under 1 m, so no one can be wedged.
 7. **Things to use** (the rooms behind the self-opening doors, and one in each older room). Call
@@ -108,7 +111,7 @@ whole room it stands in.
 
 To look at a change: `node tools/ship-probe.mjs <outDir> --beat pilot --tier high name:x:z:yaw:pitch`
 for one view, `node tools/capture-ship-tour.mjs` for the whole tour, `node tools/capture-rooms.mjs`
-for the engine rooms and the eight rooms of D-55 (`docs/screens/engines-and-rooms/index.html`).
+for the engine rooms and the eight rooms of D-57 (`docs/screens/engines-and-rooms/index.html`).
 
 ## The Watch Room
 

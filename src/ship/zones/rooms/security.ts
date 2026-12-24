@@ -12,7 +12,7 @@ import type { StringKey } from '../../../content/strings';
 import { V, arcSlab, ceilingLight, deckPaint, plate, seat, solid, swivelChair, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * Security (DECISIONS D-55), off the aft spine: a dim room lit by what it watches. A curved desk under a
+ * Security (DECISIONS D-57), off the aft spine: a dim room lit by what it watches. A curved desk under a
  * wall of monitors that go round the ship's cameras, and in the middle of them the door-lock board,
  * which has the answer to a question the player may have been asking since the first locked door.
  */

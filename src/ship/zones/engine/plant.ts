@@ -11,7 +11,7 @@ import type { Bay, Drive } from './drive';
 import type { DriveClock } from './clock';
 
 /**
- * The room round the drive (DECISIONS D-55): a railed walkway fore, inboard and outboard of it, a
+ * The room round the drive (DECISIONS D-57): a railed walkway fore, inboard and outboard of it, a
  * catwalk along the pistons' outboard side and over the nozzle with a ladder at each end, the breaker
  * banks that feed it, the power runs between them, and what the crew left lying about, which rattles.
  *

@@ -16,6 +16,7 @@ import { buildElectrical, ELECTRICAL_KIT_PIECES } from '../zones/electrical';
 import type { RelinkTerminal } from '../zones/electrical';
 import { buildCommons, COMMONS_KIT_PIECES } from '../zones/commons';
 import type { StatusColumn } from '../zones/commons';
+import type { ArcadeCabinet } from '../zones/arcadeCabinet';
 import { buildCargo, CARGO_KIT_PIECES } from '../zones/cargo';
 import { buildEngine, ENGINE_KIT_PIECES } from '../zones/engines';
 import type { EngineRoom } from '../zones/engines';
@@ -54,6 +55,8 @@ export interface Ship {
   bridge: Bridge;
   terminal: RelinkTerminal;
   column: StatusColumn;
+  /** OFF-WATCH, the crew's arcade cabinet in the Commons (DECISIONS D-55). */
+  arcade: ArcadeCabinet;
   core: DriveCore;
   medBay: MedBay;
   engines: { port: EngineRoom; stbd: EngineRoom };
@@ -85,6 +88,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   let bridge!: Bridge;
   let terminal!: RelinkTerminal;
   let column!: StatusColumn;
+  let arcade!: ArcadeCabinet;
   let core!: DriveCore;
   let hoist!: AftCheck;
   let medBay!: MedBay;
@@ -97,7 +101,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     aftSpine: buildHall,
     portLink: buildHall,
     stbdLink: buildHall,
-    commons: async (z) => (column = await buildCommons(z)),
+    commons: async (z) => ({ column, arcade } = await buildCommons(z)),
     bridge: async (z) => (bridge = await buildBridge(z)),
     turret: async (z) => (turret = await buildTurretBay(z)),
     electrical: async (z) => (terminal = await buildElectrical(z)),
@@ -164,5 +168,5 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   const ladders = ids.flatMap((id) => zones[id].ladders);
   const uses = ids.flatMap((id) => zones[id].uses);
   const aft = { cargo: hoist, portEngine: engines.port.check, stbdEngine: engines.stbd.check, driveCore: core.check };
-  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, core, engines, medBay, aft, uses, colliders, floors, ladders, things };
+  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, arcade, core, engines, medBay, aft, uses, colliders, floors, ladders, things };
 }

@@ -4,7 +4,7 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
-## 2026-12-23 · Two engines that run and eight rooms more: every view still inside both budgets (DECISIONS D-55)
+## 2026-12-23 · Two engines that run and eight rooms more: every view still inside both budgets (DECISIONS D-57)
 
 An Intel laptop (i5-1035G1 with its built-in Intel UHD graphics, the class of machine the Performance
 setting is for), installed Chrome, headless, vsync on, 1366 × 768, `tools/perf-wake.mjs --one-page
@@ -1144,3 +1144,56 @@ behind the cover.
   ahead if an earlier click turned sound on.
 - The wake's handover behind the cover is still the longest wait: the warm-up frame (0.8 s with vsync
   on) and the puzzle panels' first raster (1.3 s).
+
+## 2026-12-23 · ORION's walking frame (D-56), against the budgets of DESIGN §7
+
+`node tools/perf-orion.mjs`: the 19 lit views `perf-wake.mjs` holds the ship to, at the last beat
+with the three locked doors open (the most there is to draw), each turned a full circle in 36 steps
+and judged by its peak. *Without it* is a build of `master` as it was just before (`fbda5fa`, the
+arcade's cabinet already in the Commons). *With it* has the frame stood in the very direction that
+view is heaviest. Draw calls and triangles a frame, counted by the renderer: the same on any GPU,
+and at any resolution (these were drawn at a quarter of it, `--scale=0.25`, by a software renderer;
+two views counted at both came out the same).
+
+Budgets: Performance 150 draw calls and 150,000 triangles, Quality 350 and 300,000.
+
+| View | Performance tier: without it | with it | Quality tier: without it | with it |
+|---|---|---|---|---|
+| watch | 128 / 114.3k | 129 / 115.1k | 175 / 171.2k | 176 / 172.0k |
+| watch-pass | 147 / 136.7k | 148 / 137.5k | 205 / 178.9k | 206 / 179.7k |
+| commons-entry | 145 / 140.6k | 146 / 141.4k | 221 / 186.1k | 221 / 186.9k |
+| commons-middle | 88 / 55.4k | 89 / 56.2k | 343 / 209.4k | 344 / 210.2k |
+| commons-aft | 70 / 87.2k | 71 / 87.2k | 174 / 137.7k | 175 / 137.7k |
+| fore-spine | 59 / 65.6k | 60 / 66.4k | 126 / 102.9k | 127 / 103.7k |
+| fore-corridor | 76 / 56.8k | 77 / 57.6k | 163 / 121.4k | 164 / 122.2k |
+| fore-corridor-port | 59 / 33.3k | 60 / 33.3k | 125 / 44.8k | 126 / 45.6k |
+| bridge | 63 / 44.5k | 64 / 45.3k | 140 / 57.4k | 141 / 58.2k |
+| turret-bay | 53 / 32.3k | 54 / 33.1k | 91 / 41.8k | 92 / 42.6k |
+| port-passage | 71 / 51.2k | 72 / 52.0k | 143 / 85.0k | 144 / 85.8k |
+| electrical | 45 / 45.0k | 46 / 45.8k | 82 / 50.3k | 83 / 51.1k |
+| aft-spine | 72 / 45.1k | 73 / 45.1k | 154 / 62.3k | 155 / 63.1k |
+| cargo | 65 / 67.2k | 66 / 68.0k | 170 / 99.6k | 171 / 100.4k |
+| port-engine | 39 / 51.2k | 40 / 52.0k | 102 / 78.2k | 103 / 79.0k |
+| stbd-engine | 40 / 52.8k | 41 / 53.4k | 103 / 79.3k | 104 / 80.1k |
+| port-link | 27 / 30.5k | 28 / 31.3k | 68 / 48.8k | 69 / 49.6k |
+| stbd-link | 29 / 33.2k | 30 / 34.0k | 70 / 50.1k | 71 / 50.9k |
+| drive-core | 66 / 98.8k | 67 / 99.6k | 160 / 123.8k | 161 / 124.6k |
+
+It adds one draw call and at most 800 triangles to a view's peak, on both tiers; stood out of sight,
+in a room no step of the turn sees, it adds nothing. Every view is inside both budgets with it. The
+nearest to a limit: on Performance, the Watch Room passage, 148 of 150 draw calls, and the Commons'
+entry, 141,400 triangles of 150,000; on Quality, the middle of the Commons, 344 of 350 draw calls.
+The ship was as near to each without it. It has one material, no light of its own and one mesh; the
+renderer holds two programs, one geometry and two textures more for it.
+
+**Its whole update, each frame** (JavaScript only: the walk, the way, what it does, its sounds, the
+pose written into its mesh), following a player who walks about the Commons and the port passage for
+two rounds, in this sandbox with nothing else running:
+
+| Tier | The processor slowed | On average | 95 frames in 100 under | At most | Frames |
+|---|---|---|---|---|---|
+| Performance | 6 times | 0.723 ms | 1.700 ms | 2.70 ms | 518 |
+| Quality | as it is | 0.155 ms | 0.300 ms | 0.70 ms | 339 |
+
+**Not measured.** Frame time on a real GPU: this machine has none, and a software renderer's frame
+says nothing of one. `node tools/perf-wake.mjs` on the team's laptop would settle it.

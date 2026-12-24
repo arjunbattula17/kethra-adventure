@@ -9,8 +9,9 @@ the next.
 
 This is the whole ship (DECISIONS D-50 to D-53), on the branch `integration/whole-ship-final`
 (`feat/whole-ship` with the aft check, the readiness pass and master's two-step tutorial merged
-in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones. The branch
-`feat/engines-and-rooms` (D-55) adds eight rooms to look round, all optional, and two engines that run.
+in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones, and since then of
+twenty-four. The branch `feat/engines-and-rooms` (D-57) adds eight rooms to look round, all optional, and
+two engines that run, on top of the arcade cabinet (D-55) and ORION's walking frame (D-56).
 The three-level planet game before
 that is kept whole at the tag `archive/full-game-2026-12` and the branch `archive/full-game`, and
 its source is in `src/archive/`, out of the build.
@@ -30,6 +31,11 @@ interact, Tab for the character sheet, O for settings, Esc to pause, H (or the t
 fold the on-screen list of keys, M to hide the minimap, N (or the speaker button) to turn sound off
 and on, T in the turret for aim assist. **Levels** on the title starts again from any level already
 reached; `?level=1`, `2` or `3` in the address does the same for testing.
+
+Once the power is back, ORION's walking frame stands up in the Commons (DESIGN §10.5, DECISIONS
+D-56). Look at it and press E for its card: 1 asks the way to the next thing to do, 2 has it walk
+there ahead of you, 3 has it walk along with you; E again puts the card away. The game never
+needs it. Settings has a switch for its mark on the minimap.
 
 ## Music
 The team's tracks go in `public/music/` and are listed in `public/music/tracks.json`; the README
@@ -53,6 +59,8 @@ node tools/test-wake-flow.mjs   # all three levels with real key presses; --timi
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard at the wake
 node tools/test-aft-check.mjs   # the optional aft check: its four places, its count, its reward
+node tools/test-orion.mjs       # ORION's walking frame, in Node: its walk, its routes over the ship's own layout, what it does and says
+node tools/test-orion-flow.mjs  # the same in the game's own update loop: woken, asked, followed, led from the first locked door to the helm, walked with through the rest of the ship; --only=1..9 runs one section
 node tools/collision-check.mjs  # the whole ship: where a player can walk, every doorway's width, each walk's length
 node tools/test-engine.mjs      # the drives' clock and their sound, in Node
 node tools/test-engine-room.mjs # the engine rooms: running, idling in the blackout, the ladders and the catwalk, the shake
@@ -68,7 +76,10 @@ the ending: `docs/screens/ship-tour/index.html`), `capture-rooms.mjs` (the engin
 optional rooms: `docs/screens/engines-and-rooms/index.html`), `room-density.mjs` (how full each room
 is), `bake-cctv.mjs` (the pictures on Security's monitors), `capture-outro.mjs` (the last shot, frame by
 frame), `unused-assets.mjs` (files in `public/` nothing asks for), `reachable.mjs` (which source
-files the game can reach).
+files the game can reach), `perf-orion.mjs` (what ORION's walking frame adds to each of perf-wake's
+views, against a build without it, and what its update costs a frame), `capture-orion.mjs` (the
+frame in pictures: its body, a walk and a turn frame by frame, its card, a wait at a locked door:
+`docs/screens/orion/`).
 `tools/archive/` holds the old game's scripts; they are not expected to run against this build.
 
 ## Project map
@@ -82,8 +93,9 @@ files the game can reach).
 | `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight optional rooms |
 | `src/ship/rooms/` | what E does in the optional rooms: ORION's lines, sitting down and getting up |
 | `src/ship/wake/` | the beats aboard and the director that plays them |
+| `src/ship/orion/` | ORION's walking frame: its walk (`gait.ts`), its routes over the ship's own layout and colliders (`nav.ts`), what it does (`mind.ts`) and says (`lines.ts`), its body (`body.ts`, `rig.ts`), and `Orion.ts`, which puts them in the ship |
 | `src/ship/relink/`, `bypass/`, `clearance/` | the three puzzles: rules in one file, picture in another |
-| `src/ui/` | title and level select, level cards, pause, settings, HUD, objective arrow and edge chevron, minimap, controls panel, end card |
+| `src/ui/` | title and level select, level cards, pause, settings, HUD, objective arrow and edge chevron, minimap, controls panel, ORION's card, end card |
 | `src/rpg/` | the character sheet and stats |
 | `src/audio/` | every sound, synthesized; a sound bed per area (`zoneBeds.ts`) |
 | `src/archive/` | the three-level game, kept and not built (see its README) |

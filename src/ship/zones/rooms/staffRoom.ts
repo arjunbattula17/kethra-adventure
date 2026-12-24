@@ -11,7 +11,7 @@ import type { StringKey } from '../../../content/strings';
 import { V, finish, handwritten, planks, plate, seat, solid, use, wallPanels, wallRun } from './common';
 
 /**
- * The Staff Room (DECISIONS D-55), off the Commons: the one warm room in the ship. A wide sofa with its
+ * The Staff Room (DECISIONS D-57), off the Commons: the one warm room in the ship. A wide sofa with its
  * back to the door looks out through a wide window; round it is what three people keep when they
  * live somewhere for a year. A kettle, too many mugs, a game nobody has finished.
  */

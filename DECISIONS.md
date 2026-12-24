@@ -1755,7 +1755,267 @@ commit adds only documents and the test repair above).
   lock, `cba7558` the two interface fixes). The lock's rule alone: set `BYPASS.NEAR_MISS` to
   `Infinity` in `src/content/tuning.ts`.
 
-### D-55 · CHANGE · Living engines and finished rooms: two working drives, a Med Bay with the crew in it, and a room behind every door — *Done, 2026-12-23, branch feat/engines-and-rooms (from `79c6f02`; not pushed, not merged)*
+---
+
+### D-55 · ADD · OFF-WATCH: the crew's arcade cabinet in the Commons' cafeteria, with three original games — *Done 2026-12-16 on branch claude/wonderful-heisenberg-vtqgwd; pushed 2026-12-22 and merged into `master` (a fast-forward from `79c6f02`), so Vercel's production site has it; GitHub Pages not redeployed; reversible*
+
+The brief (`KETHRA_ARCADE_PROMPT.md`, given in chat, its images "references you may use or not")
+asked for one optional arcade cabinet aboard, a first-person move into its screen, a menu, three
+original games and a high-score table carrying a quiet clue. Asked in chat while it was being
+built: "the arcade should be placed somewhere in the cafeteria".
+
+**Where it stands.** The Commons' cafeteria half, on the starboard wall between the Survey door and
+the water station, facing the mess tables (`ARCADE` in `shipLayout.ts`: x −1.75, z 28.2). The brief
+asked for "near the galley"; every stretch of wall touching the galley is either the galley's own
+counters or the open ends of its serving aisle, so this is the nearest wall that blocks nothing: 2 m
+of open deck in front, off the routes every level walks (the nearest, Watch Room passage to
+Electrical, passes 12 m away). The fire extinguisher that hung there moved 3.8 m aft along the same
+wall (z 28.4 to 32.2), between the water station and the galley counter.
+
+**The cabinet** (`src/ship/zones/arcadeCabinet.ts`). 1.96 m tall on a bolted plinth, 0.75 m wide,
+0.84 m deep at the control deck, screen middle 1.45 m off the deck, set in a niche of two pilasters
+and a header with a conduit into it. The body is one extrusion of an arcade side profile in the
+zones' own dark steel (it batches with the Commons'), the side panels kit plate with screw heads, a
+hazard-striped kick plate, an ARK LTD · UNIT 7 stencil, a worn deck plate (paint gone where hands
+rest), a red-ball stick, four buttons and a 1P start, a CREW ID reader with a status lamp in place of
+a coin slot, and the marquee: OFF-WATCH / CREW RECREATION. New materials: the cyan strips, the
+screen (a live 480 × 300 canvas), its glass, the marquee and the buttons' plastic. No light was
+added; the strips glow by emissive and the glow pass. Dark and silent in the blackout (no prompt, E
+does nothing); when the ship reaches full power the strips come up over 0.7 s and the tube opens
+from a line into the attract mode.
+
+**Decisions to check.**
+- **Screen 16:10, 480 × 300 logical pixels**, drawn in whole pixels with smoothing off and scaled
+  nearest-neighbour (the brief's example was 960 × 600; half of it keeps a 5 × 7 pixel font readable
+  across the room and makes the canvas upload trivial).
+- **The tube's power-on line is drawn on the screen at the start of the move**, where a player can see
+  the machine wake, and the hand-off itself is a 150 ms cross-fade with a faint flare (only if the
+  flash guard allows one; none under reduced motion). Leaving: the picture collapses to a line, then a
+  dot, as the camera backs away.
+- **The camera stops 30 cm from the glass at 62° and any 16:9 window**: `fitDistance` in
+  `session/fit.ts`, d = max(h / (2 tan(fov/2)), w / (2 tan(fov/2) · aspect)) × 1.03, which leaves 3 %
+  of bezel on the limiting side. On windows wider than 16:10 the cabinet's own bezel shows either side
+  (pillarboxed); the page element is put exactly over the screen's projected rectangle.
+- **Esc during the move in** is remembered and the visit turns straight round once the screen is up.
+- **Initials are asked for whenever a score makes a top five.** HULL BREAKER's and CARGO SHIFT's
+  tables have room (three and two crew scores), so any finished run makes them. CARGO SHIFT keeps one
+  entry for the player, raised in place as stars are earned; the initials are asked for only the
+  first time.
+- **A player's score is stamped "D24 · hh:mm"** (Day 24, the day after the event, at the clock's time).
+- **The scores are the machine's, not the playthrough's**: saved under their own key
+  (`kethra_arcade_v1`, through `SaveSystem.readArcade`/`writeArcade`, safe when storage is blocked),
+  so a new game keeps them.
+- **The clue.** SVL is the survey lead (the player, LORE.md). SVL's PERIMETER run at 02:09 on Day 23,
+  five minutes before the doors were locked, is first in the table and on the attract mode twice a
+  round. Nothing explains it.
+- **CARGO SHIFT's lift catches only the PRIORITY crate**; plain crates slide over it as over deck.
+  Holds unlock in order; stars are 3 at the fewest moves, 2 within three more, 1 otherwise.
+- **The eight holds were laid out by hand from layouts a solver-guided search turned up**
+  (random layouts improved one change at a time towards a longer shortest solution), then chosen for
+  a steady climb: 3, 4, 6, 7, 9, 11, 13 and 15 moves, each re-solved by the unit test.
+- **PERIMETER: debris reaching a broken segment damages the nearest whole one beside it** (the brief
+  leaves it open), so a breach spreads rather than being safe. Holding fire keeps firing at the
+  0.18 s rate. Kits come every 38 to 52 s after the first at 35 s.
+- **HULL BREAKER**: the bounce leaves the sled at up to 62° from straight up at its very end; the
+  probe starts at 170 px/s and gains 2.2 px/s a plate to 330; a conduit's chain breaks armoured
+  neighbours outright.
+- **Mouse in PERIMETER aims the emitter at the pointer**; the keys turn it and take over until the
+  mouse moves again.
+
+**Input** (`InputManager`): an arcade context. While it is on, a capture-phase listener on the window
+takes every key first and gives it to the arcade alone (Ctrl/⌘ shortcuts and F5, F11, F12 still reach
+the browser); mouse buttons and movement do not reach the game; the mouse is never captured. The pause
+menu refuses to open in it. Clicks land on a full-window layer over the game and act only inside the
+screen. Losing window focus pauses a running game. Leaving restores the context, clears held keys and
+owed mouse movement.
+
+**Loading.** The arcade itself (menu, games, sound, the move) is a 53 kB chunk loaded on first E, or
+quietly 8 s after the ship has power. The cabinet's builder and the attract mode are their own chunks
+too, fetched while the title waits and the ship builds behind its cover. The first download grows by
+7.0 kB (the host, the input context, the strings): 1,444.6 kB to 1,451.6 kB, measured from the build
+manifest.
+
+**Tests** (all run on this sandbox's software renderer):
+| Check | Result |
+|---|---|
+| `node tools/test-arcade-rules.mjs` (new) | 91 passed: the three games' rules, the eight holds solved with their fewest moves, the score tables and the clue, the screen fill at four window shapes |
+| `node tools/test-arcade.mjs` (new) | see the summary in this entry's last table; screenshots in `docs/screens/arcade/` |
+| `npx tsc --noEmit -p .`, `npm run build` | clean |
+| `test-bypass`, `test-relink`, `test-clearance`, `test-endings`, `test-hidden` | all passed |
+
+**Performance.** No real-time light was added. The attract mode is painted at most ten times a second
+and only while the Commons is drawn, within 26 m and inside the view. While a game is up the 3D view
+is paused (its last frame stays); the arcade's drawing allocates nothing per frame. Every program
+the cabinet needs is compiled with the ship: a whole visit compiles none (the test waits for the
+ship's own background upgrade of its lights' shaders to settle, then counts). Draw calls and
+triangles for the Commons views with the cabinet are in `docs/PERF_LOG.md` (2026-12-16) against the
+same views on the commit before it. Frame times could not be judged here: the software renderer
+takes 0.5 to 2 s a frame for the ship with or without the arcade, so "no frame over 50 ms entering or
+exiting" needs a real laptop.
+
+**Remaining.**
+- The first pushes were refused (`403`) until the Claude GitHub App could reach the repository;
+  the branch was pushed on 2026-12-22 and fast-forwarded into `master` for Vercel's production build.
+- No frame-time measurement on real hardware (above), and no person has played the games.
+- **To undo:** revert the D-55 commits; the cabinet alone is `5e50af9` (and the extinguisher's move
+  with it).
+
+### D-56 · ADD · ORION's walking frame: the ship's companion on the deck with the player (DESIGN §10.5) — *Done 2026-12-22 and 23 on branch claude/gifted-knuth-p235ee; merged into `master` on 2026-12-23 at the owner's request in two parts (pull request 2, merge `8fbf20e`; then the rest of its review's fixes), so Vercel's production site has it; reversible*
+
+The brief is §10.5 of `docs/DESIGN.md`, added there word for word by this work: a robotic companion
+that is physically present, walks on four articulated slabs, finds its own way, guides when asked
+and is never needed. The brief named two reference pictures (a map of a ship's rooms, and a model
+of a slab-built robot for how such a body moves). Neither is in the repository, and the frame is
+its own design: no borrowed name, lettering, logo or line. ORION was already the ship's voice
+(the captions the director puts up through `orionSays`); this gives it a body.
+
+**The body** (`src/ship/orion/body.ts`, `rig.ts`). Four slabs of dark painted steel side by side on
+one axle, each 0.2 m wide, 0.26 m deep and 1.56 m tall, the axle 1.26 m off the deck. A slab is a
+sleeve that swings about the axle, a leg that slides out of the sleeve, and a flat pad on the leg's
+ankle: thirteen rigid pieces. No head, face or hands; what it is doing shows in how it stands, in a
+few small lamps (amber, cool white) and in a display the size of a hand. It is one mesh with one
+material: one draw call and 800 triangles on every tier. The lamps are not lights: lighting one is
+writing a texel of an eight-texel strip that the lamp faces read as emissive.
+
+**The walk** (`gait.ts`). The outer pair of slabs and the inner pair take turns as legs. A pad that
+is on the deck is kept as a place in the ship and never worked out again while it stays down; the
+body is carried over it, and that leg's angle and length are whatever reaches it from the axle. So
+a planted pad cannot slide at any speed or frame rate (the test measures the slip over eleven walks
+at 10 to 240 frames a second: 3.7e-15 m at most, which is rounding). The pair in the air comes
+forward by how far the body has come, not by the clock. It gathers and sheds speed (`ACCEL` 3,
+`DECEL` 3.6 m/s²), turns on the move where the deck it would swing over is clear, and otherwise
+stops and turns on the spot.
+
+**The way** (`nav.ts`). Nothing is drawn by hand. Which rooms to go through, and by which openings,
+comes from `shipLayout`'s own zones and portals; a shut door is never one of them. How to cross each
+room comes from a grid of 0.25 m squares laid over the deck at run time from the player's own
+colliders, each square knowing how far it is from the nearest solid thing. A way keeps 0.8 m off
+walls and furniture where there is a way that does, 0.56 m where there is not, and goes through a
+doorway on its centre line. When a locked door opens the grid is built again. The first few readings
+and routes of a session, slow while the browser compiles the code for them, are made behind the
+loading cover. The arcade cabinet that master gained while this was being made needed no change
+here: its colliders are in the same list.
+
+**What it does** (`mind.ts`). It sleeps through the blackout in the Commons beside Electrical's
+doorway, stands up when the ship has full power, comes over once, and after that stands about
+nearby. Look at it and press E for its card: **1** Where do I go? (it points and says which way),
+**2** Lead me there (it walks ahead, about 4 m in front, stops and looks back when the player drops
+7.5 m behind, goes on when they are within 4.5 m, and at the place steps to one side and shows the
+thing), **3** Walk with me (it follows, stopping 2.1 m short and to one side). Following or leading,
+the card offers Stay here, and there it stays until it is asked for something else. E again puts
+the card away. It steps out of the way of a player walking
+at it, does not stand about in doorways or where the player stands to use something, and offers a
+lead, once for each thing, to a player who has walked 150 m and come no nearer what they are to do
+next; what they walk in its company, or about the aft check it asks for, is not counted. Where its
+only way on is through the place the player stands, it stops short of them and says so.
+
+**What it says** (`lines.ts`, the `orion.*` strings). Twelve words at most, like the rest of
+ORION's. A line that names something is held back until the player has found that thing for
+themselves: each is gated on the story's beat or on the rooms the minimap has seen, and the test
+holds every line it can say, by every route, against a list of the story's secrets written from the
+story and not from those gates. One line at a time, and a choice from its card is answered at once,
+in the place of what it was saying. A remark it makes once is counted as said when it has been up
+for most of its time, not when it begins; the flag for it goes into the save the story next writes,
+and saying it writes none.
+
+**Sound** (`src/audio/orionSounds.ts`). Synthesized like the rest of the game's: a pad coming down,
+a servo as a slab lifts or the frame turns, a click at rest, two soft notes as it is hailed or
+speaks and a faint hum awake, on the effects bus and placed where the frame stands.
+
+**Joined to the game** (`Orion.ts`, the only file of these that knows the scene). The existing
+files it touches, each by a few lines: `InteractionSystem` (a target may now say it `yields`: it is
+offered only when nothing else is), `controls.ts` (1, 2, 3 for the card), `GameFlow` (makes and
+removes it with the director), `WakeDirector` (its minimap view is readable), `Minimap` and
+`SettingsPanel` (four small bars where it stands, and a switch for them), `src/ui/orion.ts`
+(`orionSays` returns how long its line is up).
+
+**Decisions to check.**
+- **It is not a collider.** The player can walk through it. It keeps out of the way instead, so it
+  can never trap anyone in a doorway. A solid companion that the player has to push past was judged
+  the worse fault in a game with no jump over it.
+- **It stops and turns at a sharp corner** rather than cut it, and takes a rounded corner at
+  1.7 m/s. Following a player who doubles back, that costs it time; it does not cost the player any.
+- **A player standing in its way it goes round, 1 m off, when there is room; one walking, or with
+  no room to pass, it stops 1.3 m short of.** It looks for a way round only when they are in the
+  way it would have taken.
+- **E on it gives way to every other target**, so with the frame between the player and a door,
+  E is the door's.
+- **Told to stay, it keeps its offer of help to itself as well**: the offer would walk it across the
+  ship to the player. And while the aft check is unfinished, a player aft of the Commons is taken to
+  be about it, not lost, for the first 250 m they walk there (twice the round of its four places).
+- **A choice from its card is answered at once**, in the middle of whatever it was saying. A remark it
+  makes once, cut short so before most of it has been read, it makes in full another time.
+- **It has one collar lamp, over its display.** It had two, level and alike, which could be read as a
+  pair of eyes, and the brief asks for none.
+- **The story's own ORION lines are the frame's too, to look at**: while one is up, wherever it was
+  said from, the frame shows the lamps it talks with.
+- **While the game has the player's attention** (a puzzle, a seat, a cinematic, a tutorial prompt
+  or coach mark, a change of scene, the arcade) it comes to rest, offers nothing and says nothing;
+  while another line is up it waits its turn.
+- **Far from the eye** (over 14 m) the body is posed twenty times a second, the whole of it
+  together, and out of sight not at all.
+- **Every line of §10.5 is a row** of `docs/ORION_CHECKLIST.md` (114 rows), with the symbol that
+  implements it and the check or picture that proves it; the last check of
+  `tools/test-orion.mjs` fails if the two drift apart.
+- The brief's "§13" for the budgets is §7 of `docs/DESIGN.md` (Performance tier 150 draw calls and
+  150,000 triangles; Quality 350 and 300,000). The branch is the one this session was given, not
+  the `feature/orion-companion` the brief suggested.
+
+**Review.** The finished change was reviewed against every line of the spec by a panel set to find
+fault: 51 findings, 49 confirmed, one refuted, one left to judgement (the collar lamps, above). The
+gravest were fixed before the first merge: the walk swinging into what stood beside it when its way
+changed at speed; braking straight on into the status column; walking onto a standing player when
+following; a dead stop from walking speed; on/off turning; "That way is locked" said with no door in
+the way; a player standing by the thing it led to being walked into.
+
+The rest were fixed after it, each fault in what it does with a check seen to fail first: "Stay
+here" not kept to; a player about the aft check, or walking in its company, taken for lost; its card
+lost when it was hailed at pace; a remark cut off by its own answer and never made again; waiting in
+the mouth of a doorway; a word about sealed doors before the player had tried one; the body drawn
+late on coming back into view; pads passing through one another in a turn; a leg asked for more than
+its travel; places that could be reached and were said not to be. A dozen findings were about the
+tests themselves, which could not fail for what they were named for: a puzzle check that watched a
+paused game, lamp checks that read the name of a state, a list of secrets that repeated the rules it
+was to hold to account.
+
+The fixes, put together, were then reviewed the same way by four more, each with an angle of its own
+(what it does, the walk and the way, its words and the rules, whether the tests tell the truth).
+They found faults the fixes had brought or left: a lead asked for by a player in its way dropped as
+it began, once a session was a minute old; a choice from its card kept waiting behind its own
+remark; a slab raised in silence and lowered before the words came; a turn that wound up and stopped
+dead as it came to rest. Those are fixed too, and held to checks.
+
+**Tests** (this sandbox, software renderer):
+| Check | Result |
+|---|---|
+| `node tools/test-orion.mjs` (new) | 259 pass, 0 fail: the walk at four frame rates, the way over the ship's own layout, what it does with a player to mind, what it may say, and that this decision's checklist and its checks agree |
+| `tools/test-orion-flow.mjs --software-gl` (new; the real game in a browser, nine sections) | 274 pass, 0 fail |
+| `npx tsc --noEmit -p .`, `npm run build` | clean |
+| `test-relink`, `test-bypass`, `test-clearance`, `test-endings`, `test-arcade-rules`, `test-hidden` | all passed |
+| `smoke`, `test-arcade`, `collision-check`, `test-resilience`, `test-title` | all passed |
+| `test-wake-flow` (the whole story, opening to end screen, with the frame aboard), `test-aft-check`, `test-opening-skip` | 108, 38 and 14 pass; one check fails in each, "no console warning", on the software renderer's own messages, as it does without the frame |
+| `test-levels` | 37 pass, 1 fail: the room hum it should not hear in the Watch Room is read before this machine has drawn that room. Given two seconds of play it has stopped. The build from before the frame fails the same check |
+| `test-low-merge` | its half for the ship built for the Performance tier: 22 pass, 2 fail, two views 1 and 14 pixels over its limit at the size it was run (below), the same two by the same number on the build from before the frame. Its other half was not run to the end |
+| `stress_tests` | saves and reduced motion: 58 pass, and the console check as above. The input scene passes its first 8 checks; its fourth page then never gets through loading here, the first three still open and drawing in the same one software renderer. The build from before the frame stops at the same line |
+
+The older browser tests give the game fixed numbers of real seconds, and this machine draws about
+one frame of it a second. Those that need it were run, unchanged, with the page's pixel ratio at a
+quarter or a tenth: the same page and the same game, in fewer pixels. So were six of the new browser
+test's nine sections; the other three, the one that reads the minimap's pixels among them, were run
+at full size.
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-23, against a build of `master` from before it). One
+draw call and at most 800 triangles more in a view, on both tiers, and every one of the 19 lit views
+inside both budgets with it: the nearest to a limit is the Watch Room passage on the Performance
+tier, 148 draw calls of 150, which was 147. Its whole update takes 0.723 ms of a frame on average
+while it follows, on a processor slowed 6 times.
+
+**Remaining.**
+- Nobody has judged by eye or ear how the walk feels, how it sounds or how its lines read, and
+  frame time needs a real GPU: `docs/PLAYTEST_REPORT.md` has a row for it.
+- **To undo:** revert the second merge, then `git revert -m 1 8fbf20e`.
+
+### D-57 · CHANGE · Living engines and finished rooms: two working drives, a Med Bay with the crew in it, and a room behind every door — *Done, 2026-12-23, branch feat/engines-and-rooms (from `79c6f02`), pushed; `master` at `adc3dc3`, with the arcade (D-55) and ORION's frame (D-56), merged into it the same day; not merged into `master`. Its commits before that merge call this D-55*
 
 The brief ("Living engines and finished rooms") asks for the two engine rooms to become machinery
 and for every sealed, empty or thin room to be finished, all of it optional to visit. This is the
@@ -1899,6 +2159,29 @@ three puzzles' rules, `test-endings`, smoke 6 of 6 and the stress suite 3 of 3, 
   desktop for the build before). The walks are all inside their 15 s. The owner's answer, 2026-12-23: only
   a minimum matters.
 
+**Together with the arcade and ORION's walking frame.** `master` gained both while this was being made
+(83 commits). What had to change for the three to be one ship:
+
+- *ORION goes into the eight rooms.* A door that opens by itself parts for the frame when its way goes
+  through it, and waits for it to be clear; it does not open for its only standing by, which would show
+  and draw the room behind for nothing (`AutoDoors.guest`, `OrionMind.goesBy`).
+- *It knows the rooms*: a name for each, and one remark in each, said only once the player has seen in
+  (`orion.place.*`, `orion.room.*`). None says anything of the two asleep, the locks or the signal.
+- *While the player is settled in a seat it says and offers nothing*, as in the helm's or the gunner's,
+  so E is theirs to get up with. Looking round a room nobody has to visit is not taken for being lost.
+- *Somewhere to stand*: in the passages the eight doorways left it none, so it keeps half as far off
+  those as off the others (`ORION.MOUTH_AUTO`).
+- *Reading the deck again as a door opens takes 4 ms here, from 7 on `master`* (and 9 before this): what
+  never moves is read once (`OrionNav.settle`). The same map, square for square.
+- *The arcade* stands beside the Survey Office's door with nothing in the way: the herb bed moved 1.3 m
+  aft to leave the deck before it clear.
+- *Tests.* `test-orion` asked about sealed doors, and tried every set of rooms a player could have seen,
+  which eight more rooms made 166,000: each optional room is now put to the least and the most of the
+  rest. It can be run in parts (`--part=1/4`). Two browser tests read the page a frame too early on a slow
+  machine, and three walks of the player's went through furniture that is new.
+
+For the team to check here: the eight remarks ORION makes in the new rooms, which are written in its voice.
+
 **Not met, or not done.**
 
 - "No frame over 50 ms" in the Staff Room, the Crew Quarters, the Survey Office, Comms and the engine
@@ -1911,4 +2194,3 @@ three puzzles' rules, `test-endings`, smoke 6 of 6 and the stress suite 3 of 3, 
 - No person has played it.
 - LORE.md still puts the cold-sleep berths in "section 4-B (sealed behind the breach)". The brief puts them
   in the Med Bay. LORE.md is the team's and was not changed.
-

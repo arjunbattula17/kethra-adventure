@@ -24,7 +24,7 @@ interface Pose {
 }
 
 /**
- * What E does in the rooms nobody has to visit (DECISIONS D-55). Each room names its own uses
+ * What E does in the rooms nobody has to visit (DECISIONS D-57). Each room names its own uses
  * (zoneKit.ts, Use); this gives them the prompt, ORION's lines and the sitting down. None of it is on
  * the way to the helm: it is there for a player who goes looking, and nothing here changes a beat.
  *

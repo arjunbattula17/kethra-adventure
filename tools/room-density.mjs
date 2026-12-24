@@ -1,4 +1,4 @@
-// How full each of the ship's rooms is (DECISIONS D-55): its floor area, how many separate things stand
+// How full each of the ship's rooms is (DECISIONS D-57): its floor area, how many separate things stand
 // or hang in it, how many that is to 10 square metres, and the largest empty rectangle left on its
 // floor once two metres of walking lane is kept clear from every doorway to every other and to what
 // the room is for. A room under 1.5 things to 10 m², or with more than 30 m² empty in one piece outside

@@ -278,6 +278,28 @@ from 500 to 334 (350) (DECISIONS D-40).
 - *"What if shadows are on?"* Merged pieces would share shadow settings, so on a machine drawing
   shadows the pieces are kept apart by their shadow settings as well.
 
+## ORION's walking frame (`src/ship/orion/`)
+**What:** ORION, the ship's voice, has a body: four steel slabs on one axle that walk the deck with
+the player. Asked (E on it, then 1, 2 or 3), it says which way the next thing is, leads there, or
+walks along. `body.ts` draws it, `gait.ts` walks it, `nav.ts` finds its way, `mind.ts` decides
+what it does, `lines.ts` what it may say, and `Orion.ts` joins them to the game.
+**Why:** the design asks for a companion that is in the room (DESIGN §10.5), and a first-time
+player who is lost has someone to ask. It is never needed, so it cannot break the game
+(DECISIONS D-56).
+- *"How does it walk without its feet sliding?"* A pad that is on the deck is kept as a fixed
+  place in the ship. Each frame the body moves, and the leg's angle and length are worked out from
+  the body back to that place. Playing a walk animation and sliding the body along does it the
+  other way round, which is why feet skate. The slabs take turns in pairs, outer and inner.
+- *"How does it know where to go?"* From the data the ship is built from: the rooms and doorways in
+  `shipLayout.ts` say which rooms to go through, and a grid laid over the player's own colliders
+  says how to cross each room without touching anything. Nobody drew its paths, so the arcade
+  cabinet, added later, needed no change to it: the cabinet's colliders are in the same list.
+- *"What if it gets in the way, or the player ignores it?"* It is not solid, it steps aside when
+  you walk at it, it does not stand about in doorways, and E on it gives way to anything else you
+  could use. While a puzzle, a cinematic or a prompt has you, it stands still and says nothing.
+  One section of its test does every objective from the first locked door to the helm without
+  once using it.
+
 ## The seams test (`stress_tests/s15-seams.mjs`)
 **What:** the stress scenario for where the two branches' work met (2026-10-25): no look prompt
 over MG1's win, a held Enter on Chapters not replacing your save, the first jump after a skip,

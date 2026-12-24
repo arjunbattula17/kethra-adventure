@@ -1,4 +1,4 @@
-import { BOW, CONSOLE, DOME, LANDMARKS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS } from '../ship/interior/shipLayout';
+import { BOW, CONSOLE, DOME, LANDMARKS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, zoneAt } from '../ship/interior/shipLayout';
 import type { LockedId, Portal, ZoneId } from '../ship/interior/shipLayout';
 import { BINDINGS } from '../content/controls';
 import { ARROW } from '../content/tuning';
@@ -24,11 +24,15 @@ export interface MapView {
   free: boolean;
   /** The aft check's four places (ship/wake/beats.ts): marked once the ship has power and their room has been seen. */
   checks: readonly { zone: ZoneId; x: number; z: number; done: boolean }[];
+  /** ORION's walking frame (ship/orion), or null while there is none to mark. */
+  orion: { x: number; z: number } | null;
+  /** The way ORION has just told the player, as `count` corners, x then z; null once it has faded. */
+  way: { points: ArrayLike<number>; count: number } | null;
 }
 
 /** How much of the ship the map shows: this many metres from the player to each edge. */
 const REACH = 24;
-const COLORS = { wall: '#5d666f', floor: 'rgba(93, 102, 111, 0.16)', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${ARROW.COLOR.toString(16).padStart(6, '0')}` };
+const COLORS = { wall: '#5d666f', floor: 'rgba(93, 102, 111, 0.16)', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${ARROW.COLOR.toString(16).padStart(6, '0')}`, orion: '#cfe4ff' };
 
 /** Each zone's outline in plan, as the walls between its openings: [x0, z0, x1, z1] runs. */
 const WALLS = new Map<ZoneId, [number, number, number, number][]>();
@@ -75,8 +79,10 @@ for (const id of ZONE_IDS) {
  * what it is known by (shipLayout.ts, LANDMARKS). Once the ship has power, a locked door is a red bar
  * with a padlock, an opened one a gap with the padlock standing open, and a door that opens by itself
  * two short bars with a gap between them: they differ in shape as well as colour. Before that every
- * shut door is plain wall. The player is an amber arrow; the objective is a pulsing dot in the 3D arrow's yellow,
- * held at the map's edge while it is further away than the map reaches.
+ * shut door is plain wall. The player is an amber arrow; the objective is a pulsing dot in the 3D arrow's
+ * yellow, held at the map's edge while it is further away than the map reaches. ORION's walking frame is
+ * four short cool-white bars (Settings can leave it off), and a way it has just told the player is a
+ * dotted line; both are drawn only in rooms the player has seen.
  *
  * M hides and shows it, as does Settings; it is away during cinematics and puzzles.
  */
@@ -286,6 +292,44 @@ export class Minimap {
       g.arc(cx, cy, 4.5 + 4 * pulse, 0, Math.PI * 2);
       g.stroke();
       g.globalAlpha = 1;
+    }
+
+    // The way ORION told: dots along it, in the objective's yellow, through the rooms seen so far.
+    if (view.way && view.way.count > 1) {
+      const { points, count } = view.way;
+      g.strokeStyle = COLORS.objective;
+      g.lineWidth = 1.6;
+      g.lineCap = 'round';
+      g.setLineDash([0.1, 5]);
+      g.beginPath();
+      let drawing = false;
+      for (let i = 0; i < count; i++) {
+        const zone = zoneAt(points[2 * i], points[2 * i + 1]);
+        const [px, py] = at(points[2 * i], points[2 * i + 1]);
+        if (zone === null || !view.seen.has(zone)) drawing = false;
+        else if (drawing) g.lineTo(px, py);
+        else {
+          g.moveTo(px, py);
+          drawing = true;
+        }
+      }
+      g.stroke();
+      g.setLineDash([]);
+      g.lineCap = 'butt';
+    }
+
+    // ORION's walking frame: four bars side by side, as it stands, on whole pixels so they stay four.
+    if (view.orion && SettingsPanel.hud('orionMarker')) {
+      const zone = zoneAt(view.orion.x, view.orion.z);
+      const [cx, cy] = at(view.orion.x, view.orion.z);
+      if (zone !== null && view.seen.has(zone) && Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2)) < size / 2 - 8) {
+        const mx = Math.round(cx);
+        const my = Math.round(cy);
+        g.fillStyle = '#07080a';
+        g.fillRect(mx - 7, my - 5, 13, 9);
+        g.fillStyle = COLORS.orion;
+        for (let bar = 0; bar < 4; bar++) g.fillRect(mx - 6 + bar * 3, my - 4, 2, 7);
+      }
     }
 
     // The player: an amber arrowhead pointing where the view points.

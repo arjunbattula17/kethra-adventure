@@ -44,6 +44,7 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Hide or show the controls panel | `H` `Click its tab` |
 | Hide or show the minimap | `M` |
 | Sound on or off | `N` `Click the speaker` |
+| ORION: choose from its card | `1` `2` `3` |
 | Power bus: draw a wire | `Mouse drag` |
 | Power bus: move the cursor | `←` `→` `↑` `↓` |
 | Power bus: pick up or put down a wire | `Space` |
@@ -56,11 +57,17 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Debris laser: aim | `Mouse` `W` `A` `S` `D` `←` `→` `↑` `↓` |
 | Debris laser: fire | `Click` `Space` |
 | Debris laser: aim assist on or off | `T` `Click its button` |
+| Arcade: step up to the screen | `E` |
+| Arcade: move the choice, steer, aim | `W` `A` `S` `D` `←` `→` `↑` `↓` `Mouse` |
+| Arcade: choose, fire, launch | `Enter` `Space` `Click` |
+| CARGO SHIFT: undo, reset the hold | `Z` `Backspace` `R` |
+| Arcade: pause, back, leave | `Esc` |
 
 - **Look around:** Click the game first to capture the mouse. Looking is with the mouse only.
 - **Interact:** When a prompt appears at the centre of the screen.
 - **Hide or show the controls panel:** The tab on the panel’s edge folds it to the screen’s left edge and back.
 - **Sound on or off:** The speaker button is in the top right corner. Volume sliders are in Settings.
+- **ORION: choose from its card:** Look at ORION’s walking frame and press E to ask it something. E again puts the card away. It never has to be used.
 - **Power bus: draw a wire:** Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.
 - **Power bus: pick up or put down a wire:** On a breaker, a system or the end of a wire; the arrow keys then extend it.
 - **Door lock: touch the feed to a wire:** Drag the feed’s copper end onto a wire’s end, or click the wire’s end.
@@ -69,6 +76,8 @@ pause menu. While you play, the keys you need right now are also listed on the l
 - **Debris laser: aim:** The turret does not walk, so the movement keys turn it.
 - **Debris laser: fire:** Hold to keep firing.
 - **Debris laser: aim assist on or off:** With aim assist on the turret turns to the nearest rock by itself. Press Space to fire.
+- **Arcade: step up to the screen:** At the crew’s arcade cabinet in the Commons, once the ship has power. It is optional and never on the way.
+- **Arcade: pause, back, leave:** In a game Esc pauses it; Esc again goes to the arcade’s menu; Esc on the menu steps back from the cabinet.
 
 Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 

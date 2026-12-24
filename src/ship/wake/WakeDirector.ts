@@ -24,6 +24,7 @@ import { coachSeen } from '../../ui/CoachMark';
 import { rate, totalMistakes } from './performance';
 import type { EndingId, PuzzleId } from './performance';
 import { PanelManager } from '../../ui/PanelManager';
+import { ArcadeHost } from '../../arcade/ArcadeHost';
 import { gameState } from '../../core/GameState';
 import { SaveSystem } from '../../core/SaveSystem';
 import { bus } from '../../core/EventBus';
@@ -89,12 +90,15 @@ export class WakeDirector {
   private readonly arrow: ObjectiveArrow;
   private readonly chevron = new EdgeChevron();
   private readonly minimap = new Minimap();
-  /** What the minimap draws, refilled each frame rather than made anew. */
   private readonly seen = new Set<ZoneId>();
   private readonly opened = new Set<LockedId>();
   /** The aft check's four places, for the map: filled in once the ship is there to ask (the constructor). */
   private readonly mapChecks: { id: AftCheckId; zone: ZoneId; x: number; z: number; done: boolean }[] = [];
-  private readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false, checks: this.mapChecks };
+  /**
+   * What the minimap draws, refilled each frame rather than made anew. ORION's walking frame
+   * (ship/orion) reads what has been seen from it, and puts itself and the way it tells on it.
+   */
+  readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false, checks: this.mapChecks, orion: null, way: null };
   private readonly mapObjective = { x: 0, z: 0 };
   private readonly fault: Fault;
   private readonly relink: RelinkPanel;
@@ -119,6 +123,8 @@ export class WakeDirector {
   private tutorial: Tutorial | null = null;
   /** The pilot has taken the seat: the music is the finale's from here. */
   private atHelm = false;
+  /** OFF-WATCH, the crew's arcade in the Commons (src/arcade, DECISIONS D-55): optional, never on the way. */
+  readonly arcade: ArcadeHost;
 
   constructor(scene: ShipInteriorScene, opts: { onHelm: () => void }) {
     this.scene = scene;
@@ -138,6 +144,9 @@ export class WakeDirector {
     });
     for (const id of AFT_CHECKS) this.mapChecks.push({ id, zone: id, x: scene.ship.aft[id].x, z: scene.ship.aft[id].z, done: false });
     this.rooms = new RoomActions(scene, () => !this.directing && !this.tutorial?.active && reached(this.beat, 'doorA'));
+    // While the arcade has the player, the director holds as it does for a cinematic: no prompts, no
+    // arrow, no idle hints.
+    this.arcade = new ArcadeHost(scene, { hold: (on) => (this.directing = on) });
     this.register();
     this.unhook.push(scene.addFrameHook((_elapsed, dt) => this.update(dt)));
   }
@@ -192,6 +201,16 @@ export class WakeDirector {
         }),
       );
     }
+    // OFF-WATCH: optional, dark until the ship has power, and never during a cinematic or a tutorial prompt.
+    this.unhook.push(
+      scene.interaction.register({
+        object: ship.arcade.target,
+        label: t('prompt.arcade'),
+        range: 1.8,
+        enabled: () => idle() && lit() && this.arcade.ready,
+        onInteract: () => this.arcade.enter(),
+      }),
+    );
     // The aft check: optional, and like the doors nothing answers before the ship has power.
     for (const id of AFT_CHECKS) {
       for (const object of ship.aft[id].targets) {
@@ -1124,6 +1143,7 @@ export class WakeDirector {
     this.bypass.A.dispose();
     this.bypass.B.dispose();
     this.clearance.dispose();
+    this.arcade.dispose();
     this.arrow.dispose();
     this.chevron.dispose();
     this.minimap.dispose();

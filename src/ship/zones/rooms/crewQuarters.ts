@@ -12,7 +12,7 @@ import { t } from '../../../content/strings';
 import { V, deckPaint, finish, handwritten, hangingCloth, planks, plate, seat, solid, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * The Crew Quarters (DECISIONS D-55), off the Commons by the lockers: a short corridor with the ship's
+ * The Crew Quarters (DECISIONS D-57), off the Commons by the lockers: a short corridor with the ship's
  * crest lit at the end of it, and three cabins opening off one side, each a bunk, a locker, a desk that
  * folds down, and whatever its owner could not leave behind. Carrow's smells of oil. Mbeki's is tidy. The
  * third is the player's, and the bed has not been slept in.

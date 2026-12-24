@@ -16,6 +16,11 @@ export interface Interactable {
   range: number;
   onInteract: () => void;
   enabled?: () => boolean;
+  /**
+   * A target that gives way to every other: it is offered only with the crosshair on it, and only
+   * when nothing else is on offer.
+   */
+  yields?: boolean;
 }
 
 function resolveLabel(it: Interactable): string {
@@ -104,7 +109,7 @@ export class InteractionSystem {
     targets.length = 0;
     let maxRange = 0;
     for (const it of this.interactables) {
-      if (it.enabled && !it.enabled()) continue;
+      if (it.yields || (it.enabled && !it.enabled())) continue;
       active.push(it);
       targets.push(it.object);
       if (it.range > maxRange) maxRange = it.range;
@@ -159,6 +164,8 @@ export class InteractionSystem {
       }
     }
 
+    if (!best) best = this.yielding();
+
     const label = best ? resolveLabel(best) : null;
     if (best !== this.currentTarget || label !== this.currentLabel) {
       this.currentTarget = best;
@@ -169,5 +176,18 @@ export class InteractionSystem {
     if (this.currentTarget && InputManager.wasJustPressed('KeyE')) {
       this.currentTarget.onInteract();
     }
+  }
+
+  /** The target that gives way, if the crosshair is on one within its range. */
+  private yielding(): Interactable | null {
+    const rayHits = this.hits;
+    for (const it of this.interactables) {
+      if (!it.yields || (it.enabled && !it.enabled())) continue;
+      rayHits.length = 0;
+      this.raycaster.far = it.range;
+      this.raycaster.intersectObject(it.object, true, rayHits);
+      if (rayHits.length > 0) return it;
+    }
+    return null;
   }
 }

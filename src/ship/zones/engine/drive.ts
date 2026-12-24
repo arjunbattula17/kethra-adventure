@@ -10,7 +10,7 @@ import { PISTONS } from './clock';
 import type { DriveClock } from './clock';
 
 /**
- * An engine room's own directions (DECISIONS D-55): `u` metres outboard of the inboard wall, `y` up
+ * An engine room's own directions (DECISIONS D-57): `u` metres outboard of the inboard wall, `y` up
  * and `s` metres aft of the fore wall. The two rooms are mirror images across the ship's centreline,
  * and in these they are one description. Pieces are mirrored by where they stand, never by a negative
  * scale, which would turn their faces inside out.

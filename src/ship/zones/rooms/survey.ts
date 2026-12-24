@@ -11,7 +11,7 @@ import { t } from '../../../content/strings';
 import { V, arcSlab, ceilingLight, deckPaint, finish, handwritten, plate, seat, swivelChair, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * The Survey Office (DECISIONS D-55), off the Commons: what the ship was sent out to do, all of it in one
+ * The Survey Office (DECISIONS D-57), off the Commons: what the ship was sent out to do, all of it in one
  * room. A round table with the Kessic Drift standing over it in light, turning slowly, and among its few
  * stars one that is only a question mark. Look at it and it answers, a little.
  */

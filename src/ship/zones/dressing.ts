@@ -9,7 +9,7 @@ import { t } from '../../content/strings';
 import { V, handwritten, use } from './rooms/common';
 
 /**
- * What was added to the older rooms when tools/room-density.mjs found them thin (DECISIONS D-55): one more
+ * What was added to the older rooms when tools/room-density.mjs found them thin (DECISIONS D-57): one more
  * thing worth walking over to in each, what would stand round it, and a line from ORION for looking.
  * All of it keeps clear of the ways the levels are walked.
  *
@@ -22,8 +22,9 @@ import { V, handwritten, use } from './rooms/common';
 export function dressCommons(z: ZoneBuild): void {
   const { kit } = z;
   const { f } = kit;
+  // Aft of the line out from the arcade cabinet on the starboard wall (OFF-WATCH, D-55), which keeps its deck clear.
   const x = -5.35;
-  const zz = 28.7;
+  const zz = 30.0;
   const g = new THREE.Group();
   const W = 3.4;
   slab(g, W, 0.5, 1.0, f.composite, 0, 0.33, 0, 0.03);
@@ -66,8 +67,8 @@ export function dressCommons(z: ZoneBuild): void {
   }
   slab(round, 0.17, 0.012, 0.24, f.black, 0.0, 0.764, -0.22, 0.004).rotation.y = 0.5;
   const tx = -9.25;
-  stand(z, round, tx, 28.5, 0, { bare: true });
-  for (const a of [0.5, 2.6, 4.6]) stand(z, stool(kit, a > 4 ? f.clothRust : f.clothBlue, 0.47), tx + Math.cos(a) * 0.82, 28.5 + Math.sin(a) * 0.82, 0, { bare: true });
+  stand(z, round, tx, zz - 0.4, 0, { bare: true });
+  for (const a of [0.5, 2.6, 4.6]) stand(z, stool(kit, a > 4 ? f.clothRust : f.clothBlue, 0.47), tx + Math.cos(a) * 0.82, zz - 0.4 + Math.sin(a) * 0.82, 0, { bare: true });
 
   // ---- the port quarter, where the lockers used to run to: somewhere to keep fit on a year-long flight.
   const mat = new THREE.Group();
