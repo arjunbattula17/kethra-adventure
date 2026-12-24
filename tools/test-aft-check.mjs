@@ -50,7 +50,7 @@ const FROM = { cargo: [-1.7, 0], portEngine: [1.5, 0], stbdEngine: [-1.5, 0], dr
 const LABEL = { cargo: 'Check the hoist', portEngine: 'Check the port engine', stbdEngine: 'Check the starboard engine', driveCore: 'Check the drive core' };
 const LINE = {
   cargo: 'That case was mid-lift when the power went. The hoist brake held.',
-  portEngine: 'Engine one is banked and whole. It answers when the helm asks.',
+  portEngine: 'Engine one is banked and whole. It answers when it is asked.',
   stbdEngine: 'Engine two took the worst. Still whole. I can trim round it.',
   driveCore: 'Core is online. Containment held through all of it.',
 };

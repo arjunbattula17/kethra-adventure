@@ -8,7 +8,7 @@ import { getPointSprite } from '../../galaxy/spaceDressing';
  * specks of dust and spark from fixed pools. Neither allocates once built.
  */
 
-/** A rock model of mean radius 1, so a rock of radius `r` in the rules is drawn `r` across. */
+/** A rock model of mean radius 1: drawn at a scale of `r`, it is as big as the rules' rock of radius `r`. */
 export function unitRock(detail: number, seed: number, shape: RockShape, stretch: THREE.Vector3): THREE.BufferGeometry {
   // Nearly round: the rules meet a rock as a sphere, and a long thin one would be met where it isn't.
   const geo = rockGeometry(detail, seed, shape, { stretch });

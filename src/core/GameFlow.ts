@@ -12,6 +12,9 @@ import { WakeDirector } from '../ship/wake/WakeDirector';
 import { Orion } from '../ship/orion/Orion';
 import type { WakeOutroScene } from '../ship/WakeOutroScene';
 import type { ApproachScene } from '../ship/approach/ApproachScene';
+// Its styles come with the page's own, though its code comes later: a style sheet that fails to load on the way
+// is not asked for again, and the flight would have a display nobody could read.
+import '../ship/approach/approach.css';
 import { EndCard } from '../ui/EndCard';
 import { bus } from './EventBus';
 import { IdleWatch } from './IdleWatch';
@@ -23,6 +26,7 @@ import { AFT_CHECKS, aftChecked } from '../ship/wake/beats';
 import type { EndingId } from '../ship/wake/performance';
 import { coachShowing } from '../ui/CoachMark';
 import { PanelManager } from '../ui/PanelManager';
+import { PauseMenu } from '../ui/PauseMenu';
 import { LevelCard } from '../ui/LevelCard';
 import type { LevelCardEvent } from '../ui/LevelCard';
 import { ZoneBeds } from '../audio/zoneBeds';
@@ -324,7 +328,12 @@ export class GameFlow {
       this.leaveShip();
       this.director = new WakeDirector(scene, {
         onHelm: () => void this.go('outro', () => this.pullOut()),
-        onFlight: (line) => void this.go('flight', () => this.takeOff(line)),
+        onFlight: (line) =>
+          void this.go('flight', () => this.takeOff(line)).then((flying) => {
+            // Whoever has switched to another window meanwhile comes back to a menu, as at any other time
+            // (boot.ts, blur): during the change of scene there was none to open.
+            if (flying && !document.hasFocus()) PauseMenu.request();
+          }),
       });
       this.levelCard = new LevelCard();
       const beds = new ZoneBeds();
@@ -439,9 +448,10 @@ export class GameFlow {
     EndCard.show(ending, gameState.data.performance, { done: this.aftDone(), of: AFT_CHECKS.length });
   }
 
-  /** Straight aboard at a beat: Continue, a restart from the checkpoint, and the tools' ?beat=. */
-  private async boardAt(beat: Beat): Promise<void> {
+  /** Straight aboard at a beat: Continue, a restart from the checkpoint, and the tools' ?beat=. `at` may be asked for once the screen is covered. */
+  private async boardAt(at: Beat | (() => Beat)): Promise<void> {
     await UIManager.fadeToBlack();
+    const beat = typeof at === 'function' ? at() : at;
     // Begun again from the flight: the rooms it left aside go, as new ones are built.
     this.engine.dropAside();
     this.shipScene = this.newShip();
@@ -479,12 +489,17 @@ export class GameFlow {
 
   /** Pause menu: back to the last checkpoint, as it was saved. */
   async restartCheckpoint(): Promise<void> {
-    const beat = beatFromSave((f) => gameState.hasFlag(f));
+    const saved = () => beatFromSave((f) => gameState.hasFlag(f));
+    const beat = saved();
     if (!beat) return;
-    await this.go('ship', async () => {
-      SaveSystem.load();
-      await this.boardAt(beat);
-    });
+    // The save is read once the screen is covered: until then the scene goes on, and a rock that hit the ship
+    // under the fade would be put down to the player's record as it was at the checkpoint.
+    await this.go('ship', () =>
+      this.boardAt(() => {
+        SaveSystem.load();
+        return saved() ?? beat;
+      }),
+    );
   }
 
   canRestartCheckpoint(): boolean {

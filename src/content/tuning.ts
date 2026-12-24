@@ -280,47 +280,55 @@ export const BYPASS = {
 export const APPROACH = {
   // ---- How long it is.
   /**
-   * Seconds from setting off to Kethra, for a flight that is not begun again. The brief gives this game 35 to
-   * 45 s of a run that must end inside 4:30, and INTRO_SECONDS and ARRIVE_SECONDS come out of that too.
+   * Seconds from setting off to Kethra, for a flight that is not begun again. With INTRO_SECONDS and
+   * ARRIVE_SECONDS it comes to 45, the most the brief gives this game of a run that must end inside 4:30. Longer
+   * is also harder, as HITS has to last the whole way: one more hit for about every 9 seconds keeps it as it is.
    */
   SECONDS: 38,
   /** What the distance counter starts from. The counter and Kethra's size follow it; SECONDS alone sets how long it takes. */
   DISTANCE_KM: 80000,
 
-  // ---- How hard it is.
-  /** Hits the ship takes: the last one loses it, and the flight begins again. */
+  // ---- How hard it is. Where there are two numbers, the first is for the start and the second for Kethra. The
+  // three that change it most are HITS, GAP_MOVE and GAP. tools/test-approach.mjs says how a slow beginner does.
+  /** Hits the ship takes: the last one loses it, and the flight begins again. Fewer is harder, and 1 to 8 all work. */
   HITS: 4,
-  /** How fast the rocks come. */
+  /** How fast the rocks come. This changes how the flight looks and feels, not how long it is. */
   SPEED: [38, 74],
-  /** Seconds from one group of rocks to the next. */
+  /**
+   * Seconds from one group of rocks to the next. Shorter is harder down to about 1.6 and 0.9. Under that it gets
+   * emptier and easier: with no time to reach the next gap, rocks are left out so that there is still a way past.
+   */
   GROUP_SECONDS: [2.2, 1.2],
-  /** Rocks in a group. */
+  /** Rocks in a group: at most this many, and at least one. More than 6 adds little: there is no room for them. */
   ROCKS: [1, 6],
-  /** Their radius; each is up to 40 % more or less. */
+  /** Their radius; each is up to 40 % more or less. Much bigger ones make it easier, as fewer fit. */
   ROCK_SIZE: [2.3, 3.2],
   /** How fast they may drift sideways as they come. */
   DRIFT: [0, 4],
-  /** Every group leaves one gap this clear on all sides of the ship. */
+  /** Every group leaves one gap this clear on all sides of the ship. Narrower is harder. */
   GAP: [4.4, 2.2],
-  /** How far that gap is from the last group's: how much the ship has to move. */
+  /** How far that gap is from the last group's, at most: how much the ship has to move. Further is harder, up to about 18 and 13, which is as far as it can get in the time. */
   GAP_MOVE: [4, 9],
-  /** Lost this many times, the flight comes this much slower, and so again with every loss after, down to EASE_MOST (never said to the player). */
+  /**
+   * Lost this many times, the flight comes at EASE of its pace, and at EASE of that after the next loss, and so on
+   * down to EASE_MOST (never said to the player): 0.87 is 13 % slower each time, and 1 never slower.
+   */
   EASE_AFTER: 2,
   EASE: 0.87,
   EASE_MOST: 0.6,
 
   // ---- How it handles.
   /**
-   * The ship's top speed sideways, and about how long it takes to get there or to stop. The way through every
-   * group of rocks is proved for a ship at least this quick: keep them over 16 and under 0.13.
+   * The ship's top speed sideways, and how long it takes to get to two thirds of it, or to stop. The way through
+   * every group of rocks is proved for a ship at least this quick: 16 or more, in 0.12 or less.
    */
   STEER_SPEED: 24,
   STEER_RESPONSE: 0.1,
-  /** Following the mouse: how hard the ship is drawn to where it points. Kept near half of 1 / STEER_RESPONSE it does not swing past. */
+  /** Following the mouse: how hard the ship is drawn to where it points. Kept near half of 1 / STEER_RESPONSE it hardly swings past. */
   POINT_FOLLOW: 5,
   /** A captured mouse: how far across the lane one pixel of its movement points, at the default sensitivity. */
   POINT_PER_PIXEL: 0.03,
-  /** Half the width and half the height of the lane it may fly in. */
+  /** Half the width and half the height of the lane it may fly in. Smaller is easier; over about 20 and 11 the ship leaves the view in a corner. */
   LANE: [15, 8],
 
   // ---- Being hit, and help.
@@ -348,7 +356,10 @@ export const APPROACH = {
   // ---- What the rules measure with (the ship as drawn is 8.7 long and 7.5 across its fins).
   /** How far ahead rocks come into sight. */
   SIGHT: 340,
-  /** What of the ship can be hit: a bar this far to each side, this thick, this far fore and aft. Kinder than it looks: the fins' tips do not count. */
+  /**
+   * What of the ship can be hit: a bar HALF_WIDTH to each side with RADIUS more all round it, so 5.7 wide and 2.1
+   * thick, and HALF_LENGTH fore and aft. Kinder than it looks: the fins' tips do not count.
+   */
   SHIP: { HALF_WIDTH: 1.8, RADIUS: 1.05, HALF_LENGTH: 3.2 },
   /** The share of a rock's radius that counts. */
   ROCK_HIT: 0.9,

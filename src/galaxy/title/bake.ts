@@ -15,6 +15,17 @@ const FULLSCREEN_VERTEX = /* glsl */ `
 `;
 
 /**
+ * How to draw each baked target still in use. Its picture is on the graphics card and nowhere else: when a
+ * browser takes the graphics context away and gives it back, the target is there again, and empty.
+ */
+const baked = new Map<THREE.WebGLRenderTarget, () => Promise<void>>();
+
+/** Draws again all that has been baked and not disposed of (Engine, on a restored context). */
+export async function rebake(): Promise<void> {
+  for (const draw of [...baked.values()]) await draw();
+}
+
+/**
  * Draws `fragmentShader` over the whole of `target`, without stalling the page: the program is compiled
  * in the background (compileAsync, KHR_parallel_shader_compile) and the drawing is split into
  * horizontal strips, one per `pace` step. Compiled on the spot, Direct3D took 0.5 s for the detail
@@ -66,6 +77,9 @@ export async function bakeInto(
     quad.geometry.dispose();
     material.dispose();
   }
+  if (baked.has(target)) return;
+  baked.set(target, () => bakeInto(renderer, target, fragmentShader, uniforms));
+  target.addEventListener('dispose', () => baked.delete(target));
 }
 
 /**

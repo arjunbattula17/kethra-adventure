@@ -49,6 +49,7 @@ uniform float uCloudAmount;
 uniform float uCloudOffset;
 uniform float uAtmoStrength;
 uniform float uFade;
+uniform vec3 uTint;
 
 void main() {
   vec3 n = normalize(vNormalW);
@@ -59,7 +60,7 @@ void main() {
   // fully linear ramp washes the whole sphere out.
   float day = smoothstep(-0.12, 0.28, ndl);
 
-  vec3 dayColor = texture2D(uDayMap, vUv).rgb;
+  vec3 dayColor = texture2D(uDayMap, vUv).rgb * uTint;
   vec3 nightColor = texture2D(uNightMap, vUv).rgb;
 
   // Clouds drift on their own longitude offset so they don't sit locked to the terrain below.
@@ -158,6 +159,8 @@ export function buildPlanetInstance(
   camera: THREE.Camera,
   /** A world with no files of its own (galaxy/outroSystem.ts paints them): its maps, given outright. */
   maps?: { day: THREE.Texture; night: THREE.Texture; ring?: THREE.Texture },
+  /** What its ground's colours are multiplied by: white leaves them as they are. */
+  tint: THREE.ColorRepresentation = 0xffffff,
 ): PlanetInstance {
   const group = new THREE.Group();
   group.position.copy(position);
@@ -178,6 +181,7 @@ export function buildPlanetInstance(
     uCloudOffset: { value: 0 },
     uAtmoStrength: { value: cloudAmount > 0 ? 1.5 : 0.9 },
     uFade: { value: 1 },
+    uTint: { value: new THREE.Color(tint) },
   };
 
   const surface = new THREE.Mesh(

@@ -124,6 +124,8 @@ const ROOM = 0.6;
 const REACH_SHARE = 0.6;
 /** Two rocks of a group keep this far apart, so each reads as one. */
 const APART = 0.5;
+/** Groups are never closer together than this (seconds), whatever GROUP_SECONDS says: at none there would be no end to them. */
+const CLOSEST = 0.3;
 /** A rock is between these shares of ROCK_SIZE. */
 const SMALLEST = 0.6;
 const BIGGEST = 1.4;
@@ -410,6 +412,7 @@ export class ApproachSim {
 
   private arrive(): void {
     this.enter('arrived');
+    this.vx = this.vy = 0;
     for (let i = 0; i < this.gaps.length; i++) this.gaps[i].alive = false;
     this.emit('arrived', 0, 0, 0, 0);
   }
@@ -420,9 +423,9 @@ export class ApproachSim {
   }
 
   /**
-   * The free room between a rock's edge and the ship's, with the ship at (sx, sy) and the rock at (rx, ry)
-   * `radius` across: less than nothing when they overlap. The ship is as wide as its hull and flat: a
-   * bar HALF_WIDTH to each side, RADIUS thick.
+   * The free room between a rock's edge and the ship's, with the ship at (sx, sy) and a rock of `radius` at
+   * (rx, ry): less than nothing when they overlap. The ship is as wide as its hull and flat: a bar
+   * HALF_WIDTH to each side, with RADIUS more all round it.
    */
   private roomBeside(sx: number, sy: number, rx: number, ry: number, radius: number): number {
     const { HALF_WIDTH, RADIUS } = this.cfg.SHIP;
@@ -440,7 +443,7 @@ export class ApproachSim {
     this.progress = 0;
     this.speed = this.pace(0) * this.ease;
     this.nextGroup = this.cfg.FIRST_SECONDS;
-    this.lastGroup = this.cfg.FIRST_SECONDS - this.cfg.GROUP_SECONDS[0];
+    this.lastGroup = Math.max(0, this.cfg.FIRST_SECONDS - this.cfg.GROUP_SECONDS[0]);
     this.gapX = 0;
     this.gapY = 0;
     this.deal();
@@ -462,15 +465,16 @@ export class ApproachSim {
       const k = this.flown(when) / this.flown(SECONDS);
       this.dealGroup(k, when - this.lastGroup, this.flown(when) - here, (when - this.clock) / this.ease);
       this.lastGroup = when;
-      this.nextGroup = when + at(GROUP_SECONDS, k) * (0.9 + 0.2 * this.rand());
+      this.nextGroup = when + Math.max(CLOSEST, at(GROUP_SECONDS, k) * (0.9 + 0.2 * this.rand()));
     }
   }
 
   /**
    * One group, for progress `k`: `since` seconds behind the last on the flight's clock, `ahead` metres
    * off now and `seconds` away. First the gap, a good way from the last one; then a rock where the last
-   * gap was and one where the ship is now, so that staying put is never the way; then rocks round the
-   * gap, which make it read as one, and over the rest of the lane.
+   * gap was and one where the ship is now, if the new gap leaves room for them there: a ship that stays put
+   * is met more and more often on the way in, and never gets to Kethra; then rocks round the gap, which make
+   * it read as one, and over the rest of the lane.
    */
   private dealGroup(k: number, since: number, ahead: number, seconds: number): void {
     const cfg = this.cfg;
@@ -516,7 +520,8 @@ export class ApproachSim {
     // The second rule: a group that would shut the ship in from anywhere gives up rocks until it does not.
     while (this.dealt > 0 && this.escape() > reach) this.dealt--;
 
-    const drift = at(cfg.DRIFT, k);
+    // No more than would close a way past while the group goes by.
+    const drift = Math.min(at(cfg.DRIFT, k), (2 * ROOM) / passing);
     for (let i = 0; i < this.dealt; i++) {
       const r = this.freeRock();
       if (!r) break;

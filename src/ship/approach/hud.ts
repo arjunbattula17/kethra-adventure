@@ -1,4 +1,3 @@
-import './approach.css';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
 import { BINDINGS } from '../../content/controls';
@@ -6,8 +5,9 @@ import { BINDINGS } from '../../content/controls';
 /**
  * The flight to Kethra's display (DECISIONS D-58): along the top how far there is to go, as a figure and
  * as the ship's place on a line that ends in Kethra, and what the hull still takes; under it ORION's
- * guidance switch, always on screen; and in the middle of the view the few words nobody may miss (what to
- * do, that the ship is lost and how to try again, that Kethra is reached).
+ * guidance switch, there while the ship is being flown, or in its place what to do before the rocks; and in
+ * the middle of the view the words nobody may miss (that the ship is lost and how to try again, that Kethra
+ * is reached).
  *
  * Plain DOM over the 3D view, built once and only updated in place: text is rewritten when its value
  * changes. What answers a hit (the red edge) is moved from here every frame rather than by a CSS
@@ -45,6 +45,7 @@ export class ApproachHud {
   private shownDistance = -1;
   private shownHull = -1;
   private shownProgress = -1;
+  private shownBrief: StringKey | null = null;
   private hurtLeft = 0;
   private hurtBy = 0;
   private noteLeft = 0;
@@ -62,6 +63,7 @@ export class ApproachHud {
     this.track.append(this.flown, el('i', 'approach-world'), this.ship);
     const hull = el('span', 'approach-hull', t('approach.hull'));
     const pips = el('span', 'approach-pips');
+    pips.style.setProperty('--hits', String(hits));
     for (let i = 0; i < hits; i++) {
       const pip = el('i', 'pip');
       pips.appendChild(pip);
@@ -79,7 +81,7 @@ export class ApproachHud {
     this.setGuide(false);
 
     this.note.setAttribute('role', 'status');
-    this.brief.append(el('div', 'approach-brief-what', t('approach.brief')), el('div', 'approach-brief-how', t('approach.brief.how')));
+    this.brief.setAttribute('role', 'status');
 
     this.lost.setAttribute('role', 'alert');
     this.retry.type = 'button';
@@ -128,9 +130,12 @@ export class ApproachHud {
     this.root.classList.toggle('hull-low', n === 1);
   }
 
-  /** What to do, in the middle of the view before the rocks. */
-  setBrief(on: boolean): void {
-    this.brief.classList.toggle('visible', on);
+  /** What the player has to know before the rocks, a line at a time, or nothing. */
+  setBrief(key: StringKey | null): void {
+    if (key === this.shownBrief) return;
+    this.shownBrief = key;
+    if (key) this.brief.textContent = t(key);
+    this.brief.classList.toggle('visible', key !== null);
   }
 
   setGuide(on: boolean): void {
@@ -145,7 +150,7 @@ export class ApproachHud {
     this.guide.classList.add('offered');
   }
 
-  /** A line under the middle of the view for `seconds`, or none. */
+  /** A line under the switch for `seconds`, or none. */
   setNote(key: StringKey | null, seconds = 0): void {
     if (key) this.note.textContent = t(key);
     this.note.classList.toggle('visible', key !== null);
@@ -169,7 +174,7 @@ export class ApproachHud {
   /** Kethra: the working display goes, and its name stands in the view. */
   arrive(): void {
     this.setNote(null);
-    this.setBrief(false);
+    this.setBrief(null);
     this.root.classList.add('arrived');
     this.reached.append(el('div', 'approach-reached-name', t('approach.kethra')), el('div', 'approach-reached-line', t('approach.reached')));
     this.reached.classList.add('visible');

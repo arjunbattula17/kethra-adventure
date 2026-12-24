@@ -175,14 +175,15 @@ const parts = {
       window.__DEBUG__.engine.getCurrentScene().scene.traverse((o) => { if (o.name === 'title-ship-hull') names.push(o.name); });
       return names.length === 1;
     }));
-    check('it says why and what to do before the first rock: fly clear of them, to the planet Kethra', /rocks/i.test(s.brief) && /planet Kethra/.test(s.brief), s.brief);
-    check('and how to steer', /mouse/.test(s.brief) && /W A S D/.test(s.brief) && /arrow keys/.test(s.brief));
+    check('it says what to do before the first rock: dodge them, and reach the planet Kethra', s.brief === STRINGS['approach.brief'] && /Dodge the rocks/.test(s.brief) && /planet Kethra/.test(s.brief), s.brief);
     check(`the distance left starts at ${APPROACH.DISTANCE_KM.toLocaleString('en-US')} km, with a whole hull`, Math.abs(s.distance - APPROACH.DISTANCE_KM) < 4000 && s.pips === APPROACH.HITS, `${s.distance} km, ${s.pips} of ${APPROACH.HITS}`);
     check('the room’s own display is away: the crosshair, the prompt, the map', await page.evaluate(() => document.querySelector('#crosshair').classList.contains('hidden') && !document.querySelector('#interact-prompt.visible') && !document.querySelector('.look-prompt.visible') && getComputedStyle(document.querySelector('#status-bar')).opacity === '0'));
     await shot(page, '1-brief');
 
-    // Each key, by itself.
     await until(page, 'setting off', () => window.__DEBUG__.engine.getCurrentScene().sim.phase === 'flight', 30);
+    check('and then how to steer', await until(page, 'the second line', (how) => document.querySelector('.approach-brief.visible')?.textContent === how, 5, STRINGS['approach.brief.how']) && /mouse[^]*W A S D[^]*arrow keys/.test(STRINGS['approach.brief.how']));
+
+    // Each key, by itself.
     for (const [keys, name] of [[ARROWS, 'arrow keys'], [WASD, 'W A S D']]) {
       const moved = [];
       for (const key of keys) {
@@ -308,10 +309,12 @@ const parts = {
     s = await flight(page);
     check(`${APPROACH.HITS} hits are too many: the ship is lost, and it says so`, s.phase === 'down' && s.hull === 0 && s.hits === APPROACH.HITS);
     check('a key pressed as it happens does not begin it again unseen', s.restarts === 0 && !s.retry);
+    const patched = () => page.evaluate((line) => (document.querySelector('#cinematic-caption.visible')?.textContent ?? '').includes(line), STRINGS['orion.approach.lost']);
+    check('and ORION does not call the hull patched on the blow that broke it', !(await patched()));
     await until(page, 'the way to begin again', () => document.querySelector('.approach-retry.ready') !== null, 30);
     await page.waitForTimeout(400);
     s = await flight(page);
-    check('then the way to begin again is offered', s.lost && s.retry);
+    check('then the way to begin again is offered, and ORION is ready too', s.lost && s.retry && (await patched()));
     await shot(page, '2-lost');
 
     const begun = async (how) => {
@@ -343,6 +346,15 @@ const parts = {
     await page.mouse.up();
     await begun('a click, with the mouse captured,');
     check('every hit of every try is still on the record', (await flight(page)).record.mistakes === APPROACH.HITS);
+    // Paused while it is lost: Enter is the menu's key first.
+    await lose();
+    await page.evaluate(() => document.exitPointerLock());
+    await until(page, 'the pause menu', () => document.querySelector('.panel-overlay.visible #pause-panel') !== null, 10);
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    s = await flight(page);
+    check('Enter on the pause menu’s Resume closes the menu, and does not begin the flight again', s.phase === 'down' && s.lost && !(await page.evaluate(() => document.querySelector('.panel-overlay.visible'))));
 
     // Finished by the solver: ORION's line at the next lock is the one for help used.
     check('the flight can be finished', await page.evaluate(() => window.__kethra.solve('approach')));
@@ -356,6 +368,8 @@ const parts = {
     console.log('\n3 · The mouse, the pause, and back to the checkpoint');
     const page = await newPage();
     await intoTheFlight(page);
+    // The checkpoint of the door, as the game would have saved it on the way here.
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify(window.__DEBUG__.gameState.data)), SAVE);
     // Nothing in the way of what is being looked at.
     const clear = () => page.evaluate(() => { const { sim } = window.__DEBUG__.engine.getCurrentScene(); sim.hull = 99; });
     await until(page, 'setting off', () => window.__DEBUG__.engine.getCurrentScene().sim.phase === 'flight', 30);
@@ -412,13 +426,39 @@ const parts = {
     check('Esc again goes on with it, where it was', Math.abs((await flight(page)).x - b.x) < 3);
     check('and its engines are heard again', await page.evaluate(() => window.__power > 0.4));
 
+    // Resume, clicked: on the way to its button the mouse is the menu's. (No rock may throw the ship meanwhile.)
+    await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().sim.safeLeft = 60));
+    await push(-150, 100);
+    await page.waitForTimeout(900);
+    await page.evaluate(() => document.exitPointerLock());
+    await until(page, 'the pause menu again', () => document.querySelector('.panel-overlay.visible #pause-panel') !== null, 10);
+    const held = await flight(page);
+    const resume = await page.locator('#pause-panel button', { hasText: 'Resume' }).boundingBox();
+    await page.mouse.move(resume.x - 150, resume.y + 90, { steps: 3 });
+    await page.mouse.move(resume.x + resume.width / 2, resume.y + resume.height / 2, { steps: 5 });
+    await page.mouse.down();
+    await page.mouse.up();
+    await until(page, 'the flight to go on', (t) => window.__DEBUG__.engine.getCurrentScene().sim.time > t + 0.8, 15, held.time);
+    s = await flight(page);
+    check('Resume clicked with the mouse leaves the ship where it was: it does not go to where the button is', Math.hypot(s.x - held.x, s.y - held.y) < 1, `${held.x.toFixed(1)}, ${held.y.toFixed(1)}, then ${s.x.toFixed(1)}, ${s.y.toFixed(1)}`);
+    await push(100, 0);
+    check('and the mouse steers it from there', await settled({ x: held.x + 100 * APPROACH.POINT_PER_PIXEL }));
+
     // Restart from checkpoint: out of the flight, to the seat it began from.
     await page.evaluate(() => { window.__gone = 0; const ship = window.__DEBUG__.engine.aside.scene; const dispose = ship.dispose; ship.dispose = function () { window.__gone++; return dispose.call(this); }; });
     await page.evaluate(() => document.exitPointerLock());
     await page.waitForTimeout(200);
     if (!(await page.locator('#pause-panel').isVisible().catch(() => false))) await page.keyboard.press('Escape');
     await page.locator('#pause-panel button', { hasText: STRINGS['pause.restart'] }).click({ timeout: 10000 });
+    // A rock meets the ship while the screen is still going dark.
+    await page.evaluate(() => {
+      const { sim } = (window.__left = window.__DEBUG__.engine.getCurrentScene());
+      window.__hits = sim.hits;
+      sim.safeLeft = 0;
+      Object.assign(sim.rocks[0], { alive: true, x: sim.x, y: sim.y, z: 3, vx: 0, vy: 0, radius: 3, struck: false, passed: false });
+    });
     await until(page, 'the ship', ABOARD, 240);
+    check('a rock can still hit the ship as the screen goes dark on it', await page.evaluate(() => window.__left.sim.hits === window.__hits + 1));
     const again = await page.evaluate(() => ({ beat: window.__DEBUG__.flow.director.beat, gone: window.__gone, aside: window.__DEBUG__.engine.aside, hud: document.querySelectorAll('.approach-hud').length, flying: document.body.classList.contains('flying'), record: window.__DEBUG__.gameState.data.performance.approach }));
     check('“Restart from checkpoint” leaves the flight for the seat it began from', again.beat === 'flightSeat' && again.hud === 0 && !again.flying);
     check('with the ship that waited taken down, once, and not kept', again.gone === 1 && again.aside === null);
@@ -428,6 +468,14 @@ const parts = {
     s = await flight(page);
     check('and it can be flown again', s.hull === APPROACH.HITS && s.progress < 0.2);
     await page.context().close();
+
+    // The window left for another while the flight is being fetched.
+    const away = await newPage();
+    await aboard(away, 'beat=flightSeat&tier=low');
+    await away.evaluate(() => (document.hasFocus = () => false));
+    await away.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
+    check('a flight that begins while the player is in another window waits under the pause menu', await until(away, 'the pause menu over the flight', () => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && document.querySelector('.panel-overlay.visible #pause-panel') !== null, 120));
+    await away.context().close();
   },
 
   // -------------------------------------------------------------------------------- 4
@@ -466,6 +514,8 @@ const parts = {
     };
     const wrong = [];
     let compared = 0;
+    /** The least room (pixels) between the words before the rocks and what is under them: Kethra, and the ship. */
+    const room = { kethra: Infinity, ship: Infinity };
     for (const text of ['', 'text-larger']) {
       for (const [width, height] of [[1280, 720], [1366, 768], [1366, 650], [1024, 768], [1920, 1080], [2560, 1080]]) {
         await page.setViewportSize({ width, height });
@@ -474,11 +524,31 @@ const parts = {
             document.body.classList.remove('text-large', 'text-larger');
             if (cls) document.body.classList.add(cls);
             const { hud } = window.__DEBUG__.engine.getCurrentScene();
-            hud.setBrief(set === 'brief');
+            // The longer of its two lines.
+            hud.setBrief(set === 'brief' ? 'approach.brief.how' : null);
             hud.setLost(set === 'lost', true);
             hud.setNote(set === 'play' ? 'approach.guide.offer' : null, 9);
           }, [text, name]);
           await page.waitForTimeout(90);
+          if (name === 'brief') {
+            const under = await page.evaluate(() => {
+              const s = window.__DEBUG__.engine.getCurrentScene();
+              s.update(0.001);
+              const V = s.camera.position.constructor;
+              const line = document.querySelector('.approach-brief').getBoundingClientRect().bottom;
+              const down = (v) => ((1 - v.project(s.camera).y) / 2) * innerHeight - line;
+              const up = new V(0, 1, 0).applyQuaternion(s.camera.quaternion);
+              const { position: middle } = s.kethra.group;
+              const far = middle.distanceTo(s.camera.position);
+              const hull = s.scene.getObjectByName('title-ship-hull');
+              const { position } = hull.geometry.attributes;
+              let ship = Infinity;
+              for (let i = 0; i < position.count; i += 30) ship = Math.min(ship, down(new V().fromBufferAttribute(position, i).applyMatrix4(hull.matrixWorld)));
+              return { kethra: down(middle.clone().addScaledVector(up, far * Math.tan(Math.asin(600 / far)))), ship };
+            });
+            room.kethra = Math.min(room.kethra, under.kethra);
+            room.ship = Math.min(room.ship, under.ship);
+          }
           const boxes = await page.evaluate((sel) => sel.map((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return { q, l: r.left, t: r.top, r: r.right, b: r.bottom, spills: e.scrollWidth > e.clientWidth + 1 && q !== '.hud-left', seen: r.width > 0 && c.opacity !== '0' && c.visibility !== 'hidden' }; }).filter((b) => b?.seen), list);
           for (const [i, one] of boxes.entries()) {
             if (one.spills || one.l < 0 || one.t < 0 || one.r > width || one.b > height) wrong.push(`${one.q} does not fit at ${width}x${height}${text && ', large text'}`);
@@ -490,6 +560,7 @@ const parts = {
         }
       }
     }
+    check('the words before the rocks lie over neither Kethra nor the ship, at any of them', room.kethra >= 0 && room.ship >= 0, `${room.kethra.toFixed(0)} pixels clear of Kethra at the least, ${room.ship.toFixed(0)} of the ship`);
     check('the display fits every window and text size, nothing on anything else', wrong.length === 0 && compared > 200, wrong.slice(0, 4).join('; ') || `${compared} pairs compared`);
     await page.setViewportSize(VIEW);
     await page.evaluate(() => { document.body.classList.remove('text-larger'); const { hud } = window.__DEBUG__.engine.getCurrentScene(); hud.setLost(false); hud.setNote(null); window.__DEBUG__.engine.setPaused(false); window.__view.sweep = 0; });
@@ -499,6 +570,13 @@ const parts = {
     s = await flight(page);
     check('reduced motion: Kethra is reached without a sweep of the view', s.reached && (await page.evaluate(() => window.__view.sweep)) < 1.5, `${(await page.evaluate(() => window.__view.sweep)).toFixed(2)} m`);
     await until(page, 'the ship again', ABOARD, 90);
+
+    // The display's styles come with the page: a sheet of the flight's own that failed to load would not be asked for again.
+    const styles = await page.evaluate(() => ({
+      own: performance.getEntriesByType('resource').filter((e) => /ApproachScene.*\.css/.test(e.name)).length,
+      read: [...document.styleSheets].some((sheet) => [...sheet.cssRules].some((r) => r.selectorText?.includes('.approach-top'))),
+    }));
+    check('the display’s styles are not a file of the flight’s own', styles.read && styles.own === 0, JSON.stringify(styles));
 
     // Nothing in what the game says or draws is the shooting game's.
     const words = Object.entries(STRINGS).filter(([, v]) => /\blaser\b|\bturret\b|\bgunner|\baim\b|aim assist/i.test(v)).map(([k]) => k);
@@ -581,6 +659,27 @@ const parts = {
     const lost = await newPage();
     await intoTheFlight(lost);
     expectLoss = true;
+    // Kethra large and still, and the view as it is drawn: 160 by 90 of its pixels.
+    await lost.evaluate(() => {
+      const { engine } = window.__DEBUG__;
+      const s = engine.getCurrentScene();
+      engine.setPaused(true);
+      while (s.sim.progress < 0.85) {
+        s.sim.safeLeft = 1;
+        s.update(1 / 30);
+      }
+      const c = document.createElement('canvas');
+      c.width = 160;
+      c.height = 90;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      window.__look = () => {
+        engine.postFx.render();
+        g.drawImage(engine.renderer.domElement, 0, 0, 160, 90);
+        return g.getImageData(0, 0, 160, 90).data;
+      };
+      window.__whole = window.__look();
+      window.__off = () => window.__look().reduce((sum, v, i) => sum + Math.abs(v - window.__whole[i]), 0) / window.__whole.length;
+    });
     const bar = lost.waitForFunction(() => document.querySelector('.loading-indicator.visible') !== null, null, { timeout: 120000, polling: 30 }).then(() => true, () => false);
     await lost.evaluate(async () => {
       window.__light = window.__DEBUG__.engine.aside.scene.scene.environment;
@@ -590,6 +689,9 @@ const parts = {
       ext.restoreContext();
       await new Promise((resolve) => setTimeout(resolve, 1200));
     });
+    const same = await lost.waitForFunction(() => window.__off() < 2, null, { timeout: 20000, polling: 400 }).then(() => true, () => false);
+    check('the graphics reset in mid flight: Kethra, the sky and the ship come back as they were', same, `${(await lost.evaluate(() => window.__off())).toFixed(1)} of 255 off on average`);
+    await lost.evaluate(() => window.__DEBUG__.engine.setPaused(false));
     await lost.evaluate(() => window.__kethra.solve('approach'));
     await until(lost, 'the ship again', ABOARD, 200);
     check('a graphics context lost on the way is made good behind the loading bar', await bar);

@@ -859,7 +859,7 @@ async function playthrough(loop) {
     await press('KeyE');
     await page.waitForTimeout(400);
     const line = await page.evaluate(() => document.querySelector('#cinematic-caption')?.textContent ?? '');
-    check('L2: the Bridge door cannot be bypassed yet, and ORION says why', (await state()).beat === 'flightSeat' && line.endsWith('Helm stays locked until we are out of the rocks.'), `"${line}"`);
+    check('L2: the Bridge door cannot be bypassed yet, and ORION says why', (await state()).beat === 'flightSeat' && line.endsWith('Helm stays locked for now. It is not safe to leave.'), `"${line}"`);
   }
   lap('L2 the doors open');
   await read();
@@ -877,7 +877,7 @@ async function playthrough(loop) {
   await musicIs('the flight', 'asteroids');
 
   // S10: the flight to Kethra. Its rules are tools/test-approach.mjs's.
-  check('L2: why, and what to do, is on screen before the first rock: fly clear of them, to the planet Kethra', await page.evaluate(() => /rocks are drifting around the ship.*clear of them.*planet Kethra/i.test(document.querySelector('.approach-brief.visible')?.textContent ?? '')));
+  check('L2: what to do is on screen before the first rock: dodge them, and reach the planet Kethra', await page.evaluate(() => /dodge the rocks[^]*planet Kethra/i.test(document.querySelector('.approach-brief.visible')?.textContent ?? '')));
   check('L2: the guidance switch is on screen', await page.locator('.approach-guide').isVisible());
   check('L2: so is what is left to Kethra', await page.evaluate(() => /Kethra/.test(document.querySelector('.approach-top')?.textContent ?? '') && document.querySelector('.approach-track') !== null));
   if (TIMING) {

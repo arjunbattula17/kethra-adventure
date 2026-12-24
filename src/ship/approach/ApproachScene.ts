@@ -75,8 +75,8 @@ const HURT = new THREE.Color(3.2, 0.5, 0.25);
 const LAMP_LOW = new THREE.Color(0xffb45a);
 
 /**
- * Kethra. `km` is its radius, and `arrive` how high over it the counter reaches nothing. It is drawn `radius`
- * across at whatever distance gives it the size it has from there. `turn` (degrees) is the face it shows. The
+ * Kethra. `km` is its radius, and `arrive` how high over it the counter reaches nothing. It is drawn with a
+ * radius of `radius`, at whatever distance gives it the size it has from there. `turn` (degrees) is the face it shows. The
  * title sees its ground by a low sun; from here most of the lit side faces us, so its sunlight is brought
  * down to keep the title's greens, and so is the glow of its night side.
  */
@@ -122,10 +122,14 @@ const RINGS = { far: 230, most: 4, radius: 4.2 } as const;
  * shape as well as in colour, and neither in yellow, which everywhere else in the game is where to go.
  */
 const DANGER = 0xff5b45;
+/** The dark edge round the red one: without it, red on Kethra's green is faint to some eyes. */
+const DANGER_EDGE = 0x0a0605;
 const GUIDE = 0x7fd4ff;
 const SPARK = [1, 0.62, 0.24] as const;
 const DUST = [0.42, 0.4, 0.38] as const;
 
+/** How long the line that says what to steer with stays up, once the ship has set off. */
+const BRIEF_HOW_SECONDS = 4.5;
 /** A free cursor has to go this far (pixels) before it takes the ship from the keys: a brush of the mouse is not a hand on it. */
 const CURSOR_WAKE = 6;
 
@@ -193,12 +197,15 @@ export class ApproachScene implements GameScene {
   private readonly gapRings: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>[] = [];
 
   private readonly input: PilotInput = { steerX: 0, steerY: 0, point: false, pointX: 0, pointY: 0 };
-  /** A free cursor: where it is, whether it has moved since the last frame, and how far since a key was held. */
+  /** A free cursor: where it is, whether it has moved since the last frame, and how far since a key was held or a menu was up. */
   private cursorX = 0;
   private cursorY = 0;
   private cursorSeen = false;
   private cursorMoved = false;
   private cursorTravel = 0;
+  /** The mouse has been captured in this flight; and how far it has moved since the last frame while let go. */
+  private captured = false;
+  private readonly loose = { x: 0, y: 0 };
   private lockRefusals = 0;
   private lockedOut = false;
   /** ORION's guidance: on, and offered. */
@@ -211,6 +218,8 @@ export class ApproachScene implements GameScene {
   private hurt = 0;
   /** 0 to 1: how far the ship has gone dark, lost. */
   private lost = 0;
+  /** The ship is lost, and ORION has said that it is ready to go again. */
+  private called = false;
   /** Seconds since the ship reached Kethra, or -1. */
   private arriving = -1;
   private done = false;
@@ -218,11 +227,21 @@ export class ApproachScene implements GameScene {
   private readonly eye = new THREE.Vector3();
   private readonly look = new THREE.Vector3(0, CHASE.lookUp, -CHASE.lookAhead);
   private thrusters: Thrusters | null = null;
+  /** A menu has been up since the last frame flown. */
+  private underMenu = false;
   private undo: (() => void)[] = [];
 
-  /** Where a free cursor is. A captured mouse's movement is InputManager's to count (readHands). */
+  /** Where a free cursor is, and how it moves. A captured mouse's movement is InputManager's to count (readHands). */
   private readonly onMouseMove = (e: MouseEvent) => {
     if (InputManager.pointerLocked) return;
+    // Over a menu the mouse is the menu's: the ship must not go to where its button was.
+    if (PanelManager.isOpen) {
+      this.cursorSeen = false;
+      this.cursorTravel = 0;
+      return;
+    }
+    this.loose.x += e.movementX;
+    this.loose.y += e.movementY;
     if (this.cursorSeen) this.cursorTravel += Math.abs(e.clientX - this.cursorX) + Math.abs(e.clientY - this.cursorY);
     this.cursorSeen = true;
     this.cursorX = e.clientX;
@@ -295,6 +314,10 @@ export class ApproachScene implements GameScene {
     this.danger.material.depthTest = false;
     this.danger.renderOrder = 10;
     this.danger.visible = false;
+    const edge = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.92, 4), mark(DANGER_EDGE, 0.8));
+    edge.material.depthTest = false;
+    edge.renderOrder = 9;
+    this.danger.add(edge);
     this.scene.add(this.danger);
     const hoop = new THREE.TorusGeometry(1, 0.05, 8, 48);
     for (let i = 0; i < RINGS.most; i++) {
@@ -405,18 +428,21 @@ export class ApproachScene implements GameScene {
     const hud = new ApproachHud(APPROACH.HITS, { onGuide: () => this.setGuide(!this.guide), onRetry: () => this.retry() });
     this.hud = hud;
     hud.mount();
-    hud.setBrief(true);
+    hud.setBrief('approach.brief');
     // The room's own crosshair, prompt and "click to look" give way to the flight's display.
     UIManager.showLetterbox(false);
     UIManager.setCrosshairVisible(false);
     UIManager.setPrompt(null);
     UIManager.setLookPromptEnabled(false);
     document.addEventListener('mousemove', this.onMouseMove);
-    document.addEventListener('pointerlockerror', this.onLockError);
+    // Ahead of the page's own listener, which asks for another click unless the flight has given up.
+    document.addEventListener('pointerlockerror', this.onLockError, true);
     this.thrusters = ShipSounds.startThrusters();
     // A menu stops update(), which sets the engines' sound: they fall quiet by a clock that runs on under it.
     const hush = motion.ui.every(0.1, () => {
-      if (PanelManager.isOpen) this.thrusters?.set(0, 0);
+      if (!PanelManager.isOpen) return;
+      this.underMenu = true;
+      this.thrusters?.set(0, 0);
     });
     this.undo.push(
       () => hush.cancel(),
@@ -436,7 +462,7 @@ export class ApproachScene implements GameScene {
     this.hud?.dispose();
     this.hud = null;
     document.removeEventListener('mousemove', this.onMouseMove);
-    document.removeEventListener('pointerlockerror', this.onLockError);
+    document.removeEventListener('pointerlockerror', this.onLockError, true);
     if (this.lockedOut) InputManager.captureAllowed = true;
     this.lockedOut = false;
     for (const undo of this.undo.splice(0)) undo();
@@ -451,6 +477,14 @@ export class ApproachScene implements GameScene {
     this.hud?.setNote(on ? 'approach.guide.how' : null, 5);
   }
 
+  /** Offers ORION's guidance, once, to a player who has been hit OFFER_AFTER_HITS times and has not tried it. */
+  private offerGuide(): void {
+    if (this.sim.hits < APPROACH.OFFER_AFTER_HITS || this.guideOffered || this.guide) return;
+    this.guideOffered = true;
+    this.hud?.offerGuide();
+    this.hud?.setNote('approach.guide.offer', 7);
+  }
+
   /** Begins the flight again, once it is lost. */
   private retry(): void {
     if (!this.sim.mayRetry) return;
@@ -460,7 +494,11 @@ export class ApproachScene implements GameScene {
     this.input.point = false;
     this.cursorTravel = 0;
     this.hud?.setLost(false);
+    // ORION's "ready when you are" has its answer.
+    UIManager.clearCaption();
     ShipSounds.setOff();
+    // For a hull of few hits, on which there was only room to say that it was the last.
+    this.offerGuide();
   }
 
   /** Debug and tests: at Kethra, at once. */
@@ -477,6 +515,9 @@ export class ApproachScene implements GameScene {
     this.readHands();
     sim.step(dt, this.input);
     for (let i = 0; i < sim.eventCount; i++) this.happened(sim.events[i]);
+    // Not on the blow itself, with the hull still ringing: once the player may begin again.
+    if (sim.mayRetry && !this.called) orionSays('orion.approach.lost');
+    this.called = sim.mayRetry;
     if (this.arriving >= 0) this.arriving += dt;
 
     this.shake = Math.max(0, this.shake - dt * 1.8);
@@ -497,9 +538,11 @@ export class ApproachScene implements GameScene {
     const { hud } = this;
     if (hud) {
       hud.setDistance(this.distanceKm(), sim.progress);
-      hud.setHull(sim.hull);
-      // Up past the look round, until the first rocks are nearly there: it is a lot to read.
-      hud.setBrief(sim.phase === 'intro' || (sim.phase === 'flight' && sim.restarts === 0 && sim.phaseTime < APPROACH.FIRST_SECONDS - 0.6));
+      // Patched, as ORION says, by the time the player may begin again.
+      hud.setHull(sim.mayRetry ? APPROACH.HITS : sim.hull);
+      // What to do, over the look at the ship; then what with, as it sets off and there is something to steer
+      // round. A first try only: whoever begins again has read it.
+      if (sim.phase === 'flight') hud.setBrief(sim.restarts === 0 && sim.phaseTime < BRIEF_HOW_SECONDS ? 'approach.brief.how' : null);
       hud.setLost(sim.phase === 'down', sim.mayRetry);
       hud.update(dt);
     }
@@ -519,21 +562,31 @@ export class ApproachScene implements GameScene {
    * The player's hands, whichever they use. Keys push the ship while they are held; a mouse, captured or
    * free, says where in the lane it should be, and the ship goes there. A key held always has it, and lets
    * the mouse go, so the ship does not swing back to where the mouse was once the key is up.
+   *
+   * A captured mouse moves the point it steers for, and still does once let go: after a menu the browser may
+   * take a second to give it back, or want a click. Only one that has never been captured, or cannot be, is
+   * followed by where it is on the page.
    */
   private readHands(): void {
     const { input, sim } = this;
     const [w, h] = APPROACH.LANE;
-    if (InputManager.wasJustPressed(BINDINGS.approachGuide.codes[0])) this.setGuide(!this.guide);
-    if (sim.phase === 'down' && BINDINGS.approachRetry.codes.some((code) => InputManager.wasJustPressed(code))) this.retry();
-    // A captured mouse's movement since the last frame, and nothing while it is free.
-    const moved = InputManager.consumeMouseDelta();
-    if (InputManager.pointerLocked) this.lockRefusals = 0;
+    // The key that closed a menu (Enter on its Resume) was for the menu, not a wish to begin again.
+    if (!this.underMenu) {
+      if (InputManager.wasJustPressed(BINDINGS.approachGuide.codes[0])) this.setGuide(!this.guide);
+      if (sim.phase === 'down' && BINDINGS.approachRetry.codes.some((code) => InputManager.wasJustPressed(code))) this.retry();
+    }
+    this.underMenu = false;
+    let moved = InputManager.consumeMouseDelta();
+    if (InputManager.pointerLocked) {
+      this.lockRefusals = 0;
+      this.captured = true;
+    } else moved = this.loose;
     input.steerX = (anyDown(BINDINGS.right.codes) ? 1 : 0) - (anyDown(BINDINGS.left.codes) ? 1 : 0);
     input.steerY = (anyDown(BINDINGS.forward.codes) ? 1 : 0) - (anyDown(BINDINGS.back.codes) ? 1 : 0);
     if (input.steerX !== 0 || input.steerY !== 0) {
       input.point = false;
       this.cursorTravel = 0;
-    } else if (InputManager.pointerLocked) {
+    } else if (this.captured && !this.lockedOut) {
       if (moved.x !== 0 || moved.y !== 0) {
         if (!input.point) {
           input.point = true;
@@ -544,7 +597,7 @@ export class ApproachScene implements GameScene {
         input.pointX = THREE.MathUtils.clamp(input.pointX + moved.x * perPixel, -w, w);
         input.pointY = THREE.MathUtils.clamp(input.pointY - moved.y * perPixel, -h, h);
       }
-    } else if (this.cursorMoved && (input.point || this.cursorTravel > CURSOR_WAKE)) {
+    } else if (this.cursorMoved && this.cursorTravel > CURSOR_WAKE) {
       // Measured by the window's height both ways: the middle 70 % of a 16:9 window is the whole lane, and
       // a wider one asks no more of the hand.
       const half = window.innerHeight / 2;
@@ -553,6 +606,7 @@ export class ApproachScene implements GameScene {
       input.pointY = THREE.MathUtils.clamp((half - this.cursorY) / (half * 0.7), -1, 1) * h;
     }
     this.cursorMoved = false;
+    this.loose.x = this.loose.y = 0;
   }
 
   private happened(e: SimEvent): void {
@@ -573,11 +627,7 @@ export class ApproachScene implements GameScene {
         this.sparks.burst(x, y, -e.z, 44, 15, 10, 0.8, ...SPARK);
         this.dust.burst(x, y, -e.z, 26, 8, 10, 1.1, ...DUST);
         if (sim.hull === 1) hud?.setNote('approach.critical', 3);
-        else if (sim.hits >= APPROACH.OFFER_AFTER_HITS && !this.guideOffered && !this.guide) {
-          this.guideOffered = true;
-          hud?.offerGuide();
-          hud?.setNote('approach.guide.offer', 7);
-        }
+        else if (sim.hull > 1) this.offerGuide();
         break;
       }
       case 'near':
@@ -585,7 +635,6 @@ export class ApproachScene implements GameScene {
         break;
       case 'down':
         ShipSounds.shipLost();
-        orionSays('orion.approach.lost');
         break;
       case 'arrived':
         this.arrived();
@@ -728,7 +777,7 @@ export class ApproachScene implements GameScene {
   private placeCamera(near: number, k: number): void {
     const { camera, sim, eye, look } = this;
     const level = 1 - near;
-    const opening = sim.phase === 'intro' && !motion.reduced ? 1 - ease.standard(clamp01(sim.phaseTime / (APPROACH.INTRO_SECONDS * 0.9))) : 0;
+    const opening = sim.phase === 'intro' && !motion.reduced ? 1 - ease.standard(clamp01(sim.phaseTime / Math.max(0.01, APPROACH.INTRO_SECONDS * 0.9))) : 0;
     const part = opening + near;
     const from = opening > 0 ? OPENING : CLOSING;
     const round = from.round * DEG * part;
@@ -795,8 +844,11 @@ export class ApproachScene implements GameScene {
     this.sparks?.dispose();
     this.streaks?.geometry.dispose();
     this.streaks?.material.dispose();
-    this.danger?.geometry.dispose();
-    this.danger?.material.dispose();
+    this.danger?.traverse((o) => {
+      const part = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      part.geometry.dispose();
+      part.material.dispose();
+    });
     this.gapRings[0]?.geometry.dispose();
     for (const ring of this.gapRings) ring.material.dispose();
   }

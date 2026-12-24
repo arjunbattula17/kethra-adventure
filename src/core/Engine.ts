@@ -266,6 +266,8 @@ export class Engine {
       }
       this.renderer.shadowMap.needsUpdate = true;
       this.handleResize();
+      // The skies, planets and hulls drawn once on the card itself (the title's, the flight's, the ending's).
+      void import('../galaxy/title/bake').then(({ rebake }) => rebake()).catch(() => {});
       UIManager.toast('Graphics restored.', 'learn');
     });
 

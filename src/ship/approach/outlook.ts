@@ -14,8 +14,11 @@ import { RockBatch, unitRock } from './rocks';
 
 const TAU = Math.PI * 2;
 const ROCKS = 6;
-/** Kethra from the port windows: which way, how far off it is drawn (inside the camera's range), how big it looks (its radius, in degrees). */
-const KETHRA = { toward: new THREE.Vector3(-1, 0.05, 0.1).normalize(), distance: 320, degrees: 25 } as const;
+/**
+ * Kethra from the port windows: which way, how far off it is drawn (inside the camera's range), how big it looks
+ * (its radius, in degrees), and what brings the greens of its map to those of the planet just flown to.
+ */
+const KETHRA = { toward: new THREE.Vector3(-1, 0.05, 0.1).normalize(), distance: 320, degrees: 25, tint: 0xb3d4f6 } as const;
 /** Toward the sun, from Kethra: over the ship's shoulder, so most of the day side faces it. */
 const SUN = new THREE.Vector3(0.62, 0.42, -0.66);
 
@@ -79,7 +82,7 @@ export class Outlook {
 
     const at = KETHRA.toward.clone().multiplyScalar(KETHRA.distance);
     const kethra = PLANETS.find((p) => p.id === 'kethra')!;
-    this.planet = buildPlanetInstance({ ...kethra, radius: KETHRA.distance * Math.sin(THREE.MathUtils.degToRad(KETHRA.degrees)) }, at, at.clone().addScaledVector(SUN, 1000), this.eye);
+    this.planet = buildPlanetInstance({ ...kethra, radius: KETHRA.distance * Math.sin(THREE.MathUtils.degToRad(KETHRA.degrees)) }, at, at.clone().addScaledVector(SUN, 1000), this.eye, undefined, KETHRA.tint);
     this.planet.group.name = 'kethra-outside';
     this.planet.group.rotation.set(0.32, 2.1, -0.42);
     o.sky.add(this.planet.group);

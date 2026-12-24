@@ -91,6 +91,8 @@ class UIManagerImpl {
     this.lookPrompt.addEventListener('click', () => InputManager.requestPointerLock());
     document.addEventListener('pointerlockchange', () => this.refreshLookPrompt());
     document.addEventListener('pointerlockerror', () => {
+      // Not where the game has stopped asking for it (the flight to Kethra, refused twice): a click would do nothing.
+      if (!InputManager.captureAllowed) return;
       this.toast('Click the game to capture the mouse again.');
     });
     PanelManager.onOpenChange = (open) => this.refreshLookPrompt(open);
@@ -412,6 +414,8 @@ class UIManagerImpl {
     // Out of New game's dark (enterVoid) at once: a loading screen shown again restarts the void's late fade.
     document.body.classList.remove('from-void');
     document.getElementById('void-style')?.remove();
+    // Its button has to be reached with the mouse.
+    InputManager.exitPointerLock();
     this.showLoading();
     this.loadingLoreTimer?.cancel();
     this.loadingLoreTimer = null;

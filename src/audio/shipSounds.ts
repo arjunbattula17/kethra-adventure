@@ -10,20 +10,26 @@ import { AudioSystem } from './AudioSystem';
  * are short bursts of filtered noise.
  */
 
-/** One second of white noise, made once and shared by every burst. */
-let noiseBuffer: AudioBuffer | null = null;
-function noiseSource(ctx: AudioContext): AudioBufferSourceNode {
-  if (!noiseBuffer) {
-    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
+/**
+ * White noise, looped, made once for each length and shared: a second of it for the bursts, and LASTING
+ * seconds for what goes on (a low rumble filtered out of a one-second loop repeats audibly, zoneBeds.ts).
+ */
+const noiseBuffers = new Map<number, AudioBuffer>();
+const LASTING = 6;
+function noiseSource(ctx: AudioContext, seconds = 1): AudioBufferSourceNode {
+  let buffer = noiseBuffers.get(seconds);
+  if (!buffer) {
+    buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    noiseBuffers.set(seconds, buffer);
   }
   const source = ctx.createBufferSource();
-  source.buffer = noiseBuffer;
+  source.buffer = buffer;
   source.loop = true;
   // A different stretch of the buffer each time, so repeated bursts don't sound stamped out.
   source.loopStart = 0;
-  source.loopEnd = 1;
+  source.loopEnd = seconds;
   return source;
 }
 
@@ -274,7 +280,7 @@ export const ShipSounds = {
     level.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
     level.connect(bus);
     const voice = (type: BiquadFilterType, freq: number, q: number) => {
-      const source = noiseSource(ctx);
+      const source = noiseSource(ctx, LASTING);
       const filter = ctx.createBiquadFilter();
       filter.type = type;
       filter.frequency.value = freq;
@@ -284,7 +290,7 @@ export const ShipSounds = {
       source.connect(filter);
       filter.connect(gain);
       gain.connect(level);
-      source.start(0, Math.random() * 0.9);
+      source.start(0, Math.random() * LASTING * 0.9);
       return { source, filter, gain };
     };
     const rumble = voice('lowpass', 110, 0.8);
@@ -329,13 +335,16 @@ export const ShipSounds = {
     sweep(440, 196, 0.4, 'sine', 0.03);
     burst(0.12, { freq: 300, q: 0.8, vol: 0.05, type: 'lowpass' });
   },
-  /** A rock against the hull in flight: the knock, with stone breaking in it; `last` adds two notes of alarm, when one more will lose the ship. */
+  /**
+   * A rock against the hull in flight: the knock, and stone breaking, which is the part of it a laptop's
+   * speakers can play; `last` adds two notes of alarm, when one more will lose the ship.
+   */
   rockHit(last: boolean): void {
     ShipSounds.shieldThud();
-    burst(0.42, { freq: 760, to: 190, q: 0.8, vol: 0.12, type: 'lowpass' });
-    burst(0.09, { at: 0.02, freq: 1150, q: 3, vol: 0.035 });
-    note(46, 0, 0.4, 'sine', 0.09);
-    if (last) for (const at of [0.45, 0.75]) note(440, at, 0.16, 'square', 0.022);
+    burst(0.42, { freq: 760, to: 190, q: 0.8, vol: 0.18, type: 'lowpass' });
+    burst(0.2, { freq: 1500, to: 420, q: 0.7, vol: 0.28 });
+    note(46, 0, 0.4, 'sine', 0.12);
+    if (last) for (const at of [0.45, 0.75]) note(523.25, at, 0.2, 'triangle', 0.07);
   },
   /** A rock going by close, on the side it passes (-1 port, 1 starboard). */
   rockPass(side: number): void {
