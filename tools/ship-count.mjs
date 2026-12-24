@@ -3,7 +3,7 @@
 //
 //   node tools/ship-count.mjs [high|low]        (BASE_URL as for the other tools; default the preview on 4180)
 import { chromium } from 'playwright';
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 await page.goto(`${process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/'}?beat=doorA&tier=${process.argv[2] ?? 'high'}&coach=off`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 180000, polling: 250 });

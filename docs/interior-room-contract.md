@@ -6,8 +6,9 @@ Room** below it is the original cabin's own measured contract, still true for th
 
 ## The whole ship
 
-The ship is one table, `src/ship/interior/shipLayout.ts`: sixteen zones (rooms and halls, each an
-axis-aligned box on the kit's 4 m grid) and the openings between them. `node tools/ship-plan.mjs`
+The ship is one table, `src/ship/interior/shipLayout.ts`: twenty-four zones (rooms and halls, each an
+axis-aligned box; the first sixteen on the kit's 4 m grid, the eight rooms of D-58 fitted between
+them) and the openings between them. `node tools/ship-plan.mjs`
 draws it (`docs/screens/ship-tour/plan.svg`) and checks it. Bow is −Z, port is −X, the deck is
 y = 0. Change a size or a doorway in the table and nowhere else.
 
@@ -29,11 +30,24 @@ y = 0. Change a size or a doorway in the table and nowhere else.
 | portLink | hall | −27.2 … −23.2 | 64 … 76 | 4 |
 | stbdLink | hall | −7.2 … −3.2 | 64 … 76 | 4 |
 | driveCore | room | −23.2 … −7.2 | 68 … 80 | 10 |
+| medBay | room | −31.2 … −17.2 | 38 … 50 | 5 |
+| security | room | −13.2 … −1.2 | 40 … 48 | 4 |
+| staffRoom | room | −1.2 … 10.8 | 12 … 22 | 4 |
+| survey | room | −1.2 … 10.8 | 22 … 32 | 4 |
+| crewQuarters | room | −39.2 … −25.2 | 28 … 36 | 4 |
+| lifeSupport | room | −45.2 … −33.2 | 12 … 20 | 6 |
+| comms | room | −41.2 … −33.2 | −4 … 4 | 5 |
+| deflectors | room | −13.2 … −6.8 | 4 … 12 | 6 |
 
 **Openings.** A plain doorway is 3.2 m wide and 2.8 m high (the Watch Room's own is 2.2 × 2.6, the
 fore spine meets the fore corridor at the hall's full 4 × 4). The three locked doors (Bridge, and
-the Flight Bay's fore and port doors) and the six sealed ones are 2.0 × 2.6. A door frame's jambs
-stand about 0.6 m into the room on each side of the opening: leave that clear.
+the Flight Bay's fore and port doors) and the eight that open by themselves (`auto` in the table)
+are 2.0 × 2.6. A door frame's jambs stand about 0.6 m into the room on each side of the opening:
+leave that clear.
+
+**Doors that open by themselves** (`autoDoor.ts`). With the ship's power out they are shut, dark and
+solid. With it on they part when a player comes within 3.3 m and close again past 4.3 m, and the room
+behind is neither drawn nor lit until its door has moved. Each has half its frame in each zone.
 
 **Walls.** A zone's walls are 0.1 m thick (`SKIN` in `zoneShell.ts`) and stand just inside its
 edge, so the room-facing surface is 0.1 m in from the table's number on every side. Mount with
@@ -64,24 +78,40 @@ Rules a new prop must keep:
 4. **Keep the walks.** Each walk between objectives is at most 45 m and 15 s; Level 1's (wake to
    the power board) is within a metre of that. Nothing may stand in the line from the Watch Room's
    passage to Electrical's doorway, or in any doorway's 2 m of clear width.
-   `node tools/collision-check.mjs` measures all of it.
+   `node tools/collision-check.mjs` measures all of it. ORION's walking frame (D-56) finds its own way
+   round whatever has a collider, and needs 1.15 m between two of them: `tools/test-rooms.mjs` takes it
+   into every room behind a self-opening door and out again.
 5. **Stay in the budget.** On Quality a mesh in view is a draw call (350 in all, 300,000
    triangles); on Performance the same against 150 and 150,000. A room's own dressing has stayed
    under about 30 meshes. `node tools/ship-count.mjs high` lists each zone's meshes;
-   `node tools/perf-wake.mjs` measures every view.
+   `node tools/perf-wake.mjs` measures every view, and `node tools/budget-scan.mjs low` counts from everywhere a
+   player can stand: run it after adding anything that shows through a doorway.
 6. **Nothing taller than its room, nothing through a wall.** A hall's ceiling is 4 m; a prop's
    collider goes back to the wall if the gap behind it is under 1 m, so no one can be wedged.
-7. **Signs.** Every junction has a direction sign that reads correctly from the way it is
+7. **Things to use** (the rooms behind the self-opening doors, and one in each older room). Call
+   `use(z, id, at, size, { prompt, range, lines, settle, press })` (`zones/rooms/common.ts`).
+   `settle` is somewhere to sit or lean: an eye height, a way to face, and a clear spot on the deck to
+   get up to, which `collision-check.mjs` stands a player on. Nothing on the way to the helm may
+   depend on one.
+8. **Lettering, prints and still screens share four sheets** (`fittings.ts`, `Sheet`). A room asks for
+   a rectangle and draws in it; a sheet that is full throws while the ship is being built, so give a
+   print no more pixels than it is seen at. A canvas that is drawn again while the game runs must be
+   made with `PAINT_CONTEXT`: one kept on the graphics card costs 40 to 60 ms each time on a laptop.
+9. **Fill** (`node tools/room-density.mjs`): 1.5 to 4 things to 10 m², and no empty rectangle over
+   30 m² outside the walking lanes. The map draws what a room is known by (`LANDMARKS` in the table).
+10. **Signs.** Every junction has a direction sign that reads correctly from the way it is
    approached (`way()` in `halls.ts` swaps the arrow per placement). A room's name is over each
    doorway on the side that leads into it.
 
 **What is drawn.** Only zones that can be seen through the openings in front of the camera
-(`zoneSight.ts`), up to four openings deep; a shut door passes nothing. A zone is a few merged
+(`zoneSight.ts`), up to four openings deep; a shut door passes nothing. A zone's small parts can be
+kept for whoever is near it (`z.lod`, used by the engine rooms). A zone is a few merged
 meshes the size of its room, so it is all or nothing: a tall prop seen through a doorway costs the
 whole room it stands in.
 
 To look at a change: `node tools/ship-probe.mjs <outDir> --beat pilot --tier high name:x:z:yaw:pitch`
-for one view, `node tools/capture-ship-tour.mjs` for the whole tour.
+for one view, `node tools/capture-ship-tour.mjs` for the whole tour, `node tools/capture-rooms.mjs`
+for the engine rooms and the eight rooms of D-58 (`docs/screens/engines-and-rooms/index.html`).
 
 ## The Watch Room
 

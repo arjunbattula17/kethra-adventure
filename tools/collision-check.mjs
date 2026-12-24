@@ -1,12 +1,14 @@
-// Where a player can and cannot walk aboard the Wren (DECISIONS D-44, D-50), found by flood-filling
-// the deck from where the player stands with the player's own colliders and capsule, in two states
-// of the ship: the three locked doors shut, and all three open. It fails if
-//   - any reachable spot is outside every zone of the floor plan (a way through a wall, a sealed
-//     door or the hull);
-//   - with the doors shut, any reachable spot is in the Flight Bay or on the Bridge;
+// Where a player can and cannot walk aboard the Wren (DECISIONS D-44, D-50, D-58), found by
+// flood-filling the deck from where the player stands with the player's own colliders and capsule, in
+// two states of the ship: every door shut (the three locked ones and the eight that open by
+// themselves), and every door open. It fails if
+//   - any reachable spot is outside every zone of the floor plan (a way through a wall, a shut door or
+//     the hull);
+//   - with the doors shut, any reachable spot is in a room behind one of them;
 //   - with them open, any zone has no deck to walk on;
 //   - anything the game asks the player to walk to cannot be reached: the power board, each locked
-//     door, each hotwire box, each sealed door, each seat;
+//     door, each hotwire box, each door that opens by itself, each seat, everything E does something
+//     with in the rooms nobody has to visit;
 //   - a spot a save or a seat stands the player on is inside a collider;
 //   - a player standing in a doorway when its door is shut on them cannot walk out of it;
 //   - any doorway is less than 2 m clear from side to side (the brief's §8);
@@ -17,7 +19,7 @@
 //
 // Every size comes from src/ship/interior/shipLayout.ts, the table the walls are built from.
 import { chromium } from 'playwright';
-import { AFT_WALL, DOME, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEALED_IDS, SEATS, WAKE_SPOT, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../src/ship/interior/shipLayout.ts';
+import { AFT_WALL, AUTO_IDS, DOME, EXTENT, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../src/ship/interior/shipLayout.ts';
 import { PLAYER } from '../src/content/tuning.ts';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
@@ -26,7 +28,7 @@ const RADIUS = 0.35;
 const MIN_DOORWAY = 2.0;
 const MAX_WALK_M = 45;
 const MAX_WALK_S = 15;
-const BOUNDS = { x0: -42, x1: 12, z0: -14, z1: 82 };
+const BOUNDS = { x0: EXTENT.x0 - 2.5, x1: EXTENT.x1 + 2.5, z0: EXTENT.z0 - 2, z1: EXTENT.z1 + 2 };
 let failed = 0;
 function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  -- ${detail}` : ''}`);
@@ -45,7 +47,7 @@ const STANDS = [
 ];
 
 /** Doorways to measure: [id, axis, at, centre, width, planes through the wall]. */
-const DOORWAYS = PORTALS.filter((p) => p.kind !== 'sealed').map((p) => ({
+const DOORWAYS = PORTALS.map((p) => ({
   id: p.id,
   axis: p.axis,
   centre: p.centre,
@@ -56,22 +58,30 @@ const DOORWAYS = PORTALS.filter((p) => p.kind !== 'sealed').map((p) => ({
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 
-/** Boots at `beat`, flood-fills from the player's feet, and measures what the checks below need. */
-async function survey(beat) {
+/**
+ * Boots at `beat`, flood-fills from the player's feet, and measures what the checks below need. The doors
+ * that open by themselves only do so for someone near them, so here they are held open or shut.
+ */
+async function survey(beat, autosOpen) {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   await page.goto(`${BASE}?beat=${beat}&tier=low&coach=off`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true, undefined, { timeout: 180000, polling: 200 });
   await page.waitForTimeout(1500);
-  const result = await page.evaluate(({ STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED }) => {
+  const result = await page.evaluate(({ STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED, autosOpen }) => {
     const scene = window.__DEBUG__.engine.getCurrentScene();
     const player = scene.player;
+    const autos = scene.ship.autos.doors;
+    for (const d of autos) {
+      if (autosOpen) d.collider.makeEmpty();
+      else d.collider.copy(d.closedBox);
+    }
     const boxes = player.colliders.map((c) => c.box);
     const H = 1.8;
     const STEP_OVER = 0.25;
     const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
     // The colliders by 4 m square, so a spot is tested against its neighbours and not the whole ship.
     // A door's box changes as it opens, so the doors' are kept apart and always tested.
-    const moving = new Set(LOCKED.map((id) => scene.ship.doors[id].door.collider));
+    const moving = new Set([...LOCKED.map((id) => scene.ship.doors[id].door.collider), ...autos.map((d) => d.collider)]);
     const CELL = 4;
     const grid = new Map();
     for (const b of boxes) {
@@ -166,8 +176,8 @@ async function survey(beat) {
 
     // A door shut on a player standing in its doorway: can they still walk out, both ways?
     const escapes = {};
-    for (const id of LOCKED) {
-      const { door, portal } = scene.ship.doors[id];
+    const doors = [...LOCKED.map((id) => ({ id, door: scene.ship.doors[id].door, portal: scene.ship.doors[id].portal })), ...autos.map((d) => ({ id: d.id, door: d, portal: d.portal }))];
+    for (const { id, door, portal } of doors) {
       const wasEmpty = door.collider.min.x > door.collider.max.x;
       door.collider.copy(door.closedBox);
       const x = (door.closedBox.min.x + door.closedBox.max.x) / 2;
@@ -189,8 +199,10 @@ async function survey(beat) {
       escapes,
       // The aft check's fixtures (wake/beats.ts, AFT_CHECKS): where each one's crosshair targets stand.
       aft: Object.fromEntries(Object.entries(scene.ship.aft).map(([id, c]) => [id, c.targets.map((t) => ({ x: t.position.x, z: t.position.z }))])),
+      // What E does something with in the optional rooms (zoneKit.ts, Use), and where each seat is got up from.
+      uses: scene.ship.uses.map((u) => ({ id: u.id, x: u.target.position.x, z: u.target.position.z, range: u.range ?? 2.6, stand: u.settle ? u.settle.stand : null, clear: u.settle ? !blocked(u.settle.stand.x, u.settle.stand.z) : true })),
     };
-  }, { STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED: LOCKED_IDS });
+  }, { STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED: LOCKED_IDS, autosOpen });
   await page.close();
   return { ...result, reach: new Set(result.cells) };
 }
@@ -208,8 +220,7 @@ const where = (x, z) => {
 const near = (reach, p, range) => cellsOf(reach).some(([x, z]) => Math.hypot(x - p.x, z - p.z) <= range);
 const list = (pts) => pts.slice(0, 4).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' | ');
 
-const shut = await survey('doorA');
-const open = await survey('pilot');
+const [shut, open] = await Promise.all([survey('doorA', false), survey('pilot', true)]);
 
 const shutCells = cellsOf(shut.reach);
 const openCells = cellsOf(open.reach);
@@ -217,7 +228,7 @@ const shutStrays = shutCells.filter(([x, z]) => where(x, z) === null);
 check(`doors shut: all ${shut.reach.size} reachable spots are inside the floor plan (${shut.colliders} colliders)`, shutStrays.length === 0, list(shutStrays));
 const openStrays = openCells.filter(([x, z]) => where(x, z) === null);
 check(`doors open: all ${open.reach.size} reachable spots are inside the floor plan`, openStrays.length === 0, list(openStrays));
-for (const id of ['turret', 'bridge']) {
+for (const id of ['turret', 'bridge', ...AUTO_IDS]) {
   const inside = shutCells.filter(([x, z]) => where(x, z) === id);
   check(`doors shut: nobody gets into ${id}`, inside.length === 0, list(inside));
 }
@@ -237,7 +248,14 @@ for (const id of LOCKED_IDS) {
   check(`${id}: the doorway is walkable once its door is open`, near(open.reach, portalPoint(p), STEP));
   check(`${id}: a player in the doorway when the door shuts can walk out, either way`, shut.escapes[id].every(Boolean), `low side ${shut.escapes[id][0]}, high side ${shut.escapes[id][1]}`);
 }
-for (const id of SEALED_IDS) check(`${id}: the sealed door can be reached (within 2.6 m)`, near(open.reach, portalPoint(portal(id)), 2.6));
+for (const id of AUTO_IDS) {
+  check(`${id}: its door can be walked up to while shut (within 1 m)`, near(shut.reach, portalPoint(portal(id)), 1));
+  check(`${id}: a player in the doorway when the door shuts can walk out, either way`, shut.escapes[id].every(Boolean), `low side ${shut.escapes[id][0]}, high side ${shut.escapes[id][1]}`);
+}
+for (const u of open.uses) {
+  check(`${u.id}: it can be reached (within its ${u.range} m)`, near(open.reach, u, u.range - 0.3));
+  if (u.stand) check(`${u.id}: getting up from it is onto clear deck that joins the rest`, u.clear && near(open.reach, u.stand, STEP));
+}
 for (const id of ['turret', 'helm']) check(`the ${id} seat can be reached (within 2.4 m)`, near(open.reach, SEATS[id], 2.4));
 // The aft check (DECISIONS D-51): each of its four things can be stood at with the Flight Bay still shut, well inside E's 3 m.
 for (const [id, targets] of Object.entries(shut.aft)) check(`aft check, ${id}: it can be reached (within 2.2 m)`, targets.some((p) => near(shut.reach, p, 2.2)));

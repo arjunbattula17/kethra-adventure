@@ -2096,6 +2096,222 @@ compiled after its first frame. Building it takes about half as long here as it 
 - **To undo:** revert the commits of 2026-12-24 that name D-57 or the ship; the old hull is also on
   `archive/full-game`.
 
+### D-58 · CHANGE · Living engines and finished rooms: two working drives, a Med Bay with the crew in it, and a room behind every door — *Done 2026-12-23 and 24 on branch feat/engines-and-rooms (from `79c6f02`); `master` was merged into it twice (the arcade, D-55, and ORION's frame, D-56; then one ship, D-57), and it was merged into `master` on 2026-12-24 at the owner's request, for Vercel's production build; reversible. Its commits before that day call this D-55*
+
+The brief ("Living engines and finished rooms") asks for the two engine rooms to become machinery
+and for every sealed, empty or thin room to be finished, all of it optional to visit. This is the
+plan as written after inspecting the ship, then what was built, what was decided on the way and what
+was measured.
+
+**What was there.** Sixteen zones from one table (`shipLayout.ts`). Each engine was one static
+glowing drum behind bars, looked at from a railed strip. Six doors (Infirmary, Security, Survey
+Office, Life Support, Comms, Deflectors) were sealed with nothing behind them. There was no staff
+room and no crew quarters. `KETHRA_SHIP_POLISH_PROMPT.md` is not in the repository and nothing of
+it had been built. The brief also leans on a "helm crew-status panel at the end (from the
+storyline)": no such panel existed (nothing in `src/` says COLD SLEEP), so it is built here.
+
+**Reused.** The layout table and everything that reads it (shell, colliders, sight, minimap, power
+board, tools); the kit's bays, rails, lamps, crates and its four materials; the shell builder, the
+batching, the power stages, the light pool, `screen()`, the sliding door's timing, the nameplate;
+the Watch Room's chamfered box and its painted textures; the one caption channel for ORION.
+
+**Upgraded.** `zones/engines.ts` (rewritten), the six sealed doorways (they open), the light pool
+(a fixture can ask to be kept), the zone sound beds, the settings panel, the player controller (a
+seat to sit in, a rumble to feel).
+
+**New.** The drive; steam; the engines' own sound; eight rooms; doors that open on approach; a
+sheet that all the new rooms' lettering, prints and still screens share, so eight rooms cost three
+textures; `tools/room-density.mjs`; `tools/capture-rooms.mjs`.
+
+**The floor plan.** The new rooms, on the layout table's grid:
+
+| Zone | x | z | Ceiling | Door |
+| --- | --- | --- | --- | --- |
+| medBay (was the Infirmary) | −31.2 … −17.2 | 38 … 50 | 5 | aft spine, port side |
+| security | −13.2 … −1.2 | 40 … 48 | 4 | aft spine, starboard side |
+| staffRoom | −1.2 … 10.8 | 12 … 22 | 4 | Commons, starboard wall, forward |
+| survey | −1.2 … 10.8 | 22 … 32 | 4 | Commons, starboard wall |
+| crewQuarters | −39.2 … −25.2 | 28 … 36 | 4 | Commons, port wall, by the crew lockers |
+| lifeSupport | −45.2 … −33.2 | 12 … 20 | 6 | port passage, its port end |
+| comms | −41.2 … −33.2 | −4 … 4 | 5 | fore corridor, its port end |
+| deflectors | −13.2 … −6.8 | 4 … 12 | 6 | fore corridor, aft side, starboard end |
+
+**What was built.**
+
+- *The drives.* A cycle is a wave of four piston strokes 1.6 s long. The core flares as each lands,
+  most at the last, and every fourth cycle the pressure stack opens: steam to the ceiling, a surge in
+  the sound and in the view. Steam is one instanced mesh of 200 sprites at most to a room. With the
+  ship's power out a drive idles at 5.6 s a cycle with a fifth of its stroke, and never vents. The
+  engines have a voice made in code: a turbine, a knock per stroke and the release, muffled more by
+  each doorway in between, and silent on the Bridge.
+- *The rooms.* Med Bay (Carrow and Mbeki asleep and critical; the third capsule is the player's own,
+  open), Security, Staff Room, Crew Quarters, Survey Office, Life Support, Comms and Deflectors, each
+  with a landmark lit from its doorway and one to five things to press E at. Looking at a capsule sets
+  `medbay_seen`, and the crew panel at the helm then reads COLD SLEEP · CRITICAL.
+- *The older rooms.* The new density tool found seven thin: the Bridge, the Turret Bay, Electrical,
+  the hold and both engine rooms by their count, the Commons by a 60 m² empty floor. All were filled
+  (`zones/dressing.ts`), with one thing to read in each.
+
+**Defaults chosen.** The brief said to choose, note it and carry on. For the team to check:
+
+1. The drives lie fore and aft, not across: the room is entered from its side, and this shows the whole
+   machine from the doorway.
+2. The starboard engine runs 0.3 of a cycle behind the port one, so that from the hold between them
+   the two are a heartbeat, as the brief asked.
+3. The catwalk can be walked, with a ladder at each end. A ladder is climbed only by facing it, so
+   walking past its foot does nothing.
+4. The Camera shake slider scales every shake in the game, not only the engine rooms'. It starts at
+   60 %. Reduced motion turns shake off whatever it says.
+5. In the blackout an engine's core still glows faintly: it is the one thing aboard with its own fuel.
+6. No door is sealed any more. The eight new ones have no power in the blackout and are shut and dark;
+   with the power back they open to anyone who walks up.
+7. The Infirmary's sign now reads MED BAY.
+8. The Deflectors' door moved from the end of the fore corridor to its aft wall, so that the room fits
+   beside the fore spine. The corridor's fire point moved to the end wall.
+9. The Commons' fourteen crew lockers are seven: the Crew Quarters' door is where the others stood.
+10. The Crew Quarters are 14 × 8 m with cabins about 4.5 × 3.7 m, smaller than first planned, to clear
+    the Med Bay.
+11. Carrow's capsule is the middle one. The capsules are built a tenth larger than life: at true size
+    they looked small from the doorway.
+12. The brief speaks of a helm crew-status panel "from the storyline". There was none, so it is new.
+13. "Brings its screen to the front" (Med Bay, Survey Office, Security, Comms) is done by moving the
+    player's eye up to the thing, not by a panel over the view. E or any walking key gets up.
+14. Mbeki's letter is the archived one, word for word.
+15. The ship's clock starts at 23 · 06:12, day 23 of the voyage.
+16. Security's eight monitors go round twelve stills taken from the finished rooms
+    (`tools/bake-cctv.mjs`). None is live: each live one would cost a second drawing of a room.
+17. New lines for ORION where the brief gave none: the staff board, the bunk, the chart, the filters,
+    the deflector banks, the herbs, the breaker, the plot, the tally and the loader. All are in
+    `content/strings.ts` under `orion.` and are short.
+18. The two doors off the aft spine face each other, so both open as a player passes between them.
+19. How density is counted: things over 0.3 m across, pieces that touch counted as one, against the
+    floor's area; and the largest empty rectangle once two metres of lane is kept from every doorway
+    to every other. The tool's header has the whole rule.
+20. A door that opens by itself has half its frame in each room. From a step inside, only what the
+    doorway really shows is drawn (`zoneSight.ts`): the Staff Room's view fell from 137 draw calls to 59.
+
+**Measured** [sourced: docs/PERF_LOG.md, 2026-12-23, an Intel UHD laptop].
+
+| | Before | Now |
+| --- | --- | --- |
+| Views inside the Performance budget (150 calls, 150k triangles) | 21 of 21 | 30 of 30 (worst 148 and 147k) |
+| Views inside the Quality budget (350 calls, 300k triangles) | the Commons' middle at its edge | 30 of 30 (worst 341 and 263k) |
+| Of the places a player can stand, on a 2 m grid, over the Performance budget (2026-12-24, below) | 47 of 560 (worst 210 and 195k) | none of 766 (worst 150 and 143k) |
+| The same, over the Quality budget | 12 of 560 (worst 378 and 245k) | 6 of 766 (worst 374 and 264k) |
+| Frames over 50 ms in the views that existed before, Performance | 4.4 % | 4.5 % |
+| Shader programs made once the player has control, from New game | 0 | 0 |
+| New game: control after the black hole starts | 42.2 s | 42.9 s |
+| Continue, or a level from the title | 10.4 s | 12.7 s |
+
+How full each room is (`tools/room-density.mjs`; thin is under 1.5 things to 10 m², or more than 30 m²
+empty in one piece):
+
+| Room | Things to 10 m²: before, now | Largest empty patch, m²: before, now |
+| --- | --- | --- |
+| Watch Room | 2.14, 2.14 | 18.0, 18.0 |
+| Commons | 2.52, 2.59 | **60.0**, 24.8 |
+| Bridge | **0.83**, 1.51 | **47.5**, 16.9 |
+| Turret Bay | **0.73**, 1.87 | **40.3**, 16.5 |
+| Electrical | **0.94**, 1.56 | 27.0, 10.1 |
+| Cargo Hold | **1.05**, 1.52 | 15.0, 13.8 |
+| Port and starboard engine | **0.26**, 1.93 | 4.0, 7.3 |
+| Drive Core | 2.45, 2.45 | 20.1, 20.1 |
+| Med Bay | new, 1.85 | new, 20.2 |
+| Security | new, 1.77 | new, 14.6 |
+| Staff Room | new, 2.25 | new, 14.4 |
+| Crew Quarters | new, 2.05 | new, 25.4 |
+| Survey Office | new, 1.75 | new, 22.3 |
+| Life Support | new, 1.77 | new, 8.0 |
+| Comms | new, 1.88 | new, 13.1 |
+| Deflectors | new, 2.73 | new, 9.8 |
+
+**Checked on the finished build**, with the arcade, ORION and the one ship in it (2026-12-24). Types and
+build clean. `collision-check` 140 of 140 (every room's floor can be reached and left, every seat got up
+from), `test-rooms` 118 (ORION taken into every new room and out again), `test-engine-room` 25,
+`test-engine` 19, `test-aft-check` 39, `test-wake-flow` 109, `test-levels`, `test-title` 55, `test-ship` 43,
+`test-opening-skip` 15, `test-resilience` 8, `test-hidden` 34, `test-arcade` 67 and its rules 91,
+`test-orion` 267, `test-orion-flow` 279, `test-low-merge` 90, `budget-scan`, the three puzzles'
+rules, `test-endings` 43, smoke 6 of 6 and the stress suite 3 of 3, with no console error.
+
+- One of ORION's is a time limit, [S7.4]: finding it a way may take 1.39 ms. On this laptop that is just
+  about what the dearest of 1,952 takes, so it passes run alone and fails with other tests beside it.
+
+- On this laptop two or three tests that go by the clock failed once when others ran beside them, and passed
+  when run alone. They are counted as passing.
+- `test-low-merge` first reported the engine rooms: it judged their small parts from the ship's origin,
+  not from the eye. The test was wrong and is corrected. `perf-wake` and the stress suite were changed
+  as well (all the views in one page; one game at a time).
+- `save-check` fails four of its fourteen checks, and fails the same four on `79c6f02`: it opens the game
+  at `?beat=doorA` and expects that link to load a save, which it no longer does. Left for the team.
+- `test-wake-flow --timing` reads 4:44 on this laptop, over the 4:30 it allows (4:21 on the team's
+  desktop for the build before). The walks are all inside their 15 s. The owner's answer, 2026-12-23: only
+  a minimum matters.
+
+**Together with the arcade and ORION's walking frame.** `master` gained both while this was being made
+(83 commits). What had to change for the three to be one ship:
+
+- *ORION goes into the eight rooms.* A door that opens by itself parts for the frame when its way goes
+  through it, and waits for it to be clear; it does not open for its only standing by, which would show
+  and draw the room behind for nothing (`AutoDoors.guest`, `OrionMind.goesBy`).
+- *It knows the rooms*: a name for each, and one remark in each, said only once the player has seen in
+  (`orion.place.*`, `orion.room.*`). None says anything of the two asleep, the locks or the signal.
+- *While the player is settled in a seat it says and offers nothing*, as in the helm's or the gunner's,
+  so E is theirs to get up with. Looking round a room nobody has to visit is not taken for being lost.
+- *Somewhere to stand*: in the passages the eight doorways left it none, so it keeps half as far off
+  those as off the others (`ORION.MOUTH_AUTO`).
+- *Reading the deck again as a door opens takes 4 ms here, from 7 on `master`* (and 9 before this): what
+  never moves is read once (`OrionNav.settle`). The same map, square for square.
+- *The arcade* stands beside the Survey Office's door with nothing in the way: the herb bed moved 1.3 m
+  aft to leave the deck before it clear.
+- *A fault in ORION's following, there on `master` too, mended*: where it came to rest on a corner it was
+  rounding, it never looked for another way, and stood there however far the player went. Round the end of
+  the mess tables 14 walks in 300 left it behind (`OrionMind.rounding`).
+- *One ship (D-57).* The Deflectors' board drew a hull of its own from above. It draws the Wren's, as the
+  Watch Room's two screens do, and the impact is still fore on the port side.
+- *Tests.* `test-orion` asked about sealed doors, and tried every set of rooms a player could have seen,
+  which eight more rooms made 166,000: each optional room is now put to the least and the most of the
+  rest. It can be run in parts (`--part=1/4`), and has a check for the fault above. Three browser tests
+  read the page before what they looked for had happened, on a slow machine or with doors now beside it,
+  and three walks of the player's went through furniture that is new.
+
+**The Performance budget, from anywhere.** The thirty views measured until then all fitted. Standing at the
+arcade cabinet did not: the Watch Room, Electrical and the Turret Bay show at once through their doorways,
+194 draw calls and 208k triangles against 150 and 150k (191 and 191k on `master`). So the whole ship was
+counted from a 2 m grid at 24 headings (`tools/budget-scan.mjs`): 47 places were over, and none is now. All
+of what went was drawn and never seen, or a dark crack at the far end of a hall (docs/PERF_LOG.md):
+
+- a room seen through a doorway is drawn only between its jambs and below the line over its head, its
+  one-off things as well, and those that move by the bounds three.js keeps for them;
+- a part is tried against the camera's view by its box, not a ball round it; and a deck plate as wide as the
+  room no longer makes the small parts next to it count as that wide;
+- the plain painted surfaces, the same in every room, share one draw for the whole ship;
+- the turret's bolt, sparks and shield start hidden: from a save made after that level they were drawn,
+  unseen, for good;
+- a crack of a doorway under 2.5 degrees wide is left dark on Performance, from 2.
+
+`tools/test-low-merge.mjs` draws 6,192 views from 43 places both ways: the same pictures, but for lines a
+pixel wide where two panels meet. It also showed a slot at the corner of the fore corridor and the fore
+spine, open to space since the hallways were built. A post closes it.
+
+For the team to check here: the eight remarks ORION makes in the new rooms, which are written in its voice.
+
+**Not met, or not done.**
+
+- "No frame over 50 ms" in the Staff Room, the Crew Quarters, the Survey Office, Comms and the engine
+  rooms, on this laptop: 1 to 9 frames in 200. The original ship's rooms have them at the same rate.
+- The Quality budget from anywhere: 6 of 766 places, looking forward from the aft half of the Commons, take
+  355 to 374 draw calls against 350 (`master`: 12 of 560, up to 378).
+- On Quality, on this laptop, the slowest 1 in 20 frames in the aft half take 92 to 131 ms, from 66 to 85.
+  Typical frames are unchanged, and the game does not pick that setting here. Not measured on a machine
+  with its own graphics card.
+- Found, and there before: on this laptop the game stands still once, for 0.8 to 0.9 s, 10 to 13 s after
+  boarding, as the full lighting is switched on (docs/PERF_LOG.md). Not changed.
+- No person has played it.
+- LORE.md still puts the cold-sleep berths in "section 4-B (sealed behind the breach)". The brief puts them
+  in the Med Bay. LORE.md is the team's and was not changed.
+- **To undo:** `git revert -m 1` of the commit on `master` named "merge: living engines and finished rooms
+  (D-58), into master" takes all of it out at once, and leaves the arcade, ORION and the one ship.
+
 ### D-59 · CHANGE · The flight to Kethra: the player flies the Wren through the asteroids to the planet, in place of the debris laser — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; not merged into master, so not live; reversible*
 
 The owner asked for it: "In my game Kethra, there's a mini game where you shoot asteroids with a gun. Find

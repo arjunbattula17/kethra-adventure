@@ -30,6 +30,7 @@ import { PauseMenu } from '../ui/PauseMenu';
 import { LevelCard } from '../ui/LevelCard';
 import type { LevelCardEvent } from '../ui/LevelCard';
 import { ZoneBeds } from '../audio/zoneBeds';
+import { EngineSounds } from '../audio/engineSound';
 import { LevelsReached } from './LevelsReached';
 
 /**
@@ -97,6 +98,7 @@ export class GameFlow {
   /** The levels' title cards and the ship's background sound: made and removed with the director. Public for the tools, like it. */
   levelCard: LevelCard | null = null;
   beds: ZoneBeds | null = null;
+  engineSounds: EngineSounds | null = null;
   /** ORION's walking frame (ship/orion): made and removed with the director, and public for the tools like it. */
   orion: Orion | null = null;
 
@@ -338,7 +340,12 @@ export class GameFlow {
       this.levelCard = new LevelCard();
       const beds = new ZoneBeds();
       this.beds = beds;
-      scene.addFrameHook((_elapsed, dt) => beds.update(scene.sight.here, scene.power.stage === 'full', dt));
+      const engines = new EngineSounds(scene.ship.engines);
+      this.engineSounds = engines;
+      scene.addFrameHook((_elapsed, dt) => {
+        beds.update(scene.sight.here, scene.power.stage === 'full', dt);
+        engines.update(scene.camera, scene.sight.here);
+      });
       await this.director.prepare();
       this.orion = new Orion(scene, this.director, this.levelCard, () => this.state !== 'ship' || this.busy);
     };
@@ -355,6 +362,8 @@ export class GameFlow {
     this.levelCard = null;
     this.beds?.dispose();
     this.beds = null;
+    this.engineSounds?.dispose();
+    this.engineSounds = null;
   }
 
   /**

@@ -96,7 +96,7 @@ export const WAKE = {
   COLUMN_SECONDS: 1.6,
   /** ORION's line that both Flight Bay doors have opened, this long after the lock gives. */
   BOTH_OPEN_AFTER: 1.1,
-  /** A sealed door, tried: how far it shudders and for how long. */
+  /** A locked door, tried: how far it shudders and for how long. */
   DOOR_SHUDDER: 0.02,
   DOOR_SHUDDER_SECONDS: 0.15,
   /** A door sliding open. */
@@ -169,6 +169,69 @@ export const AMBIENCE = {
   DARK_LEVEL: 0.5,
   DARK_CUTOFF: 420,
   LIT_CUTOFF: 9000,
+} as const;
+
+/**
+ * Day 22's signal, as Comms has it (src/ship/zones/rooms/comms.ts): long and short, the same sixteen
+ * steps over and over. The oscilloscope draws it, the printer prints it and the headset plays it.
+ */
+export const SIGNAL = { STEPS: '1101001110100010', SECONDS: 0.12 } as const;
+
+/** The doors that open as a player walks up (src/ship/interior/autoDoor.ts): metres and seconds. */
+export const AUTO_DOOR = {
+  /** They part this far out, which at a sprint is just in time, and close behind someone this far on. */
+  OPEN_WITHIN: 3.3,
+  SHUT_BEYOND: 4.3,
+  /** A metre to one side of the doorway counts as this many metres away from it: walking past along the wall leaves it shut. */
+  ASIDE: 1.6,
+  SECONDS: 0.5,
+} as const;
+
+/**
+ * The two engines' drives (src/ship/zones/engine). One cycle is a wave of four piston strokes running
+ * fore to aft; the core flares at the end of each stroke and most at the last, the relief valves vent
+ * with it, and every few cycles the pressure stack over the drive opens. Pistons, light, steam, shake
+ * and sound all read one clock (engine/clock.ts), so they cannot drift apart.
+ */
+export const ENGINE = {
+  /** Seconds a cycle takes: at full power, and idling with the ship's power out. */
+  CYCLE: 1.6,
+  IDLE_CYCLE: 5.6,
+  /** Seconds from idling to full speed once the power returns. */
+  SPIN_UP: 3.5,
+  /** How far a piston travels (metres), and the share of that it makes when idling. */
+  STROKE: 0.5,
+  IDLE_STROKE: 0.22,
+  /** The starboard engine runs this share of a cycle behind the port one: from between them, a slow heartbeat. */
+  OFFSET: 0.3,
+  /** The pressure stack opens every this many cycles. */
+  RELEASE_EVERY: 4,
+  /** Most sprites of steam and dust alive at once in one engine room. */
+  MAX_VAPOUR: 200,
+  /**
+   * The rumble in the view, at the Camera shake setting's full: how far it moves the eye beside the
+   * drive (metres) and rolls it (degrees), how much of it is the steady turbine and how much each
+   * stroke, how many times stronger it is as the stack opens, and the distances from the drive's axis
+   * between which it fades away. All of it is slow (3 to 8 a second) and small: it is felt, not seen.
+   */
+  RUMBLE: { MOVE: 0.009, ROLL: 0.16, STEADY: 0.45, STROKE: 0.75, RELEASE: 2.2, NEAR: 2.6, FAR: 10 },
+} as const;
+
+/** How the engines are heard (src/audio/engineSound.ts). */
+export const ENGINE_SOUND = {
+  /** The whole engine's level, and each piston's knock within it. */
+  LEVEL: 0.55,
+  STROKE: 0.34,
+  /**
+   * By how many doorways stand between the listener and the engine's room: the highest frequency that
+   * comes through (Hz), and how much. Past the last it is not heard at all.
+   */
+  WALLS: [
+    { cutoff: 15000, gain: 1 },
+    { cutoff: 780, gain: 0.95 },
+    { cutoff: 330, gain: 0.8 },
+    { cutoff: 210, gain: 0.55 },
+  ],
 } as const;
 
 /** The yellow objective arrow (src/ui/ObjectiveArrow.ts). */
@@ -498,6 +561,8 @@ export const ORION = {
   DOOR_BESIDE: 0.9,
   /** Where it will not stand about: this far out from any doorway and this far to each side of it, and this close to the straight line between two of a room's doorways. */
   MOUTH: 2.2,
+  /** The same before a door that opens by itself: nobody's way goes through one, and in the passages a full mouth before each would leave it nowhere to stand. */
+  MOUTH_AUTO: 1.1,
   MOUTH_SIDE: 0.5,
   LANE: 0.9,
   /** Choosing a place to stand: what a place against a wall is worth, and what one off the doorway-to-doorway lines is, in metres of extra distance. */

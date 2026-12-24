@@ -47,6 +47,12 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
   (seeded). It replaced `public/textures/space/starfield.jpg` on 2026-09-27.
 - Every procedural canvas texture (ship walls, floors, screens, signage, decals, Kethra runes):
   generated at runtime by the `*Textures.ts` builders in `src/`.
+- The engine rooms' drives and the eight rooms behind the self-opening doors, with every sign, print,
+  map, photograph and screen in them, added 2026-12-23 (DECISIONS D-58): built and drawn in code under
+  `src/ship/zones/`, with pieces of the CC0 sci-fi kit above. The crew's photographs are simple drawn
+  figures, not pictures of anyone. *(AI-written code)*
+- `public/textures/cctv/cctv.jpg`: twelve stills of the game's own rooms for Security's monitors, taken
+  from the running game by `tools/bake-cctv.mjs`.
 - All sound and music: synthesized at runtime with the Web Audio API in
   `src/audio/AudioSystem.ts` (no audio files). The music beds are generative (chords plus plucks
   picked at random from one scale), so there is no recording to license. *(AI-written code)*

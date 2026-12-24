@@ -1,7 +1,8 @@
 /**
  * How ORION finds its way about the ship. Nothing here is drawn by hand: the rooms and the openings
  * between them are the ship's own (ship/interior/shipLayout.ts), the solid things are the player's
- * colliders, and a door counts as open only while the game says so.
+ * colliders, and a locked door counts as open only while the game says so. A door that opens by itself
+ * is never in the way: it parts for the frame as it does for the player (Orion.ts).
  *
  * A way is found in two parts. Which rooms to go through, and by which openings, comes from the
  * rooms and openings alone; a shut door is never one of them. How to cross each room comes from a
@@ -90,6 +91,8 @@ export class OrionNav {
   private readonly room: Int8Array;
   /** How far each square's middle is from the nearest solid thing, up to a little over `CLEAR`. */
   private readonly gap: Float32Array;
+  /** The same with only what never moves in it, once that has been read (`settle`). */
+  private still: Float32Array | null = null;
   /**
    * The piece of its room's clear deck (`CLEAR_TIGHT`) each square is part of: its squares can all be
    * walked between, and it goes by the first of them. -1 for a square that is not clear.
@@ -193,7 +196,7 @@ export class OrionNav {
     portals.forEach((q, i) => {
       this.low[i] = q.low === null ? -1 : (index.get(q.low) ?? -1);
       this.high[i] = q.high === null ? -1 : (index.get(q.high) ?? -1);
-      this.opens[i] = q.kind === 'sealed' || this.low[i] < 0 || this.high[i] < 0 ? 0 : 1;
+      this.opens[i] = this.low[i] < 0 || this.high[i] < 0 ? 0 : 1;
       this.open[i] = this.opens[i] === 1 && q.kind !== 'locked' ? 1 : 0;
       this.centre[2 * i] = q.axis === 'z' ? q.centre : q.at;
       this.centre[2 * i + 1] = q.axis === 'z' ? q.at : q.centre;
@@ -258,18 +261,36 @@ export class OrionNav {
   }
 
   /**
-   * Reads the deck: everything in `solids` that stands in its way, every shut door, and the places
-   * in `clear` (x, z and a radius, three numbers each) it is to keep off when it stands about.
+   * Reads what never moves, once: more than a thousand walls and pieces of furniture. `build` then starts
+   * from it, and reading the deck again as a door opens is only the doors' work.
+   */
+  settle(solids: readonly { box: NavBox }[]): void {
+    this.gap.fill(this.cfg.CLEAR + this.cell);
+    this.stand(solids);
+    this.still = this.gap.slice();
+  }
+
+  /** Takes each solid thing that stands in its way off the squares about it. */
+  private stand(solids: readonly { box: NavBox }[]): void {
+    const c = this.cfg;
+    for (const s of solids) {
+      const b = s.box;
+      if (b.min.x > b.max.x || b.max.y <= c.STEP_OVER || b.min.y >= c.HEIGHT + c.HEADROOM) continue;
+      this.solid(b.min.x, b.max.x, b.min.z, b.max.z, c.CLEAR + this.cell);
+    }
+  }
+
+  /**
+   * Reads the deck: everything in `solids` that stands in its way (with what `settle` was given), every
+   * shut door, and the places in `clear` (x, z and a radius, three numbers each) it is to keep off when
+   * it stands about.
    */
   build(solids: readonly { box: NavBox }[], clear: ArrayLike<number>): void {
     const c = this.cfg;
     const far = c.CLEAR + this.cell;
-    this.gap.fill(far);
-    for (const s of solids) {
-      const b = s.box;
-      if (b.min.x > b.max.x || b.max.y <= c.STEP_OVER || b.min.y >= c.HEIGHT + c.HEADROOM) continue;
-      this.solid(b.min.x, b.max.x, b.min.z, b.max.z, far);
-    }
+    if (this.still) this.gap.set(this.still);
+    else this.gap.fill(far);
+    this.stand(solids);
     this.portals.forEach((q, i) => {
       if (this.open[i] === 1) return;
       const half = q.width / 2;
@@ -326,18 +347,20 @@ export class OrionNav {
 
     // Where not to stand about: in the mouth of any doorway that is or may come to be walked
     // through, on the straight line between two of a room's openings, and on the places it was
-    // told to keep clear.
+    // told to keep clear. The rooms behind doors that open by themselves lead nowhere else and are
+    // on nobody's way: their doorways are kept clear and the lines to them are not, or there would
+    // be nowhere left to stand in the Commons.
     this.keep.fill(0);
     this.portals.forEach((q, i) => {
-      if (q.kind === 'sealed') return;
       const half = q.width / 2 + c.MOUTH_SIDE;
+      const deep = q.kind === 'auto' ? c.MOUTH_AUTO : c.MOUTH;
       const px = this.centre[2 * i];
       const pz = this.centre[2 * i + 1];
-      if (q.axis === 'z') this.flag(px - half, px + half, pz - c.MOUTH, pz + c.MOUTH, KEEP_MOUTH);
-      else this.flag(px - c.MOUTH, px + c.MOUTH, pz - half, pz + half, KEEP_MOUTH);
-      if (this.opens[i] === 0) return;
+      if (q.axis === 'z') this.flag(px - half, px + half, pz - deep, pz + deep, KEEP_MOUTH);
+      else this.flag(px - deep, px + deep, pz - half, pz + half, KEEP_MOUTH);
+      if (this.opens[i] === 0 || q.kind === 'auto') return;
       for (let k = i + 1; k < this.portals.length; k++) {
-        if (this.opens[k] === 0) continue;
+        if (this.opens[k] === 0 || this.portals[k].kind === 'auto') continue;
         const shared = this.low[i] === this.low[k] || this.low[i] === this.high[k] || this.high[i] === this.low[k] || this.high[i] === this.high[k];
         if (shared) this.lane(px, pz, this.centre[2 * k], this.centre[2 * k + 1], c.LANE);
       }

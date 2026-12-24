@@ -1,19 +1,21 @@
 // The whole ship in pictures (DECISIONS D-50; the whole-ship brief, §10): every zone as a player
 // meets it, from each doorway looking in and from the middle of each room, with the power back and
-// in the blackout, some rooms on Performance as well as Quality, every locked and sealed door, the
-// title and its level select, the tutorial's prompts, each puzzle and card with the HUD on, the last
+// in the blackout, some rooms on Performance as well as Quality, every locked door and every door that
+// opens by itself, the title and its level select, the tutorial's prompts, each puzzle and card with the HUD on, the last
 // shot from outside and the end card, and the floor plan with its labels. It writes the pictures and
 // a contact sheet (index.html) that shows them by area.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/capture-ship-tour.mjs [outDir] [--only lit,dark,low,doors,title,play,ending] [--size 1280x720]
 //
-// Where to stand comes from src/ship/interior/shipLayout.ts, so the tour follows the floor plan. For
+// Where to stand comes from src/ship/interior/shipLayout.ts, so the tour follows the floor plan. The
+// engine rooms and the eight rooms behind self-opening doors have a sheet of their own, taken from
+// closer to: tools/capture-rooms.mjs. For
 // looking at, not for passing or failing: it exits 1 only on a console error.
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEALED_IDS, SEATS, WAKE_SPOT, ZONES, ZONE_IDS, boxPoint, portal, portalApproach } from '../src/ship/interior/shipLayout.ts';
+import { AUTO_IDS, BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONES, ZONE_IDS, boxPoint, portal, portalApproach } from '../src/ship/interior/shipLayout.ts';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -41,8 +43,20 @@ const AREA = {
   portLink: 'Hallways',
   stbdLink: 'Hallways',
   driveCore: 'Drive Core',
+  medBay: 'Med Bay',
+  security: 'Security',
+  staffRoom: 'Staff Room',
+  crewQuarters: 'Crew Quarters',
+  survey: 'Survey Office',
+  lifeSupport: 'Life Support',
+  comms: 'Comms',
+  deflectors: 'Deflectors',
 };
-const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Flight Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', 'Doors', 'Playing it', 'The ending'];
+/** Behind the doors that open by themselves. Their pictures from inside are tools/capture-rooms.mjs's. */
+const OPTIONAL = Object.fromEntries(AUTO_IDS.map((id) => [id, AREA[id]]));
+const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Flight Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', ...Object.values(OPTIONAL), 'Doors', 'Playing it', 'The ending'];
+/** A door that opens by itself takes this long to be out of the picture; everything else is still at once. */
+const DOOR_MS = 1500;
 const kebab = (s) => s.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 
 /** Standing in a doorway's mouth on `zone`'s side, looking into the zone. Yaw 0 looks at the bow, 90 to port. */
@@ -56,15 +70,14 @@ function entering(p, zone) {
 function views() {
   const list = [];
   for (const p of PORTALS) {
-    if (p.kind === 'sealed') continue;
     for (const zone of [p.low, p.high]) {
       const other = zone === p.low ? p.high : p.low;
-      list.push({ zone, name: `${kebab(zone)}-from-${kebab(other)}`, caption: `${AREA[zone]}: in from ${other === 'watch' ? 'the Watch Room' : AREA[other] === 'Hallways' ? 'the hall' : `the ${AREA[other]}`}`, ...entering(p, zone), pitch: ZONES[zone].height > 6 ? 8 : 2 });
+      list.push({ zone, name: `${kebab(zone)}-from-${kebab(other)}`, caption: `${AREA[zone]}: in from ${other === 'watch' ? 'the Watch Room' : AREA[other] === 'Hallways' ? 'the hall' : `the ${AREA[other]}`}`, ...entering(p, zone), pitch: ZONES[zone].height > 6 ? 8 : 2, door: p.kind === 'auto' });
     }
   }
   for (const id of ZONE_IDS) {
     const r = ZONES[id];
-    if (r.kind !== 'room' || id === 'watch') continue;
+    if (r.kind !== 'room' || id === 'watch' || OPTIONAL[id]) continue;
     if (id === 'portEngine' || id === 'stbdEngine') {
       // The middle of an engine room is the engine: stand at each end of the walkway, on the
       // inboard side, and look across at it.
@@ -144,7 +157,7 @@ async function walkThrough(beat, tier, names, suffix, state) {
   const page = await open(beat, tier, false);
   for (const v of ALL.filter((w) => !names || names.includes(w.name))) {
     await hold(page, v);
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(v.door ? DOOR_MS : 700);
     await shot(page, AREA[v.zone], `${v.name}-${suffix}`, v.caption, state);
   }
   await page.close();
@@ -159,7 +172,7 @@ if (want('low')) {
 }
 
 if (want('doors')) {
-  // The locked doors shut, each from the side its hotwire box is on, and the six sealed doors.
+  // The locked doors shut, each from the side its hotwire box is on, and the eight that open by themselves.
   const page = await open('doorA', 'high', false);
   for (const id of LOCKED_IDS) {
     const p = portal(id);
@@ -172,13 +185,14 @@ if (want('doors')) {
     await page.waitForTimeout(700);
     await shot(page, 'Doors', `door-${kebab(id)}-locked`, `${id === 'bridge' ? 'The Bridge door: taped, its box burned' : `The Flight Bay’s ${id === 'turretFore' ? 'fore' : 'port'} door and its hotwire box`}`, 'power on · locked');
   }
-  for (const id of SEALED_IDS) {
+  for (const id of AUTO_IDS) {
     const p = portal(id);
-    const side = p.high ? 1 : -1;
+    // From the hallway or the Commons, never from inside the room.
+    const side = p.low === id ? 1 : -1;
     const at = portalApproach(p, side, 2.6);
     await hold(page, { ...at, yaw: p.axis === 'z' ? (side > 0 ? 0 : 180) : side > 0 ? 90 : 270, pitch: 2 });
-    await page.waitForTimeout(700);
-    await shot(page, 'Doors', `door-${kebab(id)}-sealed`, `Sealed: ${id === 'lifeSupport' ? 'Life Support' : id === 'survey' ? 'Survey Office' : id[0].toUpperCase() + id.slice(1)}`, 'power on · sealed');
+    await page.waitForTimeout(DOOR_MS);
+    await shot(page, 'Doors', `door-${kebab(id)}-open`, `${OPTIONAL[id]}: it opens as a player walks up`, 'power on · open');
   }
   await page.close();
 }
@@ -332,7 +346,7 @@ if (want('ending')) {
   const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
   await page.setContent(`<body style="margin:0;background:#0b0c0f">${readFileSync('docs/screens/ship-tour/plan.svg', 'utf8')}</body>`);
   await page.locator('svg').screenshot({ path: join(outDir, 'overview-plan.png') });
-  taken.unshift({ area: 'Floor plan', file: 'overview-plan.png', caption: 'The whole ship from above, bow at the top: every zone, doorway, locked door and sealed door', state: 'the layout table, drawn' });
+  taken.unshift({ area: 'Floor plan', file: 'overview-plan.png', caption: 'The whole ship from above, bow at the top: every zone, doorway and locked door, and the doors that open by themselves (A)', state: 'the layout table, drawn' });
   await page.close();
 }
 await browser.close();

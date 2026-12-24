@@ -131,6 +131,8 @@ for (let i = 0; i < 40; i++) {
 const before = await camera(page);
 await startFrames(page);
 await page.keyboard.press('KeyE');
+// The game takes the key on its next frame, which on a slow machine is not yet.
+await page.waitForFunction(() => window.__DEBUG__.flow.director.arcade.active, undefined, { timeout: 3000, polling: 'raf' }).catch(() => {});
 check('E starts the visit: the keyboard is the arcade\'s and the player stands still', await arcade(page, () => window.__DEBUG__.flow.director.arcade.active && !window.__DEBUG__.engine.getCurrentScene().player.enabled));
 await page.waitForFunction(() => window.__DEBUG__.flow.director.arcade.session?.phase === 'entering', undefined, { timeout: 15000 });
 check('the input context is the arcade\'s and the mouse is free', await arcade(page, () => !document.pointerLockElement && window.__DEBUG__.flow.director.arcade.session !== null));

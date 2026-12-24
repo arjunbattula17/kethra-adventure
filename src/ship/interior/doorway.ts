@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOX, DOOR, ZONES } from './shipLayout';
 import type { Portal } from './shipLayout';
-import { lamp, LAMP_RED } from './roomKit';
+import { lamp } from './roomKit';
 import type { Lamp } from './roomKit';
 import { SlidingDoor } from './slidingDoor';
 import { block, box3, fuse, metricBox, nameplate, stencil } from './zoneKit';
@@ -17,13 +17,14 @@ import type { StringKey } from '../../content/strings';
 /**
  * What stands in an opening between two zones (shipLayout.ts, PORTALS): a steel frame for a plain
  * doorway; a sliding door with a status lamp on each side and a hotwire box beside it for a locked
- * one; a door that only shudders for a sealed one. The same steel portal, leaf, lamp and box the
- * Watch Room's aft wall had (DECISIONS D-44), built so they can stand in a wall running either way.
+ * one; the frame of a door that opens by itself (its leaves are autoDoor.ts's). The same steel portal,
+ * leaf, lamp and box the Watch Room's aft wall had (DECISIONS D-44), built so they can stand in a
+ * wall running either way.
  *
  * Everything is placed in the opening's own axes: `u` along the wall from the opening's middle, `n`
  * through the wall toward its high side.
  */
-class Through {
+export class Through {
   readonly p: Portal;
   constructor(p: Portal) {
     this.p = p;
@@ -48,13 +49,8 @@ class Through {
   get slideAxis(): 'x' | 'z' {
     return this.p.axis === 'z' ? 'x' : 'z';
   }
-  /** The sides of the opening that have a zone on them. */
-  get sides(): (1 | -1)[] {
-    const out: (1 | -1)[] = [];
-    if (this.p.low) out.push(-1);
-    if (this.p.high) out.push(1);
-    return out;
-  }
+  /** Its two sides: the low one and the high one. */
+  readonly sides: readonly (1 | -1)[] = [-1, 1];
 }
 
 const HALF_LINING = DOOR.lining / 2;
@@ -108,6 +104,43 @@ export function buildFrame(z: ZoneBuild, p: Portal): void {
   }
 }
 
+/**
+ * One side of a door that opens by itself (autoDoor.ts): half the depth of its frame, its threshold and
+ * the name of what lies through it. Each side is its own zone's, because while the door is shut the
+ * zone beyond it is not drawn, and a frame standing in that one would go with it.
+ */
+export function buildAutoFrame(z: ZoneBuild, p: Portal, side: 1 | -1): void {
+  const th = new Through(p);
+  const { kit, group } = z;
+  const half = p.width / 2;
+  const deep = HALF_LINING;
+  const mid = (side * deep) / 2;
+  for (const s of [-1, 1]) {
+    const c = th.at(s * (half + JAMB / 2), p.height / 2, mid);
+    block(group, th.box(JAMB, p.height, deep), kit.m.rail, c.x, c.y, c.z);
+    z.colliders.push(th.aabb(s * half, s * (half + JAMB), 0, p.height, 0, side * deep));
+    // An amber edge up each jamb, so that the doorway is found in a dim hall.
+    const edge = th.at(s * (half + 0.03), p.height / 2, side * (deep + 0.004));
+    block(group, th.box(0.02, p.height - 0.3, 0.012), kit.f.amber, edge.x, edge.y, edge.z);
+  }
+  const h = th.at(0, p.height + DOOR.header / 2, mid);
+  block(group, th.box(p.width + JAMB * 2, DOOR.header, deep), kit.m.rail, h.x, h.y, h.z);
+  // The eye that sees a player coming.
+  const eye = th.at(0, p.height + DOOR.header * 0.5, side * (deep + 0.02));
+  block(group, th.box(0.34, 0.07, 0.05), kit.f.black, eye.x, eye.y, eye.z);
+  const lens = th.at(0, p.height + DOOR.header * 0.5, side * (deep + 0.046));
+  block(group, th.box(0.05, 0.03, 0.01), kit.f.ledCyan, lens.x, lens.y, lens.z);
+  const plate = th.at(0, 0.004, mid);
+  block(group, th.box(p.width, 0.008, deep, [4, 4]), kit.tread, plate.x, plate.y, plate.z).castShadow = false;
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(p.width, 0.12), kit.hazard);
+  stripe.rotation.set(-Math.PI / 2, 0, p.axis === 'z' ? 0 : Math.PI / 2);
+  stripe.position.copy(th.at(0, 0.012, side * (HALF_LINING + 0.08)));
+  stripe.renderOrder = 1;
+  group.add(stripe);
+  const beyond = ZONES[(side < 0 ? p.high : p.low)!];
+  if (beyond.kind === 'room') nameOver(group, kit, th, side, beyond.name, Math.min(p.height + 0.5, z.zone.height - 0.3), 1.8);
+}
+
 export interface ShipDoor {
   id: string;
   portal: Portal;
@@ -137,7 +170,7 @@ function join(a: THREE.Mesh, b: THREE.Mesh): void {
   a.geometry = merged;
 }
 
-function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey: string, travel: number, placard: string | null, tape: { side: 1 | -1; text: string } | null = null): Omit<ShipDoor, 'id' | 'portal'> {
+function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey: string, travel: number, tape: { side: 1 | -1; text: string } | null = null): Omit<ShipDoor, 'id' | 'portal'> {
   const { p } = th;
   const leaf = new THREE.Group();
   leaf.name = `door-${p.id}`;
@@ -163,17 +196,6 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
     name.position.copy(local(0, 1.85, side * (DOOR.leaf / 2 + 0.003)));
     name.userData.keepApart = true;
     names.push(name);
-    if (placard) {
-      const plate = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.1, 1.1 * (192 / 1024)),
-        new THREE.MeshBasicMaterial({ map: buildStencilTextTexture(placard, 96), color: 0xff8a80, transparent: true, opacity: 0.95, depthWrite: false }),
-      );
-      plate.position.copy(local(0, 1.52, side * (DOOR.leaf / 2 + 0.004)));
-      plate.rotation.y = th.facing(side);
-      plate.renderOrder = 1;
-      plate.userData.keepApart = true;
-      leaf.add(plate);
-    }
   }
   if (names.length === 2) join(names[0], names[1]);
   if (tape) {
@@ -269,34 +291,10 @@ export function buildLockedDoor(kit: ShipKit, p: Portal, boxZone: ZoneBuild, col
     const e = th.at(pocketU + slide * (p.width / 2 + 0.02), p.height / 2, side * (SKIN + 0.04));
     block(group, th.box(0.06, p.height, 0.08), kit.m.rail, e.x, e.y, e.z);
   }
-  const built = leafAndLamps(group, kit, th, nameKey, slide * (p.width + 0.02), null, tape ? { side: box.side === 'high' ? 1 : -1, text: tape } : null);
+  const built = leafAndLamps(group, kit, th, nameKey, slide * (p.width + 0.02), tape ? { side: box.side === 'high' ? 1 : -1, text: tape } : null);
   colliders.push(built.door.collider);
   for (const side of th.sides) nameOver(group, kit, th, side, nameKey, p.height + 0.62);
   return { door: { id: p.id, portal: p, door: built.door, target: built.target, setLamp: built.setLamp, anchors: built.anchors }, box: hotwireBox(boxZone, th, burned), group };
-}
-
-/**
- * A sealed door: the frame, a leaf that never slides, a red lamp over it, its room's name and a
- * SEALED placard. Nothing is behind it but a dark plate, in case its shudder opens a crack.
- */
-export function buildSealedDoor(z: ZoneBuild, p: Portal, nameKey: string): ShipDoor {
-  const th = new Through(p);
-  const { kit, group } = z;
-  const side = th.sides[0];
-  // Flush with the far face of the wall: only this side is ever seen.
-  lining(group, kit, th, z.colliders, DOOR.lining);
-  const back = th.at(0, p.height / 2, -side * 0.2);
-  block(group, th.box(p.width + 0.3, p.height + 0.2, 0.04), kit.dark, back.x, back.y, back.z);
-  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(p.width, 0.12), kit.hazard);
-  stripe.rotation.set(-Math.PI / 2, 0, p.axis === 'z' ? 0 : Math.PI / 2);
-  stripe.position.copy(th.at(0, 0.012, side * (HALF_LINING + 0.08)));
-  stripe.renderOrder = 1;
-  group.add(stripe);
-  const built = leafAndLamps(group, kit, th, nameKey, p.width, t('sign.sealed'));
-  z.colliders.push(built.door.collider);
-  nameOver(group, kit, th, side, nameKey, p.height + 0.62);
-  built.setLamp(null);
-  return { id: p.id, portal: p, door: built.door, target: built.target, setLamp: built.setLamp, anchors: built.anchors };
 }
 
 function tapeTexture(text: string): THREE.CanvasTexture {
@@ -317,9 +315,6 @@ function tapeTexture(text: string): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
-
-/** The lamp colour of a door that will not open. */
-export const SEALED_LAMP = LAMP_RED;
 
 function hotwireBox(z: ZoneBuild, th: Through, burned: boolean): HotwireBox {
   const { p } = th;

@@ -62,6 +62,12 @@ export class PlayerController {
    */
   ladders: THREE.Box3[] = [];
   /**
+   * The way someone faces a ladder to climb it (this controller's yaw), for ladders that stand beside
+   * a walkway: without it, walking past through the foot of the shaft would start up it. A ladder not
+   * in here is climbed facing any way.
+   */
+  readonly ladderYaw = new Map<THREE.Box3, number>();
+  /**
    * Below this world Y the player has fallen out of the level and is put back at the respawn point:
    * without it, walking off an unguarded edge with nothing to climb back up is an unrecoverable soft
    * lock. Defaults to off; a scene sets it below its own lowest real floor.
@@ -91,6 +97,18 @@ export class PlayerController {
   onLand: ((strength: number) => void) | null = null;
   /** Multiplies mouse-look speed; set from the settings menu. */
   static sensitivity = 1;
+  /** The Camera shake setting, 0 to 1: how much of any shake reaches the view. */
+  static shake = 0.6;
+  /**
+   * A standing shake the scene sets before each update (an engine room's rumble): metres and radians,
+   * already scaled for the setting. Added to the view after everything else, and to nothing but the view.
+   */
+  readonly rumble = { x: 0, y: 0, roll: 0 };
+  /**
+   * Set while the player is settled somewhere (a seat, a table leaned over): they look about, up to
+   * `reach` radians either side of `yaw`, and nothing here moves them. Whoever set it places the rig and the eye.
+   */
+  held: { yaw: number; reach: number } | null = null;
   private lastBobHalfCycle = 0;
   private sinceGrounded = 0;
   private jumpBufferedFor = 0;
@@ -125,6 +143,11 @@ export class PlayerController {
   /** Where fallResetY returns the player to. Set once per scene, after the opening teleport. */
   setRespawn(pos: THREE.Vector3, yaw = 0): void {
     this.respawn = { pos: pos.clone(), yaw };
+  }
+
+  /** Whether a key that would walk, jump or crouch has just been pressed: someone settled in a seat wants out of it. */
+  get wantsUp(): boolean {
+    return (['forward', 'back', 'left', 'right', 'jump', 'crouch'] as const).some((id) => pressed(id));
   }
 
   teleport(pos: THREE.Vector3, yaw = 0): void {
@@ -283,9 +306,14 @@ export class PlayerController {
     this.pitch -= delta.y * MOUSE_SENSITIVITY * PlayerController.sensitivity;
     // Looking is the mouse's alone: the arrow keys move, as W, A, S and D do (content/controls.ts).
     this.pitch = THREE.MathUtils.clamp(this.pitch, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
+    if (this.held) {
+      const off = Math.atan2(Math.sin(this.yaw - this.held.yaw), Math.cos(this.yaw - this.held.yaw));
+      this.yaw = this.held.yaw + THREE.MathUtils.clamp(off, -this.held.reach, this.held.reach);
+    }
 
     this.rig.rotation.set(0, this.yaw, 0);
     this.camera.rotation.set(this.pitch, 0, 0);
+    if (this.held) return;
 
     // Force a crouch while there is no headroom to stand (a duct roof, or a ladder top into one).
     const pos = this.rig.position;
@@ -315,8 +343,11 @@ export class PlayerController {
     const climb = held('forward') ? 1 : held('back') ? -1 : 0;
     const atTop = ladder !== undefined && pos.y >= ladder.max.y - 0.02;
     const atFoot = ladder !== undefined && pos.y <= ladder.min.y + 0.02;
+    const ladderFacing = ladder && this.ladderYaw.get(ladder);
+    // At the foot of a ladder that asks to be faced, turned away: this is someone walking past.
+    const passing = atFoot && ladderFacing !== undefined && Math.cos(this.yaw - ladderFacing) < 0.6;
     // At the top W steps off, and at the foot S backs away: both are walking, not climbing.
-    if (ladder && climb !== 0 && !(climb > 0 && atTop) && !(climb < 0 && atFoot)) {
+    if (ladder && climb !== 0 && !passing && !(climb > 0 && atTop) && !(climb < 0 && atFoot)) {
       // Climbing: vertical movement only, no gravity, and x/z kept a player radius inside the
       // shaft, since its walls can close in above the opening.
       pos.y = THREE.MathUtils.clamp(pos.y + climb * CLIMB_SPEED * dt, ladder.min.y, ladder.max.y);
@@ -438,7 +469,8 @@ export class PlayerController {
     let shakeX = 0;
     let shakeY = 0;
     if (this.cameraShakeTrauma > 0) {
-      const shake = this.cameraShakeTrauma * this.cameraShakeTrauma * amount;
+      // As it always was at the setting's default of 60 %.
+      const shake = this.cameraShakeTrauma * this.cameraShakeTrauma * amount * (PlayerController.shake / 0.6);
       this.shakePhase += dt * 24;
       const p = this.shakePhase;
       shakeX = ((Math.sin(p) + 0.5 * Math.sin(p * 2.37 + 1.3)) / 1.5) * shake * 0.15;
@@ -446,8 +478,9 @@ export class PlayerController {
       this.cameraShakeTrauma = Math.max(0, this.cameraShakeTrauma - dt * 1.6);
     }
 
-    this.camera.position.set(bobX + shakeX, EYE_HEIGHT + bobY + shakeY - this.landDip * amount - CROUCH_DROP * this.crouchAmount, 0);
-    this.camera.rotation.z = this.lean;
+    const { rumble } = this;
+    this.camera.position.set(bobX + shakeX + rumble.x, EYE_HEIGHT + bobY + shakeY + rumble.y - this.landDip * amount - CROUCH_DROP * this.crouchAmount, 0);
+    this.camera.rotation.z = this.lean + rumble.roll;
   }
 
   addShake(amount: number): void {

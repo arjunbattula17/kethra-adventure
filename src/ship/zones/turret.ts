@@ -5,6 +5,7 @@ import { aimTarget, block, box3, chair, extinguisher, glazed, metricBox, place, 
 import type { ZoneBuild } from '../interior/zoneKit';
 import { buildChevronTexture } from '../interior/wallsTextures';
 import { t } from '../../content/strings';
+import { dressTurret } from './dressing';
 
 /**
  * The Flight Bay (DECISIONS D-50, D-59): a seat with the ship's spare flight controls, in a glass dome
@@ -115,7 +116,10 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   colliders.push(box3(r.x1 - 0.8, 0, r.z0 + 1.8, r.x1, 1.6, r.z0 + 2.6), box3(r.x1 - 2.4, 0, r.z1 - 0.9, r.x1 - 0.1, 1.1, r.z1));
   extinguisher(z, r.x1, r.z0 + 0.6, -1, 0);
   stencil(group, t('sign.flight.manual'), 1.8, xc + 0.13, DOME.top + 0.45, seat.z, Math.PI / 2);
-  stencil(group, t('sign.flight.thrusters'), 0.9, r.x1 - 0.112, 2.1, r.z0 + 3.4, -Math.PI / 2);
+  // Over the bank the thrusters run on (dressing.ts).
+  stencil(group, t('sign.flight.thrusters'), 1.4, r.x1 - 0.112, 3.7, 8.21, -Math.PI / 2);
+
+  dressTurret(z);
 
   return {
     seat: { target: aimTarget(z, 'turret-seat-target', 1.1, 1.6, 1.1, seat.x, 0.8, seat.z), anchor: new THREE.Vector3(seat.x, 1.5, seat.z) },

@@ -125,6 +125,11 @@ export class ShipPower {
     });
   }
 
+  /** Has something that is not a light or a glowing surface follow the lamps' level with the rest. */
+  follow(apply: (level: number) => void): void {
+    this.entries.push({ role: 'practical', apply });
+  }
+
   private classify(mat: THREE.Material): Entry | null {
     const std = mat as THREE.MeshStandardMaterial;
     if (std.isMeshStandardMaterial) {

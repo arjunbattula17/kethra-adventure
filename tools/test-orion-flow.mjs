@@ -664,6 +664,8 @@ async function hail(page) {
   for (let tries = 0; ; tries++) {
     await until(page, 'the frame to be at rest', (s) => s.still, 30);
     if (!(await faceOrion(page))) throw new Error('nowhere to stand to face the frame');
+    // The prompt still up may be the one from where they stood before: a press then is a frame too soon.
+    await gameSeconds(page, 0.1);
     try {
       await until(page, 'E to be offered on the frame', (s) => s.prompt === t('prompt.orion'), tries < 3 ? 5 : 30);
       break;
@@ -1339,7 +1341,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   // through the gap between the column and the ends of the tables. It has to turn about, and stop
   // and turn again for the furniture.
   await take(page);
-  const back = [[cp.at - 2.5, cp.centre], [cp.at + 1.5, cp.centre], [-20, cp.centre], [-12, 18], [-10.4, 25.6], [-9, 28.4]];
+  const back = [[cp.at - 2.5, cp.centre], [cp.at + 1.5, cp.centre], [-20, cp.centre], [-12, 18], [-10.4, 25.6], [-9, 26.8]];
   await page.evaluate(({ back }) => window.__orionTest.walkTo(back, 3.2), { back });
   await until(page, 'the player to finish the walk back', (v) => Math.hypot(v.px - back[5][0], v.pz - back[5][1]) < 0.1, 120);
   m = await take(page);
@@ -1458,7 +1460,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   const rebuilds = await page.evaluate(() => {
     const o = window.__DEBUG__.flow.orion;
     const opened = window.__built.length;
-    for (let k = 0; k < 4; k++) o.nav.build(window.__DEBUG__.engine.getCurrentScene().player.colliders, o.keepOff);
+    for (let k = 0; k < 4; k++) o.nav.build(o.solids, o.keepOff);
     return { opened, ms: window.__built };
   });
   check('[S7.4] reading the deck again when a door opens takes less than half of a sixtieth of a second: quick enough to do between two frames', rebuilds.opened >= 1 && rebuilds.opened <= 3 && Math.min(...rebuilds.ms) < 1000 / 60 / 2, `${rebuilds.opened} time(s) as it opened; ${rebuilds.ms.map((v) => v.toFixed(1)).join(', ')} ms, the least of them held to ${(1000 / 60 / 2).toFixed(1)}`);
@@ -1848,7 +1850,9 @@ await section(8, 'coming back into view far from the eye, after walking unseen',
       for (let k = 0; k < n; k++) D.motion.step();
       while (T.m.frames < end) await new Promise((res) => requestAnimationFrame(res));
     }, { aft, n });
-  await run(true, 30);
+  // It stands clear of the Med Bay's and Security's doors there, and turns before it walks: a second and a
+  // quarter on it is at its pace.
+  await run(true, 75);
   await take(page);
   // Looked at, looked away from, looked back at: four times, a frame longer in view each time, so
   // that it goes out of sight at every point between two posings of a far body.
@@ -1889,11 +1893,11 @@ await section(9, 'walking with the player through the ten rooms and passages no 
   // measured, in every room.
   const TEN = ['aftSpine', 'cargo', 'portEngine', 'portLink', 'driveCore', 'stbdLink', 'stbdEngine', 'foreSpine', 'watchPass', 'watch'];
   const LEGS = [
-    ['down the aft passage into the Cargo Hold', [[-16.5, 31], [-15.2, 34], [-15.2, 54], [-15.2, 58], [-19, 58]]],
+    ['down the aft passage into the Cargo Hold', [[-15.2, 29], [-15.2, 34], [-15.2, 54], [-15.2, 58], [-19, 58]]],
     ['through the port engine room into the passage beyond it', [[-25.2, 58], [-25.2, 63], [-25.2, 70]]],
     ['into the Drive Core and round behind the core', [[-25.2, 74], [-22, 74], [-20.7, 76], [-19.7, 78.2], [-17.5, 79], [-12.9, 79], [-10.7, 78.2], [-9.7, 76]]],
     ['up the starboard passage into the starboard engine room', [[-8.5, 74], [-5.4, 74], [-5.4, 66], [-5.2, 63], [-4.7, 56]]],
-    ['back through the Cargo Hold and the aft passage to the Commons', [[-5.2, 58], [-9, 58], [-15.2, 58], [-15.2, 54], [-15.2, 34], [-17.5, 28]]],
+    ['back through the Cargo Hold and the aft passage to the Commons', [[-5.2, 58], [-9, 58], [-15.2, 58], [-15.2, 54], [-15.2, 34], [-15.2, 28.5]]],
     ['across the Commons and up the fore passage', [[-17.5, 15], [-15.2, 13.5], [-15.2, 5.5]]],
     ['back across the Commons and through the short passage into the Watch Room', [[-15.2, 13.5], [-6, 14], [-3.2, 13.2], [-3.2, 9.5], [-3.1, 6.6], [-2.5, 5], [-1, 1]]],
   ];
