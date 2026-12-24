@@ -27,7 +27,7 @@ export function activeMiniGame(): MiniGameHooks | null {
  * keys and solves only the puzzles' insides): `window.__kethra.solve('relink')`. A puzzle registers
  * its solver while it can be solved; solving one that is not registered does nothing and says so.
  */
-export type Solvable = 'wiring' | 'relink' | 'bypass' | 'clearance';
+export type Solvable = 'wiring' | 'relink' | 'bypass' | 'approach';
 const solvers = new Map<string, () => void>();
 
 export function registerSolver(name: Exclude<Solvable, 'wiring'>, solve: () => void): () => void {

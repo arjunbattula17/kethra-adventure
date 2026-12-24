@@ -413,18 +413,16 @@ export function screen(z: ZoneBuild, parent: THREE.Object3D, w: number, h: numbe
 
 /**
  * Fuses a moving assembly's parts into one mesh per material, in the assembly's own space, so a
- * turret or a door leaf is a handful of draw calls instead of one per plate, rail and grip. `keep`
- * is a child assembly that moves on its own pivot and is left as it is.
+ * door leaf is a handful of draw calls instead of one per plate, rail and grip.
  */
-export function fuse(group: THREE.Object3D, keep?: THREE.Object3D): void {
+export function fuse(group: THREE.Object3D): void {
   group.updateMatrixWorld(true);
   const toLocal = group.matrixWorld.clone().invert();
   const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
   const parts: THREE.Mesh[] = [];
-  const under = (o: THREE.Object3D): boolean => !!keep && (o === keep || (o.parent !== null && under(o.parent)));
   group.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || Array.isArray(mesh.material) || under(mesh) || mesh.userData.keepApart) return;
+    if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.userData.keepApart) return;
     const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : copyBuffers(mesh.geometry);
     g.applyMatrix4(toLocal.clone().multiply(mesh.matrixWorld));
     const list = byMaterial.get(mesh.material) ?? [];

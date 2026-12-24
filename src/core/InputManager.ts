@@ -12,9 +12,9 @@ class InputManagerImpl {
   /** Whether the current scene aims with the captured mouse; boot wires it to the engine's scene. */
   mouseLookWanted: () => boolean = () => true;
   /**
-   * Whether the game may capture the mouse (pointer lock) for looking around; a canvas click does
-   * so. A game with no use for a captured mouse turns this off while it runs (Belt Run, flown from
-   * the keyboard at the console).
+   * Whether the game may capture the mouse (pointer lock); a canvas click does so. Off on the end
+   * card, which has buttons to click, and for the rest of a flight to Kethra once the browser has
+   * refused it twice.
    */
   captureAllowed = true;
   /**
@@ -143,7 +143,7 @@ class InputManagerImpl {
   }
 
   requestPointerLock(): void {
-    // Belt Run has no use for a captured mouse, and it would freeze the cursor MG2's lamp aims by.
+    // Not where nothing on screen has a use for a captured mouse, nor while the arcade has the player.
     if (!this.captureAllowed || !this.mouseLookWanted() || this.context !== 'game') return;
     // Browsers refuse a request that follows too closely on the last (a panel closed, reopened and
     // closed again). The pointerlockerror event that goes with the refusal is what tells the player

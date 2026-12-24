@@ -1825,7 +1825,7 @@ if (mine()) {
 }
 
 // Leading the player to what they are to do, through the real doorways.
-if (mine()) for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electrical'], ['the lock box beside it', GOALS.turretBox, 'commons'], ['the gunner\'s seat', GOALS.turretSeat, 'commons'], ['the bridge door', GOALS.bridgeDoor, 'cargo'], ['the pilot\'s seat', GOALS.helmSeat, 'driveCore']]) {
+if (mine()) for (const [name, make, from] of [['the Flight Bay\'s door', GOALS.turretDoor, 'electrical'], ['the lock box beside it', GOALS.turretBox, 'commons'], ['the flight seat', GOALS.turretSeat, 'commons'], ['the bridge door', GOALS.bridgeDoor, 'cargo'], ['the pilot\'s seat', GOALS.helmSeat, 'driveCore']]) {
   const goal = make();
   const sim = led(from, goal, follows);
   const p = sim.gait.pose;
@@ -2479,7 +2479,7 @@ if (mine()) {
 
   // The aft check: optional, asked for by ORION itself, and a walk of some hundred and sixty metres
   // away from what the player is to do next. Round the four rooms aft, to within 2.5 m of each one's
-  // aft wall, six seconds at each, and then straight to the Turret Bay door. Once from the Commons;
+  // aft wall, six seconds at each, and then straight to the Flight Bay's door. Once from the Commons;
   // and once from the door itself by way of a turn about the Commons, so that all the way back they
   // are no nearer it than they have been, and have walked far enough outside the check to look lost.
   for (const first of ['in the Commons', 'at the door itself, with a turn about the Commons on the way aft']) {
@@ -3047,8 +3047,8 @@ if (mine()) {
 // ---------------------------------------------------------------------------------------------
 // What it says (lines.ts)
 // ---------------------------------------------------------------------------------------------
-/** The doors that are open at a beat, by the story: the Turret Bay's two once their lock is worked, the Bridge's once its own is. */
-const openAt = (beat) => LOCKED.filter((id) => reached(beat, id === 'bridge' ? 'pilot' : 'gunner'));
+/** The doors that are open at a beat, by the story: the Flight Bay's two once their lock is worked, the Bridge's once its own is. */
+const openAt = (beat) => LOCKED.filter((id) => reached(beat, id === 'bridge' ? 'pilot' : 'flightSeat'));
 /**
  * Every set of rooms a player could have seen by a beat with the power back: those the story has walked
  * them through, and any on from them, each through an open doorway of one they have seen. The rooms
@@ -3077,12 +3077,12 @@ function seenBy(beat) {
   }
   return all;
 }
-/** What the player is to do next at a beat, as the director points at it (WakeDirector.setBeat): a door, its box, a seat; in the gunner's seat for the rocks, where the game holds the frame quiet, still that. */
+/** What the player is to do next at a beat, as the director points at it (WakeDirector.setBeat): a door, its box, a seat; out on the flight, while the ship and the frame in it wait, still that. */
 function goalAt(beat, rooms) {
   const door = reached(beat, 'doorB') ? 'bridge' : rooms.includes('foreCorridor') && !rooms.includes('portPassage') ? 'turretFore' : 'turretPort';
   const side = portal(door).box.side === 'high' ? 1 : -1;
   const box = boxPoint(portal(door));
-  if (beat === 'gunner' || beat === 'clearance') return GOALS.turretSeat();
+  if (beat === 'flightSeat' || beat === 'approach') return GOALS.turretSeat();
   if (beat === 'pilot') return GOALS.helmSeat();
   if (beat === 'bypassA' || beat === 'bypassB') return { goal: 'box', stand: { x: box.x + box.nx * 1.2, z: box.z + box.nz * 1.2 }, thing: box };
   return { goal: 'door', stand: portalApproach(portal(door), side, 1.5), thing: portalApproach(portal(door), side, 0.2) };
@@ -3255,7 +3255,7 @@ if (mine()) {
     talk(sim, on, () => sim.ask('way'));
   }
   // A door in the way that is still shut: the one just unlocked, as it opens.
-  for (const [beat, room] of [['gunner', 'portPassage'], ['pilot', 'foreCorridor']]) {
+  for (const [beat, room] of [['flightSeat', 'portPassage'], ['pilot', 'foreCorridor']]) {
     const sim = new Sim({ open: openAt(BEAT_ORDER[BEAT_ORDER.indexOf(beat) - 1]) });
     const rooms = LIT.filter((state) => state.beat === beat && state.rooms.includes(room) && !state.rooms.includes(beat === 'pilot' ? 'bridge' : 'turret'))[0].rooms;
     const go = meet(sim, beat, rooms, { room, at: centre(room) });
@@ -3280,7 +3280,7 @@ if (mine()) {
     if (beat !== null && leaksOf(text, by(beat)).length > 0) strict.push(`"${text}" at ${beat}: ${leaksOf(text, by(beat)).join(', ')}`);
   }
   // The same told in other words, at the first door of the story.
-  const OTHER_WORDS = ['The turret bay is locked. So is the bridge.', 'Someone cut that lock\'s power by hand.', 'Stand still five minutes and something will hit us.', 'After the turret, the bridge. Then we go home.', 'Sealed doors stay sealed. I have asked them nicely.'];
+  const OTHER_WORDS = ['The flight bay is locked. So is the bridge.', 'Someone cut that lock\'s power by hand.', 'Stand still five minutes and something will hit us.', 'After the flight bay, the bridge. Then we go home.', 'Sealed doors stay sealed. I have asked them nicely.'];
   for (const text of OTHER_WORDS) if (leaksOf(text, LIT[0].known).length === 0) unlisted.push(`"${text}" at ${LIT[0].beat}`);
   check(`[S4.6b] the list of secrets knows this story: said by the frame, each of ${TOLD.length} of the game's own lines would be a leak before the player has heard it, and none after; and so would ${OTHER_WORDS.length} in other words`, unlisted.length + strict.length === 0, [...unlisted.map((line) => `let by: ${line}`), ...strict.map((line) => `too strict: ${line}`)].slice(0, 5).join(' | '));
   // Its word on setting off comes before it has looked for the way, and is the same for a few steps as for the length of the ship:
@@ -3304,7 +3304,7 @@ if (mine()) {
   }
   const ways = [...setOff.values()];
   check(`[S4.5] none of the lines it sets off to lead with has a word of how far it is, how long, or how well it knows the way, which it has not looked at yet: ${ORION_LINES.leadGo.length} lines, each heard on a short way and a long one`, ways.length === ORION_LINES.leadGo.length && ways.every((of) => Math.max(...of) > 60 && Math.min(...of) < 10) && claims.length === 0, claims.length ? claims.join('; ') : `${Math.min(...ways.flat()).toFixed(0)} m to ${Math.max(...ways.flat()).toFixed(0)} m`);
-  // Led to every thing the story has them do, from the Turret Bay's door to the helm; and then to one box three times over.
+  // Led to every thing the story has them do, from the Flight Bay's door to the helm; and then to one box three times over.
   const again = [];
   let leads = 0;
   for (const seed of [3, 4, 5]) {
@@ -3320,7 +3320,7 @@ if (mine()) {
       leads++;
       return sim.said.slice(n).filter((l) => Object.values(ARRIVAL_LINES).flat().includes(l.key)).map((l) => l.text).join(' and ');
     };
-    const story = ['doorA', 'bypassA', 'gunner', 'doorB', 'bypassB', 'pilot'].map((beat) => arriving(beat, goalAt(beat, ['portPassage'])));
+    const story = ['doorA', 'bypassA', 'flightSeat', 'doorB', 'bypassB', 'pilot'].map((beat) => arriving(beat, goalAt(beat, ['portPassage'])));
     const box = [1, 2, 3].map(() => arriving('pilot', GOALS.turretBox()));
     for (const [where, texts] of [['from the first door to the helm', story], ['to one box, three times over', box]]) {
       const said = texts.filter((text, k) => text === '' || texts.indexOf(text) < k);

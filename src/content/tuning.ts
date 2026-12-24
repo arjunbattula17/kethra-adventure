@@ -94,7 +94,7 @@ export const WAKE = {
   LIGHTS_SNAP: 0.5,
   TURN_SECONDS: 1.2,
   COLUMN_SECONDS: 1.6,
-  /** ORION's line that both Turret Bay doors have opened, this long after the lock gives. */
+  /** ORION's line that both Flight Bay doors have opened, this long after the lock gives. */
   BOTH_OPEN_AFTER: 1.1,
   /** A locked door, tried: how far it shudders and for how long. */
   DOOR_SHUDDER: 0.02,
@@ -316,7 +316,7 @@ export const BYPASS = {
   NEAR_MISS: 0.2,
   TRIP: 2,
   TRIP_MAX: 8,
-  /** Door A, the gunner's: lock solenoid, door motor, frame lamp, door display, as the picture has them. */
+  /** Door A, the Flight Bay's: lock solenoid, door motor, frame lamp, door display, as the picture has them. */
   A: { volts: [12, 48, 24, 5], band: 0.22, sweep: 1.1, bandMoves: false, tornSticker: false },
   /** Door B, the pilot's: one more wire, all five blackened and tangled, a narrower arc that moves, and a torn feed plate. */
   B: { volts: [15, 3, 24, 12, 9], band: 0.16, sweep: 0.85, bandMoves: true, tornSticker: true },
@@ -334,71 +334,100 @@ export const BYPASS = {
 } as const;
 
 /**
- * Clearance, the debris laser in the gunner's turret (src/ship/clearance). Angles are degrees,
- * distances metres from the turret, speeds metres a second. Only rocks: nothing here is a weapon
- * or a target that can be hurt.
+ * Approach, the Wren flown by hand through the rocks to Kethra (src/ship/approach). Where a number is a
+ * pair it is [at the start, at Kethra], and goes evenly from the one to the other on the way in.
+ * Distances are metres and speeds metres a second, but for DISTANCE_KM. After changing any of them run
+ * tools/test-approach.mjs: it flies the flight many times over, and says whether there is still a way
+ * through from everywhere and how hard it has become.
  */
-export const CLEARANCE = {
+export const APPROACH = {
+  // ---- How long it is.
   /**
-   * How far the turret turns each way. The flat front pane of the bay is 44 degrees to either side of
-   * the seat, and the rocks come through that pane alone (WAVES, `arc`): the turret turns far enough
-   * to put the crosshair on the widest of them (the halves of a split rock part a little) and no further.
+   * Seconds from setting off to Kethra, for a flight that is not begun again. With INTRO_SECONDS and
+   * ARRIVE_SECONDS it comes to 45, the most the brief gives this game of a run that must end inside 4:30. Longer
+   * is also harder, as HITS has to last the whole way: one more hit for about every 9 seconds keeps it as it is.
    */
-  YAW_LIMIT: 40,
-  PITCH_LIMIT: 24,
-  /** Keyboard aiming: top speed, and the seconds it takes to reach it (small corrections stay small). */
-  KEY_TURN: 75,
-  KEY_RAMP: 0.25,
-  /** Mouse aiming, degrees per pixel. */
-  MOUSE_TURN: 0.09,
-  /** Seconds between shots; holding the button repeats. */
-  COOLDOWN: 0.2,
-  /** How long the beam is drawn. */
-  BEAM_SECONDS: 0.09,
-  /** The beam snaps to a rock whose edge is within this of the crosshair. */
-  ASSIST: 2.5,
-  /** A rock this close bumps the shield. */
-  SHIELD_LINE: 6,
-  /** Bumps a wave allows; the last one restarts that wave. */
-  SHIELDS: 3,
-  RECHARGE_SECONDS: 1.5,
-  /** After this many restarts of one wave, its rocks come this much slower (never said). */
+  SECONDS: 38,
+  /** What the distance counter starts from. The counter and Kethra's size follow it; SECONDS alone sets how long it takes. */
+  DISTANCE_KM: 80000,
+
+  // ---- How hard it is. Where there are two numbers, the first is for the start and the second for Kethra. The
+  // three that change it most are HITS, GAP_MOVE and GAP. tools/test-approach.mjs says how a slow beginner does.
+  /** Hits the ship takes: the last one loses it, and the flight begins again. Fewer is harder, and 1 to 8 all work. */
+  HITS: 4,
+  /** How fast the rocks come. This changes how the flight looks and feels, not how long it is. */
+  SPEED: [38, 74],
+  /**
+   * Seconds from one group of rocks to the next. Shorter is harder down to about 1.6 and 0.9. Under that it gets
+   * emptier and easier: with no time to reach the next gap, rocks are left out so that there is still a way past.
+   */
+  GROUP_SECONDS: [2.2, 1.2],
+  /** Rocks in a group: at most this many, and at least one. 8 at Kethra is hardly harder than 6; 12 is, about as much as a clearly narrower GAP. */
+  ROCKS: [1, 6],
+  /** Their radius; each is up to 40 % more or less. Much bigger ones make it easier, as fewer fit. */
+  ROCK_SIZE: [2.3, 3.2],
+  /** How fast they may drift sideways as they come. No more than about 4 at the start and 6 at Kethra counts: any faster, and a gap could close as the ship goes through it. */
+  DRIFT: [0, 4],
+  /** Every group leaves one gap this clear on all sides of the ship. Narrower is harder. */
+  GAP: [4.4, 2.2],
+  /** How far that gap is from the last group's, at most: how much the ship has to move. Further is harder, up to about 18 and 13, which is as far as it can get in the time. */
+  GAP_MOVE: [4, 9],
+  /**
+   * Lost this many times, the flight comes at EASE of its pace, and at EASE of that after the next loss, and so on
+   * down to EASE_MOST (never said to the player): 0.87 is 13 % slower each time, and 1 never slower.
+   */
   EASE_AFTER: 2,
-  EASE_SPEED: 0.7,
+  EASE: 0.87,
+  EASE_MOST: 0.6,
+
+  // ---- How it handles.
   /**
-   * The pause between rounds, while "ROUND 2" is on screen, and the scan before the first, which is
-   * as long as the line that says why the rocks have to go takes to read.
+   * The ship's top speed sideways, and how long it takes to get to two thirds of it, or to stop. The way through
+   * every group of rocks is proved for a ship at least this quick: 16 or more, in 0.12 or less.
    */
-  WAVE_PAUSE: 2.2,
-  INTRO_SECONDS: 4.5,
-  /** How long "ROUND 1" stays up, and a "+1" where a shot lands (seconds). */
-  ROUND_SECONDS: 1.9,
-  HIT_SECONDS: 0.75,
-  /** Aim assist: how fast the turret turns itself onto the next rock (degrees a second). */
-  ASSIST_TURN: 150,
-  /** Aim assist is offered once this many rocks have reached the hull, or a round has been dealt again. */
-  OFFER_AFTER_BUMPS: 2,
-  /** How far out a rock appears. */
-  SPAWN_DISTANCE: 70,
-  /** Radius by size, and the hits each takes. A large rock splits into two small ones. */
-  RADIUS: { small: 0.7, medium: 1.3, large: 2.2 },
-  HITS: { small: 1, medium: 1, large: 2 },
+  STEER_SPEED: 24,
+  STEER_RESPONSE: 0.1,
+  /** Following the mouse: how hard the ship is drawn to where it points. Kept near half of 1 / STEER_RESPONSE it hardly swings past. */
+  POINT_FOLLOW: 5,
+  /** A captured mouse: how far across the lane one pixel of its movement points, at the default sensitivity. */
+  POINT_PER_PIXEL: 0.03,
+  /** Half the width and half the height of the lane it may fly in. Smaller is easier; over about 20 and 11 the ship leaves the view in a corner. */
+  LANE: [15, 8],
+
+  // ---- Being hit, and help.
+  /** After a hit nothing can hurt the ship again for this long, and it is thrown off the rock this fast. */
+  SAFE_SECONDS: 1.5,
+  KNOCK: 9,
+  /** A rock that goes by nearer than this is heard. */
+  NEAR: 1.6,
+  /** ORION's guidance, the rings that mark the gaps, is offered after this many hits. */
+  OFFER_AFTER_HITS: 2,
+  /** With Perception 2 the rock that will hit the ship where it is now is marked this long before it does. */
+  WARN_SECONDS: 2,
+
+  // ---- Its timing.
+  /** The look at the ship before it sets off, while the line that says what to do is up. */
+  INTRO_SECONDS: 3,
+  /** The first rocks this long after setting off, and none for this long before Kethra. */
+  FIRST_SECONDS: 3,
+  CLEAR_SECONDS: 2.4,
+  /** The ship lost: this long before the player may begin again. */
+  DOWN_SECONDS: 1.4,
+  /** At Kethra: the ship levels out over the planet for this long before the game goes back aboard. */
+  ARRIVE_SECONDS: 4.2,
+
+  // ---- What the rules measure with (the ship as drawn is 8.7 long and 7.5 across its fins).
+  /** How far ahead rocks come into sight. */
+  SIGHT: 340,
   /**
-   * The three rounds. Rocks arrive in groups of `group` (0.35 s apart within one), `gap` seconds
-   * between groups; `arc` is the width of sky they come from, every one inside the front pane. The
-   * beam is instant and reaches a rock as soon as it appears, so the game is as long as this
-   * schedule: tools/test-clearance.mjs holds a competent player's run to 35 to 50 s. The third round
-   * is the second with one more rock and one small one, a little faster: the playtests found the old
-   * third (two fast small rocks across 140 degrees) too much.
+   * What of the ship can be hit: a bar HALF_WIDTH to each side with RADIUS more all round it, so 5.7 wide and 2.1
+   * thick, and HALF_LENGTH fore and aft. Kinder than it looks: the fins' tips do not count.
    */
-  WAVES: [
-    { medium: 4, large: 0, small: 0, gap: 2, group: 1, speed: 9, smallSpeed: 9, arc: 50 },
-    { medium: 4, large: 1, small: 0, gap: 5.2, group: 2, speed: 10.5, smallSpeed: 10.5, arc: 56 },
-    { medium: 5, large: 1, small: 1, gap: 5, group: 2, speed: 11.5, smallSpeed: 13, arc: 60 },
-  ],
-  /** Most rocks and dust motes alive at once (pooled: nothing is allocated mid-game). */
-  MAX_ROCKS: 30,
-  MAX_DUST: 300,
+  SHIP: { HALF_WIDTH: 1.8, RADIUS: 1.05, HALF_LENGTH: 3.2 },
+  /** The share of a rock's radius that counts. */
+  ROCK_HIT: 0.9,
+  /** Most rocks there can be at once (pooled: nothing is allocated in flight). */
+  MAX_ROCKS: 64,
 } as const;
 
 /**
@@ -668,7 +697,7 @@ export const ORION = {
  * millions of km (Mkm) and match planetData's orbitRadius values.
  */
 export const NAV = {
-  /** Where the Wren is parked after the white sky. */
+  /** Where the old game parked the Wren after the white sky. The Watch Room's desk chart still draws it there; the flight to Kethra (APPROACH) starts much nearer. */
   SHIP_ORBIT_MKM: 12,
   CRUISE_MKM_PER_DAY: 8,
   MARGIN_DAYS: 2,

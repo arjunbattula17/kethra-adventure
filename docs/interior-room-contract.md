@@ -20,7 +20,7 @@ y = 0. Change a size or a doorway in the table and nowhere else.
 | foreSpine | hall | −17.2 … −13.2 | 4 … 12 | 4 |
 | foreCorridor | hall | −33.2 … −9.2 | 0 … 4 | 4 |
 | bridge | room | −23.2 … −7.2 | −12 … 0 | 5 |
-| turret | room | −33.2 … −21.2 | 4 … 12 | 6 |
+| turret (the Flight Bay) | room | −33.2 … −21.2 | 4 … 12 | 6 |
 | portPassage | hall | −33.2 … −25.2 | 12 … 16 | 4 |
 | electrical | room | −33.2 … −25.2 | 16 … 28 | 5 |
 | aftSpine | hall | −17.2 … −13.2 | 36 … 52 | 4 |
@@ -41,7 +41,7 @@ y = 0. Change a size or a doorway in the table and nowhere else.
 
 **Openings.** A plain doorway is 3.2 m wide and 2.8 m high (the Watch Room's own is 2.2 × 2.6, the
 fore spine meets the fore corridor at the hall's full 4 × 4). The three locked doors (Bridge, and
-the Turret Bay's fore and port doors) and the eight that open by themselves (`auto` in the table)
+the Flight Bay's fore and port doors) and the eight that open by themselves (`auto` in the table)
 are 2.0 × 2.6. A door frame's jambs stand about 0.6 m into the room on each side of the opening:
 leave that clear.
 

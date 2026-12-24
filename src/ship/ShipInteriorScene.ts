@@ -69,6 +69,7 @@ const FOG_WATCH = 0.045;
 const FOG_SHIP = 0.02;
 /** The zones with glass to the outside: the sky is drawn while one of them is. */
 const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons', 'staffRoom', 'medBay'];
+const TURN = Math.PI * 2;
 const _look = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _view = new THREE.Frustum();
@@ -142,8 +143,11 @@ export class ShipInteriorScene implements GameScene {
   private pool!: LightPool;
   /** Everything of the Watch Room that is drawn, as one group: left undrawn when it is out of sight. */
   private readonly cabin = new THREE.Group();
-  /** The stars beyond the ship's glass; drawn only while a room with a window is. */
-  private sky: SpaceSky | null = null;
+  /**
+   * The stars beyond the ship's glass; drawn only while a room with a window is. It moves with the
+   * camera, so what the director hangs in it (Kethra) keeps its place among them.
+   */
+  readonly sky: SpaceSky = buildSpaceSky({ seed: 0x2b3 });
   /**
    * Runs once the room is built, before the engine compiles and warms it: the director (ship/wake)
    * adds what it draws here, so that is compiled behind the same cover and not in play.
@@ -288,19 +292,6 @@ export class ShipInteriorScene implements GameScene {
     this.scene.add(this.ship.autos.mesh);
     this.ship.autos.onMove = (_door, opening) => ShipSounds.doorSlide(opening);
     this.floorMeshes.push(...this.ship.floors);
-    // The turret's aim turns its seat and barrels (zones/turret.ts) and, here, the view: the player
-    // sits in it with their own control off, so the camera goes where the turret points.
-    const turret = this.ship.turret.mount;
-    const turnTurret = turret.aim;
-    turret.camera = this.camera;
-    turret.aim = (yaw, pitch) => {
-      turnTurret(yaw, pitch);
-      this.player.yaw = turret.ahead - yaw;
-      this.player.pitch = pitch;
-      this.player.rig.rotation.set(0, this.player.yaw, 0);
-      this.camera.rotation.set(pitch, 0, 0);
-    };
-    this.sky = buildSpaceSky({ seed: 0x2b3 });
     this.sky.group.visible = false;
     this.scene.add(this.sky.group);
     // Every lamp beyond the Watch Room is lit by this handful of lights, which follow the player.
@@ -354,17 +345,19 @@ export class ShipInteriorScene implements GameScene {
   }
 
   /**
-   * From the turret's seat the dome fills the view and the way back into the ship is behind the
-   * head: only the Turret Bay and the sky are drawn while this is on.
+   * What hangs in the sky to one side of the ship (Kethra: approach/outlook.ts), drawn only while a zone with glass is
+   * in sight that way: its bearing, as the player's yaw is measured, and how far it reaches to either side (radians).
    */
-  setSeatView(on: boolean): void {
-    this.seatView = on;
-    this.cullBySight();
-  }
+  hung: { readonly object: THREE.Object3D; readonly bearing: number; readonly reach: number } | null = null;
 
   /** Draws every zone, whatever is in view: for the tools that photograph the ship from outside it. */
   showAll = false;
-  private seatView = false;
+  /** The Watch Room in place wherever the player is: it alone has lights that cast shadows (Engine.setScene). */
+  showCasters(on: boolean): void {
+    if (on) this.cabin.visible = true;
+    else this.cullBySight();
+  }
+
   /** The Performance tier's merged meshes, once the room has been brought down to that tier. */
   private lowMerge: LowMerge | null = null;
 
@@ -385,12 +378,6 @@ export class ShipInteriorScene implements GameScene {
     const { doors, autos } = this.ship;
     const yaw = Math.atan2(-_look.x, -_look.z);
     const seen = this.sight.update(p.x, p.y, p.z, yaw, half, (id) => (doors[id as keyof typeof doors]?.door ?? { openness: autos.openness(id) }).openness > 0);
-    if (this.seatView) {
-      seen.clear();
-      seen.add('turret');
-      this.sight.windows.clear();
-      this.sight.windows.set('turret', [-Math.PI, Math.PI]);
-    }
     const all = this.showAll;
     if (this.lowMerge) {
       // The camera's view as it is now; the renderer works its own out only when it draws.
@@ -409,7 +396,14 @@ export class ShipInteriorScene implements GameScene {
       this.ship.doorGroups[id].visible = all || seen.has(low!) || seen.has(high!);
     }
     autos.show(all ? null : seen);
-    if (this.sky) this.sky.group.visible = all || WINDOWED.some((id) => seen.has(id));
+    this.sky.group.visible = all || WINDOWED.some((id) => seen.has(id));
+    if (this.hung) {
+      const { object, bearing, reach } = this.hung;
+      const off = Math.atan2(Math.sin(bearing - yaw), Math.cos(bearing - yaw));
+      // The bearings a zone is seen through are from the way the eye faces, as `off` is.
+      const faces = ([from, to]: [number, number]) => [0, TURN, -TURN].some((turn) => off + turn - reach < to && off + turn + reach > from);
+      object.visible = all || WINDOWED.some((id) => seen.has(id) && faces(this.sight.windows.get(id)!));
+    }
     return seen;
   }
 
@@ -595,7 +589,7 @@ export class ShipInteriorScene implements GameScene {
     // The haze thins on the way out of the Watch Room: the rooms beyond are several times its length.
     const fog = this.scene.fog as THREE.FogExp2;
     fog.density = THREE.MathUtils.damp(fog.density, this.sight.here === 'watch' ? FOG_WATCH : FOG_SHIP, 2.5, dt);
-    if (this.sky?.group.visible) this.sky.update(this.camera);
+    if (this.sky.group.visible) this.sky.update(this.camera);
     this.onTick?.(dt, elapsed);
   }
 

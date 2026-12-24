@@ -13,6 +13,61 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-24 (Claude Code): the flight to Kethra
+
+**What the team asked for:** the mini game with the gun taken out, and in its place one where the player flies
+the ship on the loading screen, dodges asteroids and reaches the planet Kethra. Six rules came with it: steer
+only, no gun; that ship and no other; Kethra ahead and growing, with the distance left; harder on the way in
+but always a gap; a hit that is felt, and a restart after too many; and the story going on afterwards as it
+did. The old shooting code was to go, nothing unrelated was to change, and the game was to be played through
+and photographed.
+
+**What the AI did (DECISIONS D-59):** wrote the flight (its rules, its picture, its display and its sounds),
+took the laser and its gun out, and joined the new game to the story at the same place. It wrote the lines
+ORION says about it and the names Flight Bay and FLIGHT. It measured the difficulty with pretend players and
+chose the numbers from that. Six AI readers mapped everything the old game touched before the work, and AI
+reviewers were set to find fault after it. No model, texture, sound or font file was added: the ship, the
+planet, the sky and the stone are the title screen's, and the sounds are made in code.
+
+**What the AI decided, which the team should check:** the two new names; why the story sends the ship to Kethra
+(LORE.md); that it takes four hits; that it lasts about 45 seconds; that a flight lost twice quietly comes
+slower; that ORION's rings count as a hint, as aim assist did; how hard it is.
+
+**Mistakes the AI made and caught**
+- Its first version of ORION's guidance pulled the ship toward each gap, and flew the whole way by itself. It
+  only points now.
+- Its rule for "always a gap" forgot that a group of rocks takes time to go by. At the game's own numbers it
+  made no difference. At much harder ones a few places in the lane had no way out, which showed only when the
+  rule was broken on purpose to see whether its test would notice.
+- That test, once written, still let seven of 41 deliberate faults through. A second reader found them, and
+  there are ten more checks for it.
+- It marked the rock to dodge with a yellow ring. Yellow is where to go everywhere else in the game, so it read
+  as a target. It is a red diamond.
+- A rock met dead centre did not throw the ship, and the lost ship could be restarted before the player had
+  seen it was lost.
+- Back aboard after the flight, the Watch Room had lost its shadows.
+- A check that nothing on the display overlaps said all was well at every window size, because it had left out
+  the column on the left.
+- The engines went on rumbling under the pause menu.
+- Six AI reviewers then found more. A hit was no louder than a near miss on a laptop's speakers, since most of
+  its sound was too low for them. Clicking Resume sent the ship across the lane to where the button had been.
+  If the browser reset the graphics, Kethra came back as a blue ocean. ORION called the hull patched at the
+  moment it broke, and spoke of navigation being out in a story where nothing ever mends it. The red DEBRIS
+  PROXIMITY screen stayed lit with Kethra behind it. With the look at the ship set to 0 seconds the whole
+  flight was a black screen, and the test for the numbers never ended if they were made easy. All of it is put
+  right, and all but the words about navigation is now checked by a test.
+- Two more tried the finished build. In a window half a screen wide the distance and the hull were cut off the
+  display. After the flight Kethra shone through seams in the corridor by the Flight Bay as threads of light.
+  And ten of the fixes could have been undone without any test noticing. The first two are put right (of the
+  light, a pixel here and there is left), and the tests were made to notice: eleven faults were put back on
+  purpose, and each now fails.
+
+**What the team must be able to explain**
+- How there is always a gap, and how the test knows without trusting the code that makes them
+  (EXPLAIN_TO_TEAM.md, "The flight to Kethra").
+- Why the planet seems to grow slowly and then all at once.
+- Which numbers make it harder, easier, longer or shorter, and where they are.
+
 ## Session 2026-12-23 (Claude Code, model Claude Opus 5.6): living engines and finished rooms
 
 **What the team asked for:** one pasted brief ("Living engines and finished rooms"): turn both engine

@@ -62,25 +62,25 @@
  {
   "area": "Hallways",
   "file": "fore-corridor-from-turret-lit.jpg",
-  "caption": "Hallways: in from the Turret Bay",
+  "caption": "Hallways: in from the Flight Bay",
   "state": "power on · Quality"
  },
  {
-  "area": "Turret Bay",
+  "area": "Flight Bay",
   "file": "turret-from-fore-corridor-lit.jpg",
-  "caption": "Turret Bay: in from the hall",
+  "caption": "Flight Bay: in from the hall",
   "state": "power on · Quality"
  },
  {
-  "area": "Turret Bay",
+  "area": "Flight Bay",
   "file": "turret-from-port-passage-lit.jpg",
-  "caption": "Turret Bay: in from the hall",
+  "caption": "Flight Bay: in from the hall",
   "state": "power on · Quality"
  },
  {
   "area": "Hallways",
   "file": "port-passage-from-turret-lit.jpg",
-  "caption": "Hallways: in from the Turret Bay",
+  "caption": "Hallways: in from the Flight Bay",
   "state": "power on · Quality"
  },
  {
@@ -240,15 +240,15 @@
   "state": "power on · Quality"
  },
  {
-  "area": "Turret Bay",
+  "area": "Flight Bay",
   "file": "turret-inside-1-lit.jpg",
-  "caption": "Turret Bay: inside, looking starboard",
+  "caption": "Flight Bay: inside, looking starboard",
   "state": "power on · Quality"
  },
  {
-  "area": "Turret Bay",
+  "area": "Flight Bay",
   "file": "turret-inside-2-lit.jpg",
-  "caption": "Turret Bay: inside, looking port",
+  "caption": "Flight Bay: inside, looking port",
   "state": "power on · Quality"
  },
  {
@@ -342,9 +342,9 @@
   "state": "power on · Quality"
  },
  {
-  "area": "Turret Bay",
+  "area": "Flight Bay",
   "file": "turret-seat-lit.jpg",
-  "caption": "Turret Bay: the seat and the dome",
+  "caption": "Flight Bay: the seat and the dome",
   "state": "power on · Quality"
  },
  {
@@ -504,9 +504,9 @@
   "state": "power on · Performance"
  },
  {
-  "area": "Turret Bay",
+  "area": "Flight Bay",
   "file": "turret-seat-lit-low.jpg",
-  "caption": "Turret Bay: the seat and the dome",
+  "caption": "Flight Bay: the seat and the dome",
   "state": "power on · Performance"
  },
  {
@@ -524,13 +524,13 @@
  {
   "area": "Doors",
   "file": "door-turret-fore-locked.jpg",
-  "caption": "The Turret Bay’s fore door and its hotwire box",
+  "caption": "The Flight Bay’s fore door and its hotwire box",
   "state": "power on · locked"
  },
  {
   "area": "Doors",
   "file": "door-turret-port-locked.jpg",
-  "caption": "The Turret Bay’s port door and its hotwire box",
+  "caption": "The Flight Bay’s port door and its hotwire box",
   "state": "power on · locked"
  },
  {
@@ -576,12 +576,6 @@
   "state": "power on · sealed"
  },
  {
-  "area": "Floor plan",
-  "file": "overview-plan.png",
-  "caption": "The whole ship from above, bow at the top: every zone, doorway, locked door and sealed door",
-  "state": "the layout table, drawn"
- },
- {
   "area": "Title and level select",
   "file": "title.jpg",
   "caption": "The title: Continue, New game, Levels, Controls, Settings",
@@ -596,7 +590,7 @@
  {
   "area": "Title and level select",
   "file": "title-levels-all.jpg",
-  "caption": "Level select after a whole run: Blackout, Turret and Bridge can each be started",
+  "caption": "Level select after a whole run: Blackout, Flight and Bridge can each be started",
   "state": "all three reached"
  },
  {
@@ -656,20 +650,20 @@
  {
   "area": "Playing it",
   "file": "play-turret-box.jpg",
-  "caption": "Level 2: the hotwire box beside the Turret Bay door",
+  "caption": "Level 2: the hotwire box beside the Flight Bay door",
   "state": "power on"
  },
  {
   "area": "Playing it",
   "file": "play-bypass-turret.jpg",
-  "caption": "Bypass: the Turret Bay lock",
+  "caption": "Bypass: the Flight Bay lock",
   "state": "power on"
  },
  {
   "area": "Playing it",
-  "file": "play-clearance.jpg",
-  "caption": "Clearance: the debris laser, from the turret",
-  "state": "power on"
+  "file": "play-approach.jpg",
+  "caption": "The flight to Kethra",
+  "state": "outside the ship"
  },
  {
   "area": "Playing it",
@@ -730,5 +724,11 @@
   "file": "ending-stranded-5.6s.jpg",
   "caption": "The pull-out, 5.6 s in (stranded ending)",
   "state": "outside the ship"
+ },
+ {
+  "area": "Floor plan",
+  "file": "overview-plan.png",
+  "caption": "The whole ship from above, bow at the top: every zone, doorway, locked door and sealed door",
+  "state": "the layout table, drawn"
  }
 ]

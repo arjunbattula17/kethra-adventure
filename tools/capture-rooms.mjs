@@ -198,8 +198,8 @@ const ROOMS = [
   },
   {
     id: 'turret',
-    title: 'Turret Bay, filled out',
-    about: 'What the laser runs on, the lens it is waiting for, and the crew’s tally of rocks shot.',
+    title: 'Flight Bay, filled out',
+    about: 'What the thrusters run on, the star tracker’s lens under repair, and the crew’s tally of rocks dodged.',
     before: [['turret-from-fore-corridor-lit.jpg', 'From the fore door']],
     views: [V('door', 'From inside the fore door', -28.6, 5.2, 215, -6), V('tally', 'The bench and the racks', -30.2, 10.8, 300, -2)],
   },

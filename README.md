@@ -2,10 +2,10 @@
 
 A deep-space puzzle RPG that runs in the browser. A survey ship goes dark past the edge of the
 charts; you wake on its deck and bring it back to life in three levels: BLACKOUT (cross the dark
-ship to Electrical and restore the power), TURRET (hotwire the turret bay and clear the rocks) and
-BRIDGE (hotwire the bridge and take the helm). The whole ship can be walked. About four and
-a half minutes. No combat: progress comes from puzzles, and what your character learns from one changes
-the next.
+ship to Electrical and restore the power), FLIGHT (hotwire the flight bay and fly the ship through
+the asteroids to the planet Kethra) and BRIDGE (hotwire the bridge and take the helm). The whole ship
+can be walked. About four and a half minutes. No combat: progress comes from puzzles and one flight, and
+what your character learns from one changes the next.
 
 This is the whole ship (DECISIONS D-50 to D-53), on the branch `integration/whole-ship-final`
 (`feat/whole-ship` with the aft check, the readiness pass and master's two-step tutorial merged
@@ -28,7 +28,7 @@ docs/CONTROLS_AND_HOW_TO_PLAY.md (regenerate with `node tools/gen-controls-doc.m
 Mouse to look (looking is mouse only), W/A/S/D or the arrow keys to move, Space to jump, E to
 interact, Tab for the character sheet, O for settings, Esc to pause, H (or the tab on its edge) to
 fold the on-screen list of keys, M to hide the minimap, N (or the speaker button) to turn sound off
-and on, T in the turret for aim assist. **Levels** on the title starts again from any level already
+and on, T on the flight for ORION's guidance. **Levels** on the title starts again from any level already
 reached; `?level=1`, `2` or `3` in the address does the same for testing.
 
 Once the power is back, ORION's walking frame stands up in the Commons (DESIGN §10.5, DECISIONS
@@ -53,8 +53,10 @@ npx vite preview --port 4180 --strictPort   # serve the build (keep running; the
 # every other browser test, and the stress suite, reads the BASE_URL environment variable.
 npm run smoke -- http://localhost:4180/kethra-adventure/   # every scene boots with no console errors
 node tools/test-hidden.mjs      # none of the archived game is in the build
-node tools/test-relink.mjs      # the three puzzles' rules, in Node (also test-bypass, test-clearance, test-endings)
+node tools/test-relink.mjs      # a puzzle's rules, in Node (also test-bypass, test-endings, and test-approach for the flight)
 node tools/test-wake-flow.mjs   # all three levels with real key presses; --timing plays a median player, --music checks the tracks
+node tools/test-approach-flow.mjs   # the flight to Kethra as it is played: real keys and mouse, hits, a loss and a restart, the pause, and back aboard
+node tools/test-ship.mjs        # one ship, the title screen's, wherever it is seen from outside: the opening, the flight, the endings
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard at the wake
 node tools/test-aft-check.mjs   # the optional aft check: its four places, its count, its reward
@@ -85,16 +87,17 @@ frame in pictures: its body, a walk and a turn frame by frame, its card, a wait 
 ## Project map
 | Path | What's there |
 |---|---|
-| `src/core/` | engine, game flow (boot, intro, ship, outro, end card), save system, quality tiers |
+| `src/core/` | engine, game flow (boot, intro, ship, flight, outro, end card), save system, quality tiers |
 | `src/content/` | **string table** (`strings.ts`), **tuning file** (`tuning.ts`), **key bindings** (`controls.ts`) |
 | `src/galaxy/` | the title's backdrop and black hole, the Wren from outside (`title/titleShip.ts`), the intro cinematic, the sky |
 | `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
-| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight optional rooms |
+| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Flight Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight optional rooms |
 | `src/ship/rooms/` | what E does in the optional rooms: ORION's lines, sitting down and getting up |
 | `src/ship/wake/` | the beats aboard and the director that plays them |
 | `src/ship/orion/` | ORION's walking frame: its walk (`gait.ts`), its routes over the ship's own layout and colliders (`nav.ts`), what it does (`mind.ts`) and says (`lines.ts`), its body (`body.ts`, `rig.ts`), and `Orion.ts`, which puts them in the ship |
-| `src/ship/relink/`, `bypass/`, `clearance/` | the three puzzles: rules in one file, picture in another |
+| `src/ship/relink/`, `bypass/` | the puzzles: rules in one file, picture in another |
+| `src/ship/approach/` | the flight to Kethra: its rules (`sim.ts`), the scene, its display, and what is outside the Flight Bay's glass (`outlook.ts`) |
 | `src/ui/` | title and level select, level cards, pause, settings, HUD, objective arrow and edge chevron, minimap, controls panel, ORION's card, end card |
 | `src/rpg/` | the character sheet and stats |
 | `src/audio/` | every sound, synthesized; a sound bed per area (`zoneBeds.ts`) |

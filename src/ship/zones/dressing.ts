@@ -287,7 +287,7 @@ export function dressBridge(z: ZoneBuild): void {
   use(z, 'bridge-plot', V(-19.7, 0.95, -3.6), [1.6, 0.5, 1.6], { prompt: 'prompt.bridge.plot', range: 2.1, lines: ['orion.bridge.plot'] });
 }
 
-/** The Turret Bay: what the laser runs on, the lens it is waiting for, and who is winning. */
+/** The Flight Bay: what the thrusters run on, the star tracker's lens under repair, and who is winning. */
 export function dressTurret(z: ZoneBuild): void {
   const { kit } = z;
   const { f, s } = kit;
@@ -341,7 +341,7 @@ export function dressTurret(z: ZoneBuild): void {
   board.position.z = 0.0415;
   tally.add(board);
   mount(z, L.s, tally, -26.1, 1.98, { ghost: true, bare: true });
-  // ---- the coolant for it, on the forward wall.
+  // ---- the thrusters' coolant, on the forward wall.
   const tank = new THREE.Group();
   block(tank, new THREE.CylinderGeometry(0.36, 0.36, 1.7, 22).rotateZ(Math.PI / 2), f.enamelDim, 0, 0.78, 0);
   for (const dx of [-0.85, 0.85]) block(tank, new THREE.SphereGeometry(0.36, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(dx < 0 ? Math.PI / 2 : -Math.PI / 2).scale(0.5, 1, 1), f.enamelDim, dx, 0.78, 0);
@@ -588,7 +588,7 @@ function paintPlot(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.fillText('?', w * 0.7, h * 0.32);
 }
 
-/** Rocks shot, in fives, in three hands. */
+/** Rocks dodged, in fives, in three hands. */
 function paintTally(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.fillStyle = '#d5d9d4';
   g.fillRect(0, 0, w, h);

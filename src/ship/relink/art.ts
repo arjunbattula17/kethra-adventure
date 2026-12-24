@@ -8,7 +8,7 @@ import { mulberry32 } from '../../core/rng';
  * Relink's drawing: the ship's power bus as a blueprint of the whole ship, everything drawn in code.
  * The floor plan of interior/shipLayout.ts lies under the grid, bow at the top as on the minimap, so
  * each system's port is where that system is in the ship: the consoles in the Watch Room, the radio
- * in Comms, the door locks at the Turret Bay, the air plant in Life Support, the lights in the
+ * in Comms, the door locks at the Flight Bay, the air plant in Life Support, the lights in the
  * Commons. The junction is a steel plate across its two cells on the aft spine, the engineering bus
  * coming up to it from the drive core; the breakers' tags are in their tap cells, and the two burnt
  * cells are scorched. What a joined circuit powers shows on the plan itself (paintShipLive).

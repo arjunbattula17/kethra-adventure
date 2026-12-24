@@ -16,12 +16,12 @@ const pages = [];
 
 /**
  * Each checkpoint: the beat it resumes at, and the ship a player finds there. `turret` is both
- * Turret Bay doors, which share a circuit and open together; `bridge` is the Bridge door.
+ * Flight Bay doors, which share a circuit and open together; `bridge` is the Bridge door.
  */
 const CHECKPOINTS = [
   { beat: 'console', objective: 'Route power at Electrical.', power: 'emergency', turret: 0, bridge: 0, flag: 'awake' },
-  { beat: 'doorA', objective: 'Reach the turret bay.', power: 'full', turret: 0, bridge: 0, flag: 'lights_restored' },
-  { beat: 'gunner', objective: 'Take the gunner’s seat.', power: 'full', turret: 1, bridge: 0, flag: 'door_a_open' },
+  { beat: 'doorA', objective: 'Reach the flight bay.', power: 'full', turret: 0, bridge: 0, flag: 'lights_restored' },
+  { beat: 'flightSeat', objective: 'Take the flight seat.', power: 'full', turret: 1, bridge: 0, flag: 'door_a_open' },
   { beat: 'doorB', objective: 'Reach the bridge.', power: 'full', turret: 1, bridge: 0, flag: 'hull_clear' },
   { beat: 'pilot', objective: 'Take the pilot’s seat.', power: 'full', turret: 1, bridge: 1, flag: 'door_b_open' },
 ];
@@ -67,6 +67,31 @@ for (const c of CHECKPOINTS) {
   check('an old save: the title has no Chapters button', (await page.getByRole('button', { name: 'Chapters' }).count()) === 0);
   check('an old save: it is left where it was (ignored, not deleted or rewritten)', (await page.evaluate(() => localStorage.getItem('kethra_save_v1'))) === old);
   check('an old save: nothing writes the chapter store', (await page.evaluate(() => localStorage.getItem('kethra_chapters_v1'))) === '{"kethra":"{}"}');
+  await page.context().close();
+}
+
+// A save from before the flight to Kethra (DECISIONS D-59), when a game with a debris laser stood in its place,
+// under the name `clearance`: Continue resumes at the same checkpoint, and how the player did is kept.
+{
+  const record = (mistakes, hintsUsed, hintsOffered, solved) => ({ mistakes, hintsUsed, hintsOffered, solved });
+  const old = JSON.stringify({
+    scene: 'ship_interior', objective: 'Clear the asteroids.', level: 1, xp: 30,
+    flags: ['awake', 'tutorial_done', 'lights_restored', 'door_a_open', 'hull_clear'],
+    attributes: { insight: 1, archaeology: 1, engineering: 3, traversal: 1, persuasion: 1, perception: 2 },
+    performance: { relink: record(0, [], 3, true), bypassA: record(0, [], 2, true), clearance: record(2, ['assist'], 1, true), bypassB: record(0, [], 2, false) },
+  });
+  const page = await newPage(browser, { storage: { [SAVE_KEY]: old, [LEVELS_KEY]: '3' } });
+  pages.push(page);
+  await boot(page, '?tier=low&coach=off');
+  await page.waitForSelector('.title-btn', { timeout: 60000 });
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await aboard(page, 'doorB');
+  const v = await view(page);
+  check('a save from the debris laser: resumes past it, with Level 3’s objective', v.beat === 'doorB' && v.objective === 'Reach the bridge.' && v.turretFore === 1 && v.turretPort === 1 && v.bridge === 0, `beat ${v.beat}, "${v.objective}"`);
+  check('a save from the debris laser: its stat is not awarded again', v.stats.engineering === 3, `engineering ${v.stats.engineering}`);
+  const kept = await page.evaluate(() => window.__DEBUG__.gameState.data.performance.approach);
+  check('a save from the debris laser: its record counts as the flight’s', kept.mistakes === 2 && kept.hintsUsed.join() === 'guide' && kept.solved === true, JSON.stringify(kept));
+  await page.context().close();
 }
 
 // An unreadable save under the new key.
@@ -82,6 +107,7 @@ for (const c of CHECKPOINTS) {
   await page.getByRole('button', { name: 'New game' }).click();
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'IntroScene', undefined, { timeout: 120000 });
   check('an unreadable save: New game still starts', true);
+  await page.context().close();
 }
 
 // Restart from checkpoint, from the pause menu.
@@ -102,10 +128,11 @@ for (const c of CHECKPOINTS) {
   await page.getByRole('button', { name: 'Restart from checkpoint' }).click();
   await aboard(page, 'doorA');
   const v = await view(page);
-  check('restart: back at the checkpoint, with its objective', v.beat === 'doorA' && v.objective === 'Reach the turret bay.', `beat ${v.beat}, "${v.objective}"`);
+  check('restart: back at the checkpoint, with its objective', v.beat === 'doorA' && v.objective === 'Reach the flight bay.', `beat ${v.beat}, "${v.objective}"`);
   // The lights' checkpoint resumes at the power board in Electrical (WakeDirector.resumePose).
   check('restart: the player is back where the checkpoint stands them, with control', Math.abs(v.x - RELINK_TERMINAL.approachX) < 0.2 && Math.abs(v.z - RELINK_TERMINAL.z) < 0.2 && v.free, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`);
   check('restart: the stat the checkpoint awarded is not awarded twice', v.stats.engineering === 2, `engineering ${v.stats.engineering}`);
+  await page.context().close();
 }
 
 await browser.close();

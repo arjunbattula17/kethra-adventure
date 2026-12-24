@@ -153,7 +153,7 @@ export const ORBIT_VERTEX = /* glsl */ `
 `;
 
 /**
- * Rocks placed and turned one by one from the CPU, each frame (Belt Run, src/ship/beltrun): each
+ * Rocks placed and turned one by one from the CPU, each frame (the flight to Kethra, src/ship/approach): each
  * instance has aPlace (its centre and its radius) and aSpin (its axis and how far it has turned).
  */
 export const PLACED_VERTEX = /* glsl */ `

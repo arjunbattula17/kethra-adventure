@@ -13,14 +13,14 @@ export type Beat =
   | 'console'
   /** Every light in the ship comes back at once. */
   | 'lights'
-  /** Walk to the Turret Bay and try one of its two doors. */
+  /** Walk to the Flight Bay and try one of its two doors. */
   | 'doorA'
-  /** The Turret Bay is locked: hotwire the box beside either door (Bypass). Both doors open. */
+  /** The Flight Bay is locked: hotwire the box beside either door (Bypass). Both doors open. */
   | 'bypassA'
-  /** The Turret Bay is open: go in and take the gunner's seat. */
-  | 'gunner'
-  /** Clear the rocks off the hull from the turret (Clearance). */
-  | 'clearance'
+  /** The Flight Bay is open: go in and take the flight seat. */
+  | 'flightSeat'
+  /** Fly the ship through the asteroids to Kethra (Approach, a scene of its own: GameFlow.takeOff). */
+  | 'approach'
   /** Walk to the Bridge door and try it. */
   | 'doorB'
   /** The Bridge is locked: hotwire its burned box (Bypass, the harder board). */
@@ -28,17 +28,18 @@ export type Beat =
   /** The Bridge is open: go in and take the pilot's seat, which ends the game aboard. */
   | 'pilot';
 
-export const BEAT_ORDER: Beat[] = ['wake', 'console', 'lights', 'doorA', 'bypassA', 'gunner', 'clearance', 'doorB', 'bypassB', 'pilot'];
+export const BEAT_ORDER: Beat[] = ['wake', 'console', 'lights', 'doorA', 'bypassA', 'flightSeat', 'approach', 'doorB', 'bypassB', 'pilot'];
 
 /**
  * The checkpoints: the flag that marks each one reached, the beat a save resumes at, and the stat
  * the puzzle before it raised (the theme layer, THEME_STATS in content/tuning.ts). In order; the
- * last flag a save holds decides.
+ * last flag a save holds decides. `hull_clear` is Kethra reached: the flight took the place of a game that
+ * cleared rocks off the hull (D-59), and saves from before it hold the flag by that name.
  */
 export const CHECKPOINTS: { flag: string; beat: Beat; award?: 'engineering' | 'perception' }[] = [
   { flag: 'awake', beat: 'console' },
   { flag: 'lights_restored', beat: 'doorA', award: 'engineering' },
-  { flag: 'door_a_open', beat: 'gunner', award: 'perception' },
+  { flag: 'door_a_open', beat: 'flightSeat', award: 'perception' },
   { flag: 'hull_clear', beat: 'doorB', award: 'engineering' },
   { flag: 'door_b_open', beat: 'pilot' },
 ];
@@ -71,7 +72,7 @@ export function aftChecked(hasFlag: (flag: string) => boolean): number {
 /** The three levels (content/strings.ts, level.1 to level.3), and the beat each one starts at. */
 export const LEVEL_STARTS: Record<1 | 2 | 3, Beat> = { 1: 'wake', 2: 'doorA', 3: 'doorB' };
 
-/** Which level a beat belongs to: Blackout to the lights' return, Turret to the cleared hull, Bridge after. */
+/** Which level a beat belongs to: Blackout to the lights' return, Flight to Kethra, Bridge after. */
 export function levelOf(beat: Beat): 1 | 2 | 3 {
   return reached(beat, 'doorB') ? 3 : reached(beat, 'doorA') ? 2 : 1;
 }

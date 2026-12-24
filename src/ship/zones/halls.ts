@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { EXTENT, ZONES } from '../interior/shipLayout';
 import type { ZoneId } from '../interior/shipLayout';
-import { buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
+import { backing, buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
 import type { WallLine } from '../interior/zoneShell';
 import { block, box3, extinguisher, metricBox, pipe, place, screen, stencil } from '../interior/zoneKit';
 import type { ZoneBuild } from '../interior/zoneKit';
@@ -272,6 +272,8 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   async foreSpine(z) {
     const L = wallLines(z.zone);
+    // Where the two bands of its port wall meet.
+    backing(z, [-17.21, -17.19], [2.9, 3.4], [4.02, 11.98]);
     hallTray(z, 'z', 1);
     overhead(z, -15.2, 5.4, 0, [[way('sign.way.turret', '←'), way('sign.way.bridge', '↑')]], [[way('sign.way.commons', '↑')]]);
     planScreen(z, L.w, 6.6, -15.2, 6.6);
@@ -281,10 +283,17 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   foreCorridor(z) {
     const L = wallLines(z.zone);
+    // The far side of the hollow between this hall, the spine and the Flight Bay, from under the deck up; then where
+    // the walls' two bands meet, inside the one shared with the Bridge and the one with the door to Comms.
+    backing(z, [-21.12, -21.08], [-4, 4], [4.005, 11.995]);
+    backing(z, [-33.2, -17.4], [2.9, 3.4], [-0.01, 0.01]);
+    backing(z, [-33.21, -33.19], [2.9, 3.4], [0.02, 3.98]);
     hallTray(z, 'x', -1);
     // The spine's tray comes in over its mouth and joins this one.
     cableTray(z, -13.95, 0.93, -13.95, 4, z.zone.height - 0.46, z.zone.height);
-    // Facing whoever comes up the spine: the turret and Comms to the left, the Deflectors to the right.
+    // Inside the corner with the spine on the port side, where the two walls stop short of each other at the foot.
+    block(z.group, metricBox(1, 0.8, 0.38, [1, 1]), z.kit.m.recess, -17.704, 0.4, 4.194).castShadow = false;
+    // Facing whoever comes up the spine: the Flight Bay and Comms to the left, the Deflectors to the right.
     wallSign(z, L.n, -19.3, [way('sign.way.turret', '←'), way('sign.way.comms', '←')]);
     wallSign(z, L.n, -11.3, [way('sign.way.deflectors', '→')]);
     wallSign(z, L.n, -27.2, [way('sign.way.bridge', '→'), way('sign.way.commons', '→')]);
@@ -296,6 +305,8 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   async portPassage(z) {
     const L = wallLines(z.zone);
+    // Where the two bands of the wall with the door to Life Support meet, and on beside Electrical.
+    backing(z, [-33.21, -33.19], [2.9, 4.05], [12.02, 17.5]);
     hallTray(z, 'x', 1);
     overhead(z, -26.7, 14, Math.PI / 2, [[way('sign.way.turret', '→'), way('sign.way.lifeSupport', '↑')]], [[way('sign.way.commons', '↑'), way('sign.way.electrical', '→')]]);
     planScreen(z, L.s, -29.2, -29.2, 14);
@@ -305,6 +316,8 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   aftSpine(z) {
     const L = wallLines(z.zone);
+    // Where the two bands of its port wall meet.
+    backing(z, [-17.21, -17.19], [2.9, 3.4], [36.02, 51.98]);
     hallTray(z, 'z', 1);
     overhead(z, -15.2, 39, Math.PI, [[way('sign.way.aft', '↑')], [way('sign.way.security', '←'), way('sign.way.medBay', '→')]], [[way('sign.way.commons', '↑')]]);
     overhead(

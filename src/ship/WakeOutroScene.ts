@@ -23,8 +23,8 @@ import { motion, CameraPath, ease } from '../motion';
  * The last shot (DECISIONS D-44, D-50): the camera, having pushed out through the bridge canopy, is
  * outside the Wren, over the bridge's forward windows and looking down the bow. It turns back from
  * the stars to the hull and pulls away round it to a wide three-quarter view of the whole ship,
- * drifting in a star field no chart has, with its running lights on for the first time since the
- * game began. Slow and calm, inside the letterbox.
+ * drifting in a star field no chart has, with its running lights on. Slow and calm, inside the
+ * letterbox.
  *
  * The shot closes differently for each ending (DECISIONS D-49, `stage`): the ship's status readout
  * comes up beside it, and once the camera has settled the Wren flies off cleanly with its engines

@@ -47,7 +47,7 @@ const allHints = (p) => {
   check('one mistake anywhere is not a smooth ride: Ending 1, Rough Trip', pick(slip) === 'rough');
   const many = newPerformance();
   many.relink.mistakes = 9;
-  many.clearance.mistakes = 6;
+  many.approach.mistakes = 6;
   check('a lot of mistakes: Ending 1, Rough Trip', pick(many) === 'rough');
 
   const every = allHints(newPerformance());
@@ -86,7 +86,7 @@ const allHints = (p) => {
   check('all four checked forgives exactly one mistake; three of four forgives none', some === ENDINGS.SMOOTH_MAX_MISTAKES && all === ENDINGS.SMOOTH_MAX_MISTAKES + 1 && ENDINGS.AFT_CHECK_FORGIVES === 1, `${some}, ${all}`);
 
   const slip = newPerformance();
-  slip.clearance.mistakes = 1;
+  slip.approach.mistakes = 1;
   check('one mistake with the aft checked is Smooth Ride', chooseEnding(slip, false, all) === 'smooth');
   check('the same run with the aft left alone is Rough Trip', chooseEnding(slip, false, some) === 'rough');
   const two = newPerformance();

@@ -22,7 +22,7 @@ export function installProbe() {
   // Counted across the reload that "Back to title" makes.
   let loops = Number(sessionStorage.getItem('__perfLoops') || 0);
   const sceneKind = () => window.__DEBUG__?.engine?.getCurrentScene?.()?.kind ?? null;
-  const SHIP = { wake: 'wake', console: 'walk to console', lights: 'lights return', doorA: 'door A locked', bypassA: 'door A locked', gunner: 'turret room walk', clearance: 'Clearance', doorB: 'door B', bypassB: 'door B', pilot: 'pilot room' };
+  const SHIP = { wake: 'wake', console: 'walk to console', lights: 'lights return', doorA: 'door A locked', bypassA: 'door A locked', flightSeat: 'flight bay walk', approach: 'take the flight seat', doorB: 'door B', bypassB: 'door B', pilot: 'pilot room' };
   function label() {
     const kind = sceneKind();
     if (tag && kind === tagKind) return tag;
@@ -34,6 +34,8 @@ export function installProbe() {
         return newGame ? 'black hole' : loops > 0 ? 'return to title' : 'title';
       case 'IntroScene':
         return 'cold open';
+      case 'ApproachScene':
+        return 'Approach';
       case 'WakeOutroScene':
         return document.querySelector('.end-card') ? 'end card' : 'outro';
       case 'ShipInteriorScene': {

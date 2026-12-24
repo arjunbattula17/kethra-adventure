@@ -7,6 +7,7 @@
 import { writeFileSync } from 'node:fs';
 
 const { BINDINGS, BINDING_ORDER } = await import('../src/content/controls.ts');
+const { APPROACH } = await import('../src/content/tuning.ts');
 
 const rows = BINDING_ORDER.map((id) => {
   const b = BINDINGS[id];
@@ -28,15 +29,15 @@ with the character's skills and stats changing how the puzzles play, and no comb
 ## Description
 Your survey ship, the Wren, went dark past the edge of the charts. You wake on its deck with the
 lights out, alone, and bring the ship back one level at a time: BLACKOUT (find Electrical and
-restore the power), TURRET (get into the turret bay and clear the rocks round the ship) and BRIDGE
-(get onto the bridge and take the helm). The whole ship can be walked: a Commons in the middle,
-hallways with signs at every junction, a hold, two engine rooms with their drives running, the
-drive core, and eight more rooms to look round if you like. It takes about four and a half
-minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
+restore the power), FLIGHT (get into the flight bay and fly the ship through the asteroids to the
+planet Kethra) and BRIDGE (get onto the bridge and take the helm). The whole ship can be walked: a
+Commons in the middle, hallways with signs at every junction, a hold, two engine rooms with their
+drives running, the drive core, and eight more rooms to look round if you like. It takes about four
+and a half minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
 
 ## Target audience
-Players aged 10 and up who like exploration and puzzle games. Every puzzle can be retried at once,
-none can be lost for good, and each offers more help the longer it is open.
+Players aged 10 and up who like exploration and puzzle games. Every puzzle, and the flight, can be
+retried at once; none can be lost for good, and each offers help to a player who needs it.
 
 ## Controls
 These are the same keys, in the same words, as the Controls screen on the title screen and in the
@@ -78,8 +79,8 @@ at each. **Levels** on the title screen starts again from any level you have alr
    you join shows on the map as you join it.
 4. **Every light comes on at once,** and the status column in the Commons lights from bow to stern.
 
-### Level 2 · Turret
-5. **A locked door.** The Turret Bay has two doors, one off the fore corridor and one off the port
+### Level 2 · Flight
+5. **A locked door.** The Flight Bay has two doors, one off the fore corridor and one off the port
    passage, and they share a circuit: opening either opens both. The door will not open: its lock
    has no power. The arrow moves to the hotwire box beside it.
 6. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the ship's bus) onto the
@@ -88,15 +89,17 @@ at each. **Levels** on the title screen starts again from any level you have alr
    notch; a near miss lets it slide back one. A pulse with the needle nowhere near the green trips
    the bus: the bolt falls right back and the box needs a couple of seconds to settle (longer each
    time). Three good pulses open the doors.
-7. **The gunner's seat.** Go in and sit in the turret.
-8. **Clearance (the rocks).** Rocks are drifting around the ship, and it is not safe to leave until
-   they are cleared. They come at the front window only. Turn the debris laser with the mouse or the
-   arrow keys and fire with a click or \`Space\`; hold to keep firing. Every hit shows a yellow +1
-   where it landed, and each of the three rounds is announced in large letters ("ROUND 2"). A rock
-   that reaches the shield costs one of three shield pips. If all three go, the shield recharges and
-   that round starts again: there is no way to lose. **Aim assist:** press \`T\` or click the switch
-   at the top of the screen and the laser aims itself; you only press \`Space\` to fire. The game
-   offers it if rocks keep getting through.
+7. **The flight seat.** Go in and sit down, in the glass dome. No autopilot will thread loose rock, so from
+   here the ship is flown by hand.
+8. **Approach (the flight to Kethra).** You see the Wren from behind, with the planet Kethra ahead.
+   Steer with the mouse, \`W\` \`A\` \`S\` \`D\` or the arrow keys, and dodge the asteroids: there is
+   nothing to shoot. The bar at the top shows the kilometres left, how far along the way you are, and
+   the hull. The asteroids come faster and closer together as Kethra nears, and every group of them
+   leaves a gap. A hit costs one of the hull's ${APPROACH.HITS} marks, and nothing can hurt the ship again for
+   a moment after it. With no marks left the ship falls back to patch its hull, and \`Space\` starts the
+   flight again, as often as you like. **ORION's guidance:** press \`T\` or click the switch at the
+   top of the screen, and blue rings mark the gaps ahead; you still steer. The game offers it after
+   ${APPROACH.OFFER_AFTER_HITS} hits.
 
 ### Level 3 · Bridge
 9. **The Bridge door** is at the bow end of the fore corridor, taped across: "HELM OFF. ASK ME
@@ -106,7 +109,7 @@ at each. **Levels** on the title screen starts again from any level you have alr
 10. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view, its
     status readout, and one of the endings below.
 
-The Bridge door cannot be opened before the rocks are cleared; ORION says so if you try.
+The Bridge door cannot be opened before the ship has reached Kethra; ORION says so if you try.
 
 **The other rooms (optional).** Once the power is back, the doors of eight more rooms slide open as
 you walk up to them, and shut behind you: Comms and Deflectors off the fore corridor, Life Support
@@ -123,7 +126,7 @@ can look around. Press \`E\` again, or any key that walks, to get up.
 **The engine rooms (optional).** Each drive runs through a slow cycle: four pistons in turn, a pulse
 in the core, and a big release of steam every fourth time. A ladder at each end of a drive goes up
 to a catwalk beside it: walk into it to climb, and walk on at the top. The rooms shake the view a
-little; **Camera shake** in Settings turns that down or off.
+little; **Camera shake** in Settings turns that down or off, and with it the jolt of a hit in the flight.
 
 **The map.** It turns so that the way you face is up; Settings has a switch to keep the bow up
 instead. A room appears on it once you have looked into it. A padlock marks a locked door and the
@@ -148,14 +151,14 @@ of 3 unlocked") and offers **Play again**, which starts a new game with a clean 
   mistakes.
 - **No Hints Left:** every hint in every puzzle was used.
 - A mistake is a wire move the power board refuses, a wrong wire or a mistimed pulse in a bypass
-  box, or a rock that reaches the shield. The hints are listed under "If you are stuck".
+  box, or an asteroid that hits the ship. The hints are listed under "If you are stuck".
 - There is a fourth, secret ending for a ship left entirely alone.
 
 **Stats.** Each puzzle teaches the character something, and that changes the next one: solving the
 power board raises Engineering, which makes the tester name each wire and widens the green band;
-opening the Turret Bay raises Perception, which makes the turret's radar mark the next rock to
-arrive; clearing the rocks raises Engineering again, which fills in the torn label. The character
-sheet (\`Tab\`) shows the six stats and what each does, and the character's rank (the word "level"
+opening the Flight Bay raises Perception, which marks in red the asteroid that will hit the ship if
+you stay where you are; reaching Kethra raises Engineering again, which fills in the torn label. The
+character sheet (\`Tab\`) shows the six stats and what each does, and the character's rank (the word "level"
 is kept for the ship's three levels).
 
 **Tips.** The first time a puzzle opens, short tips point at its parts one at a time (\`Enter\` for
@@ -168,7 +171,8 @@ them again.
 **If you are stuck.** Every puzzle helps more the longer it is open. The power board gives a
 hint from ORION, then shows one wire as a ghost, then offers to draw a wire for you. The bypass box
 draws the eye to the label and then to the right wire, and widens the green band after a run of
-misses. The turret offers aim assist, and its rocks slow down if a round has had to restart twice.
+misses. The flight offers ORION's guidance, and its asteroids come slower once the ship has been
+turned back twice, and slower again each time after that.
 
 **Pausing.** \`Esc\` opens the pause menu: resume, settings, controls, restart from the last
 checkpoint, or save and quit to the title. Settings has volume (master, music, effects), graphics
@@ -179,13 +183,13 @@ list and the map.
 off and on. The volume sliders are in Settings.
 
 **Saving.** The game saves by itself at each checkpoint: on waking, when the lights return, when
-the Turret Bay and the Bridge open and when the rocks are cleared. Continue on the title screen picks up at the last
+the Flight Bay and the Bridge open and when the ship reaches Kethra. Continue on the title screen picks up at the last
 one. Finishing the game clears the save.
 
 **The arrow keys** move, exactly as \`W\` \`A\` \`S\` \`D\` do; both work at once. Looking around is
 with the mouse only. Inside the puzzles the arrow keys keep their own jobs: the power board has a
 keyboard cursor (arrows, \`Space\`, \`Backspace\`), the bypass box takes \`1\` to \`5\` and \`Space\`,
-and the turret aims with the mouse, \`W\` \`A\` \`S\` \`D\` or the arrow keys and fires with \`Space\`.
+and the ship is flown with the mouse, \`W\` \`A\` \`S\` \`D\` or the arrow keys, where up is up.
 `;
 
 writeFileSync(new URL('../docs/CONTROLS_AND_HOW_TO_PLAY.md', import.meta.url), doc);

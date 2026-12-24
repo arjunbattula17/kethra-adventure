@@ -92,6 +92,9 @@ export interface GameScene {
   update(dt: number, elapsed: number): void;
   dispose(): void;
   onResize?(width: number, height: number): void;
+  /** For a scene that draws only what is in sight: what casts its shadows in place all the same (on), or only
+   * what is in sight again (off). Asked for around the one frame in which they are painted anew. */
+  showCasters?(on: boolean): void;
   /** Opt out of screen-space ambient occlusion. Defaults to on. A scene that is mostly empty space
    * has nothing for GTAO to occlude, and the pass's half-resolution buffer instead paints visible
    * blocky rectangles across the sky and a hard square halo around additive sprites -- see the
@@ -259,12 +262,15 @@ export class Engine {
     });
     canvas.addEventListener('webglcontextrestored', () => {
       this.contextLost = false;
+      this.restores++;
       if (getSharedEnvironment()) {
         const env = rebuildSharedEnvironment(this.renderer);
-        if (this.current?.scene.environment) this.current.scene.environment = env;
+        for (const s of [this.current, this.aside?.scene]) if (s?.scene.environment) s.scene.environment = env;
       }
       this.renderer.shadowMap.needsUpdate = true;
       this.handleResize();
+      // The skies, planets and hulls drawn once on the card itself (the title's, the flight's, the ending's).
+      void import('../galaxy/title/bake').then(({ rebake }) => rebake()).catch(() => {});
       UIManager.toast('Graphics restored.', 'learn');
     });
 
@@ -464,7 +470,7 @@ export class Engine {
 
   /**
    * Frees the GPU copies of the textures the replaced scene drew with that neither `next` nor a scene
-   * still being prepared uses. The images stay in the loaders' caches, so a later visit uploads them
+   * still being prepared, or put aside to come back to, uses. The images stay in the loaders' caches, so a later visit uploads them
    * again while it prepares. Before this, every level's file textures stayed on the GPU for the rest of
    * the session: 76 MB more aboard after Kethra and 102 MB more after Vessek, on Performance, on
    * graphics that share the laptop's memory (tools/texture-leaks.mjs). Render-target textures are left
@@ -474,16 +480,17 @@ export class Engine {
     if (!outgoing.length) return;
     const keep = new Set(texturesOf(next.scene));
     for (const s of this.inPreparation) for (const t of texturesOf(s.scene)) keep.add(t);
+    if (this.aside) for (const t of texturesOf(this.aside.scene.scene)) keep.add(t);
     // Copies of one image share its upload (three.js counts their users), so freeing one copy leaves
     // the image on the GPU for as long as a kept copy uses it.
     for (const t of outgoing) if (!keep.has(t) && !(t as { isRenderTargetTexture?: boolean }).isRenderTargetTexture) t.dispose();
   }
 
-  /** Asks the level caches to free what neither the current scene nor one being prepared uses. */
+  /** Asks the level caches to free what neither the current scene nor one being prepared or put aside uses. */
   private releaseLevelCaches(): void {
     const geometries = new Set<THREE.BufferGeometry>();
     const images = new Set<unknown>();
-    for (const s of [this.current, ...this.inPreparation]) {
+    for (const s of [this.current, this.aside?.scene, ...this.inPreparation]) {
       if (!s) continue;
       s.scene.traverse((o) => {
         const g = (o as THREE.Mesh).geometry;
@@ -571,13 +578,41 @@ export class Engine {
   /** The off-screen target scene preparation compiles and draws against; see prepareScene. */
   private compileTarget = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
 
-  /** `quiet` skips the loading indicator, for a scene prepared while a cutscene is still on screen. */
-  async setScene(factory: () => Promise<GameScene> | GameScene, opts: { prepared?: boolean; quiet?: boolean; onProgress?: PrepareOptions['onProgress'] } = {}): Promise<void> {
+  /**
+   * A scene put aside whole by setScene's `keep`, to come back to: its programs and its textures stay on
+   * the GPU. With it, what its programs were compiled for when it went (programsFor).
+   */
+  private aside: { scene: GameScene; compiledFor: string } | null = null;
+  /** How many times the browser has given the graphics context back: all that was on the GPU was lost each time. */
+  private restores = 0;
+
+  /** What a scene's programs depend on that isn't its own: whether shadows are drawn, and the context they were compiled in. */
+  private programsFor(): string {
+    return `${this.renderer.shadowMap.enabled} ${this.restores}`;
+  }
+
+  /** Lets go of the scene put aside, which will not be come back to after all. */
+  dropAside(): void {
+    if (!this.aside) return;
+    const { scene } = this.aside;
+    this.aside = null;
+    const textures = texturesOf(scene.scene);
+    scene.dispose();
+    if (this.current) this.releaseTextures(textures, this.current);
+  }
+
+  /**
+   * `quiet` skips the loading indicator, for a scene prepared while a cutscene is still on screen. `keep`
+   * puts the scene on screen aside instead of taking it down, for a caller that will come back to it: by
+   * setScene again, with that scene as `prepared`, or never (dropAside).
+   */
+  async setScene(factory: () => Promise<GameScene> | GameScene, opts: { prepared?: boolean; quiet?: boolean; keep?: boolean; onProgress?: PrepareOptions['onProgress'] } = {}): Promise<void> {
     // Asset fetch + shader compile below can run several seconds on a cold cache (first load, or
     // a judge's laptop on unfamiliar wifi) with nothing else on screen — the caller's fade-to-black
     // covers scene transitions, but the very first scene at boot has no fade at all. A spinner here
     // covers both cases, so a slow load reads as "loading" instead of "did this freeze?".
-    if (!opts.quiet) UIManager.showLoading();
+    let loading = !opts.quiet;
+    if (loading) UIManager.showLoading();
     // Mouse movement made during the last scene (a cinematic) must not turn the next one's camera.
     InputManager.consumeMouseDelta();
     try {
@@ -586,13 +621,27 @@ export class Engine {
       let outgoing: THREE.Texture[] = [];
       if (this.current) {
         if (this.capVerdict || this.scaleTrial !== 'off') this.verdicts.set(kindOf(this.current), { cap: this.capVerdict, trial: this.scaleTrial });
-        outgoing = texturesOf(this.current.scene);
-        this.current.dispose();
+        if (opts.keep) this.aside = { scene: this.current, compiledFor: this.programsFor() };
+        else {
+          outgoing = texturesOf(this.current.scene);
+          this.current.dispose();
+        }
         this.current = null;
       }
-      // A safe moment: the screen is covered and the new scene's shaders are about to compile anyway.
-      if (this.fullPresetPending) this.applyFullPreset(this.tier);
       const scene = await factory();
+      const back = this.aside?.scene === scene ? this.aside : null;
+      if (back) this.aside = null;
+      // A safe moment: the screen is covered and the new scene's shaders are about to compile anyway. Not
+      // with a scene put aside, or coming back: its own would have to be compiled again.
+      if (this.fullPresetPending && !this.aside && !back) this.applyFullPreset(this.tier);
+      // Shadows switched on or off in Settings meanwhile, or the graphics context lost: then they must be,
+      // behind the loading bar as they first were.
+      const remade = back !== null && back.compiledFor !== this.programsFor();
+      if (remade) {
+        loading = true;
+        UIManager.showLoading();
+        await this.warmScene(scene, { onProgress: opts.onProgress });
+      }
       // WebGLRenderer compiles (and on some drivers, links) each material's shader program lazily
       // on its first real draw call — not at material-creation time — so without the compile in
       // prepareScene, the first frame(s) a given material is actually visible on screen pay a
@@ -625,8 +674,13 @@ export class Engine {
       this.postFx.setAOSupported(scene.usesAO !== false);
       this.postFx.setGrade(scene.grade);
       this.renderer.shadowMap.autoUpdate = scene.staticShadows !== true;
-      // One paint for the new scene's maps; consumed by the first render when autoUpdate is off.
-      this.renderer.shadowMap.needsUpdate = true;
+      // One paint for the new scene's maps; consumed by the first render when autoUpdate is off. Not for one
+      // coming back, nor for the one shown meanwhile (which must cast no shadows): the maps of a scene put
+      // aside were painted with the whole of it in place, and painted again now would hold only what is in
+      // sight from where it was left. From the flight seat that is nothing of the Watch Room. Lost, or never
+      // painted, they are painted now, with what casts them put in place for it.
+      if ((!back || remade) && !this.aside) this.renderer.shadowMap.needsUpdate = true;
+      if (remade) scene.showCasters?.(true);
       this.handleResize();
       // Warm-up frame, drawn while the loading overlay (boot) or fade-to-black (transitions)
       // still covers the screen. compileAsync links the programs, but drivers defer per-program
@@ -636,11 +690,12 @@ export class Engine {
       // texture sources) moved from after the overlay to behind it; real GPUs pay the same
       // pattern at smaller scale, on boot and on every ship<->planet transition.
       timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
+      if (remade) scene.showCasters?.(false);
       scene.onEnter?.();
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
       if (litMaterials(scene.scene).some(hasQuickLights)) void this.upgradeQuickLights(scene);
     } finally {
-      if (!opts.quiet) UIManager.hideLoading();
+      if (loading) UIManager.hideLoading();
       this.holdGovernor();
     }
   }

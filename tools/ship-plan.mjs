@@ -47,9 +47,9 @@ const len = (pts) => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q.x - pts[i
 const P = (id) => portalPoint(portal(id));
 const walks = {
   'Watch Room to Electrical': [WAKE_SPOT, P('watchDoor'), P('passCommons'), P('commonsElec'), { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }],
-  'Electrical to the turret bay (port door)': [{ x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }, P('commonsElec'), { x: -24.4, z: 14.4 }, P('commonsPort'), boxPoint(portal('turretPort'))],
-  'Electrical to the turret bay (fore door)': [{ x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }, P('commonsElec'), P('commonsFore'), P('spineCorridor'), { x: -15.2, z: 2 }, boxPoint(portal('turretFore'))],
-  'Turret bay to the bridge door': [SEATS.turret.stand, P('turretFore'), { x: -29.2, z: 2 }, { x: -15.2, z: 2 }, boxPoint(portal('bridge'))],
+  'Electrical to the flight bay (port door)': [{ x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }, P('commonsElec'), { x: -24.4, z: 14.4 }, P('commonsPort'), boxPoint(portal('turretPort'))],
+  'Electrical to the flight bay (fore door)': [{ x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }, P('commonsElec'), P('commonsFore'), P('spineCorridor'), { x: -15.2, z: 2 }, boxPoint(portal('turretFore'))],
+  'Flight bay to the bridge door': [SEATS.turret.stand, P('turretFore'), { x: -29.2, z: 2 }, { x: -15.2, z: 2 }, boxPoint(portal('bridge'))],
 };
 for (const [name, pts] of Object.entries(walks)) {
   const m = len(pts);
@@ -86,7 +86,7 @@ for (const p of PORTALS) {
 const dot = (pt, color, label) => (svg += `<circle cx="${X(pt.x)}" cy="${Z(pt.z)}" r="4" fill="${color}"/><text x="${X(pt.x) - -6}" y="${Z(pt.z) - -4}" fill="${color}" font-size="10">${label}</text>`);
 dot(WAKE_SPOT, '#d9a441', 'wake');
 dot(RELINK_TERMINAL, '#f5c518', 'relink');
-dot(SEATS.turret, '#f5c518', 'turret');
+dot(SEATS.turret, '#f5c518', 'flight seat');
 dot(SEATS.helm, '#f5c518', 'helm');
 dot(STATUS_COLUMN, '#3d8bfd', 'status column');
 for (const pts of Object.values(walks)) svg += `<polyline points="${pts.map((q) => `${X(q.x)},${Z(q.z)}`).join(' ')}" fill="none" stroke="#f5c518" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>`;

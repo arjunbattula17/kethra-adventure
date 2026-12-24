@@ -24,7 +24,7 @@ import type { Portal, ZoneId } from './shipLayout';
  *
  * Quality and Balanced: four deep, and a sliver under about eight pixels of a 1280-wide screen.
  * Performance: three deep and a sliver under 2.5 degrees, so the Watch Room is not drawn for a crack
- * of its doorway seen from across the Commons, nor the Turret Bay for one of its own beyond the port
+ * of its doorway seen from across the Commons, nor the Flight Bay for one of its own beyond the port
  * passage. What is left out shows as the dark beyond a far doorway.
  */
 export const REACH = { full: { depth: 4, sliver: 0.01 }, low: { depth: 3, sliver: 0.044 } } as const;

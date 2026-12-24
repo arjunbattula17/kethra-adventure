@@ -8,20 +8,23 @@
 //      outside on the way; and two screens in the Watch Room and the Deflectors' board are painted with
 //      this hull's outline.
 //   3. The endings: the same ship again, at the same size and in the same light, leaving nose first.
+//   4. The flight to Kethra: the same ship again, at the same size, wholly in the picture wherever in its lane
+//      it is flown, with Kethra in the picture all the way, more of it at every look.
 // What is lit is judged by drawing the frame twice, as it is and with that light put out, and counting the
 // pixels that differ: a light that is set but not drawn does not pass. That it is the same ship is judged by
 // its geometry and by a portrait: the ship alone, from one place and in one light, wherever it is met; and
 // the title's is held to the ship the owner chose. The pages are 16:9, on the Performance tier.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/test-ship.mjs [--only=1,2,3]        about a minute a section where a GPU is missing
+//   node tools/test-ship.mjs [--only=1,2,3,4]      about a minute a section where a GPU is missing
 //
 // BASE_URL points it at another server.
 import { chromium } from 'playwright';
+import { APPROACH } from '../src/content/tuning.ts';
 import { HULL_PLAN } from '../src/galaxy/title/shipPlan.ts';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
-const only = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '1,2,3').split(',');
+const only = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? '1,2,3,4').split(',');
 
 let failed = 0;
 const check = (name, ok, detail = '') => {
@@ -558,6 +561,92 @@ await section('3', 'the endings', async () => {
   check('and it leaves nose first, its exhaust behind it', e.leaving > 0.99 && e.plumes.aft > 200 && e.plumes.ahead === 0, `${e.leaving.toFixed(3)}; ${e.plumes.aft} pixels of plumes aft of its middle, ${e.plumes.ahead} ahead`);
   check('the other three endings show it too', Object.values(e.drawn).every((n) => n > 3000), Object.entries(e.drawn).map(([name, n]) => `${name} ${n} pixels`).join(', '));
   check('nothing else is solid in any of the four but the worlds', Object.values(e.solid).every((n) => n <= e.worlds), `${Object.entries(e.solid).map(([name, n]) => `${name} ${n}`).join(', ')}, and ${e.worlds} worlds and rings`);
+  await page.context().close();
+});
+
+await section('4', 'the flight to Kethra', async () => {
+  let page = await open('?tier=low');
+  await inScene(page, 'TitleScene');
+  const title = await model(page);
+  const titlePortrait = await portrait(page);
+  await page.context().close();
+  page = await open('?beat=flightSeat&tier=low&coach=off');
+  await aboard(page);
+  await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
+  await inScene(page, 'ApproachScene');
+  // From here on the test runs the scene itself, so nothing depends on how fast this machine draws.
+  await page.evaluate(() => {
+    const s = window.__DEBUG__.engine.getCurrentScene();
+    s.onDone = null;
+    const update = s.update.bind(s);
+    s.update = () => {};
+    window.__fly = (seconds) => {
+      for (let i = 0; i < Math.round(seconds * 30); i++) {
+        // Nothing hits it: a hit would throw it, and change its lights.
+        s.sim.safeLeft = 0;
+        for (const r of s.sim.rocks) r.struck = true;
+        update(1 / 30);
+      }
+      s.scene.updateMatrixWorld(true);
+      s.camera.updateMatrixWorld(true);
+    };
+    while (s.sim.phase === 'intro') window.__fly(0.1);
+    window.__fly(1);
+  });
+  const flown = await model(page);
+  check('the flight flies the same ship, vertex for vertex, and only that one', same(title, flown), against(title, flown));
+  if (!same(title, flown)) throw new Error('what follows is about the ship above');
+  const picture = alike(titlePortrait, await portrait(page));
+  check('and it is the same to look at: alone, in one light, the same picture', picture.ok, picture.detail);
+  const f = await page.evaluate((lane) => {
+    const s = window.__DEBUG__.engine.getCurrentScene();
+    const { seen, sides, hidden, lie } = window.__ship;
+    const hull = s.scene.getObjectByName('title-ship-hull');
+    const pos = hull.geometry.attributes.position;
+    const V = s.camera.position.constructor;
+    /** How much of the picture the hull reaches to, left, right, down and up: -1 and 1 are its edges. */
+    const reach = () => {
+      const v = new V();
+      const box = [Infinity, -Infinity, Infinity, -Infinity];
+      for (let i = 0; i < pos.count; i += 3) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(hull.matrixWorld).project(s.camera);
+        box[0] = Math.min(box[0], v.x);
+        box[1] = Math.max(box[1], v.x);
+        box[2] = Math.min(box[2], v.y);
+        box[3] = Math.max(box[3], v.y);
+      }
+      return box.map((n) => +n.toFixed(2));
+    };
+    const places = {};
+    const put = (x, y) => {
+      Object.assign(s.input, { point: true, pointX: x, pointY: y });
+      window.__fly(1.2);
+      return reach();
+    };
+    const lies = lie(s.scene);
+    const out = { length: lies.length, way: lies.way.z, up: lies.up, ship: seen(s, hidden(s.ship.group)), plumes: sides(s, hidden(s.scene.getObjectByName('title-ship-plumes'))) };
+    for (const [name, x, y] of [['middle', 0, 0], ['port, up', -1, 1], ['starboard, up', 1, 1], ['port, down', -1, -1], ['starboard, down', 1, -1]]) places[name] = put(x * lane[0], y * lane[1]);
+    put(0, 0);
+    // Kethra, five times on the way: how many pixels of the picture are its, as it is and with no rocks in front
+    // of it, and where its middle is.
+    const kethra = [];
+    for (const at of [0.2, 0.4, 0.6, 0.8, 0.95]) {
+      while (s.sim.progress < at) window.__fly(0.2);
+      const middle = s.kethra.group.position.clone().project(s.camera);
+      const look = { at, pixels: seen(s, hidden(s.kethra.group)), x: +middle.x.toFixed(2), y: +middle.y.toFixed(2) };
+      for (const { mesh } of s.batches) mesh.visible = false;
+      look.whole = seen(s, hidden(s.kethra.group));
+      for (const { mesh } of s.batches) mesh.visible = true;
+      kethra.push(look);
+    }
+    return { ...out, places, kethra };
+  }, APPROACH.LANE);
+  check('at the size it has in the opening and the ending, nose toward Kethra and the right way up', Math.abs(f.length - 8.7) < 0.1 && f.way < -0.99 && f.up, `${f.length.toFixed(2)} long, ${f.way.toFixed(3)}`);
+  check('in the picture, its engines behind it', f.ship > 2500 && f.plumes.aft > 50, `${f.ship} of ${480 * 270} pixels; ${f.plumes.aft} of its plumes aft`);
+  const out = Object.entries(f.places).filter(([, [l, r, d, u]]) => l < -1 || r > 1 || d < -1 || u > 1);
+  check('and wholly in it in every corner of its lane', out.length === 0, (out.length ? out : Object.entries(f.places)).map(([name, box]) => `${name} ${box.join(' ')}`).join('; '));
+  check('Kethra is in the picture all the way', f.kethra.every((k) => Math.abs(k.x) < 0.6 && Math.abs(k.y) < 1 && k.pixels > 100), JSON.stringify(f.kethra));
+  check('and is bigger at every look, by a third at least', f.kethra.every((k, i) => i === 0 || k.whole > f.kethra[i - 1].whole * 1.33), f.kethra.map((k) => k.whole).join(' < '));
   await page.context().close();
 });
 

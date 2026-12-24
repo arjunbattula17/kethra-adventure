@@ -718,7 +718,7 @@ const boxStand = (id) => {
 /** Where the player stands to use each thing the story sends them to. */
 const STANDS = [
   ['the power board', RELINK_TERMINAL.approachX, RELINK_TERMINAL.z],
-  ['the gunner’s seat', SEATS.turret.stand.x, SEATS.turret.stand.z],
+  ['the flight seat', SEATS.turret.stand.x, SEATS.turret.stand.z],
   ['the helm', SEATS.helm.stand.x, SEATS.helm.stand.z],
   ...LOCKED_IDS.map((id) => [`the box at ${id}`, boxStand(id).x, boxStand(id).z]),
 ];
@@ -804,7 +804,7 @@ async function lampSamples(page, seconds) {
 /** Whether an amber lamp blinks over a run of readings: falls at least half of the way to the share of itself a waiting lamp drops to. */
 const blinks = (looks) => [...new Set(looks.flatMap((look) => Object.keys(look.amber)))].some((k) => Math.min(...looks.map((look) => look.amber[k] ?? 0)) < (Math.max(...looks.map((look) => look.amber[k] ?? 0)) * (1 + ORION.WAIT_BLINK_LOW)) / 2);
 
-const OBJECTIVES = { console: ['Route power at Electrical.', 'Restore the power.'], doorA: ['Reach the turret bay.'], bypassA: ['Bypass the door lock.'], gunner: ['Take the gunner’s seat.'], clearance: ['Clear the asteroids.'], doorB: ['Reach the bridge.'], bypassB: ['Bypass the door lock.'], pilot: ['Take the pilot’s seat.'] };
+const OBJECTIVES = { console: ['Route power at Electrical.', 'Restore the power.'], doorA: ['Reach the flight bay.'], bypassA: ['Bypass the door lock.'], flightSeat: ['Take the flight seat.'], approach: ['Fly to Kethra. Dodge the asteroids.'], doorB: ['Reach the bridge.'], bypassB: ['Bypass the door lock.'], pilot: ['Take the pilot’s seat.'] };
 const says = (key) => `${t('orion.name')}: ${t(key)}`;
 const section = async (n, name, run) => {
   if (!ONLY.includes(n)) return;
@@ -1391,7 +1391,7 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
   check('[S3.6] told to stay, it stays where it was left, near by, and does not come after a player who has gone a long way off for a while', s.mode === 'idle' && Math.hypot(s.x - leftAt.x, s.z - leftAt.z) <= ORION.STAY_FAR + 0.5 && byFoot > ORION.TAG_FAR, `${Math.hypot(s.x - leftAt.x, s.z - leftAt.z).toFixed(1)} m from where it was told, ${byFoot.toFixed(1)} m from the player by foot, ${ORION.TAG_SECONDS + 4 * ORION.CHECK_EVERY} s after they stopped there`);
   check('[G3] its place is no doorway and nothing the player uses', badPlace(s.x, s.z, anchors) === null, badPlace(s.x, s.z, anchors) ?? '');
 
-  // A shut door in its way: the player is put inside the Turret Bay, both of whose doors are locked.
+  // A shut door in its way: the player is put inside the Flight Bay, both of whose doors are locked.
   await stand(page, s.x, s.z + (s.z < 14 ? 2.2 : -2.2), s.x, 1, s.z);
   s = await hail(page);
   await choose(page, t('orion.card.with'));
@@ -1448,14 +1448,14 @@ await section(3, 'E on it and on the story’s things, its card, following, stay
     return window.__kethra.solve('bypass');
   });
   check('the lock can be opened', built);
-  s = await until(page, 'the door to open', (v) => v.beat === 'gunner' && v.free && !v.panel, 30);
+  s = await until(page, 'the door to open', (v) => v.beat === 'flightSeat' && v.free && !v.panel, 30);
   check('[S5.7b] and the puzzle done, its card has not come back and it is with the player as before', s.card === null && !s.attending && s.mode === upTo.mode, `${upTo.mode} before, ${s.mode} after`);
   await stand(page, -27, 8, -27, 1, 0);
   await take(page);
   s = await until(page, 'it to come through the opened door', (v) => zoneAt(v.x, v.z) === 'turret' && v.still, 90);
   m = await take(page);
   check('[S3.9b] the door open, it reads the deck again and comes through to the player', zoneAt(s.x, s.z) === 'turret' && Math.hypot(s.x - s.px, s.z - s.pz) < ORION.FOLLOW_FAR + 1, `${Math.hypot(s.x - s.px, s.z - s.pz).toFixed(1)} m from the player`);
-  walkedWell(m, 'through the Turret Bay’s two-metre door');
+  walkedWell(m, 'through the Flight Bay’s two-metre door');
   // As the door opened; and four times more, since a single timing on a busy machine is of the machine.
   const rebuilds = await page.evaluate(() => {
     const o = window.__DEBUG__.flow.orion;
@@ -1572,8 +1572,8 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
 
   // The first locked door.
   await objective('doorA');
-  let goal = await led('to the Turret Bay’s door');
-  check('[S3.9d] what it led to is the story’s own objective: a locked door of the Turret Bay', goal.kind === 'door' && Math.hypot(goal.ax - turretDoor.centre, goal.az - turretDoor.at) < 1, JSON.stringify(goal));
+  let goal = await led('to the Flight Bay’s door');
+  check('[S3.9d] what it led to is the story’s own objective: a locked door of the Flight Bay', goal.kind === 'door' && Math.hypot(goal.ax - turretDoor.centre, goal.az - turretDoor.at) < 1, JSON.stringify(goal));
   await atDoor(page, turretDoor);
   await useIt('the door');
   await objective('bypassA');
@@ -1587,27 +1587,31 @@ await section(4, 'led by the frame from the first locked door to the helm', asyn
   await until(page, 'the lock’s box to open', (v) => v.panel, 8);
   const saidByThen = saidIn(await held(page));
   check('the lock can be opened', await page.evaluate(() => window.__kethra.solve('bypass')));
-  await objective('gunner');
+  await objective('flightSeat');
   const written = await save(page);
   check('[S4.3] what it had said by then goes into the save with the story’s next checkpoint, the door opening', saidByThen.length > 0 && (written.flags ?? []).includes('door_a_open') && saidByThen.every((flag) => saidIn(written).includes(flag)), `${saidByThen.length} lines said by then, ${saidByThen.filter((flag) => !saidIn(written).includes(flag)).length} of them not in the save`);
   await until(page, 'control after the lock', (v) => v.free && !v.panel && !v.held, 20);
 
-  // The gunner's seat, through the door that has just opened.
-  goal = await led('through the opened door to the gunner’s seat');
+  // The flight seat, through the door that has just opened.
+  goal = await led('through the opened door to the flight seat');
   check('[S3.9b] the door the player has just opened is now on its way', goal.kind === 'seat' && zoneAt(goal.gx, goal.gz) === 'turret');
   await atSeat(page, SEATS.turret);
   await useIt('the seat');
-  await until(page, 'Clearance', (v) => v.beat === 'clearance', 20);
+  // Out to the flight: the ship, and the frame in it, are put aside whole until it is over (GameFlow.takeOff).
+  await until(page, 'the flight', (v) => v.scene === 'ApproachScene', 60);
   await take(page);
   const quietFrom = (await spoken(page)).length;
-  await gameSeconds(page, 4);
+  const restedAt = await page.evaluate(() => [window.__DEBUG__.flow.orion.gait.x, window.__DEBUG__.flow.orion.gait.z]);
+  await page.waitForTimeout(4000);
   const seen = await looks(page, ['Digit1', 'Digit2', 'Digit3', 'KeyE']);
   let m = await take(page);
-  let s = await snap(page);
-  check('[S5.7c] through Clearance the frame is held: no prompt, no card, no word, and it stands where it stopped', s.beat === 'clearance' && seen.every((v) => v.held) && m.held === m.frames && m.cards === 0 && Object.keys(m.prompts).every((p) => p !== t('prompt.orion')) && seen.every((v) => v.card === null && v.prompt !== t('prompt.orion')) && (await spoken(page)).length === quietFrom && m.walked < 0.6, `${seen.length} looks and ${m.frames} frames, all held; prompts ${JSON.stringify(Object.keys(m.prompts))}, moved ${m.walked.toFixed(2)} m`);
-  check('the hull can be cleared', await page.evaluate(() => window.__kethra.solve('clearance')));
+  const showing = await page.evaluate(() => ({ card: document.querySelector('.orion-card.visible') !== null, prompt: document.querySelector('#interact-prompt.visible') !== null }));
+  check('[S5.7c] through the flight the frame waits with the ship: no prompt, no card, no word, and not one frame of its own', seen.every((v) => v.gone) && m.frames === 0 && !showing.card && !showing.prompt && (await spoken(page)).length === quietFrom, `${seen.length} looks, ${m.frames} frames aboard; ${JSON.stringify(showing)}`);
+  check('Kethra can be reached', await page.evaluate(() => window.__kethra.solve('approach')));
+  let s = await until(page, 'the ship again', (v) => !v.gone, 60);
+  check('[S5.7c] and it stands where it was left', Math.hypot(s.x - restedAt[0], s.z - restedAt[1]) < 0.6, `${Math.hypot(s.x - restedAt[0], s.z - restedAt[1]).toFixed(2)} m from there`);
   await objective('doorB');
-  await until(page, 'control after Clearance', (v) => v.free && v.enabled && !v.held, 40);
+  await until(page, 'control after the flight', (v) => v.free && v.enabled && !v.held, 40);
 
   // The bridge door, a long walk: the player stops once on the way.
   goal = await led('to the bridge door', true);
@@ -1708,13 +1712,13 @@ await section(6, 'the same story with the frame never touched', async (context) 
   s = await until(page, 'the lock’s box', (v) => v.panel && v.caption !== null, 8);
   heard.push(s.caption);
   await page.evaluate(() => window.__kethra.solve('bypass'));
-  await step('gunner');
+  await step('flightSeat');
   await until(page, 'control', (v) => v.free && !v.panel, 20);
   await atSeat(page, SEATS.turret);
   await useThing('the seat');
-  await until(page, 'Clearance', (v) => v.beat === 'clearance', 20);
-  await gameSeconds(page, 2);
-  await page.evaluate(() => window.__kethra.solve('clearance'));
+  await until(page, 'the flight', (v) => v.scene === 'ApproachScene', 60);
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => window.__kethra.solve('approach'));
   await step('doorB');
   await until(page, 'control', (v) => v.free && v.enabled, 40);
   await atDoor(page, bridgeDoor);

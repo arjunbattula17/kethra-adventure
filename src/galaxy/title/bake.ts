@@ -15,6 +15,17 @@ const FULLSCREEN_VERTEX = /* glsl */ `
 `;
 
 /**
+ * How to draw each baked target still in use. Its picture is on the graphics card and nowhere else: when a
+ * browser takes the graphics context away and gives it back, the target is there again, and empty.
+ */
+const baked = new Map<THREE.WebGLRenderTarget, () => Promise<void>>();
+
+/** Draws again all that has been baked and not disposed of (Engine, on a restored context). */
+export async function rebake(): Promise<void> {
+  for (const [target, draw] of [...baked]) if (baked.has(target)) await draw();
+}
+
+/**
  * Draws `fragmentShader` over the whole of `target`, without stalling the page: the program is compiled
  * in the background (compileAsync, KHR_parallel_shader_compile) and the drawing is split into
  * horizontal strips, one per `pace` step. Compiled on the spot, Direct3D took 0.5 s for the detail
@@ -36,6 +47,13 @@ export async function bakeInto(
   const camera = new THREE.Camera();
   const strips = opts.strips ?? 1;
   const mipmaps = target.texture.generateMipmaps;
+  const again = baked.has(target);
+  let gone = false;
+  const forget = () => {
+    gone = true;
+    baked.delete(target);
+  };
+  target.addEventListener('dispose', forget);
   try {
     // Programs are keyed on the target they draw into: compile with it bound (see prepare.ts).
     const previous = renderer.getRenderTarget();
@@ -43,6 +61,8 @@ export async function bakeInto(
     const compiled = renderer.compileAsync(scene, camera);
     renderer.setRenderTarget(previous);
     await compiled;
+    // Let go of meanwhile, by a scene that has ended: drawn again it would stay on the card for good.
+    if (again && gone) return;
     const h = target.height;
     for (let i = 0; i < strips; i++) {
       if (i > 0) await opts.pace?.();
@@ -65,7 +85,9 @@ export async function bakeInto(
     target.texture.generateMipmaps = mipmaps;
     quad.geometry.dispose();
     material.dispose();
+    if (again) target.removeEventListener('dispose', forget);
   }
+  if (!again && !gone) baked.set(target, () => bakeInto(renderer, target, fragmentShader, uniforms));
 }
 
 /**

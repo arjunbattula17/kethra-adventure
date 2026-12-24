@@ -24,19 +24,19 @@ const AFT = ['cargo', 'portEngine', 'stbdEngine', 'portLink', 'stbdLink', 'drive
 export const SECRETS = [
   // Level 1, the blackout. The frame sleeps through it.
   ['anything at all, before the lights are back', /\S/, from('doorA')],
-  // Level 2. The objective is to reach the Turret Bay; that its doors will not open, that a box beside
+  // Level 2. The objective is to reach the Flight Bay; that its doors will not open, that a box beside
   // each works its lock, and that the lock has no power, the player learns by trying one (tryDoor).
   ['that a door is locked, sealed or shut to them, before they have tried one', /\b(un|dead)?lock(s|ed|ing)?\b|\bseal(s|ed)?\b|\bshut\b|\bjammed\b|\bstuck\b|\b(will|does) not open\b|\bcannot open\b/i, from('bypassA')],
   ['the box that works a lock, before they have tried its door', /\bbox(es)?\b|\bbypass|\bpanel\b|\bhot-?wire|\bhands?\b|\bfingers\b/i, from('bypassA')],
   // Told by the tag inside the box, while they are at it.
-  ['that the lock was cut by hand, before they have had the box open', /\bcut\b|\bby hand\b|\bon purpose\b|\bdeliberate|\bisolated\b|\bsabotage|\btamper|\bsomeone (did|has|took|pulled|closed|wanted|broke)\b/i, from('gunner')],
-  ['that the bay\'s two locks are one circuit, before both have opened', /\bshare\b|\bcircuit\b|\bboth (doors |locks )?(are )?(now )?open/i, from('gunner')],
-  ['the gunner\'s seat, before the bay is open', /\bseats?\b|\bgunner/i, from('gunner')],
-  // Seen from the bay's door: the laser, and the rocks drifting beyond the dome.
-  ['the laser and its rocks, before the Turret Bay is open and seen', /\blaser\b|\bguns?\b|\bshoot|\bfire (it|on|at)\b|\brocks?\b|\bdebris\b|\basteroids?\b/i, both(from('gunner'), saw('turret'))],
-  ['why the rocks have to go, before the gunner is told', /\bhull\b|\bclear (them|the)\b|\bsafe to leave\b/i, from('clearance')],
+  ['that the lock was cut by hand, before they have had the box open', /\bcut\b|\bby hand\b|\bon purpose\b|\bdeliberate|\bisolated\b|\bsabotage|\btamper|\bsomeone (did|has|took|pulled|closed|wanted|broke)\b/i, from('flightSeat')],
+  ['that the bay\'s two locks are one circuit, before both have opened', /\bshare\b|\bcircuit\b|\bboth (doors |locks )?(are )?(now )?open/i, from('flightSeat')],
+  ['the flight seat, before the bay is open', /\bseats?\b|\bcontrols\b/i, from('flightSeat')],
+  // Seen from the bay's door: what the room is for, and the rocks drifting beyond the dome.
+  ['that the ship is flown from there, and the rocks outside, before the Flight Bay is open and seen', /\bfl(y|ies|ying|own|ew)\b|\bsteer|\bthrusters?\b|\brocks?\b|\bdebris\b|\basteroids?\b/i, both(from('flightSeat'), saw('turret'))],
+  ['where they are to fly, before they have taken the seat and been told', /\bkethra\b|\bplanet\b|\bhull\b|\bclear of\b/i, from('approach')],
   // Level 3.
-  ['that the bridge is where they go next, before the hull is clear', /\bbridge\b|\bhelm\b|\bcockpit\b|\bforward\b/i, from('doorB')],
+  ['that the bridge is where they go next, before they have reached Kethra', /\bbridge\b|\bhelm\b|\bcockpit\b|\bforward\b/i, from('doorB')],
   ['that the bridge is locked as well, before they have tried its door', /\b(bridge|helm|another|second|other|next|last|one)\b.*\block|\block.*\b(bridge|helm|as well|left|to go)\b|\bso is the\b/i, from('bypassB')],
   ['the pilot\'s seat, before the bridge is open', /\bpilot/i, from('pilot')],
   ['what stands on the bridge, before it is seen', /\bchairs?\b|\bcanopy\b|\blocked to a pilot\b/i, both(from('pilot'), saw('bridge'))],
@@ -72,7 +72,7 @@ export const NEVER = new RegExp(
     /\b(sat|sit|stand|stay|keep) still\b|\bstill too long\b|\bidle\b|\btimer\b|\bmistakes?\b|\bhints?\b|\bforgiven\b/,
     /\btook the worst\b|\btrim\b|\bbanked\b|\bmid-lift\b|\bbrake\b|\bthrough all of it\b/,
     /\binfirmary\b|\byour access\b|\bdid this\b|\bcryo\b|\breserve power\b|\bday 22\b/,
-    /\bchoir\b|\bkethra\b|\bisilthe\b|\bkindling\b|\bwhite sky\b|\bcrystal|\bcold sleep\b|\bwho cut\b|\banswer\b|\bsolution\b/,
+    /\bchoir\b|\bisilthe\b|\bkindling\b|\bwhite sky\b|\bcrystal|\bcold sleep\b|\bwho cut\b|\banswer\b|\bsolution\b/,
   ]
     .map((r) => r.source)
     .join('|'),
@@ -97,14 +97,13 @@ export const TOLD = [
   ['prompt.box', 'bypassA'],
   ['objective.door.bypass', 'bypassA'],
   ['orion.bypassA.clean', 'bypassA'],
-  ['coach.bypass.tag.body', 'gunner'],
-  ['orion.turret.both', 'gunner'],
-  ['objective.gunner.seat', 'gunner'],
-  ['orion.gunner.enter', 'gunner', 'turret'],
-  ['objective.clearance', 'clearance'],
-  ['clearance.brief', 'clearance'],
-  ['clearance.clear', 'clearance'],
-  ['orion.clearance.done', 'doorB'],
+  ['coach.bypass.tag.body', 'flightSeat'],
+  ['orion.turret.both', 'flightSeat'],
+  ['objective.flight.seat', 'flightSeat'],
+  ['orion.flight.enter', 'flightSeat', 'turret'],
+  ['objective.approach', 'approach'],
+  ['approach.brief', 'approach'],
+  ['orion.approach.done', 'doorB'],
   ['objective.door.other', 'doorB'],
   ['orion.bypassB.clean', 'bypassB'],
   ['orion.bypassB.mistakes', 'bypassB'],

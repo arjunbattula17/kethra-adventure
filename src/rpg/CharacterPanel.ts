@@ -8,7 +8,7 @@ import { AudioSystem } from '../audio/AudioSystem';
 
 // Each description names where the stat actually matters, so the sheet teaches the player what a
 // point buys. Keep these true to the code: Engineering and Perception are read by the puzzles
-// aboard (ship/bypass, ship/clearance, the theme layer of DECISIONS D-44); the other four have no
+// aboard (ship/bypass, ship/approach, the theme layer of DECISIONS D-44); the other four have no
 // use until the story that needs them is written, and say so.
 const ATTRIBUTE_INFO: Record<AttributeKey, { label: string; description: string }> = {
   insight: { label: 'Insight', description: 'Puts what you have learned together. Nothing aboard asks for it yet.' },
@@ -16,7 +16,7 @@ const ATTRIBUTE_INFO: Record<AttributeKey, { label: string; description: string 
   engineering: { label: 'Engineering', description: 'Reads machines. At 2 the tester names each wire in a lock’s bypass box and the spark’s green band is wider; at 3 a torn label is pencilled in.' },
   traversal: { label: 'Traversal', description: 'Climbs and squeezes. Nothing aboard asks for it yet.' },
   persuasion: { label: 'Persuasion', description: 'Finds the words. Nothing aboard asks for it yet.' },
-  perception: { label: 'Perception', description: 'Notices things. At 2 the turret’s radar marks in yellow the next rock that will reach the shield.' },
+  perception: { label: 'Perception', description: 'Notices things. At 2 the rock that will hit the ship if you stay where you are is marked in red.' },
 };
 
 const ATTRIBUTE_ICON: Record<AttributeKey, string> = {

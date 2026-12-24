@@ -554,7 +554,7 @@ function signs(z: ZoneBuild): void {
   nameplate(group, kit, t('sign.way.aft'), 2.2, CENTRELINE_X, 3.3, S - 0.012, Math.PI);
   nameplate(group, kit, t('room.turret'), 1.8, W + 0.012, 3.3, 14, Math.PI / 2);
 
-  // Two boards for someone standing in the room: on the forward wall, the turret bay is to the
+  // Two boards for someone standing in the room: on the forward wall, the Flight Bay is to the
   // left; on the port wall between its doorways, Electrical is to the left.
   const board = (w: WallLine, key: StringKey, a: number) => {
     const back = wallPoint(w, a, 2.5, 0.015);

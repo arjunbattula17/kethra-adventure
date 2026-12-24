@@ -5,7 +5,7 @@
 // that as three parts side by side. It counts; it does not time (tools/perf-wake.mjs does).
 //
 // It was written because the thirty views all fitted while 47 other places did not: from the arcade cabinet the
-// Watch Room, Electrical and the Turret Bay show at once through their doorways (DECISIONS D-58). The doors that
+// Watch Room, Electrical and the Flight Bay show at once through their doorways (DECISIONS D-58). The doors that
 // open by themselves stay shut here, so what shows through one of them is perf-wake's to measure.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)

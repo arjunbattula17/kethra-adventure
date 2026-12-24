@@ -317,3 +317,14 @@ export async function buildShell(z: ZoneBuild, opts: ShellOptions = {}): Promise
   await Promise.all(jobs);
   z.shell = new Set(group.children);
 }
+
+/**
+ * A dark plate behind a zone's walls, as a box from corner to corner. Walls meet with a hair between them here and
+ * there, and only black space was behind it (a room behind a shut door is not drawn); Kethra hangs to port once the
+ * ship is there, and would show as a line of light.
+ */
+export function backing(z: ZoneBuild, [x0, x1]: [number, number], [y0, y1]: [number, number], [z0, z1]: [number, number]): void {
+  const plate = block(z.group, metricBox(x1 - x0, y1 - y0, z1 - z0, [1, 1]), z.kit.m.recess, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  plate.castShadow = false;
+  z.shell?.add(plate);
+}

@@ -33,7 +33,7 @@ const AREA = {
   foreSpine: 'Hallways',
   foreCorridor: 'Hallways',
   bridge: 'Bridge',
-  turret: 'Turret Bay',
+  turret: 'Flight Bay',
   portPassage: 'Hallways',
   electrical: 'Electrical',
   aftSpine: 'Hallways',
@@ -54,7 +54,7 @@ const AREA = {
 };
 /** Behind the doors that open by themselves. Their pictures from inside are tools/capture-rooms.mjs's. */
 const OPTIONAL = Object.fromEntries(AUTO_IDS.map((id) => [id, AREA[id]]));
-const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Turret Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', ...Object.values(OPTIONAL), 'Doors', 'Playing it', 'The ending'];
+const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Flight Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', ...Object.values(OPTIONAL), 'Doors', 'Playing it', 'The ending'];
 /** A door that opens by itself takes this long to be out of the picture; everything else is still at once. */
 const DOOR_MS = 1500;
 const kebab = (s) => s.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
@@ -99,7 +99,7 @@ function views() {
   list.push({ zone: 'commons', name: 'commons-up', caption: 'Commons: the window ring and the ceiling', x: -19, z: 30, yaw: 300, pitch: 32 });
   list.push({ zone: 'driveCore', name: 'drive-core-up', caption: 'Drive Core: up the core', x: -15.2, z: 70, yaw: 180, pitch: 30 });
   list.push({ zone: 'bridge', name: 'bridge-helm', caption: 'Bridge: the helm and the canopy', x: SEATS.helm.stand.x + 1.6, z: SEATS.helm.stand.z + 1.4, yaw: 15, pitch: 2 });
-  list.push({ zone: 'turret', name: 'turret-seat', caption: 'Turret Bay: the seat and the dome', x: SEATS.turret.stand.x + 2.2, z: SEATS.turret.stand.z + 1.6, yaw: 75, pitch: 6 });
+  list.push({ zone: 'turret', name: 'turret-seat', caption: 'Flight Bay: the seat and the dome', x: SEATS.turret.stand.x + 2.2, z: SEATS.turret.stand.z + 1.6, yaw: 75, pitch: 6 });
   list.push({ zone: 'electrical', name: 'electrical-terminal', caption: 'Electrical: the power board’s terminal', x: RELINK_TERMINAL.approachX + 1.4, z: RELINK_TERMINAL.z, yaw: 90, pitch: 0 });
   return list;
 }
@@ -183,7 +183,7 @@ if (want('doors')) {
     const at = p.axis === 'z' ? { x: (p.centre + box.x) / 2, z: out.z } : { x: out.x, z: (p.centre + box.z) / 2 };
     await hold(page, { ...at, yaw: p.axis === 'z' ? (side > 0 ? 0 : 180) : side > 0 ? 90 : 270, pitch: 2 });
     await page.waitForTimeout(700);
-    await shot(page, 'Doors', `door-${kebab(id)}-locked`, `${id === 'bridge' ? 'The Bridge door: taped, its box burned' : `The Turret Bay’s ${id === 'turretFore' ? 'fore' : 'port'} door and its hotwire box`}`, 'power on · locked');
+    await shot(page, 'Doors', `door-${kebab(id)}-locked`, `${id === 'bridge' ? 'The Bridge door: taped, its box burned' : `The Flight Bay’s ${id === 'turretFore' ? 'fore' : 'port'} door and its hotwire box`}`, 'power on · locked');
   }
   for (const id of AUTO_IDS) {
     const p = portal(id);
@@ -228,7 +228,7 @@ if (want('title')) {
   await page.locator('.title-btn[data-action="levels"]').click();
   await page.waitForSelector('.title-levels .level-pick', { timeout: 8000 });
   await page.waitForTimeout(700);
-  await shot(page, 'Title and level select', 'title-levels-all', 'Level select after a whole run: Blackout, Turret and Bridge can each be started', 'all three reached');
+  await shot(page, 'Title and level select', 'title-levels-all', 'Level select after a whole run: Blackout, Flight and Bridge can each be started', 'all three reached');
   await page.context().close();
 }
 
@@ -263,12 +263,14 @@ if (want('play')) {
   await shot(page, 'Playing it', 'play-relink-board', 'Relink: the ship’s power map', 'blackout');
   await page.evaluate(() => window.__kethra.solve('wiring'));
   await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'lights', undefined, { timeout: 15000 }).catch(() => {});
+  // By the game's own clock: on a machine with no graphics card it runs far behind the wall's.
   for (const [i, wait] of [1.9, 1.6, 0.3].entries()) {
-    await page.waitForTimeout(wait * 1000);
+    const from = await page.evaluate(() => window.__DEBUG__.motion.gameTime);
+    await page.waitForFunction((t) => window.__DEBUG__.motion.gameTime >= t, from + wait, { timeout: 60000, polling: 16 });
     await shot(page, 'Playing it', `play-lights-return-${i + 1}`, ['Every light comes on at once', 'LEVEL 1 · COMPLETE', 'The view turns to the way out'][i], 'the lights return');
   }
   await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'doorA' && window.__DEBUG__.flow.director.free, undefined, { timeout: 20000 }).catch(() => {});
-  await page.waitForFunction(() => window.__DEBUG__.flow.levelCard.showing === 'LEVEL 2 · TURRET', undefined, { timeout: 8000, polling: 50 }).catch(() => {});
+  await page.waitForFunction(() => window.__DEBUG__.flow.levelCard.showing === 'LEVEL 2 · FLIGHT', undefined, { timeout: 8000, polling: 50 }).catch(() => {});
   await page.waitForTimeout(500);
   await shot(page, 'Playing it', 'play-level-2-start', 'Level 2 begins', 'power on');
   await page.close();
@@ -277,20 +279,24 @@ if (want('play')) {
   const boxA = boxPoint(portal('turretPort'));
   await stand(page, boxA.x + boxA.nx * 1.7, boxA.z + boxA.nz * 1.7, boxA.x, BOX.y, boxA.z);
   await page.waitForTimeout(600);
-  await shot(page, 'Playing it', 'play-turret-box', 'Level 2: the hotwire box beside the Turret Bay door', 'power on');
+  await shot(page, 'Playing it', 'play-turret-box', 'Level 2: the hotwire box beside the Flight Bay door', 'power on');
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.panel-overlay.visible', { timeout: 8000 });
   await page.waitForTimeout(2000);
-  await shot(page, 'Playing it', 'play-bypass-turret', 'Bypass: the Turret Bay lock', 'power on');
+  await shot(page, 'Playing it', 'play-bypass-turret', 'Bypass: the Flight Bay lock', 'power on');
   await page.close();
 
-  page = await open('gunner', 'high', true);
+  page = await open('flightSeat', 'high', true);
   await stand(page, SEATS.turret.stand.x, SEATS.turret.stand.z, SEATS.turret.x, 1.0, SEATS.turret.z);
   await page.waitForTimeout(600);
   await page.keyboard.press('KeyE');
-  await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 20000 });
-  await page.waitForTimeout(9000);
-  await shot(page, 'Playing it', 'play-clearance', 'Clearance: the debris laser, from the turret', 'power on');
+  await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 120000 });
+  // The first rocks in sight, and none of them near enough yet to hit a ship nobody steers.
+  await page.waitForFunction(() => {
+    const { sim } = window.__DEBUG__.engine.getCurrentScene();
+    return sim.phase === 'flight' && sim.phaseTime > 4;
+  }, undefined, { timeout: 120000, polling: 50 });
+  await shot(page, 'Playing it', 'play-approach', 'The flight to Kethra', 'outside the ship');
   await page.close();
 
   page = await open('bypassB', 'high', true);
@@ -367,7 +373,8 @@ writeFileSync(join(outDir, 'index.html'), `<!doctype html>
 <style>
   body { margin: 0; padding: 32px; background: #0b0c0f; color: #d9dce2; font: 15px/1.45 system-ui, sans-serif; }
   h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: 0.04em; }
-  p { margin: 0 0 28px; color: #8b93a1; }
+  p { margin: 0 0 12px; color: #8b93a1; }
+  a { color: #f2b13c; }
   h2 { margin: 34px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #f2b13c55; color: #f2b13c; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
   h2 span { color: #8b93a1; font-weight: 400; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
@@ -378,6 +385,7 @@ writeFileSync(join(outDir, 'index.html'), `<!doctype html>
 </style>
 <h1>The Wren: ship tour</h1>
 <p>${all.length} pictures, taken by tools/capture-ship-tour.mjs from the built game. Click one for its full size.</p>
+<p>Most are from before the engines and the rooms behind the self-opening doors (DECISIONS D-58): a door captioned Sealed here opens now. Those are in <a href="../engines-and-rooms/index.html">engines-and-rooms</a>.</p>
 ${sections}
 </html>
 `);

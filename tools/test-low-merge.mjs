@@ -45,7 +45,7 @@ const SPOTS = {
   'the fore corridor': [-15.2, 2],
   'the fore corridor, port end': [-29.2, 2],
   'the Bridge': [-15.2, -4],
-  'the Turret Bay': [-27, 8],
+  'the Flight Bay': [-27, 8],
   'the port passage': [-29.2, 14],
   Electrical: [-29.2, 22],
   'the aft spine': [-15.2, 44],

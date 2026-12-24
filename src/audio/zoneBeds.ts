@@ -9,7 +9,7 @@ import type { ZoneId } from '../ship/interior/shipLayout';
  * a mains buzz, the engine rooms a wash of air under their drives (engineSound.ts), the Drive Core a slow pulse, the Cargo Hold creaks,
  * the Bridge soft beeps. The rooms nobody has to visit each have their own: a slow two-note alert in the
  * Med Bay, water in Life Support, static in Comms. The Watch Room has none: the ship's own hum (ShipInteriorScene) is its sound,
- * and it runs under every bed. The Turret Bay shares the halls' bed.
+ * and it runs under every bed. The Flight Bay shares the halls' bed.
  *
  * Synthesized like the rest of the game's sound (no files), on the music bus, so the music slider and
  * the sound button apply. Only one bed runs at a time (two during a cross-fade). With the power out

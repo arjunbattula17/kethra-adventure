@@ -2,8 +2,8 @@ import { AudioSystem } from './AudioSystem';
 import { SIGNAL } from '../content/tuning';
 
 /**
- * The sounds of the game aboard the Wren (DECISIONS D-44): the fault lamp, the three puzzles, the
- * lights coming back, the doors. Synthesized like everything else here (no files), on the effects
+ * The sounds of the game aboard the Wren (DECISIONS D-44): the fault lamp, the puzzles, the flight to
+ * Kethra, the lights coming back, the doors. Synthesized like everything else here (no files), on the effects
  * bus, so the volume sliders and the autoplay rule already apply: nothing sounds before the first
  * click on the title, because the context does not run until then.
  *
@@ -11,20 +11,26 @@ import { SIGNAL } from '../content/tuning';
  * are short bursts of filtered noise.
  */
 
-/** One second of white noise, made once and shared by every burst. */
-let noiseBuffer: AudioBuffer | null = null;
-function noiseSource(ctx: AudioContext): AudioBufferSourceNode {
-  if (!noiseBuffer) {
-    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
+/**
+ * White noise, looped, made once for each length and shared: a second of it for the bursts, and LASTING
+ * seconds for what goes on (a low rumble filtered out of a one-second loop repeats audibly, zoneBeds.ts).
+ */
+const noiseBuffers = new Map<number, AudioBuffer>();
+const LASTING = 6;
+function noiseSource(ctx: AudioContext, seconds = 1): AudioBufferSourceNode {
+  let buffer = noiseBuffers.get(seconds);
+  if (!buffer) {
+    buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    noiseBuffers.set(seconds, buffer);
   }
   const source = ctx.createBufferSource();
-  source.buffer = noiseBuffer;
+  source.buffer = buffer;
   source.loop = true;
   // A different stretch of the buffer each time, so repeated bursts don't sound stamped out.
   source.loopStart = 0;
-  source.loopEnd = 1;
+  source.loopEnd = seconds;
   return source;
 }
 
@@ -86,9 +92,10 @@ function sweep(from: number, to: number, seconds: number, type: OscillatorType, 
 
 /**
  * A breath: noise through a soft band that slides from `freq` to `to`, swelling in and dying away
- * over `seconds` (no click at either end), `at` seconds from now.
+ * over `seconds` (no click at either end), `at` seconds from now; `side` puts it to the left (-1) or the
+ * right (1).
  */
-function breath(at: number, seconds: number, freq: number, to: number, vol: number, q = 0.8): void {
+function breath(at: number, seconds: number, freq: number, to: number, vol: number, q = 0.8, side = 0): void {
   const out = AudioSystem.effectsOutput();
   if (!out) return;
   const { ctx, bus } = out;
@@ -106,7 +113,12 @@ function breath(at: number, seconds: number, freq: number, to: number, vol: numb
   gain.gain.linearRampToValueAtTime(0, t0 + seconds);
   source.connect(filter);
   filter.connect(gain);
-  gain.connect(bus);
+  if (side !== 0) {
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = side;
+    gain.connect(pan);
+    pan.connect(bus);
+  } else gain.connect(bus);
   source.start(t0, Math.random() * 0.9);
   source.stop(t0 + seconds + 0.05);
 }
@@ -114,6 +126,13 @@ function breath(at: number, seconds: number, freq: number, to: number, vol: numb
 /** A tone starting `at` seconds from now. */
 function note(freq: number, at: number, seconds: number, type: OscillatorType, vol: number): void {
   sweep(freq, freq, seconds, type, vol, at);
+}
+
+/** The Wren's engines while it is flown by hand (ShipSounds.startThrusters). */
+export interface Thrusters {
+  /** `power`: how far the drive is open; `slide`: how hard the ship is being pushed sideways. Both 0 to 1. */
+  set(power: number, slide: number): void;
+  stop(): void;
 }
 
 /** The five notes a connected wire plays, lowest first: A minor pentatonic from A4. */
@@ -333,33 +352,104 @@ export const ShipSounds = {
     note(back ? 146.83 : 110, 0.01, 0.09, 'triangle', 0.04);
   },
 
-  // ---- Clearance
-  /** The debris laser firing. */
-  zap(): void {
-    sweep(1900, 520, 0.09, 'sawtooth', 0.03);
-    burst(0.05, { freq: 3600, q: 1, vol: 0.02, type: 'highpass' });
+  // ---- Approach
+  /**
+   * The Wren's engines, for as long as the flight lasts: a low rumble that opens up with the power, and
+   * a hiss of thrusters that comes with the slide.
+   */
+  startThrusters(): Thrusters {
+    const out = AudioSystem.effectsOutput();
+    if (!out) return { set: () => {}, stop: () => {} };
+    const { ctx, bus } = out;
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(0, ctx.currentTime);
+    level.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
+    level.connect(bus);
+    const voice = (type: BiquadFilterType, freq: number, q: number) => {
+      const source = noiseSource(ctx, LASTING);
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = freq;
+      filter.Q.value = q;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(level);
+      source.start(0, Math.random() * LASTING * 0.9);
+      return { source, filter, gain };
+    };
+    const rumble = voice('lowpass', 110, 0.8);
+    const hiss = voice('bandpass', 1500, 0.7);
+    const drone = ctx.createOscillator();
+    drone.type = 'triangle';
+    drone.frequency.value = 55;
+    const droneGain = ctx.createGain();
+    droneGain.gain.value = 0;
+    drone.connect(droneGain);
+    droneGain.connect(level);
+    drone.start();
+    let heardPower = -1;
+    let heardSlide = -1;
+    return {
+      set(power, slide) {
+        // Only a change that can be heard is sent: this is asked for every frame.
+        const now = ctx.currentTime;
+        if (Math.abs(power - heardPower) > 0.02) {
+          heardPower = power;
+          rumble.gain.gain.setTargetAtTime(0.16 * power, now, 0.12);
+          rumble.filter.frequency.setTargetAtTime(90 + 130 * power, now, 0.12);
+          droneGain.gain.setTargetAtTime(0.028 * power, now, 0.12);
+          drone.frequency.setTargetAtTime(41 + 18 * power, now, 0.2);
+        }
+        if (Math.abs(slide - heardSlide) > 0.04) {
+          heardSlide = slide;
+          hiss.gain.gain.setTargetAtTime(0.022 * slide, now, 0.05);
+        }
+      },
+      stop() {
+        const now = ctx.currentTime;
+        level.gain.cancelScheduledValues(now);
+        level.gain.setTargetAtTime(0, now, 0.15);
+        for (const source of [rumble.source, hiss.source, drone]) source.stop(now + 0.9);
+      },
+    };
   },
-  /** A rock breaking: crunchier and lower for a bigger rock (`size` 0 small to 1 large). */
-  rockBreak(size: number): void {
-    const low = 900 - 520 * size;
-    burst(0.22 + 0.2 * size, { freq: low * 2, to: low * 0.5, q: 0.8, vol: 0.07 + 0.04 * size, type: 'lowpass' });
-    burst(0.07, { at: 0.02, freq: low * 3, q: 3, vol: 0.03 });
-    note(70 - 20 * size, 0, 0.2 + 0.15 * size, 'sine', 0.05);
-  },
-  /** A rock bumping the shield. */
+  /** A knock on the hull: a deep thud with a ring in it. */
   shieldThud(): void {
     note(58, 0, 0.34, 'sine', 0.11);
     sweep(440, 196, 0.4, 'sine', 0.03);
     burst(0.12, { freq: 300, q: 0.8, vol: 0.05, type: 'lowpass' });
   },
-  /** A wave starting. */
-  waveStart(): void {
+  /**
+   * A rock against the hull in flight: the knock, and stone breaking, which is the part of it a laptop's
+   * speakers can play; `last` adds two notes of alarm, when one more will lose the ship.
+   */
+  rockHit(last: boolean): void {
+    ShipSounds.shieldThud();
+    burst(0.42, { freq: 760, to: 190, q: 0.8, vol: 0.18, type: 'lowpass' });
+    burst(0.2, { freq: 1500, to: 420, q: 0.7, vol: 0.28 });
+    note(46, 0, 0.4, 'sine', 0.12);
+    if (last) for (const at of [0.45, 0.75]) note(523.25, at, 0.2, 'triangle', 0.07);
+  },
+  /** A rock going by close, on the side it passes (-1 port, 1 starboard). */
+  rockPass(side: number): void {
+    breath(0, 0.42, 1500, 330, 0.075, 0.9, side);
+  },
+  /** The hull has had enough: the engines run down. */
+  shipLost(): void {
+    sweep(196, 41, 1.5, 'triangle', 0.07);
+    sweep(98, 32, 1.7, 'sine', 0.06, 0.05);
+    burst(1.1, { freq: 900, to: 120, q: 0.6, vol: 0.05, type: 'lowpass', attack: 0.05 });
+  },
+  /** The flight begun, or begun again. */
+  setOff(): void {
     note(659.25, 0, 0.18, 'sine', 0.05);
     note(880, 0.09, 0.26, 'sine', 0.05);
   },
-  /** The last rock gone: a calm swell. */
-  hullClear(): void {
-    for (const [i, f] of [220, 329.63, 440, 523.25].entries()) note(f, i * 0.09, 1.8, 'sine', 0.045);
+  /** Kethra reached: a calm swell. */
+  arrive(): void {
+    for (const [i, f] of [220, 329.63, 440, 523.25, 659.25].entries()) note(f, i * 0.09, 2.2, 'sine', 0.045);
   },
 
   // ---- the pull-out
