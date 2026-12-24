@@ -247,20 +247,8 @@
  },
  {
   "room": "deflectors",
-  "file": "deflectors-hull.jpg",
-  "caption": "The hull board",
-  "state": "Quality"
- },
- {
-  "room": "deflectors",
   "file": "deflectors-charge.jpg",
   "caption": "The charging handle",
-  "state": "Quality"
- },
- {
-  "room": "commons",
-  "file": "commons-herbs.jpg",
-  "caption": "The herb bed",
   "state": "Quality"
  },
  {
@@ -315,12 +303,6 @@
   "room": "doors",
   "file": "doors-open.jpg",
   "caption": "Med Bay, opening",
-  "state": "Quality"
- },
- {
-  "room": "doors",
-  "file": "doors-commons.jpg",
-  "caption": "Two of them off the Commons",
   "state": "Quality"
  },
  {
@@ -444,24 +426,6 @@
   "state": "Quality"
  },
  {
-  "room": "deflectors",
-  "file": "deflectors-door.jpg",
-  "caption": "From the doorway: the ring",
-  "state": "Quality"
- },
- {
-  "room": "commons",
-  "file": "commons-wide.jpg",
-  "caption": "From the forward starboard corner",
-  "state": "Quality"
- },
- {
-  "room": "commons",
-  "file": "commons-gym.jpg",
-  "caption": "The aft port corner",
-  "state": "Quality"
- },
- {
   "room": "bridge",
   "file": "bridge-plot.jpg",
   "caption": "The plotting table",
@@ -478,5 +442,59 @@
   "file": "port-engine-release-low.jpg",
   "caption": "The big release, every fourth cycle: the stack opens",
   "state": "Performance"
+ },
+ {
+  "room": "commons",
+  "file": "commons-wide.jpg",
+  "caption": "From the forward starboard corner",
+  "state": "Quality"
+ },
+ {
+  "room": "commons",
+  "file": "commons-herbs.jpg",
+  "caption": "The herb bed",
+  "state": "Quality"
+ },
+ {
+  "room": "commons",
+  "file": "commons-gym.jpg",
+  "caption": "The aft port corner",
+  "state": "Quality"
+ },
+ {
+  "room": "doors",
+  "file": "doors-commons.jpg",
+  "caption": "Two of them off the Commons",
+  "state": "Quality"
+ },
+ {
+  "room": "orion",
+  "file": "orion-door.jpg",
+  "caption": "Coming into the Med Bay behind the player",
+  "state": "Quality"
+ },
+ {
+  "room": "orion",
+  "file": "orion-staff.jpg",
+  "caption": "In the Staff Room",
+  "state": "Quality"
+ },
+ {
+  "room": "orion",
+  "file": "orion-engine.jpg",
+  "caption": "By the port engine",
+  "state": "Quality"
+ },
+ {
+  "room": "deflectors",
+  "file": "deflectors-door.jpg",
+  "caption": "From the doorway: the ring",
+  "state": "Quality"
+ },
+ {
+  "room": "deflectors",
+  "file": "deflectors-hull.jpg",
+  "caption": "The hull board",
+  "state": "Quality"
  }
 ]
