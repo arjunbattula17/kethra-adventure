@@ -2348,7 +2348,8 @@ code was to go if nothing else used it, and nothing unrelated was to change.
   hit the ship where it is; it used to mark one on the laser's radar.
 - **The rooms aboard are put aside whole** while the flight is on screen and brought back after
   (`Engine.setScene`, `keep`; `GameFlow.takeOff`, `land`), so there is no loading on the way back. The flight
-  is made ready while the player works the lock of its door.
+  is made ready while the player works the lock of its door. The ship's low hum goes on under it: the pilot is
+  still aboard.
 - **After it** everything is as it was after the laser: the checkpoint, LEVEL 2 · COMPLETE, up out of the
   seat, the Bridge. The checkpoint is now saved as Kethra is reached, before the last look at it.
 - **The Turret Bay is the Flight Bay and Level 2 is FLIGHT.** The gun outside its dome, its two signs and
@@ -2403,10 +2404,10 @@ into this branch on 2026-12-24. What had to change for the two to be one ship:
   rocks dodged, and ORION's line about it no longer speaks of a laser. Security's door board, its camera stills
   and the way signs name the Flight Bay.
 - *Kethra is outside the new glass too*: over the capsules in the Med Bay, once the ship is there.
-- *Seams.* The dark plates that keep Kethra from showing as a line of light in the port halls are inside the
-  walls now, as there are rooms beyond them, and the leaves of the doors that open by themselves have a seal
-  along the top. From every standing place in every room without glass, at three eye heights, 14 single pixels
-  of it are left.
+- *Seams.* The dark plates that keep Kethra from showing as a line of light are inside the walls now, as there
+  are rooms beyond them, and both spines and the hold have them too; the leaves of the doors that open by
+  themselves have a seal along the top. From every standing place in the halls, the hold and Electrical, in eight
+  directions and at three eye heights, what is left of it is specks: five pixels of 262,144 in a view at the most.
 - *The Camera shake setting* reaches a hit in flight: as before at its default of 60 %, and none at 0.
 
 **Remaining.**
