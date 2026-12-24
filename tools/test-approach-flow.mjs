@@ -540,7 +540,7 @@ const parts = {
     /** The least room (pixels) between the words before the rocks and what is under them: Kethra, and the ship. */
     const room = { kethra: Infinity, ship: Infinity };
     for (const text of ['', 'text-larger']) {
-      for (const [width, height] of [[1280, 720], [1366, 768], [1366, 650], [1024, 768], [1920, 1080], [2560, 1080]]) {
+      for (const [width, height] of [[1280, 720], [1366, 768], [1366, 650], [1024, 768], [900, 700], [768, 720], [683, 700], [1920, 1080], [2560, 1080]]) {
         await page.setViewportSize({ width, height });
         for (const [name, list] of Object.entries(SETS)) {
           await page.evaluate(([cls, set]) => {
@@ -573,6 +573,12 @@ const parts = {
             room.ship = Math.min(room.ship, under.ship);
           }
           const boxes = await page.evaluate((sel) => sel.map((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return { q, l: r.left, t: r.top, r: r.right, b: r.bottom, spills: e.scrollWidth > e.clientWidth + 1 && q !== '.hud-left', seen: r.width > 0 && c.opacity !== '0' && c.visibility !== 'hidden' }; }).filter((b) => b?.seen), list);
+          // What the bar is there to say, whole: how far, and every mark of the hull.
+          const cut = await page.evaluate(() => {
+            const bar = document.querySelector('.approach-top').getBoundingClientRect();
+            return [...document.querySelectorAll('.approach-goal, .approach-distance, .approach-pips .pip')].filter((e) => { const r = e.getBoundingClientRect(); return r.width === 0 || r.left < bar.left || r.right > bar.right; }).length;
+          });
+          if (cut) wrong.push(`${cut} parts of the bar are cut off at ${width}x${height}${text && ', large text'}`);
           for (const [i, one] of boxes.entries()) {
             if (one.spills || one.l < 0 || one.t < 0 || one.r > width || one.b > height) wrong.push(`${one.q} does not fit at ${width}x${height}${text && ', large text'}`);
             for (const two of boxes.slice(i + 1)) {

@@ -8,11 +8,18 @@
    left column is too, out of the way of the words that say so. */
 body.flying .hud-left { width: 290px; }
 body.flying #status-bar, body.flying .minimap, body.flying:has(.approach-hud.is-lost) .hud-left { opacity: 0; }
+/* ORION's line, over a sunlit planet at the end: its shade reaches the black bar, the words where they always are. */
+body.flying #cinematic-caption { bottom: 12vh; padding-bottom: calc(18px + 1vh); }
 body.flying #toast-stack { bottom: calc(24px + var(--minimap-size, 180px) + 12px); }
 
 /* Top centre: how far there is to go, as a figure and as a line, and the hull. The width left of it and right
    of it is the left column's, twice over (20 + 290 + 21 for its tab + 12), so the two never meet. */
 .approach-hud { --middle: calc(100vw - 2 * var(--safe-x) - 686px); --switch: calc(48px + 46px * var(--text-scale)); --under: calc(92px + 82px * var(--text-scale)); }
+/* A narrow window has no room for both: the left column goes, and what is left is the sound button's, twice over. */
+@media (max-width: 1010px) {
+  body.flying .hud-left { opacity: 0; }
+  .approach-hud { --middle: calc(100vw - 2 * var(--safe-x) - 160px); }
+}
 .approach-top {
   top: 20px;
   left: 50%;
