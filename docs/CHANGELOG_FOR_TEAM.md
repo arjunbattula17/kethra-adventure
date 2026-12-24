@@ -8,7 +8,8 @@ Measured numbers cite their files; the rest is description.
 
 ## One ship: the one on the title screen is the Wren from first to last (2026-12-24)
 
-Details: DECISIONS D-57. Branch `claude/gifted-knuth-p235ee`; pushed, not merged.
+Details: DECISIONS D-57. Branch `claude/gifted-knuth-p235ee`, merged into `master` on 2026-12-24 (pull
+request 4), so the production site has it. Pictures: `docs/screens/one-ship/title-opening-ending.jpg`.
 - **What changed for a player:** the ship over the menu is now the ship in the game. After New game it
   is the one that crosses the dark on blue engines, goes dead under the white sky, and comes back in
   amber from bow to stern; the small grey freighter that used to do that is gone. The last shot flew

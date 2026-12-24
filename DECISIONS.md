@@ -2017,7 +2017,7 @@ while it follows, on a processor slowed 6 times.
   frame time needs a real GPU: `docs/PLAYTEST_REPORT.md` has a row for it.
 - **To undo:** revert the second merge, then `git revert -m 1 8fbf20e`.
 
-### D-57 · CHANGE · One ship: the title screen's is the Wren wherever it is seen from outside; the old freighter hull is out of the game — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; pushed, not merged; reversible*
+### D-57 · CHANGE · One ship: the title screen's is the Wren wherever it is seen from outside; the old freighter hull is out of the game — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; merged into master the same day (pull request 4); reversible*
 
 The owner asked for it: "a ship model loads in on the loading screen, before you click New Game. [...]
 I really like this model and want it to be OUR ship for the entire game. Right now, when you start
