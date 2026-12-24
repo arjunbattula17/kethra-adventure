@@ -9,7 +9,7 @@
 //
 // Views: every zone of the ship from a spot that sees the most of its neighbours, with all three
 // locked doors open (the most there is to draw), the Watch Room and the Commons in the blackout as
-// well, the turret with Clearance running, and the last shot outside.
+// well, the flight to Kethra, and the last shot outside.
 // Frame time is the interval between frames drawn with vsync on, so it cannot read under 16.7 ms on
 // a 60 Hz display: the targets are p95 at or under 33 ms on Performance and 17 ms on Quality.
 // Programs is how many shader programs the renderer holds once the view has been seen.
@@ -44,7 +44,7 @@ const VIEWS = {
   'fore-corridor-port': ['pilot', -29.2, 2, 270],
   bridge: ['pilot', -15.2, -4, 180],
   'turret-bay': ['pilot', -27, 8, 90],
-  turret: ['gunner', SEATS.turret.stand.x, SEATS.turret.stand.z, 90, 'sit'],
+  approach: ['flightSeat', SEATS.turret.stand.x, SEATS.turret.stand.z, 90, 'sit'],
   'port-passage': ['pilot', -29.2, 14, 270],
   electrical: ['pilot', -29.2, 22, 270],
   'aft-spine': ['pilot', -15.2, 44, 0],
@@ -60,7 +60,7 @@ const VIEWS = {
 // serve it, and point BASE_URL at it): the like-for-like "before" for the cabin views.
 const LEGACY = args.includes('--legacy');
 const WANT = LEGACY ? ['cabin-lit'] : opt('views', Object.keys(VIEWS).join(',')).split(',');
-/** docs/DESIGN.md §7: the Wren inside, and the space scenes for the last shot. */
+/** docs/DESIGN.md §7: the Wren inside, and the space scenes for the flight and the last shot. */
 const BUDGET = { low: { ship: [150, 150_000], space: [80, 150_000] }, high: { ship: [350, 300_000], space: [160, 300_000] } };
 // The brief gives the middle tier no budget of its own: it is held to Quality's.
 BUDGET.medium = BUDGET.high;
@@ -100,9 +100,13 @@ for (const tier of TIERS) {
       await page.keyboard.press('KeyE');
     }
     if (first === 'sit') {
-      await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 20000 });
-      // Into the second wave, with rocks in the sky.
-      await page.waitForTimeout(9000);
+      await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 120000 });
+      // Past half way, where the rocks are thick: nobody steers, so the hull is kept whole on the way there.
+      await page.evaluate(() => {
+        const { sim } = window.__DEBUG__.engine.getCurrentScene();
+        setInterval(() => (sim.hull = sim.cfg.HITS), 200);
+      });
+      await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().sim?.progress > 0.5, undefined, { timeout: 600000, polling: 250 });
     }
     if (first === 'helm') await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'WakeOutroScene', undefined, { timeout: 40000 });
     // The background lighting upgrade and anything else the engine does on arrival, done first. The
@@ -171,7 +175,7 @@ for (const tier of TIERS) {
       return { calls: calls / drawn, tris: tris / drawn, maxCalls, maxTris, p50: q(0.5), p95: q(0.95), frames: drawn, programs: info.programs?.length ?? 0, scale: pacing.renderScale, capped: pacing.capped };
     }, { seconds: SECONDS, turns, sweep: SWEEP });
     await page.close();
-    const [callBudget, triBudget] = BUDGET[tier][name === 'outro' ? 'space' : 'ship'];
+    const [callBudget, triBudget] = BUDGET[tier][name === 'outro' || name === 'approach' ? 'space' : 'ship'];
     const target = tier === 'low' ? 33.4 : 17.4;
     rows.push({ tier, name, cpu, ...r, callBudget, triBudget, target });
     console.log(

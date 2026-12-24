@@ -1,5 +1,5 @@
 // Input a player was not asked for: keys mashed through the waking cinematic, a panel opened twice,
-// Esc out of a puzzle and back in, Esc in the turret, H and M, and the HUD at three window sizes.
+// Esc out of a puzzle and back in, Esc and a restart on the flight, H and M, and the HUD at three window sizes.
 // Nothing here may throw, open a menu inside a cinematic, lose a puzzle's progress on Esc, or put
 // two HUD frames on top of each other (the brief's §5, §6.2, §6.3 and §11).
 //
@@ -85,7 +85,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
     const game = window.__DEBUG__.flow.director.bypass.A.game;
     return { notches: game.notches, solved: game.solved };
   });
-  check('bypass: mashing every key leaves the panel open and both Turret Bay doors shut', (await overlayOpen(page)) && shut.turretFore === 0 && shut.turretPort === 0);
+  check('bypass: mashing every key leaves the panel open and both Flight Bay doors shut', (await overlayOpen(page)) && shut.turretFore === 0 && shut.turretPort === 0);
   check('bypass: mashed sparks move the bolt one notch at most, and the lock stays shut', !bolt.solved && bolt.notches <= 1, JSON.stringify(bolt));
   await pressEsc(page);
   await wait(page, 0.5);
@@ -97,32 +97,41 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   const again = await overlayOpen(page);
   const solved = await page.evaluate(() => window.__kethra.solve('bypass'));
   check('bypass: it opens again and solves', again && solved, `open ${again}, solved ${solved}, prompt "${await page.evaluate(() => document.querySelector('#interaction-prompt')?.textContent ?? '')}"`);
-  await aboard(page, 'gunner', 20);
+  await aboard(page, 'flightSeat', 20);
 }
 
-// Clearance: Esc pauses, and the rocks wait.
+// The flight to Kethra: Esc pauses, and the rocks wait; and the pause menu's restart goes back aboard.
 {
   const page = await newPage(browser);
   pages.push(page);
-  await boot(page, '?beat=gunner&tier=low');
-  await aboard(page, 'gunner');
+  await boot(page, '?beat=flightSeat&tier=low');
+  await aboard(page, 'flightSeat');
+  const flying = () => page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 120000 });
   await atSeat(page, 'turret');
   await wait(page, 0.3);
   await page.keyboard.press('KeyE');
-  await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 15000 });
+  await flying();
   await wait(page, 5);
   await pressEsc(page);
   await wait(page, 0.4);
-  check('clearance: Esc opens the pause menu', await page.evaluate(() => document.querySelector('.panel-overlay.visible #pause-panel') !== null));
+  check('flight: Esc opens the pause menu', await page.evaluate(() => document.querySelector('.panel-overlay.visible #pause-panel') !== null));
   const clock = () => page.evaluate(() => window.__DEBUG__.motion.gameTime);
   const before = await clock();
   await wait(page, 1.5);
-  check('clearance: the game clock stops while paused', (await clock()) === before);
+  check('flight: the game clock stops while paused', (await clock()) === before);
   await page.getByRole('button', { name: 'Resume' }).click();
   await wait(page, 1);
-  check('clearance: and runs again on Resume', (await clock()) > before);
+  check('flight: and runs again on Resume', (await clock()) > before);
   for (const code of ['Space', 'ArrowLeft', 'ArrowUp', 'KeyD', 'KeyW']) await page.keyboard.press(code);
-  check('clearance: the hull can still be cleared', await page.evaluate(() => window.__kethra.solve('clearance')));
+  await pressEsc(page);
+  await page.getByRole('button', { name: 'Restart from checkpoint' }).click();
+  await aboard(page, 'flightSeat');
+  check('flight: Restart from checkpoint goes back aboard, before the seat', (await view(page)).flow === 'ship');
+  await atSeat(page, 'turret');
+  await wait(page, 0.3);
+  await page.keyboard.press('KeyE');
+  await flying();
+  check('flight: Kethra can still be reached', await page.evaluate(() => window.__kethra.solve('approach')));
   await aboard(page, 'doorB', 30);
 }
 

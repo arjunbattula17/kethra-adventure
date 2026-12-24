@@ -31,7 +31,7 @@ const AREA = {
   foreSpine: 'Hallways',
   foreCorridor: 'Hallways',
   bridge: 'Bridge',
-  turret: 'Turret Bay',
+  turret: 'Flight Bay',
   portPassage: 'Hallways',
   electrical: 'Electrical',
   aftSpine: 'Hallways',
@@ -42,7 +42,7 @@ const AREA = {
   stbdLink: 'Hallways',
   driveCore: 'Drive Core',
 };
-const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Turret Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', 'Doors', 'Playing it', 'The ending'];
+const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Flight Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', 'Doors', 'Playing it', 'The ending'];
 const kebab = (s) => s.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 
 /** Standing in a doorway's mouth on `zone`'s side, looking into the zone. Yaw 0 looks at the bow, 90 to port. */
@@ -86,7 +86,7 @@ function views() {
   list.push({ zone: 'commons', name: 'commons-up', caption: 'Commons: the window ring and the ceiling', x: -19, z: 30, yaw: 300, pitch: 32 });
   list.push({ zone: 'driveCore', name: 'drive-core-up', caption: 'Drive Core: up the core', x: -15.2, z: 70, yaw: 180, pitch: 30 });
   list.push({ zone: 'bridge', name: 'bridge-helm', caption: 'Bridge: the helm and the canopy', x: SEATS.helm.stand.x + 1.6, z: SEATS.helm.stand.z + 1.4, yaw: 15, pitch: 2 });
-  list.push({ zone: 'turret', name: 'turret-seat', caption: 'Turret Bay: the seat and the dome', x: SEATS.turret.stand.x + 2.2, z: SEATS.turret.stand.z + 1.6, yaw: 75, pitch: 6 });
+  list.push({ zone: 'turret', name: 'turret-seat', caption: 'Flight Bay: the seat and the dome', x: SEATS.turret.stand.x + 2.2, z: SEATS.turret.stand.z + 1.6, yaw: 75, pitch: 6 });
   list.push({ zone: 'electrical', name: 'electrical-terminal', caption: 'Electrical: the power board’s terminal', x: RELINK_TERMINAL.approachX + 1.4, z: RELINK_TERMINAL.z, yaw: 90, pitch: 0 });
   return list;
 }
@@ -170,7 +170,7 @@ if (want('doors')) {
     const at = p.axis === 'z' ? { x: (p.centre + box.x) / 2, z: out.z } : { x: out.x, z: (p.centre + box.z) / 2 };
     await hold(page, { ...at, yaw: p.axis === 'z' ? (side > 0 ? 0 : 180) : side > 0 ? 90 : 270, pitch: 2 });
     await page.waitForTimeout(700);
-    await shot(page, 'Doors', `door-${kebab(id)}-locked`, `${id === 'bridge' ? 'The Bridge door: taped, its box burned' : `The Turret Bay’s ${id === 'turretFore' ? 'fore' : 'port'} door and its hotwire box`}`, 'power on · locked');
+    await shot(page, 'Doors', `door-${kebab(id)}-locked`, `${id === 'bridge' ? 'The Bridge door: taped, its box burned' : `The Flight Bay’s ${id === 'turretFore' ? 'fore' : 'port'} door and its hotwire box`}`, 'power on · locked');
   }
   for (const id of SEALED_IDS) {
     const p = portal(id);
@@ -214,7 +214,7 @@ if (want('title')) {
   await page.locator('.title-btn[data-action="levels"]').click();
   await page.waitForSelector('.title-levels .level-pick', { timeout: 8000 });
   await page.waitForTimeout(700);
-  await shot(page, 'Title and level select', 'title-levels-all', 'Level select after a whole run: Blackout, Turret and Bridge can each be started', 'all three reached');
+  await shot(page, 'Title and level select', 'title-levels-all', 'Level select after a whole run: Blackout, Flight and Bridge can each be started', 'all three reached');
   await page.context().close();
 }
 
@@ -254,7 +254,7 @@ if (want('play')) {
     await shot(page, 'Playing it', `play-lights-return-${i + 1}`, ['Every light comes on at once', 'LEVEL 1 · COMPLETE', 'The view turns to the way out'][i], 'the lights return');
   }
   await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'doorA' && window.__DEBUG__.flow.director.free, undefined, { timeout: 20000 }).catch(() => {});
-  await page.waitForFunction(() => window.__DEBUG__.flow.levelCard.showing === 'LEVEL 2 · TURRET', undefined, { timeout: 8000, polling: 50 }).catch(() => {});
+  await page.waitForFunction(() => window.__DEBUG__.flow.levelCard.showing === 'LEVEL 2 · FLIGHT', undefined, { timeout: 8000, polling: 50 }).catch(() => {});
   await page.waitForTimeout(500);
   await shot(page, 'Playing it', 'play-level-2-start', 'Level 2 begins', 'power on');
   await page.close();
@@ -263,20 +263,24 @@ if (want('play')) {
   const boxA = boxPoint(portal('turretPort'));
   await stand(page, boxA.x + boxA.nx * 1.7, boxA.z + boxA.nz * 1.7, boxA.x, BOX.y, boxA.z);
   await page.waitForTimeout(600);
-  await shot(page, 'Playing it', 'play-turret-box', 'Level 2: the hotwire box beside the Turret Bay door', 'power on');
+  await shot(page, 'Playing it', 'play-turret-box', 'Level 2: the hotwire box beside the Flight Bay door', 'power on');
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.panel-overlay.visible', { timeout: 8000 });
   await page.waitForTimeout(2000);
-  await shot(page, 'Playing it', 'play-bypass-turret', 'Bypass: the Turret Bay lock', 'power on');
+  await shot(page, 'Playing it', 'play-bypass-turret', 'Bypass: the Flight Bay lock', 'power on');
   await page.close();
 
-  page = await open('gunner', 'high', true);
+  page = await open('flightSeat', 'high', true);
   await stand(page, SEATS.turret.stand.x, SEATS.turret.stand.z, SEATS.turret.x, 1.0, SEATS.turret.z);
   await page.waitForTimeout(600);
   await page.keyboard.press('KeyE');
-  await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 20000 });
-  await page.waitForTimeout(9000);
-  await shot(page, 'Playing it', 'play-clearance', 'Clearance: the debris laser, from the turret', 'power on');
+  await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 120000 });
+  // The first rocks in sight, and none of them near enough yet to hit a ship nobody steers.
+  await page.waitForFunction(() => {
+    const { sim } = window.__DEBUG__.engine.getCurrentScene();
+    return sim.phase === 'flight' && sim.phaseTime > 4;
+  }, undefined, { timeout: 120000, polling: 50 });
+  await shot(page, 'Playing it', 'play-approach', 'The flight to Kethra', 'outside the ship');
   await page.close();
 
   page = await open('bypassB', 'high', true);

@@ -102,7 +102,7 @@ const note = (n) => `Optional: check the aft systems (${n} / 4)`;
   const page = await newPage(context);
   await aboard(page, 'beat=doorA');
   let s = await look(page);
-  check('with the power back the line under the objective counts the aft check from 0 of 4', s.note === note(0) && s.objective === 'Reach the turret bay.', `"${s.objective}" / "${s.note}"`);
+  check('with the power back the line under the objective counts the aft check from 0 of 4', s.note === note(0) && s.objective === 'Reach the flight bay.', `"${s.objective}" / "${s.note}"`);
 
   // The aft spine, on the way there.
   const spine = ZONES.aftSpine;
@@ -127,7 +127,7 @@ const note = (n) => `Optional: check the aft systems (${n} / 4)`;
     check(`${id}: the count under the objective ${last ? 'goes: all four are done' : `reads ${i + 1} of 4`}`, s.note === (last ? '' : note(i + 1)), `"${s.note}"`);
     check(`${id}: it is not offered again`, s.prompt === null, `prompt ${s.prompt}`);
     check(`${id}: the save keeps it`, await page.evaluate(({ key, flag }) => (localStorage.getItem(key) ?? '').includes(flag), { key: SAVE, flag: aftFlag(id) }));
-    check(`${id}: the main objective is untouched`, s.objective === 'Reach the turret bay.', `"${s.objective}"`);
+    check(`${id}: the main objective is untouched`, s.objective === 'Reach the flight bay.', `"${s.objective}"`);
     if (last) check('with all four done a notice says what was earned', s.toasts.some((text) => text.includes('Aft check complete. ORION trims the engines: one mistake forgiven.')), s.toasts.join(' | '));
     else check(`${id}: no notice of the reward before the last`, !s.toasts.some((text) => text.includes('Aft check complete')));
   }

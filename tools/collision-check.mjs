@@ -3,7 +3,7 @@
 // of the ship: the three locked doors shut, and all three open. It fails if
 //   - any reachable spot is outside every zone of the floor plan (a way through a wall, a sealed
 //     door or the hull);
-//   - with the doors shut, any reachable spot is in the Turret Bay or on the Bridge;
+//   - with the doors shut, any reachable spot is in the Flight Bay or on the Bridge;
 //   - with them open, any zone has no deck to walk on;
 //   - anything the game asks the player to walk to cannot be reached: the power board, each locked
 //     door, each hotwire box, each sealed door, each seat;
@@ -38,8 +38,8 @@ const at = (what, p) => [what, p.x, p.z];
 const STANDS = [
   at('waking', WAKE_SPOT),
   at('at the power board', { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }),
-  at('inside the Turret Bay’s port door', portalApproach(portal('turretPort'), -1, 1.6)),
-  at('out of the turret seat', SEATS.turret.stand),
+  at('inside the Flight Bay’s port door', portalApproach(portal('turretPort'), -1, 1.6)),
+  at('out of the flight seat', SEATS.turret.stand),
   at('at the Bridge door', portalApproach(portal('bridge'), 1, 1.6)),
   at('out of the helm seat', SEATS.helm.stand),
 ];
@@ -230,7 +230,7 @@ check('the power board can be reached (within its 3.2 m)', near(shut.reach, RELI
 for (const id of LOCKED_IDS) {
   const p = portal(id);
   check(`${id}: the door can be reached while shut (within 2.6 m)`, near(shut.reach, portalPoint(p), 2.6));
-  // From the box's own side of the wall: the other turret door's box is not this one's.
+  // From the box's own side of the wall: the Flight Bay's other box is not this one's.
   const box = boxPoint(p);
   const side = { x: box.x + box.nx * 0.6, z: box.z + box.nz * 0.6 };
   check(`${id}: the hotwire box can be reached from its side (within 2.4 m)`, near(shut.reach, side, 2.4 - 0.6));
@@ -239,7 +239,7 @@ for (const id of LOCKED_IDS) {
 }
 for (const id of SEALED_IDS) check(`${id}: the sealed door can be reached (within 2.6 m)`, near(open.reach, portalPoint(portal(id)), 2.6));
 for (const id of ['turret', 'helm']) check(`the ${id} seat can be reached (within 2.4 m)`, near(open.reach, SEATS[id], 2.4));
-// The aft check (DECISIONS D-51): each of its four things can be stood at with the Turret Bay still shut, well inside E's 3 m.
+// The aft check (DECISIONS D-51): each of its four things can be stood at with the Flight Bay still shut, well inside E's 3 m.
 for (const [id, targets] of Object.entries(shut.aft)) check(`aft check, ${id}: it can be reached (within 2.2 m)`, targets.some((p) => near(shut.reach, p, 2.2)));
 check('aft check: there are four things to look over', Object.keys(shut.aft).length === 4, Object.keys(shut.aft).join(', '));
 STANDS.forEach(([what, x, z], i) => check(`standing spot "${what}" (${x.toFixed(2)}, ${z.toFixed(2)}) is clear of every collider`, !open.stands[i]));
@@ -252,8 +252,8 @@ for (const d of DOORWAYS) {
 // The walks the three levels ask for, each from where the last one left the player.
 const WALKS = [
   ['Level 1: waking to the power board', 0],
-  ['Level 2: the power board to the Turret Bay', 1],
-  ['Level 3: the turret seat to the Bridge door', 3],
+  ['Level 2: the power board to the Flight Bay', 1],
+  ['Level 3: the flight seat to the Bridge door', 3],
   ['Level 3: the Bridge door to the helm', 4],
 ];
 for (const [name, i] of WALKS) {

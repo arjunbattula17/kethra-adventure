@@ -46,20 +46,18 @@ const bounce = await page.evaluate(async () => {
 });
 check('the arrow still bounces, by no more than its reduced height', bounce > 0.04 && bounce <= 0.125, `${bounce.toFixed(3)} m`);
 
-// The gunner's seat, there and back.
-await boot(page, '?beat=gunner&tier=low');
-await aboard(page, 'gunner');
+// The flight seat, the flight, and back.
+await boot(page, '?beat=flightSeat&tier=low');
+await aboard(page, 'flightSeat');
 await atSeat(page, 'turret');
 await wait(page, 0.3);
 await page.keyboard.press('KeyE');
-await until(() => window.__DEBUG__.flow.director.beat === 'clearance', 15);
-v = await view(page);
-check('gunner: seated in the turret', Math.abs(v.x - SEATS.turret.x) < 0.05 && Math.abs(v.z - SEATS.turret.z) < 0.05, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`);
+await until(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && !window.__DEBUG__.flow.isTransitioning(), 120);
 await wait(page, 3);
-await page.evaluate(() => window.__kethra.solve('clearance'));
-await aboard(page, 'doorB', 30);
+await page.evaluate(() => window.__kethra.solve('approach'));
+await aboard(page, 'doorB', 60);
 v = await view(page);
-check('gunner: standing again behind the seat, facing the way out', Math.abs(v.x - SEATS.turret.stand.x) < 0.1 && Math.abs(v.z - SEATS.turret.stand.z) < 0.1 && Math.abs(v.yaw + Math.PI / 2) < 0.2, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}, yaw ${v.yaw.toFixed(2)}`);
+check('flight: standing again behind the seat, facing the way out', Math.abs(v.x - SEATS.turret.stand.x) < 0.1 && Math.abs(v.z - SEATS.turret.stand.z) < 0.1 && Math.abs(v.yaw + Math.PI / 2) < 0.2, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}, yaw ${v.yaw.toFixed(2)}`);
 
 // The pilot's seat, the last shot and the end card.
 await boot(page, '?beat=pilot&tier=low');

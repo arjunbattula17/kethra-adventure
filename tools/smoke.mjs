@@ -5,7 +5,8 @@
 //   npm run smoke            (or: node tools/smoke.mjs [baseUrl])
 //
 // Scenes: the title screen, the opening cinematic, the Wren in the blackout, with its power back,
-// and with the Turret Bay and the Bridge open.
+// and with the Flight Bay and the Bridge open. The flight to Kethra has no address of its own: the full
+// playthrough reaches it.
 // Plus one boot with browser storage blocked (some private modes and managed school Chromebooks),
 // which used to leave a black screen: the game must boot and play without saving.
 import { chromium } from 'playwright';

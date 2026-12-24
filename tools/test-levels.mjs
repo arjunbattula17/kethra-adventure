@@ -70,7 +70,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 720 
   check('the title lists Continue, New game, Levels, Controls, Settings', labels.join('|') === 'Continue|New game|Levels|Controls|Settings', labels.join('|'));
   const picks = await levelsOpen(page);
   check('nothing reached: the three levels are listed, all off, each with the reason', picks.length === 3 && picks.every((p) => p.disabled && /Not reached yet/.test(p.text)), JSON.stringify(picks));
-  check('the levels are named Blackout, Turret, Bridge', ['Blackout', 'Turret', 'Bridge'].every((n, i) => picks[i].text.includes(n) && picks[i].text.includes(`Level ${i + 1}`)));
+  check('the levels are named Blackout, Flight, Bridge', ['Blackout', 'Flight', 'Bridge'].every((n, i) => picks[i].text.includes(n) && picks[i].text.includes(`Level ${i + 1}`)));
   await shot(page, 'title-levels-none');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
@@ -90,7 +90,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 720 
   await aboard(page);
   check('Level 2 boards at its first beat, with no wake', (await page.evaluate(() => window.__DEBUG__.flow.director.beat)) === 'doorA');
   check('Level 2 starts with its checkpoint saved (lights restored)', await page.evaluate(() => /lights_restored/.test(localStorage.getItem('kethra_save_v3_ship') ?? '')));
-  check('the level card names the level', await cardShows(page, 'LEVEL 2 · TURRET', 8000), String(await card(page)));
+  check('the level card names the level', await cardShows(page, 'LEVEL 2 · FLIGHT', 8000), String(await card(page)));
   await shot(page, 'card-start-2');
   const still = await page.evaluate(() => {
     document.body.classList.add('reduced-motion');
@@ -142,7 +142,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 720 
   await aboard(page);
   check('Level 3 boards at its first beat', (await page.evaluate(() => window.__DEBUG__.flow.director.beat)) === 'doorB');
   check('the address no longer carries ?level', !/level=/.test(page.url()), page.url());
-  check('Level 3 starts with its checkpoint saved (hull clear)', await page.evaluate(() => /hull_clear/.test(localStorage.getItem('kethra_save_v3_ship') ?? '')));
+  check('Level 3 starts with its checkpoint saved (Kethra reached)', await page.evaluate(() => /hull_clear/.test(localStorage.getItem('kethra_save_v3_ship') ?? '')));
   check('the level card names the level', await cardShows(page, 'LEVEL 3 · BRIDGE', 8000), String(await card(page)));
   await page.close();
 }
@@ -179,7 +179,7 @@ await context.close();
   check('the waiting card shows once the puzzle has closed', await cardShows(page, 'LEVEL 3 · BRIDGE'), String(await card(page)));
   check('the lights coming back show LEVEL 1 · COMPLETE', await cardShows(page, 'LEVEL 1 · COMPLETE'), String(await card(page)));
   await shot(page, 'card-complete-1');
-  check('then LEVEL 2 · TURRET', await cardShows(page, 'LEVEL 2 · TURRET'), String(await card(page)));
+  check('then LEVEL 2 · FLIGHT', await cardShows(page, 'LEVEL 2 · FLIGHT'), String(await card(page)));
   await shot(page, 'card-start-2-in-play');
   await page.waitForTimeout(1500);
   const lit = await bed(page);

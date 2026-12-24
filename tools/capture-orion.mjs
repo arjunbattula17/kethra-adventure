@@ -305,7 +305,7 @@ async function door() {
     o.mind.ask('with', o.senses);
   });
   await until(page, 'it to fall in', (s) => s.mode === 'following', 60);
-  // The Turret Bay's door off the port passage: the bay is on its low side.
+  // The Flight Bay's door off the port passage: the bay is on its low side.
   const far = portalApproach(portal('turretPort'), -1, 3);
   await page.evaluate(({ x, z }) => window.__DEBUG__.engine.getCurrentScene().player.rig.position.set(x, 0, z), far);
   await until(page, 'its wait at the door', (s) => s.lamp === 'wait' && s.still, 180);
