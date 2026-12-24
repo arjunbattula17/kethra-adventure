@@ -42,7 +42,7 @@ const VIEWS = {
   'commons-entry': ['pilot', -3.2, 13.5, 135],
   'commons-middle': ['pilot', -13.2, 30, 0],
   'commons-aft': ['pilot', -15.2, 14, 180],
-  // From the arcade cabinet the Watch Room, Electrical and the Turret Bay all show at once through their doorways.
+  // From the arcade cabinet the Watch Room, Electrical and the Flight Bay all show at once through their doorways.
   'commons-arcade': ['pilot', -4.2, 28.2, 0],
   // OFF-WATCH in attract mode, from in front of it and from the mess tables (DECISIONS D-55).
   'commons-arcade': ['pilot', -4.2, 28.2, 270],

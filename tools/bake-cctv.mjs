@@ -20,7 +20,7 @@ const CAMERAS = [
   ['AFT SPINE', -14.0, 3.1, 48.2, 12, -16],
   ['FORE CORR', -10.4, 3.3, 2.0, 90, -14],
   ['ELECTRICAL', -26.1, 4.0, 27.0, 62, -20],
-  ['TURRET BAY', -22.2, 4.6, 11.0, 66, -22],
+  ['FLIGHT BAY', -22.2, 4.6, 11.0, 66, -22],
   ['PORT PASS', -27.4, 3.1, 15.2, 78, -16],
 ];
 const W = 256;
@@ -31,6 +31,8 @@ const browser = await openBrowser();
 const { page } = await board(browser.context, { beat: 'pilot', tier: 'high', width: W * 4, height: H * 4 });
 await settled(page);
 await page.addStyleTag({ content: '#ui-root, .sound-button { visibility: hidden !important; }' });
+// The stills are looked at before the ship has reached Kethra as well as after: it is not in them.
+await page.evaluate(() => { window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('kethra-outside').visible = false; });
 const shots = [];
 for (const [, x, y, z, yaw, pitch] of CAMERAS) {
   await page.evaluate(({ x, y, z, yaw, pitch }) => {
