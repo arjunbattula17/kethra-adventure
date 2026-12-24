@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ZONES, portal } from '../interior/shipLayout';
-import { buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
+import { backing, buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
 import { aimTarget, block, box3, deckStripe, extinguisher, metricBox, pipe, place, stencil } from '../interior/zoneKit';
 import type { AftCheck, ZoneBuild } from '../interior/zoneKit';
 import { buildStencilTextTexture } from '../interior/wallsTextures';
@@ -67,6 +67,9 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
   const cx = (r.x0 + r.x1) / 2;
   const lz = portal('cargoPort').centre;
   await buildShell(z);
+  // Where the bands of its port wall meet.
+  backing(z, [r.x0 - 0.01, r.x0 + 0.01], [2.9, 3.4], [r.z0 + 0.02, r.z1 - 0.02]);
+  backing(z, [r.x0 - 0.01, r.x0 + 0.01], [4.8, 5.4], [r.z0 + 0.02, r.z1 - 0.02]);
   const jobs: Promise<unknown>[] = [];
   const lines = wallLines(r);
 

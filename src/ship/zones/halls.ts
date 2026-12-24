@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { EXTENT, ZONES } from '../interior/shipLayout';
 import type { ZoneId } from '../interior/shipLayout';
-import { buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
+import { backing, buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
 import type { WallLine } from '../interior/zoneShell';
 import { block, box3, extinguisher, metricBox, pipe, place, screen, stencil } from '../interior/zoneKit';
 import type { ZoneBuild } from '../interior/zoneKit';
@@ -18,15 +18,6 @@ export const HALL_KIT_PIECES = ['Prop_Vent_Big', 'Prop_Chest', 'Prop_Crate3'];
 export async function buildHall(z: ZoneBuild): Promise<void> {
   await buildShell(z);
   await DRESS[z.zone.id]?.(z);
-}
-
-/**
- * A dark plate behind a hall's walls, as a box from corner to corner. Walls meet with a hair between them here and
- * there, and only black space was behind it (a room behind a shut door is not drawn); Kethra hangs to port once the
- * ship is there, and would show as a line of light.
- */
-function backing(z: ZoneBuild, [x0, x1]: [number, number], [y0, y1]: [number, number], [z0, z1]: [number, number]): void {
-  block(z.group, metricBox(x1 - x0, y1 - y0, z1 - z0, [1, 1]), z.kit.m.recess, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).castShadow = false;
 }
 
 type Arrow = '←' | '↑' | '→';
@@ -281,6 +272,8 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   async foreSpine(z) {
     const L = wallLines(z.zone);
+    // Where the two bands of its port wall meet.
+    backing(z, [-17.21, -17.19], [2.9, 3.4], [4.02, 11.98]);
     hallTray(z, 'z', 1);
     overhead(z, -15.2, 5.4, 0, [[way('sign.way.turret', '←'), way('sign.way.bridge', '↑')]], [[way('sign.way.commons', '↑')]]);
     planScreen(z, L.w, 6.6, -15.2, 6.6);
@@ -323,6 +316,8 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   aftSpine(z) {
     const L = wallLines(z.zone);
+    // Where the two bands of its port wall meet.
+    backing(z, [-17.21, -17.19], [2.9, 3.4], [36.02, 51.98]);
     hallTray(z, 'z', 1);
     overhead(z, -15.2, 39, Math.PI, [[way('sign.way.aft', '↑')], [way('sign.way.security', '←'), way('sign.way.medBay', '→')]], [[way('sign.way.commons', '↑')]]);
     overhead(
