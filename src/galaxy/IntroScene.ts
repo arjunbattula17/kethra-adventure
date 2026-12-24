@@ -136,16 +136,16 @@ const ENGINE_PULSE = 0.16;
  * The camera, ship-relative (+X nose, +Y up, +Z toward the camera's side): where it is and where it
  * looks, a sixth of the move apart. From behind the ship and above it, as on the title but on its other
  * side, along its flank; past the bow by the coughs (t = 15.35), with the stern still in frame; then in to
- * the bridge.
+ * the bridge. It looks a little under the ship, which so rides clear of the caption until the camera goes in.
  */
 const CAMERA: ReadonlyArray<readonly [position: readonly [number, number, number], target: readonly [number, number, number]]> = [
-  [[-9.8, 2.9, 7.9], [-0.8, 0.2, 0]],
-  [[-6.6, 2.7, 9.6], [-0.5, 0.25, 0]],
-  [[-2.9, 2.4, 10.4], [-0.2, 0.3, 0]],
-  [[0.6, 2.2, 10.4], [-0.1, 0.35, 0]],
-  [[3.3, 2.15, 9.6], [-0.3, 0.45, 0]],
-  [[5.0, 2.1, 7.9], [-0.3, 0.55, 0]],
-  [[5.5, 1.95, 5.2], [0.7, 0.95, 0]],
+  [[-9.8, 2.9, 7.9], [-0.8, -0.5, 0]],
+  [[-6.6, 2.7, 9.6], [-0.5, -0.65, 0]],
+  [[-2.9, 2.4, 10.4], [-0.2, -0.6, 0]],
+  [[0.6, 2.2, 10.4], [-0.1, -0.25, 0]],
+  [[3.3, 2.15, 9.6], [-0.3, 0.2, 0]],
+  [[5.0, 2.1, 7.9], [-0.3, 0.4, 0]],
+  [[5.5, 1.95, 5.2], [0.7, 0.6, 0]],
 ];
 const FOV = 46;
 

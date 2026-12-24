@@ -298,6 +298,9 @@ if (only.includes('1')) {
     const v = new V();
     // The black bars above and below the picture: how much of half its height they leave.
     const bars = 1 - (2 * document.querySelector('.letterbox-bar.bottom').offsetHeight) / innerHeight;
+    // The caption's place at the lower left: its top, and how far across it reaches.
+    const caption = s.lineEls.map((line) => line.getBoundingClientRect());
+    const [captionTop, captionReach] = [Math.min(...caption.map((c) => c.top)), Math.max(...caption.map((c) => c.right))];
     const out = { lamps, steps: [], looks: {}, nearest: Infinity, bars };
     const burn = plumes.material.uniforms.uTime;
     const start = group.position.clone();
@@ -334,6 +337,7 @@ if (only.includes('1')) {
       const step = { t: at, power: u.uPower.value, plume: plumes.material.uniforms.uPower.value, lamp: Math.max(...u.uLampColor.value.toArray()), front: u.uLampFront.value, cabin: u.uCabinColor.value.r, port: s.beacons.port.mesh.visible, starboard: s.beacons.starboard.mesh.visible };
       if (Math.round(t * 20) % 10 === 0) {
         let edge = 0;
+        let low = -Infinity;
         for (const p of points) {
           v.set(...p).applyMatrix4(hull.matrixWorld);
           out.nearest = Math.min(out.nearest, v.distanceTo(s.camera.position));
@@ -341,8 +345,10 @@ if (only.includes('1')) {
           const ahead = v.z < 0;
           v.applyMatrix4(s.camera.projectionMatrix);
           edge = Math.max(edge, ahead ? Math.max(Math.abs(v.x), Math.abs(v.y) / bars) : Infinity);
+          if (((v.x + 1) / 2) * innerWidth < captionReach) low = Math.max(low, ((1 - v.y) / 2) * innerHeight);
         }
         step.edge = edge;
+        step.clear = captionTop - low;
       }
       if (looks[at]) out.looks[at] = looks[at]();
       out.steps.push(step);
@@ -379,6 +385,7 @@ if (only.includes('1')) {
   check('it flies nose first, the right way up, with the stars streaming aft along it', r.moved > 0.99 && look[3].lie.up && r.streamed < 0 && look[3].along > 0.9999, `nose along its way ${r.moved.toFixed(3)}; a star goes ${r.streamed.toFixed(1)} along it in a twentieth of a second`);
   const framed = between(0, 15).filter((s) => s.edge !== undefined);
   check('the whole ship is in the picture, clear of the black bars, until the camera goes in to its bridge', r.bars > 0.5 && r.bars < 0.9 && framed.every((s) => s.edge < 1), `at most ${Math.max(...framed.map((s) => s.edge)).toFixed(2)} of the way to the edge, up to 15 s`);
+  check('and it rides clear of the caption', framed.every((s) => s.clear > 0), `${Math.min(...framed.map((s) => s.clear)).toFixed(0)} pixels of 540 at the least, up to 15 s`);
   check('and the camera never comes near its hull', r.nearest > 1.5, `${r.nearest.toFixed(2)} units at the nearest`);
   check('no star streams through its hull', r.throughHull === 0, `${r.throughHull} of ${r.streaks.toLocaleString('en')} sent`);
   const cruise = between(0.05, 6.3);
