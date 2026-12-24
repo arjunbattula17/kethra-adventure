@@ -383,6 +383,8 @@ async function puzzleTime(seconds, quick) {
 /** Walks to within `near` of (x, z) with W, turning to it first and again whenever it drifts off line. */
 async function walkTo(x, z, near = 0.4, seconds = 30) {
   const end = Date.now() + seconds * 1000 * SLOW;
+  // Off its line by less than it turns back for, it can walk into the end of a table: it aims again before it gives up.
+  let stops = 0;
   for (;;) {
     let s = await state();
     if (Math.hypot(x - s.x, z - s.z) <= near) return;
@@ -402,6 +404,7 @@ async function walkTo(x, z, near = 0.4, seconds = 30) {
       // Not moving: something solid is in the way.
       if (stuckAt && Math.hypot(s.x - stuckAt.x, s.z - stuckAt.z) < 0.01 && Date.now() - stuckAt.t > 1500) {
         await page.keyboard.up('KeyW');
+        if (++stops < 3) break;
         throw new Error(`stuck at ${s.x.toFixed(2)}, ${s.z.toFixed(2)} on the way to ${x}, ${z}`);
       }
       if (!stuckAt || Math.hypot(s.x - stuckAt.x, s.z - stuckAt.z) >= 0.01) stuckAt = { x: s.x, z: s.z, t: Date.now() };
