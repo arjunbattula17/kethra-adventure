@@ -85,7 +85,7 @@ const LEVEL = {
   dim: 0.12,
   /** The lamps on emergency power: 1 is as bright as the title's. */
   emergency: 1.15,
-  /** The engine chambers warming for the attempt, as a fraction of their glow under way. */
+  /** The engine chambers warming for the attempt, as a fraction of the glow they have at no thrust. */
   chambers: 0.3,
   /** Amber spilling from the bridge's windows. */
   cabin: 3.2,
@@ -134,8 +134,9 @@ const ENGINE_PULSE = 0.16;
 
 /**
  * The camera, ship-relative (+X nose, +Y up, +Z toward the camera's side): where it is and where it
- * looks, a sixth of the move apart. From the title's own quarter, behind the ship and above it, along
- * its flank; past the bow by the coughs (t = 15.35), with the stern still in frame; then in to the bridge.
+ * looks, a sixth of the move apart. From behind the ship and above it, as on the title but on its other
+ * side, along its flank; past the bow by the coughs (t = 15.35), with the stern still in frame; then in to
+ * the bridge.
  */
 const CAMERA: ReadonlyArray<readonly [position: readonly [number, number, number], target: readonly [number, number, number]]> = [
   [[-9.8, 2.9, 7.9], [-0.8, 0.2, 0]],
@@ -230,6 +231,8 @@ export class IntroScene implements GameScene {
 
   /** Scene clock; held at TIMELINE.buildHold while the interior is still building (see update()). */
   private elapsed = 0;
+  /** The ship's own clock, for its exhaust and its drift: it runs on while the scene's is held. */
+  private flown = 0;
   private started = false;
   private finished = false;
   private stopAmbient: (() => void) | null = null;
@@ -455,6 +458,7 @@ export class IntroScene implements GameScene {
     this.elapsed = this.openingHeld() ? Math.min(this.elapsed + dt, TIMELINE.buildHold) : this.elapsed + dt;
     const t = this.elapsed;
 
+    this.flown += dt;
     const ship = this.ship.group;
     ship.position.x += DRIFT_PER_SECOND * dt;
     ship.rotation.z += dt * 0.0015;
@@ -510,7 +514,7 @@ export class IntroScene implements GameScene {
       const p = since - offset;
       if (p >= 0 && p < ENGINE_PULSE) thrust = glow = peak * (1 - p / ENGINE_PULSE);
     }
-    this.ship.update(t, thrust, 1 - underWay(t));
+    this.ship.update(this.flown, thrust, 1 - underWay(t));
     u.uPower.value *= glow;
 
     this.placeCamera(t);

@@ -2037,9 +2037,9 @@ freighter with a long spine and four engine pods).
   light settles in its bridge; its boosters cough three times. When each happens, the four lines, the
   sounds and the skip are as they were.
 - **Size, way and camera.** It is flown at 0.72 of its built size, as in the ending: 8.7 long, 7.5
-  across the fins, 3.3 tall. Nose first, along its own long axis. The camera starts from the title's own
-  quarter, runs along the flank with the whole ship in the picture, and goes in to the bridge. The stars
-  that stream past keep clear of the fins.
+  across the fins, 3.3 tall. Nose first, along its own long axis. The camera starts behind the ship and
+  above it, as on the title but on its other side, runs along the flank with the whole ship in the
+  picture, and goes in to the bridge. The stars that stream past keep clear of the fins.
 - **The hull's shader** has three more controls, at rest on the title: a front the lamps come on behind,
   the colour of its marker lamps, and light spilling from the bridge. The title's ship is drawn as before
   to the last byte, cruising and under thrust.

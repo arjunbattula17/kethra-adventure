@@ -134,7 +134,7 @@ const cases = [
 ];
 const strengths = [0.3, 0.35, 1.4, 1.5, 1.6, 1.8, 2.6, 3.4, 5.0, 7.5, 11, 24];
 let failures = 0;
-for (const [name, orig, next, squareOnly, tolerance = 1e-5] of cases) {
+for (const [name, orig, next, squareOnly] of cases) {
   let bytes = 0;
   let diffs = 0;
   let worst = 0;
@@ -157,7 +157,7 @@ for (const [name, orig, next, squareOnly, tolerance = 1e-5] of cases) {
       }
     }
   }
-  const ok = worst <= 1 && diffs / bytes < tolerance;
+  const ok = worst <= 1 && diffs / bytes < 1e-5;
   if (!ok) failures++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(12)} ${diffs} of ${bytes} bytes differ (worst ${worst})   ${(tOld / 1000).toFixed(2)} s -> ${(tNew / 1000).toFixed(2)} s (${(tOld / tNew).toFixed(1)}x)`);
 }
