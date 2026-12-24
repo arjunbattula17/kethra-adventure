@@ -70,7 +70,8 @@ function finish(el: HTMLCanvasElement, repeat = true, srgb = true): THREE.Canvas
   return tex;
 }
 
-function drawLetterSpaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, spacing: number): void {
+/** Returns how wide the line came out. */
+function drawLetterSpaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, spacing: number): number {
   const widths = [...text].map((c) => ctx.measureText(c).width + spacing);
   const total = widths.reduce((a, b) => a + b, 0) - spacing;
   let x = cx - total / 2;
@@ -78,6 +79,7 @@ function drawLetterSpaced(ctx: CanvasRenderingContext2D, text: string, cx: numbe
     ctx.fillText(text[i], x, y);
     x += widths[i];
   }
+  return total;
 }
 
 /** One bolt head: dark socket ring with a lit top-left crescent, so it reads as raised. */
@@ -743,13 +745,17 @@ export function buildStencilTextTexture(text: string, px = 74): THREE.CanvasText
   ctx.textAlign = 'start';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(214,208,196,0.62)';
-  drawLetterSpaced(ctx, text, w / 2, h / 2, px * 0.22);
-  const img = ctx.getImageData(0, 0, w, h);
+  const wide = drawLetterSpaced(ctx, text, w / 2, h / 2, px * 0.22);
+  // Worn, pixel by pixel, over the lettering only: the ship has some sixty of these signs, and most of
+  // each canvas is empty.
+  const x0 = Math.max(0, Math.floor(w / 2 - wide / 2 - px * 0.2));
+  const y0 = Math.max(0, Math.floor(h / 2 - px * 0.85));
+  const img = ctx.getImageData(x0, y0, w - x0 * 2, h - y0 * 2);
   for (let i = 0; i < img.data.length; i += 4) {
     if (img.data[i + 3] === 0) continue;
     if (rng() < 0.16) img.data[i + 3] = Math.max(0, img.data[i + 3] - rng() * 190);
   }
-  ctx.putImageData(img, 0, 0);
+  ctx.putImageData(img, x0, y0);
   return finish(el, false);
 }
 

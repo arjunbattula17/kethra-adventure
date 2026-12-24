@@ -14,6 +14,14 @@ const PAGE = 2048;
 const PAD = 6;
 const MAX_TILE = 1024;
 
+/**
+ * A copy of a geometry's buffers, to change without touching the original. Not geometry.clone(): that
+ * constructs the geometry's own class first, so copying a cylinder, a tube or an extrusion built a whole
+ * default one and threw it away: a third of the batching's time on the team's desktop (docs/PERF_LOG.md,
+ * 2026-12-07), and over a second of the ship's build on an Intel laptop once the engines were in it.
+ */
+export const copyBuffers = (g: THREE.BufferGeometry): THREE.BufferGeometry => new THREE.BufferGeometry().copy(g);
+
 type Mat = THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
 const OTHER_SLOTS = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap', 'lightMap', 'envMap'] as const;
 
@@ -40,6 +48,16 @@ function signatureWithout(mat: Mat, skip: Set<string>): string {
   for (const slot of OTHER_SLOTS) fields[slot] = (mat as unknown as Record<string, THREE.Texture | null>)[slot]?.uuid;
   for (const k of skip) delete fields[k];
   return JSON.stringify(fields);
+}
+
+/** signatureWithout for a run of meshes: a few dozen materials between thousands of them, each worked out once. */
+function signatures(skip: Set<string>): (mat: Mat) => string {
+  const known = new Map<Mat, string>();
+  return (mat) => {
+    let s = known.get(mat);
+    if (s === undefined) known.set(mat, (s = signatureWithout(mat, skip)));
+    return s;
+  };
 }
 
 function uvsInUnitRange(geo: THREE.BufferGeometry): boolean {
@@ -120,7 +138,7 @@ export function shareTiledTextures(meshes: THREE.Mesh[], animated: Set<THREE.Mat
     }
     const [sx, sy, ox, oy] = fit;
     if (sx !== 1 || sy !== 1 || ox !== 0 || oy !== 0) {
-      const geo = mesh.geometry.clone();
+      const geo = copyBuffers(mesh.geometry);
       const baked = geo.getAttribute('uv') as THREE.BufferAttribute;
       for (let i = 0; i < baked.count; i++) baked.setXY(i, baked.getX(i) * sx + ox, baked.getY(i) * sy + oy);
       baked.needsUpdate = true;
@@ -273,7 +291,7 @@ export function atlasCanvasMaterials(
       const w = pageW[place.page];
       const h = pageH[place.page];
       // flipY: the texture's v runs bottom-up while the canvas is laid out top-down.
-      const geo = mesh.geometry.clone();
+      const geo = copyBuffers(mesh.geometry);
       const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
       for (let i = 0; i < uv.count; i++) {
         const u = (place.x + PAD + uv.getX(i) * place.w) / w;
@@ -297,12 +315,13 @@ function drawKey(mesh: THREE.Mesh, shadows: boolean): string {
 /** Returns how many meshes were moved onto shared tint materials. */
 export function mergeTints(meshes: THREE.Mesh[], animated: Set<THREE.Material>, noMerge: Set<THREE.Object3D>, shadows = true): number {
   const groups = new Map<string, THREE.Mesh[]>();
+  const signature = signatures(new Set(['color', 'opacity']));
   for (const mesh of meshes) {
     if (noMerge.has(mesh) || (mesh as THREE.InstancedMesh).isInstancedMesh || Array.isArray(mesh.material)) continue;
     const mat = mesh.material;
     if (animated.has(mat) || !isPlainMat(mat) || mat.vertexColors) continue;
     if (mesh.geometry.getAttribute('color')) continue;
-    const key = signatureWithout(mat, new Set(['color', 'opacity'])) + drawKey(mesh, shadows);
+    const key = signature(mat) + drawKey(mesh, shadows);
     const list = groups.get(key);
     if (list) list.push(mesh);
     else groups.set(key, [mesh]);
@@ -319,7 +338,7 @@ export function mergeTints(meshes: THREE.Mesh[], animated: Set<THREE.Material>, 
     shared.name = `${first.name || 'tinted'}-tints`;
     for (const mesh of group) {
       const mat = mesh.material as Mat;
-      const geo = mesh.geometry.clone();
+      const geo = copyBuffers(mesh.geometry);
       const n = geo.getAttribute('position').count;
       const rgba = new Float32Array(n * 4);
       const a = mat.transparent ? mat.opacity : 1;
@@ -380,10 +399,16 @@ export function writeSurfaceAttributes(geo: THREE.BufferGeometry, mat: THREE.Mes
   const surface = new Float32Array(n * 2);
   const glow = new Float32Array(n * 3);
   const e = mat.emissiveIntensity;
+  const { color, roughness, metalness, emissive } = mat;
   for (let i = 0; i < n; i++) {
-    rgb.set([mat.color.r, mat.color.g, mat.color.b], i * 3);
-    surface.set([mat.roughness, mat.metalness], i * 2);
-    glow.set([mat.emissive.r * e, mat.emissive.g * e, mat.emissive.b * e], i * 3);
+    rgb[i * 3] = color.r;
+    rgb[i * 3 + 1] = color.g;
+    rgb[i * 3 + 2] = color.b;
+    surface[i * 2] = roughness;
+    surface[i * 2 + 1] = metalness;
+    glow[i * 3] = emissive.r * e;
+    glow[i * 3 + 1] = emissive.g * e;
+    glow[i * 3 + 2] = emissive.b * e;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
   geo.setAttribute('mergedSurface', new THREE.BufferAttribute(surface, 2));
@@ -402,12 +427,13 @@ export function writeSurfaceAttributes(geo: THREE.BufferGeometry, mat: THREE.Mes
  */
 export function mergeSurfaces(meshes: THREE.Mesh[], animated: Set<THREE.Material>, noMerge: Set<THREE.Object3D>, shadows = true): number {
   const groups = new Map<string, THREE.Mesh[]>();
+  const signature = signatures(new Set(SURFACE_FIELDS));
   for (const mesh of meshes) {
     if (noMerge.has(mesh) || Array.isArray(mesh.material)) continue;
     const mat = mesh.material;
     if (animated.has(mat) || !isPlainMat(mat) || !takesSurfaceMerge(mesh)) continue;
     const role = glowRole(mat as THREE.MeshStandardMaterial) ?? 'none';
-    const key = `${signatureWithout(mat, new Set(SURFACE_FIELDS))}|${role}${drawKey(mesh, shadows)}`;
+    const key = `${signature(mat)}|${role}${drawKey(mesh, shadows)}`;
     const list = groups.get(key);
     if (list) list.push(mesh);
     else groups.set(key, [mesh]);
@@ -429,7 +455,7 @@ export function mergeSurfaces(meshes: THREE.Mesh[], animated: Set<THREE.Material
     readSurfaceAttributes(shared, glowScale);
     for (const mesh of group) {
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      const geo = mesh.geometry.clone();
+      const geo = copyBuffers(mesh.geometry);
       writeSurfaceAttributes(geo, mat);
       mesh.geometry = geo;
       mesh.material = shared;

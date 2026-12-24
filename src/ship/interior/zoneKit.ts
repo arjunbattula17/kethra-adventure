@@ -7,6 +7,7 @@ import type { ShipMats } from './roomKit';
 import { buildChevronTexture, buildStencilTextTexture, buildGrungeRoughTexture } from './wallsTextures';
 import { buildPaintedDeckTexture, buildDeckNormalTexture, buildDeckRoughnessTexture, buildTreadPlateTexture, buildTreadNormalTexture, buildTreadRoughnessTexture } from './floorTextures';
 import { batchStaticGeometry } from './batchStaticGeometry';
+import { copyBuffers } from './materialMerge';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import type { StringKey } from '../../content/strings';
 import type { Zone, ZoneId } from './shipLayout';
@@ -328,13 +329,23 @@ export async function place(parent: THREE.Object3D, name: string, x: number, y: 
 }
 
 /**
+ * The words stencilled so far in the ship being built: COMMONS stands over the inside of nearly every
+ * door off it. Forgotten once the ship is up (forgetStencils), when its signs have been packed together
+ * into shared pages and nothing needs the canvases any more.
+ */
+const stencilled = new Map<string, THREE.CanvasTexture>();
+export const forgetStencils = (): void => stencilled.clear();
+
+/**
  * Stencilled lettering on a wall, `w` metres wide, facing along `yaw` (0 faces +Z, PI/2 faces +X).
  * `text` is the words themselves, already looked up in content/strings.ts.
  */
 export function stencil(parent: THREE.Object3D, text: string, w: number, x: number, y: number, z: number, yaw: number, opacity = 0.85): THREE.Mesh {
+  let map = stencilled.get(text);
+  if (!map) stencilled.set(text, (map = buildStencilTextTexture(text)));
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(w, w * (192 / 1024)),
-    new THREE.MeshBasicMaterial({ map: buildStencilTextTexture(text), transparent: true, opacity, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false }),
   );
   sign.position.set(x, y, z);
   sign.rotation.y = yaw;
@@ -414,7 +425,7 @@ export function fuse(group: THREE.Object3D, keep?: THREE.Object3D): void {
   group.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material) || under(mesh) || mesh.userData.keepApart) return;
-    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : copyBuffers(mesh.geometry);
     g.applyMatrix4(toLocal.clone().multiply(mesh.matrixWorld));
     const list = byMaterial.get(mesh.material) ?? [];
     list.push(g);

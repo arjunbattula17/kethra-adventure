@@ -19,9 +19,16 @@ export async function launch() {
   });
 }
 
-/** A page in its own context (its own storage), with its problems collected on `page.problems`. */
+/**
+ * A page in its own context (its own storage), with its problems collected on `page.problems`. The page
+ * opened before it is closed: no scenario goes back to one, and four or five games left drawing behind
+ * the one under test starve it on a laptop until its waits run out.
+ */
+let last = null;
 export async function newPage(browser, { width = 1280, height = 720, storage = null } = {}) {
+  await last?.close();
   const context = await browser.newContext({ viewport: { width, height } });
+  last = context;
   if (storage) {
     await context.addInitScript((entries) => {
       // Once per tab: a reload must find what the game itself has written since.

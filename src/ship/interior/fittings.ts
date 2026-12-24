@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { mulberry32 } from '../../core/rng';
 import { buildBarGlowTexture, buildFloorPoolTexture, buildRadialGlowTexture, buildWallConeTexture } from './lightingTextures';
-import { readSurfaceAttributes, writeSurfaceAttributes } from './materialMerge';
+import { copyBuffers, readSurfaceAttributes, writeSurfaceAttributes } from './materialMerge';
 import { chamferBox } from './props';
 
 /**
@@ -420,7 +420,7 @@ export class Fused {
 
   /** Adds a shape in one finish, at a place and turn in the assembly's own space. */
   add(geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): this {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    const g = geo.index ? geo.toNonIndexed() : copyBuffers(geo);
     g.applyMatrix4(this.matrix.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     writeSurfaceAttributes(g, mat);

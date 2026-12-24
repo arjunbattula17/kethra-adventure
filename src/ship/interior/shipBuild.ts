@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LOCKED_IDS, PORTALS, ZONES, ZONE_IDS, portal } from './shipLayout';
 import type { LockedId, ZoneId } from './shipLayout';
-import { buildShipKit, batchGroup, countThings, finishZone, startZone } from './zoneKit';
+import { buildShipKit, batchGroup, countThings, finishZone, forgetStencils, startZone } from './zoneKit';
 import type { AftCheck, ShipKit, Use, ZoneBuild } from './zoneKit';
 import type { AftCheckId } from '../wake/beats';
 import { SHELL_KIT_PIECES } from './zoneShell';
@@ -154,6 +154,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     await pacer?.tick();
   }
   for (const id of LOCKED_IDS) await batchGroup(doorGroups[id], kit, false);
+  forgetStencils();
 
   const floors: THREE.Object3D[] = [];
   for (const id of ids) {

@@ -5,7 +5,7 @@ import { t } from '../../../content/strings';
 import { block, metricBox } from '../../interior/zoneKit';
 import type { ZoneBuild } from '../../interior/zoneKit';
 import { Fused, bar, chamferBox, fusedMaterial, insideOut, lettering, metricUv, piping, print, spring, tinted } from '../../interior/fittings';
-import { writeSurfaceAttributes } from '../../interior/materialMerge';
+import { copyBuffers, writeSurfaceAttributes } from '../../interior/materialMerge';
 import { PISTONS } from './clock';
 import type { DriveClock } from './clock';
 
@@ -75,7 +75,7 @@ export function drum(fore: number, aft: number, len: number, sides = 32, open = 
 function round(geo: THREE.BufferGeometry, n: number, r: number, from = 0): THREE.BufferGeometry {
   const copies = Array.from({ length: n }, (_, i) => {
     const a = from + (i / n) * Math.PI * 2;
-    return geo.clone().rotateZ(a).translate(Math.cos(a) * r, Math.sin(a) * r, 0);
+    return copyBuffers(geo).rotateZ(a).translate(Math.cos(a) * r, Math.sin(a) * r, 0);
   });
   const merged = mergeGeometries(copies, false)!;
   for (const c of copies) c.dispose();
