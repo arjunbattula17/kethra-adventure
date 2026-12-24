@@ -198,13 +198,17 @@ function instrument(corners) {
       const marks = scene.getObjectByName('title-ship-markings');
       return { ships: groups.length, hull: hull && mark(hull.geometry), markings: marks && mark(marks.geometry), triangles: hull ? hull.geometry.attributes.position.count / 3 : 0 };
     },
-    /** Every solid thing in a scene that is not of the ship as the title has it, one of its two beacons, or a backdrop drawn all round the camera. */
+    /**
+     * Every solid thing in a scene that is not of the ship as the title has it, one of its two beacons, or a
+     * backdrop drawn all round the camera. Light is not solid: what leaves no depth (glows, sparks, the
+     * lens's own marks) stands in front of nothing.
+     */
     others({ scene, camera, beacons }) {
       const out = [];
       const own = [beacons?.port.mesh, beacons?.starboard.mesh, ...['hull', 'markings', 'plumes'].map((part) => scene.getObjectByName(`title-ship-${part}`))];
       scene.updateMatrixWorld(true);
       scene.traverse((o) => {
-        if (!o.isMesh || own.includes(o)) return;
+        if (!o.isMesh || own.includes(o) || o.material.depthWrite === false) return;
         o.geometry.computeBoundingSphere();
         const around = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
         if (around.center.distanceTo(camera.position) > around.radius / 2) out.push(`${o.name || o.material.type}, ${around.radius.toFixed(1)} across`);
@@ -535,7 +539,8 @@ await section('3', 'the endings', async () => {
     while (s.elapsed < 4) steps(0.1);
     const u = s.ship.shade;
     const wide = { light: light(u), falls: falls(s), ship: seen(s, hidden(s.ship.group)), lamps: seen(s, put(u, { uLampColor: 0 })), length: lie(s.scene).length };
-    while (s.elapsed < 7) steps(0.1);
+    // In the middle of her burn: she leaps at 7.2 (D-62).
+    while (s.elapsed < 6) steps(0.1);
     const from = s.ship.group.position.clone();
     steps(0.5);
     const plumes = sides(s, hidden(s.scene.getObjectByName('title-ship-plumes')));
@@ -558,7 +563,8 @@ await section('3', 'the endings', async () => {
     return { ...wide, plumes, leaving, worlds, solid, drawn };
   });
   check('at the size it has in the opening, in the title’s light, its lamps lit', Math.abs(e.length - 8.7) < 0.1 && e.light === titleLight && litAlike(e.falls) && e.ship > 4000 && e.lamps > 100, `${e.length.toFixed(2)} long; ${e.ship} pixels of ship, ${e.lamps} of its lamps; ${told(e.falls)}; ${e.light === titleLight ? 'the title’s colours' : `${e.light}, and on the title ${titleLight}`}`);
-  check('and it leaves nose first, its exhaust behind it', e.leaving > 0.99 && e.plumes.aft > 200 && e.plumes.ahead === 0, `${e.leaving.toFixed(3)}; ${e.plumes.aft} pixels of plumes aft of its middle, ${e.plumes.ahead} ahead`);
+  // Seen from astern (D-62), so what burns nearest the lens may lie a little past her middle in the picture: nearly all of it, not all.
+  check('and it leaves nose first, its exhaust behind it', e.leaving > 0.99 && e.plumes.aft > 200 && e.plumes.ahead < e.plumes.aft / 8, `${e.leaving.toFixed(3)}; ${e.plumes.aft} pixels of plumes aft of its middle, ${e.plumes.ahead} ahead`);
   check('the other three endings show it too', Object.values(e.drawn).every((n) => n > 3000), Object.entries(e.drawn).map(([name, n]) => `${name} ${n} pixels`).join(', '));
   check('nothing else is solid in any of the four but the worlds', Object.values(e.solid).every((n) => n <= e.worlds), `${Object.entries(e.solid).map(([name, n]) => `${name} ${n}`).join(', ')}, and ${e.worlds} worlds and rings`);
   await page.context().close();

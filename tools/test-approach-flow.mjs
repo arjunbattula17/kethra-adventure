@@ -242,7 +242,8 @@ const parts = {
     // Reached.
     const reached = await page.evaluate((key) => ({ saved: JSON.parse(localStorage.getItem(key)).flags.includes('hull_clear'), cinematic: document.body.classList.contains('conducting') }), SAVE);
     check('the checkpoint is saved the moment Kethra is reached, not after the last look at it', reached.saved);
-    const clear = await until(page, 'its name', () => Number(getComputedStyle(document.querySelector('.approach-reached')).opacity) > 0.9 && Number(getComputedStyle(document.querySelector('.approach-top')).opacity) < 0.1, 10);
+    // It comes up with the star, 2.7 s of the game's own time on (D-62): on a machine that draws a frame or two a second, a while.
+    const clear = await until(page, 'its name', () => Number(getComputedStyle(document.querySelector('.approach-reached')).opacity) > 0.9 && Number(getComputedStyle(document.querySelector('.approach-top')).opacity) < 0.1, 60);
     s = await flight(page);
     check('its name comes up, and the working display goes', clear && s.reached && reached.cinematic);
     await page.keyboard.press('Escape');
