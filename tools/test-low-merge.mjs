@@ -14,10 +14,11 @@
 // keeps parts touching a wall, a door frame left out was 100 to 1,400 pixels.
 //
 // Both ways the ship gets to that tier are tried: built for it (?tier=low), and built for Quality
-// then brought down (what the start-up benchmark does on a slow machine).
+// then brought down (what the start-up benchmark does on a slow machine). `built` or `brought-down`
+// tries one of them, so the two can be run side by side: together they are over 4,000 pictures.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/test-low-merge.mjs
+//   node tools/test-low-merge.mjs [built | brought-down]
 import { chromium } from 'playwright';
 import { WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
 
@@ -43,6 +44,7 @@ const SPOTS = {
   'the hold': [-15.2, 60],
   'the port engine room': [-25.2, 58],
   'the starboard engine room': [-5.2, 58],
+  'the port engine’s far walkway': [-36.5, 58],
   'the port link': [-25.2, 70],
   'the starboard link': [-5.2, 70],
   'the drive core': [-15.2, 70],
@@ -74,7 +76,8 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
 
-for (const [how, tier] of [['built for the Performance tier', 'low'], ['built for Quality, then brought down', 'high']]) {
+const WAYS = { built: ['built for the Performance tier', 'low'], 'brought-down': ['built for Quality, then brought down', 'high'] };
+for (const [how, tier] of WAYS[process.argv[2]] ? [WAYS[process.argv[2]]] : Object.values(WAYS)) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1 });
   await page.goto(`${BASE}?beat=pilot&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 240000, polling: 250 });
@@ -98,6 +101,8 @@ for (const [how, tier] of [['built for the Performance tier', 'low'], ['built fo
   let leftOut = 0;
   const wrong = [];
   for (const [name, [x, z]] of Object.entries(SPOTS)) {
+    // Five minutes with no key pressed plays the secret ending (IdleWatch.ts), and this takes longer.
+    await page.keyboard.press('ShiftLeft');
     const r = await page.evaluate(async ({ x, z, bearings, tilts, crack }) => {
       const engine = window.__DEBUG__.engine;
       const scene = engine.getCurrentScene();

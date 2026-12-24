@@ -13,6 +13,32 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-23 (Claude Code, model Claude Opus 5.6): living engines and finished rooms
+
+**What the team asked for:** one pasted brief ("Living engines and finished rooms"): turn both engine
+rooms into working machinery, build a room behind every sealed door plus a staff room and crew
+quarters, fill every thin room, all of it original, optional to visit and inside the draw budget, on a
+new branch. The brief told the AI to decide what it left open and write it down, not to stop and ask.
+
+**What the AI did (DECISIONS D-55):** wrote all the code for the two drives, their steam and their
+sound; the eight rooms and everything in them; the doors that open by themselves; sitting down; the
+Camera shake setting; the additions to five older rooms; a tool that measures how full each room is,
+three test tools and two picture tools. It looked at every room in screenshots from several sides and
+changed what looked wrong (cold cabins, a cramped corridor, fan blades that flew apart, streaks of false
+sunlight on new floors), and found by measuring that small repainted screens were costing 40 to 60 ms.
+
+**New assets:** none from outside. One picture file was added, `public/textures/cctv/cctv.jpg`, which is
+the game's own rooms photographed by a tool. Every sign, map, print and screen is drawn in code, and
+every new sound is synthesised.
+
+**What the AI decided, which the team should check:** the twenty defaults listed in D-55. Most of all the
+writing: ORION's new lines, the signs and notes in the rooms, what each cabin says about its owner, and
+the use of the archived text for Mbeki's letter. These are the team's characters.
+
+**What the team must be able to explain:** why a door that is shut saves drawing the room behind it; how
+four pistons a quarter of a cycle apart make a wave; why steam is one draw call however many puffs there
+are (instancing); why the rooms share sheets of lettering and pictures instead of having one each.
+
 ## Session 2026-12-11 to 2026-12-13 (Claude Code, model Claude Fable 5.2): the completion pass
 
 **What the team asked for:** one pasted brief ("Final competition-ready completion"): fix the

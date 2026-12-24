@@ -99,6 +99,8 @@ for (const tier of TIERS) {
     if (fresh && cpu > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: cpu });
     if (fresh) await page.goto(LEGACY ? `${BASE}?newGame=1&skipIntro=1&tier=${tier}&seed=7` : `${BASE}?beat=${beat}&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction((legacy) => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && (legacy || window.__DEBUG__.flow.director?.free), LEGACY, { timeout: 240000, polling: 250 });
+    // Five minutes with no key pressed plays the secret ending (IdleWatch.ts), and one page is open longer than that.
+    await page.keyboard.press('ShiftLeft');
     await page.evaluate(({ x, z, yaw }) => {
       const p = window.__DEBUG__.engine.getCurrentScene().player;
       p.rig.position.set(x, 0, z);

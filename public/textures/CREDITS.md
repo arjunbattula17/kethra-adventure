@@ -27,6 +27,9 @@ source; deterministic seed, so re-running the tool reproduces it). It replaced N
 "An Elsewhere Starfield", whose only repo-sized download (1024x512) was too JPEG-compressed
 to survive being the whole sky.
 
+`cctv/cctv.jpg`, the pictures on Security's monitors, is twelve stills of this game's own rooms,
+taken from the running game by `tools/bake-cctv.mjs` (no external source).
+
 Everything in `planets/` is derived from **[Solar System Scope](https://www.solarsystemscope.com/textures/)
 textures** (licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), themselves based on
 NASA elevation and imagery data): `2k_earth_clouds`, `2k_venus_surface`, `2k_mars`, `2k_jupiter`,

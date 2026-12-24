@@ -6,6 +6,43 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Living engines and finished rooms: two working drives, the crew in cold sleep, and a room behind every door (2026-12-23)
+
+Details: DECISIONS D-55. Branch `feat/engines-and-rooms`, from the end of `integration/whole-ship-final`
+(`79c6f02`). Not pushed, not merged, not deployed. Pictures: `docs/screens/engines-and-rooms/index.html`.
+- **What changed for a player:** the two engine rooms have drives that run: four pistons in a wave, a
+  core that flares as they land, steam, a big release every fourth cycle, a catwalk to climb to, and a
+  sound that comes through the hold's doorways as a heartbeat. The six sealed doors are gone. Eight
+  rooms open as you walk up to them: the Med Bay, Security, a Staff Room, the Crew Quarters, the Survey
+  Office, Life Support, Comms and the Deflectors. Each has things to sit in, read or work. The Med Bay
+  matters most to the story: Carrow and Mbeki are in two cold-sleep capsules and both are critical,
+  and the third capsule is yours. Having seen that, the crew panel at the helm says so too.
+- **What did not change:** the three levels, their puzzles, the story's beats and the endings. No level
+  needs any of these rooms, and in the blackout their doors have no power.
+- **Why:** the engine rooms were one glowing drum behind bars, six doors led nowhere, and the Bridge,
+  the Turret Bay, Electrical and the hold were half empty.
+- **Measured on an Intel laptop:** all 30 views inside both draw budgets (worst on Performance: 148 calls of
+  150, 147k triangles of 150k). On Performance the rooms that existed before run as they did, and the engine
+  rooms hitch less than they did. No room is under 1.5 things to 10 m² (seven were thin). No shader is built
+  once the player has control. New game takes no longer; Continue takes about 2 s longer on that laptop.
+  [sourced: docs/PERF_LOG.md, 2026-12-23]
+- **Still open:** no person has played it. A few frames in 200 pass 50 ms in four of the new rooms and the
+  engine rooms on that laptop, as in the rest of the ship. On Quality there, the slowest frames in the aft
+  half got slower. `tools/save-check.mjs` fails four checks, and did before this work.
+- **Rubric line:** environment design and storytelling (the crew are now people whose cabins, mugs and
+  letters can be found), sound design (made in code, no recordings), technical skill (every room inside
+  the draw budget with no new permanent light).
+- **For the team to check:** twenty choices the brief left open are listed in D-55. The ones most worth a
+  look: the crew's cabins and what they say about each person, ORION's new lines in
+  `src/content/strings.ts`, and Mbeki's letter, which reuses the archived text word for word.
+- **To a judge, in two sentences:** "Every door on the ship used to be a painting of a door, so we built
+  the rooms behind them and put the story in the objects: you find out how bad things are by walking up
+  to two people asleep in capsules, not by reading a log. To keep that running on a school laptop, all
+  eight rooms share four sheets of lettering and pictures, nothing is drawn until its door opens, and we
+  wrote a tool that counts how full each room is so that none was left bare."
+
+---
+
 ## Completion pass: the Performance setting inside its draw budget everywhere, a lock that luck seldom opens (2026-12-13)
 
 Details: DECISIONS D-54. Branch `integration/whole-ship-final`, pushed to origin, with the local

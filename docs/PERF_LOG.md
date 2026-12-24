@@ -4,6 +4,139 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-23 · Two engines that run and eight rooms more: every view still inside both budgets (DECISIONS D-55)
+
+An Intel laptop (i5-1035G1 with its built-in Intel UHD graphics, the class of machine the Performance
+setting is for), installed Chrome, headless, vsync on, 1366 × 768, `tools/perf-wake.mjs --one-page
+--seconds=5`, one browser at a time. "Before" is `79c6f02`, "now" is this branch, measured the same
+evening on the same machine. Each view turns a full circle. Budgets: Performance 150 calls and 150k
+triangles, Quality 350 and 300k.
+
+**Performance, at the laptop's own speed.**
+
+| View | Calls now: avg / peak | Triangles now: avg / peak | p50 / p95 ms, before | p50 / p95 ms, now | Over 50 ms, before | Over 50 ms, now (longest) |
+|---|---|---|---|---|---|---|
+| watch-dark | 103 / 127 | 97k / 115k | 27 / 59 | 25 / 56 | 17/171 (78) | 16/176 (82) |
+| watch | 102 / 128 | 98k / 119k | 24 / 54 | 25 / 56 | 16/183 (63) | 17/177 (75) |
+| watch-pass | 72 / 148 | 70k / 139k | 22 / 60 | 25 / 64 | 19/183 (90) | 18/175 (84) |
+| commons-dark | 43 / 72 | 43k / 57k | 18 / 40 | 18 / 44 | 5/248 (61) | 4/246 (65) |
+| commons-entry | 65 / 147 | 65k / 142k | 21 / 62 | 22 / 60 | 15/187 (92) | 17/185 (95) |
+| commons-middle | 47 / 87 | 45k / 63k | 18 / 36 | 18 / 43 | 2/248 (66) | 6/224 (73) |
+| commons-aft | 49 / 70 | 50k / 106k | 19 / 45 | 18 / 42 | 8/224 (83) | 7/233 (80) |
+| fore-spine | 36 / 56 | 29k / 78k | 19 / 39 | 20 / 53 | 6/222 (83) | 11/201 (89) |
+| fore-corridor | 44 / 71 | 29k / 68k | 26 / 59 | 25 / 44 | 10/181 (100) | 9/184 (113) |
+| fore-corridor-port | 37 / 61 | 19k / 44k | 20 / 31 | 21 / 39 | 4/219 (92) | 6/188 (111) |
+| bridge | 34 / 55 | 19k / 54k | 18 / 42 | 19 / 45 | 5/228 (108) | 7/217 (120) |
+| turret-bay | 41 / 50 | 31k / 38k | 20 / 34 | 23 / 47 | 3/222 (105) | 8/189 (165) |
+| port-passage | 35 / 67 | 24k / 59k | 20 / 43 | 20 / 52 | 5/215 (79) | 10/200 (99) |
+| electrical | 27 / 37 | 21k / 58k | 18 / 43 | 20 / 50 | 5/236 (77) | 11/209 (98) |
+| aft-spine | 48 / 71 | 52k / 83k | 22 / 42 | 36 / 55 | 8/199 (92) | 9/138 (134) |
+| cargo | 48 / 69 | 77k / 114k | 23 / 63 | 32 / 55 | 13/194 (91) | 10/154 (90) |
+| port-engine | 47 / 66 | 81k / 122k | 19 / 53 | 34 / 43 | 13/216 (96) | 5/149 (62) |
+| stbd-engine | 48 / 65 | 83k / 132k | 20 / 50 | 29 / 37 | 10/212 (116) | 1/177 (52) |
+| port-link | 26 / 50 | 22k / 73k | 19 / 44 | 19 / 37 | 8/211 (124) | 2/212 (89) |
+| stbd-link | 28 / 52 | 23k / 72k | 18 / 53 | 20 / 40 | 14/218 (81) | 3/205 (59) |
+| drive-core | 41 / 84 | 52k / 146k | 22 / 49 | 23 / 40 | 9/195 (78) | 4/192 (73) |
+| med-bay | 35 / 39 | 28k / 37k | new | 28 / 40 | new | 0/182 (50) |
+| med-bay-capsules | 31 / 33 | 31k / 34k | new | 26 / 38 | new | 0/188 (46) |
+| security | 26 / 30 | 20k / 21k | new | 22 / 25 | new | 0/227 (27) |
+| staff-room | 35 / 58 | 44k / 74k | new | 24 / 50 | new | 9/201 (88) |
+| crew-quarters | 31 / 45 | 32k / 64k | new | 21 / 42 | new | 8/212 (74) |
+| survey | 36 / 61 | 41k / 82k | new | 23 / 45 | new | 8/200 (94) |
+| life-support | 39 / 72 | 45k / 88k | new | 28 / 38 | new | 0/181 (48) |
+| comms | 34 / 69 | 32k / 51k | new | 23 / 39 | new | 6/202 (79) |
+| deflectors | 34 / 61 | 18k / 27k | new | 24 / 36 | new | 0/199 (45) |
+
+- **Counts.** All 30 views are inside both budgets. The most calls are at the Watch Room passage (148),
+  the most triangles in the Drive Core (146k). Not in the table: the outboard walkway of the starboard
+  engine room draws 147k, looking through both engine rooms at once.
+- **Times.** The 21 views that existed before are where they were: the middle p95 is 45.2 ms (44.7
+  before) and 4.5 % of frames take over 50 ms (4.4 % before). The engine rooms draw more and hitch less:
+  p95 43 and 37 ms, from 53 and 50. The aft spine got slower (p50 22 to 36 ms): from its middle the Med
+  Bay and Security stand open on either side.
+- **Over 50 ms.** The brief asks for no such frame in a new room or an engine room. The Med Bay,
+  Security, Life Support and the Deflectors have none. The Staff Room, the Crew Quarters, the Survey
+  Office and Comms have 6 to 9 in 200, as the view turns out through their door, and the engine rooms 1
+  and 5. The original ship's own rooms have them at the same rate on this laptop. A processor profile
+  of the slow frames at the Staff Room's door: two thirds of the time the page is waiting for the
+  graphics chip, and no one piece of code stands out in the rest. So this is not met, and it was not met
+  before.
+- **At 6× slower.** Asked for by the brief, but on this laptop that is far slower than any school
+  machine: every view of both builds runs at 4 to 20 frames a second. The counts are the same and the
+  two builds are level (`p95`, Performance, the Commons' middle: 109 ms before, 97 now; the port engine
+  94 and 127; the new rooms 73 to 183).
+
+**Quality, at the laptop's own speed** (the game does not choose this setting here by itself).
+
+| View | Calls: avg / peak | Triangles: avg / peak | p50 / p95 ms, before | p50 / p95 ms, now |
+|---|---|---|---|---|
+| watch-dark | 144 / 167 | 150k / 189k | 81 / 151 | 76 / 155 |
+| watch | 143 / 170 | 151k / 183k | 71 / 149 | 76 / 150 |
+| watch-pass | 122 / 205 | 103k / 191k | 63 / 145 | 66 / 174 |
+| commons-dark | 130 / 310 | 118k / 219k | 58 / 80 | 59 / 92 |
+| commons-entry | 112 / 222 | 97k / 198k | 64 / 134 | 71 / 137 |
+| commons-middle | 140 / 341 | 123k / 236k | 67 / 77 | 63 / 85 |
+| commons-aft | 114 / 179 | 99k / 171k | 71 / 84 | 60 / 66 |
+| fore-spine | 80 / 111 | 52k / 122k | 61 / 72 | 59 / 66 |
+| fore-corridor | 90 / 163 | 57k / 150k | 67 / 73 | 63 / 72 |
+| fore-corridor-port | 73 / 130 | 29k / 61k | 60 / 70 | 61 / 74 |
+| bridge | 67 / 126 | 33k / 78k | 51 / 73 | 65 / 80 |
+| turret-bay | 66 / 88 | 42k / 51k | 58 / 66 | 62 / 70 |
+| port-passage | 73 / 143 | 43k / 105k | 60 / 71 | 66 / 73 |
+| electrical | 51 / 74 | 33k / 65k | 55 / 64 | 62 / 71 |
+| aft-spine | 98 / 167 | 76k / 115k | 62 / 68 | 75 / 113 |
+| cargo | 99 / 168 | 119k / 180k | 63 / 71 | 64 / 129 |
+| port-engine | 89 / 134 | 112k / 175k | 60 / 69 | 72 / 109 |
+| stbd-engine | 89 / 134 | 113k / 176k | 63 / 77 | 71 / 104 |
+| port-link | 56 / 94 | 45k / 117k | 56 / 70 | 57 / 98 |
+| stbd-link | 57 / 96 | 44k / 119k | 57 / 66 | 62 / 109 |
+| drive-core | 92 / 184 | 96k / 263k | 61 / 68 | 61 / 122 |
+| med-bay | 51 / 59 | 36k / 37k | new | 76 / 114 |
+| med-bay-capsules | 45 / 47 | 34k / 34k | new | 67 / 107 |
+| security | 43 / 50 | 20k / 22k | new | 61 / 70 |
+| staff-room | 77 / 166 | 73k / 139k | new | 66 / 73 |
+| crew-quarters | 54 / 86 | 46k / 75k | new | 64 / 72 |
+| survey | 77 / 169 | 65k / 134k | new | 68 / 77 |
+| life-support | 40 / 51 | 30k / 102k | new | 62 / 94 |
+| comms | 68 / 153 | 44k / 93k | new | 61 / 87 |
+| deflectors | 57 / 102 | 20k / 34k | new | 66 / 98 |
+
+- All 30 views are inside both budgets. The most calls are in the Commons' middle (341; it read 352 to
+  366 on 2026-12-13), the most triangles in the Drive Core (263k).
+- **Slower in the aft half.** Typical frames are as they were, but the slowest 1 in 20 there now take 92 to
+  131 ms, from 66 to 85 (the aft spine, the hold, the engine rooms, the links and the Drive Core; measured
+  twice on each build, by turns). Switching parts off one at a time in the hold found no single cause:
+  the readings drift by half as the chip heats, and hiding the steam or any one of the new meshes did
+  not bring them down. Neither build is smooth on this setting here (over 85 % of frames are past 50 ms on
+  both). A machine with its own graphics card, which is what the setting is for, has not been measured.
+
+**Shader programs.** 124 on Performance, from 110: seven new kinds of surface in the game's two lighting
+versions, most of them things drawn many at a time (pistons, bubbles, chains). From New game, programs are
+made on the title, in the black hole, in the opening and while waking, as before, and **none once the
+player has control**, including walking into all 23 rooms. The same on both builds.
+
+**Building the ship.** Eight rooms and two engines took the zones' build from 1.3 s to about 4 s here, and
+it is now about 2.5 s: merging copied each shape with `clone()`, which builds a whole default tube or
+extrusion and throws it away (over a second of it); it copies the buffers now. A material's signature is
+worked out once a pass, and a sign over several doors is painted once. Every still mesh is byte for byte
+what it was. Continue and the level select take about 2 s longer than before (12.7 s against 10.4 s here).
+New game does not: the player has control 42.9 s after the black hole starts, from 42.2 s, because the
+ship is built behind the opening.
+
+**Found by measuring.**
+
+- A canvas that is painted again while the game runs, or drawn from, costs 40 to 60 ms each time on this
+  chip if Chrome keeps it on the graphics card. The Med Bay's monitors did. They are kept in ordinary
+  memory now (`PAINT_CONTEXT`).
+- Just inside a door that opens by itself the whole of the room beyond was drawn: 137 calls at the Staff
+  Room's door, now 59 (`zoneSight.ts`; compared pixel by pixel at every door).
+- Seen here, not caused here, not fixed: 10 to 13 s after boarding the whole game stands still once for 0.8
+  to 0.9 s on this laptop, on both builds, as the full lighting programs made in the background are drawn
+  with for the first time (`prepare.ts`, `upgradeQuickLights`). Under load it passed 1.5 s, and the
+  end-to-end test took it for a player stuck on a table.
+- `perf-wake --one-page` measures all the views in one page. It presses a key at each: five minutes
+  without one plays the game's secret ending, which is what stopped the first Quality sweep.
+
 ## 2026-12-13 · The Performance tier inside its count budgets in all 23 views: static meshes merged by material across the ship, drawn part by part (DECISIONS D-54)
 
 Dev PC (RTX 4060), installed Chrome, headless, vsync on, `tools/perf-wake.mjs --seconds=4`, all 23

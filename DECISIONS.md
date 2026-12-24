@@ -1755,11 +1755,12 @@ commit adds only documents and the test repair above).
   lock, `cba7558` the two interface fixes). The lock's rule alone: set `BYPASS.NEAR_MISS` to
   `Infinity` in `src/content/tuning.ts`.
 
-### D-55 · CHANGE · Living engines and finished rooms: two working drives, a Med Bay with the crew in it, and a room behind every door — *In progress, 2026-12-23, branch feat/engines-and-rooms (from `79c6f02`; not pushed, not merged)*
+### D-55 · CHANGE · Living engines and finished rooms: two working drives, a Med Bay with the crew in it, and a room behind every door — *Done, 2026-12-23, branch feat/engines-and-rooms (from `79c6f02`; not pushed, not merged)*
 
 The brief ("Living engines and finished rooms") asks for the two engine rooms to become machinery
 and for every sealed, empty or thin room to be finished, all of it optional to visit. This is the
-plan as written after inspecting the ship; what changed on the way is under "Defaults chosen".
+plan as written after inspecting the ship, then what was built, what was decided on the way and what
+was measured.
 
 **What was there.** Sixteen zones from one table (`shipLayout.ts`). Each engine was one static
 glowing drum behind bars, looked at from a railed strip. Six doors (Infirmary, Security, Survey
@@ -1789,8 +1790,125 @@ textures; `tools/room-density.mjs`; `tools/capture-rooms.mjs`.
 | security | −13.2 … −1.2 | 40 … 48 | 4 | aft spine, starboard side |
 | staffRoom | −1.2 … 10.8 | 12 … 22 | 4 | Commons, starboard wall, forward |
 | survey | −1.2 … 10.8 | 22 … 32 | 4 | Commons, starboard wall |
-| crewQuarters | −39.2 … −25.2 | 28 … 38 | 4 | Commons, port wall, by the crew lockers |
+| crewQuarters | −39.2 … −25.2 | 28 … 36 | 4 | Commons, port wall, by the crew lockers |
 | lifeSupport | −45.2 … −33.2 | 12 … 20 | 6 | port passage, its port end |
 | comms | −41.2 … −33.2 | −4 … 4 | 5 | fore corridor, its port end |
 | deflectors | −13.2 … −6.8 | 4 … 12 | 6 | fore corridor, aft side, starboard end |
+
+**What was built.**
+
+- *The drives.* A cycle is a wave of four piston strokes 1.6 s long. The core flares as each lands,
+  most at the last, and every fourth cycle the pressure stack opens: steam to the ceiling, a surge in
+  the sound and in the view. Steam is one instanced mesh of 200 sprites at most to a room. With the
+  ship's power out a drive idles at 5.6 s a cycle with a fifth of its stroke, and never vents. The
+  engines have a voice made in code: a turbine, a knock per stroke and the release, muffled more by
+  each doorway in between, and silent on the Bridge.
+- *The rooms.* Med Bay (Carrow and Mbeki asleep and critical; the third capsule is the player's own,
+  open), Security, Staff Room, Crew Quarters, Survey Office, Life Support, Comms and Deflectors, each
+  with a landmark lit from its doorway and one to five things to press E at. Looking at a capsule sets
+  `medbay_seen`, and the crew panel at the helm then reads COLD SLEEP · CRITICAL.
+- *The older rooms.* The new density tool found seven thin: the Bridge, the Turret Bay, Electrical,
+  the hold and both engine rooms by their count, the Commons by a 60 m² empty floor. All were filled
+  (`zones/dressing.ts`), with one thing to read in each.
+
+**Defaults chosen.** The brief said to choose, note it and carry on. For the team to check:
+
+1. The drives lie fore and aft, not across: the room is entered from its side, and this shows the whole
+   machine from the doorway.
+2. The starboard engine runs 0.3 of a cycle behind the port one, so that from the hold between them
+   the two are a heartbeat, as the brief asked.
+3. The catwalk can be walked, with a ladder at each end. A ladder is climbed only by facing it, so
+   walking past its foot does nothing.
+4. The Camera shake slider scales every shake in the game, not only the engine rooms'. It starts at
+   60 %. Reduced motion turns shake off whatever it says.
+5. In the blackout an engine's core still glows faintly: it is the one thing aboard with its own fuel.
+6. No door is sealed any more. The eight new ones have no power in the blackout and are shut and dark;
+   with the power back they open to anyone who walks up.
+7. The Infirmary's sign now reads MED BAY.
+8. The Deflectors' door moved from the end of the fore corridor to its aft wall, so that the room fits
+   beside the fore spine. The corridor's fire point moved to the end wall.
+9. The Commons' fourteen crew lockers are seven: the Crew Quarters' door is where the others stood.
+10. The Crew Quarters are 14 × 8 m with cabins about 4.5 × 3.7 m, smaller than first planned, to clear
+    the Med Bay.
+11. Carrow's capsule is the middle one. The capsules are built a tenth larger than life: at true size
+    they looked small from the doorway.
+12. The brief speaks of a helm crew-status panel "from the storyline". There was none, so it is new.
+13. "Brings its screen to the front" (Med Bay, Survey Office, Security, Comms) is done by moving the
+    player's eye up to the thing, not by a panel over the view. E or any walking key gets up.
+14. Mbeki's letter is the archived one, word for word.
+15. The ship's clock starts at 23 · 06:12, day 23 of the voyage.
+16. Security's eight monitors go round twelve stills taken from the finished rooms
+    (`tools/bake-cctv.mjs`). None is live: each live one would cost a second drawing of a room.
+17. New lines for ORION where the brief gave none: the staff board, the bunk, the chart, the filters,
+    the deflector banks, the herbs, the breaker, the plot, the tally and the loader. All are in
+    `content/strings.ts` under `orion.` and are short.
+18. The two doors off the aft spine face each other, so both open as a player passes between them.
+19. How density is counted: things over 0.3 m across, pieces that touch counted as one, against the
+    floor's area; and the largest empty rectangle once two metres of lane is kept from every doorway
+    to every other. The tool's header has the whole rule.
+20. A door that opens by itself has half its frame in each room. From a step inside, only what the
+    doorway really shows is drawn (`zoneSight.ts`): the Staff Room's view fell from 137 draw calls to 59.
+
+**Measured** [sourced: docs/PERF_LOG.md, 2026-12-23, an Intel UHD laptop].
+
+| | Before | Now |
+| --- | --- | --- |
+| Views inside the Performance budget (150 calls, 150k triangles) | 21 of 21 | 30 of 30 (worst 148 and 147k) |
+| Views inside the Quality budget (350 calls, 300k triangles) | the Commons' middle at its edge | 30 of 30 (worst 341 and 263k) |
+| Frames over 50 ms in the views that existed before, Performance | 4.4 % | 4.5 % |
+| Shader programs made once the player has control, from New game | 0 | 0 |
+| New game: control after the black hole starts | 42.2 s | 42.9 s |
+| Continue, or a level from the title | 10.4 s | 12.7 s |
+
+How full each room is (`tools/room-density.mjs`; thin is under 1.5 things to 10 m², or more than 30 m²
+empty in one piece):
+
+| Room | Things to 10 m²: before, now | Largest empty patch, m²: before, now |
+| --- | --- | --- |
+| Watch Room | 2.14, 2.14 | 18.0, 18.0 |
+| Commons | 2.52, 2.59 | **60.0**, 24.8 |
+| Bridge | **0.83**, 1.51 | **47.5**, 16.9 |
+| Turret Bay | **0.73**, 1.87 | **40.3**, 16.5 |
+| Electrical | **0.94**, 1.56 | 27.0, 10.1 |
+| Cargo Hold | **1.05**, 1.52 | 15.0, 13.8 |
+| Port and starboard engine | **0.26**, 1.93 | 4.0, 7.3 |
+| Drive Core | 2.45, 2.45 | 20.1, 20.1 |
+| Med Bay | new, 1.85 | new, 20.2 |
+| Security | new, 1.77 | new, 14.6 |
+| Staff Room | new, 2.25 | new, 14.4 |
+| Crew Quarters | new, 2.05 | new, 25.4 |
+| Survey Office | new, 1.75 | new, 22.3 |
+| Life Support | new, 1.77 | new, 8.0 |
+| Comms | new, 1.88 | new, 13.1 |
+| Deflectors | new, 2.73 | new, 9.8 |
+
+**Checked on the finished build.** Types and build clean. `collision-check` 140 of 140 (every room's floor
+can be reached and left, every seat got up from), `test-rooms` 92, `test-engine-room` 25, `test-engine`,
+`test-aft-check` 39, `test-wake-flow` 109, `test-levels`, `test-title` 55, `test-opening-skip` 15,
+`test-resilience` 8, `test-hidden` 31, `test-low-merge` 70 (4,752 views drawn twice and compared), the
+three puzzles' rules, `test-endings`, smoke 6 of 6 and the stress suite 3 of 3, with no console error.
+
+- On this laptop two or three tests that go by the clock failed once when others ran beside them, and passed
+  when run alone. They are counted as passing.
+- `test-low-merge` first reported the engine rooms: it judged their small parts from the ship's origin,
+  not from the eye. The test was wrong and is corrected. `perf-wake` and the stress suite were changed
+  as well (all the views in one page; one game at a time).
+- `save-check` fails four of its fourteen checks, and fails the same four on `79c6f02`: it opens the game
+  at `?beat=doorA` and expects that link to load a save, which it no longer does. Left for the team.
+- `test-wake-flow --timing` reads 4:44 on this laptop, over the 4:30 it allows (4:21 on the team's
+  desktop for the build before). The walks are all inside their 15 s. The owner's answer, 2026-12-23: only
+  a minimum matters.
+
+**Not met, or not done.**
+
+- "No frame over 50 ms" in the Staff Room, the Crew Quarters, the Survey Office, Comms and the engine
+  rooms, on this laptop: 1 to 9 frames in 200. The original ship's rooms have them at the same rate.
+- On Quality, on this laptop, the slowest 1 in 20 frames in the aft half take 92 to 131 ms, from 66 to 85.
+  Typical frames are unchanged, and the game does not pick that setting here. Not measured on a machine
+  with its own graphics card.
+- Found, and there before: on this laptop the game stands still once, for 0.8 to 0.9 s, 10 to 13 s after
+  boarding, as the full lighting is switched on (docs/PERF_LOG.md). Not changed.
+- No person has played it.
+- LORE.md still puts the cold-sleep berths in "section 4-B (sealed behind the breach)". The brief puts them
+  in the Med Bay. LORE.md is the team's and was not changed.
 
