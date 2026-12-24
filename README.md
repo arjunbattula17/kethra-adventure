@@ -9,12 +9,11 @@ the next.
 
 This is the whole ship (DECISIONS D-50 to D-53), on the branch `integration/whole-ship-final`
 (`feat/whole-ship` with the aft check, the readiness pass and master's two-step tutorial merged
-in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones, and since then of
-twenty-four. The branch `feat/engines-and-rooms` (D-58) adds eight rooms to look round, all optional, and
-two engines that run, on top of the arcade cabinet (D-55) and ORION's walking frame (D-56).
-The three-level planet game before
-that is kept whole at the tag `archive/full-game-2026-12` and the branch `archive/full-game`, and
-its source is in `src/archive/`, out of the build.
+in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones. Since then it has
+gained the arcade cabinet (D-55), ORION's walking frame (D-56), one ship for the title, the opening and the
+ending (D-57), and two engines that run with eight more rooms to look round, all optional (D-58): twenty-four
+zones. The three-level planet game before that is kept whole at the tag `archive/full-game-2026-12` and the
+branch `archive/full-game`, and its source is in `src/archive/`, out of the build.
 
 ## Play locally
 ```
@@ -69,7 +68,8 @@ node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, redu
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole
 ```
 Measurement and looking: `perf-wake.mjs` (draw calls, triangles and frame time for every view of
-the ship, on Performance at 6× slower and on Quality), `ship-count.mjs` (each zone's meshes),
+the ship, on Performance at 6× slower and on Quality), `budget-scan.mjs` (draw calls and triangles from
+everywhere a player can stand, against the budgets), `ship-count.mjs` (each zone's meshes),
 `ship-plan.mjs` (draws and checks the floor plan), `ship-probe.mjs` (one view, with its cost),
 `capture-ship-tour.mjs` (the whole ship in pictures, lit and dark, with the title, each puzzle and
 the ending: `docs/screens/ship-tour/index.html`), `capture-rooms.mjs` (the engine rooms and the eight

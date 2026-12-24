@@ -4,6 +4,46 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-24 · Both budgets from anywhere in the ship, not only from thirty views (DECISIONS D-58)
+
+The entry below measures thirty views, and all fit. With the arcade cabinet merged in, the place a player
+stands at it was tried as well, and took 194 draw calls and 208k triangles on Performance, against 150 and
+150k. `master`, without the new rooms, takes 191 and 191k there. So the whole ship was counted, not timed:
+`tools/budget-scan.mjs` stands the player on a 2 m grid over every zone and draws the ship at 24 headings.
+
+| Performance (150 calls, 150k triangles) | Places | Over the calls | Over the triangles | Most calls | Most triangles |
+|---|---|---|---|---|---|
+| `master` at `adc3dc3` | 560 | 47 | 45 | 210 | 195k |
+| This branch before (`c7b957f`) | 766 | 47 | 53 | 205 | 212k |
+| Now | 766 | 0 | 0 | 150 | 143k |
+
+What each step took off, at the worst place left at the time (the starboard half of the Commons, looking
+forward through the Watch Room's doorway and the port passage at once):
+
+| Step | Places over the calls | Most calls | Most triangles |
+|---|---|---|---|
+| A room's walls count as in view only from the side its doorway is on; its one-off things only where a plan square of them shows between the jambs and under the doorway's head; the turret's idle effects hidden | 15 | 167 | 157k |
+| What moves goes by its own bounds, not a guess of 2 m round where it was built | 11 | 161 | 156k |
+| One draw for the painted surfaces of the whole ship | 1 | 153 | 157k |
+| A plate wider than 4 m is its own part, not part of the small things beside it | 1 | 153 | 154k |
+| Parts tried against the view by box, not by ball; 0.3 m of margin, from 1 m | 1 | 153 | 143k |
+| A crack of a doorway under 2.5 degrees left dark, from 2 | 0 | 150 | 143k |
+
+Finding what is in view takes 0.25 ms a frame while turning. Checked by drawing 6,192 views from 43 places
+as the game does and with every room in sight whole (`tools/test-low-merge.mjs`): the same but for lines one
+pixel wide between panels.
+
+**Quality is not quite there.** Its budget is 350 calls and 300k triangles. Six of the 766 places, all in the
+aft half of the Commons and the doorway behind it, looking forward, take 355 to 374 calls; `master` has
+twelve of 560, up to 378. None is over the triangles (at most 264k). Seven rooms show from there at once,
+two of them through a crack a degree wide, and on Quality those are drawn. `budget-scan.mjs high` fails on
+these six. The game picks Quality only where the graphics card is strong.
+
+**Frame times did not move.** Seven views, a 5 s turn each, the three builds in turn, four rounds, the last
+two in the opposite order, since the laptop slows as it warms: 9.3 % of frames over 50 ms on `master`, 10.2 %
+on the branch before and 10.5 % now, with medians of 24, 26 and 26 ms. On this laptop these views are
+not held up by their draw calls. The budget is for machines that are.
+
 ## 2026-12-23 · Two engines that run and eight rooms more: every view still inside both budgets (DECISIONS D-58)
 
 An Intel laptop (i5-1035G1 with its built-in Intel UHD graphics, the class of machine the Performance

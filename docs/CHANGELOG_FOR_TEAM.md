@@ -9,8 +9,8 @@ Measured numbers cite their files; the rest is description.
 ## Living engines and finished rooms: two working drives, the crew in cold sleep, and a room behind every door (2026-12-23)
 
 Details: DECISIONS D-58. Branch `feat/engines-and-rooms`, from the end of `integration/whole-ship-final`
-(`79c6f02`), pushed; `master`, with the arcade and ORION's walking frame, merged into it. Not merged into
-`master`. Pictures: `docs/screens/engines-and-rooms/index.html`.
+(`79c6f02`), with the arcade, ORION's walking frame and the one ship merged into it; merged into `master` on
+2026-12-24, so the production site has it. Pictures: `docs/screens/engines-and-rooms/index.html`.
 - **What changed for a player:** the two engine rooms have drives that run: four pistons in a wave, a
   core that flares as they land, steam, a big release every fourth cycle, a catwalk to climb to, and a
   sound that comes through the hold's doorways as a heartbeat. The six sealed doors are gone. Eight

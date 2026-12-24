@@ -29,7 +29,9 @@ sunlight on new floors), and found by measuring that small repainted screens wer
 
 Then, asked to merge `master` into the branch, it made the new rooms, the arcade cabinet and ORION's
 walking frame work as one ship: ORION can be taken into every room, and its remark in each of the eight was
-written by the AI in the voice it already had.
+written by the AI in the voice it already had. Doing so it found that the draw budget was broken at the
+arcade cabinet, on `master` as well; it counted the whole ship from a grid and brought all of it inside. It
+also found and mended a fault that left ORION standing for good after some walks (2026-12-24).
 
 **New assets:** none from outside. One picture file was added, `public/textures/cctv/cctv.jpg`, which is
 the game's own rooms photographed by a tool. Every sign, map, print and screen is drawn in code, and
