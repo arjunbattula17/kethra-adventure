@@ -4,6 +4,46 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-24 · What the cutscenes cost to draw, beside the black hole (DECISIONS D-62)
+
+Counted and timed in a cloud container with no graphics card, on Chrome's software renderer (SwiftShader), at
+1366x768, by `tools/perf-cutscenes.mjs`. The counts are the same on any machine. **The times are not frame rates**: a
+processor is doing a graphics card's work, and they only compare one scene with another. No frame rate has been measured on
+a real card, and none is claimed.
+
+Performance. New game's black hole, which is unchanged, takes 923 ms a frame here, with 28 draw calls and 106k triangles.
+
+| Scene | Frame before | Frame now | Of the black hole's | Draw calls before | Draw calls now | Triangles now |
+|---|---|---|---|---|---|---|
+| Cold Start | 165 ms | 293 ms | 0.32 | 11 | 18 | 44k |
+| Waking | 1,882 ms | 1,647 ms | 1.78 | 97 | 127 | 93k |
+| Every light returning | 1,079 ms | 1,075 ms | 1.16 | 42 | 44 | 45k |
+| Taking the flight seat | 694 ms | 921 ms | 1.00 | 16 | 19 | 10k |
+| Setting off | 179 ms | 294 ms | 0.32 | 18 | 21 | 100k |
+| Reaching Kethra | 1,073 ms | 1,137 ms | 1.23 | 17 | 19 | 95k |
+| Back aboard | 778 ms | 813 ms | 0.88 | 30 | 35 | 21k |
+| The helm | 276 ms | 349 ms | 0.38 | 22 | 24 | 7k |
+| The asteroid strike | 1,601 ms | 1,389 ms | 1.50 | 44 | 52 | 23k |
+| Smooth Ride | 129 ms | 259 ms | 0.28 | 19 | 29 | 84k |
+| Rough Trip | | 279 ms | 0.30 | | 30 | 84k |
+| No Hints Left | | 252 ms | 0.27 | | 29 | 84k |
+| Stranded | | 139 ms | 0.15 | | 29 | 84k |
+
+Medians. Aboard there are only 4 to 13 drawn frames a scene to go by, and the same build's times move by a tenth or two
+from run to run; what costs there is the room. The budgets are 80 calls outside and 150 aboard.
+
+Quality, the dearest settings:
+
+| Scene | Frame before | Frame now | Of the black hole's (1,141 ms) | Draw calls before | Draw calls now |
+|---|---|---|---|---|---|
+| Cold Start | 582 ms | 637 ms | 0.56 | 21 | 28 |
+| Waking | 2,354 ms | 2,567 ms | 2.25 | 141 | 143 |
+| Every light returning | 1,359 ms | 1,275 ms | 1.12 | 60 | 73 |
+| Smooth Ride | 234 ms | 566 ms | 0.50 | 29 | 39 |
+| No Hints Left | | 568 ms | 0.50 | | 39 |
+
+Outside a cutscene nothing of this is drawn: `tools/budget-scan.mjs low` still finds no place aboard over 150 calls or 150k triangles.
+
 ## 2026-12-24 · The guide trail: one draw call, and next to nothing a frame (DECISIONS D-61)
 
 Counted and timed in a cloud container with no graphics card (Chrome's software renderer): the counts are the

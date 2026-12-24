@@ -2535,3 +2535,103 @@ are mended, and all but ORION's feet and the furniture have a check of their own
   there too, where six places were already over (D-58).
 - Frame rates on a real graphics card have not been measured with it.
 - **To undo:** `git revert -m 1` of the commit on `master` that merged it takes all of it out at once.
+
+### D-62 · CHANGE · Every cutscene brought up to New game's black hole — *Done 2026-12-24 on `master`, at the owner's word; reversible*
+
+The owner asked for it: "Bring every cutscene in this game up to the quality of our best one, or past it." The
+best one is the ship pulled into the black hole after New game (`src/galaxy/title/singularity/`). Side by side
+with it, no cutscene was to look like it came from a cheaper game; each was to have a light, a mood and a moment
+of its own, and no black holes pasted into the others; camera moves were to feel directed; and the story, the
+captions, the skips, the saves and the play were to stay as they were. The black hole itself is untouched but for
+one word: its sound's buffers are exported, so that the others can be made of the same noise and the same hall.
+
+**What they were next to it, and what each is now.** Pictured before and after in `docs/screens/cutscenes/`.
+
+| Scene | Its biggest gap | Its own moment now |
+|---|---|---|
+| Cold Start, the opening | Grey ship on a black sky with no light source in it; the white sky was a wash | The sky opens to one white and the Wren is a black shape on it. When the dark comes back it is another sky, green, with another star. The engines' three coughs are seen, and the last move goes in to the one lit window |
+| Waking on the deck | A CSS blur over a dark room | Eyelids that open unevenly on a doubled picture; cold light from the window against one red lamp; the lamp overhead spits as the head rolls under it; the console breathing red, by itself, before the game begins |
+| Every light returning | A fade up in one frame | The breakers throw themselves down the wall, each harder than the last, and leave their cabinets lit. The view comes to rest on a dark doorway, nothing happens for a moment, and then every lamp in the ship strikes |
+| Taking and leaving a seat | A slide from one place to another | A body doing it: the head first, the weight dropped the last of the way. Out of the Flight Bay's dome there are rocks close enough to have a size, under the flight's own blue sky, and after the flight, Kethra, seen before anything else happens |
+| Setting off and reaching Kethra | The engines were already lit; the planet was a green wall with its name on it from the first frame | The engines idle, draw a breath and catch, and she goes before the camera does. At Kethra a star comes up over the edge of the world, the light on the ship turns gold, and the name comes up with it |
+| The helm and out through the glass | Three screens changing colour, then a cut | The screens wake one after another and light the room; the last shot's own sky comes up beyond the glass; the view goes through the pane, and the cut lands inside the move |
+| Smooth Ride | One shot, one light, one move for all four endings | A sunrise over the dark edge of the giant; it turns her gold; she draws out into a line of light and is gone into it |
+| Rough Trip | (the same) | Low by the engine that will not hold: it coughs, it throws her off her line and browns out every lamp, and then it catches |
+| No Hints Left | (the same) | An eclipse, on a long lens that does not move: she crosses a small white star, black, and it is there again when she has gone |
+| Stranded | (the same) | From high up and going further: a hull turning over in its own frozen air, one amber light |
+| The asteroid strike | The camera shook | A lamp torn out of the ceiling swings on its cable and its light goes back and forth over the deck; the bridge's readout loses the engine as ORION says so; the stars begin to turn. It can find the player anywhere aboard, so it looks for room to fall in and the view is thrown round to it |
+
+**How it is made.**
+- **`src/cinema/`** is what they share: one screen pass before the bloom, in the slot the black hole's own pass
+  uses (a shock ring, light shafts, zoom blur, focus and eyelids: `cinePass.ts`); the camera's weight
+  (`cameraRig.ts`); lens flares, a star that whatever stands before it hides, sparks, lit air and the clouds of a
+  sky, each one or two draws, moved by the card; the grades; and shapes in time. Every scene runs on one clock
+  of its own, as the black hole does.
+- **`src/ship/wake/cine/`** is the scenes aboard, one file each, on one `ShipStage` made with the ship. No light is
+  added aboard: the number of lights is compiled into every material, so a scene borrows the ship's own
+  (`Fixture.cue`, `lightPool.ts`) and gives them back.
+- **`src/ship/outro/looks.ts`** is the four endings' differences in one table: where the camera stands, its lens, its
+  star, its sky, the worlds and the grade.
+- **Lighter settings.** The pass takes 12 steps on Performance, 18 on Balanced and 32 on Quality, judged as each
+  scene begins; sparks, dust and smoke are fewer on Performance. All of it is compiled and first drawn behind
+  the cover that was there already, and none of it is drawn outside a cutscene.
+- **Flashes.** One at the strike, one as the lights return, one at the white sky, each a single swell, asked for through
+  `motion.requestFlash` aboard. Under reduced motion the views hold or cross-fade as they did, and nothing shakes,
+  zooms, flickers or bends.
+
+**Decisions to check.**
+- **The camera and the light of the four endings.** They now differ in more than how she leaves. All four still have
+  the five worlds, with Kethra one small green one among them, and the readout in the left third.
+- **The level cards** come up a little later: LEVEL 1 · COMPLETE once the status column is whole, LEVEL 2 · COMPLETE once
+  Kethra has been seen from the seat. Their plates have soft edges, and the letterbox is true black.
+- **The name over Kethra** comes up as the star does, nearly three seconds after the planet is reached, not at once
+  (at once still under reduced motion).
+- **A narrow window** sees the opening and the endings from further off instead of losing their sides
+  (`src/cinema/lens.ts`), as the flight already did.
+- **What else is seen from the ship and in the flight** changed a little for the shots' sake. Kethra outside the glass
+  is lit from the side the flight has its star on, has air at its edge, and is 22 degrees in radius, from 25, so that all of
+  it is in the picture. There are 24 rocks out there, from 6, three of them near. In the flight Kethra's night side
+  glows less, and the water on it catches less of the sun. The jacket on the pilot's chair is darker and hangs closer:
+  in the shot it read as somebody sitting there.
+- **`Engine.setScene` draws a cut's own first frame** when nothing covers the screen. The warm-up's picture used to be
+  what was shown for that one frame. And the start-up benchmark no longer measures the ship through the pass of
+  whatever scene is on screen.
+- **The blackout's grade (D-60) and the guide trail (D-61)** landed on `master` while this was being made, and are merged: a scene aboard starts from
+  the grade the ship has at that moment and gives that one back.
+- **Two checks in `tools/test-ship.mjs` were restated**, not relaxed. "Nothing else is solid" no longer counts light
+  that writes no depth (flares, clouds) as a solid thing. "Its exhaust behind it" is measured in a shot from astern
+  now, where the ship's own nose is far off and small. `tools/test-approach-flow.mjs` waits longer for Kethra's name,
+  which comes up 2.7 s of the game's time later: on a machine drawing a frame or two a second that is most of a minute.
+
+**Tests** (this sandbox, software renderer, production build):
+
+| Check | Result |
+|---|---|
+| The rules in Node: `test-relink`, `test-bypass`, `test-approach`, `test-endings`, `test-engine`, `test-arcade-rules`, `test-hidden`, `test-orion`, `test-guide-trail` | all pass |
+| `test-ship.mjs`: the opening, the flight and the four endings fly the title's ship, and every beat of the opening falls where it did | all four sections pass |
+| `test-approach-flow.mjs`: the flight as it is played | all pass (parts 1, 3 and 4 run by themselves: with four suites at once this machine is too slow for three checks that time a real second) |
+| `test-guide-flow.mjs`: the guide trail in the real ship, with these scenes in it | all 75 pass |
+| `test-title`, `test-engine-room`, `collision-check`, `test-arcade`, `test-resilience`, `smoke` | all pass |
+| `budget-scan.mjs low`: draw calls and triangles from every place a player can stand | passes: nothing of this is drawn outside a cutscene |
+| `test-aft-check`, `test-opening-skip`, `stress_tests/run.mjs` (saves and checkpoints, unasked-for input, reduced motion) | every check passes but "no console warning", which the software renderer's own two messages fail, before this work as well |
+| `test-wake-flow.mjs`, the whole story with real key presses | 107 checks pass, from the title to the end card and back. Two fail, and fail the same way on the build before: the software renderer's messages, and the second tutorial prompt, which waits on a mouse movement this machine draws too slowly. Run with five times the patience: the waking alone takes 20 to 25 real seconds here, on both builds |
+| `test-levels`, `test-rooms`, `test-orion-flow` | one check each fails here. The Watch Room's sound bed and the Bridge plot's line fail on the build before too; ORION's mark on the minimap passes once the page is drawn at full size |
+| `test-low-merge.mjs`, 5,000 pictures | the first 13 places of 86 pass; it was stopped at 25 minutes |
+| `cutscene-motion.mjs` over closely spaced frames of every scene | no jump of the view between frames that is not a cut, and no second with a flash in it |
+
+**How long the game is.** The scenes are 4.8 s longer than they were, added up from their own numbers: every light
+returning 1.3, taking and leaving the seats 1.7, the helm 0.8, the last shot 1.0. On the team's PC, where the run was
+put at about 4:24 (D-59), that is about 4:29, inside the brief's 4:30 with little to spare. It has not been timed
+there. `OUTRO_DEPART` (`src/content/tuning.ts`) and `LIGHTS` (`cine/lightsOn.ts`) are the first places to take time back from.
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-24). On this machine's software renderer a frame of the opening, the helm, the endings or the setting off takes a quarter
+to two fifths of what a frame of the black hole takes on Performance, and about half on Quality; they were cheaper still before. Aboard, a scene
+costs what the room it plays in costs, within a tenth or so. **No frame rate was measured on a real graphics card**: there is
+none here.
+
+**Remaining.**
+- Frame rates on a real card, a laptop's and a phone's among them, and a person's ear on the new sounds.
+- *Seen on the way and left alone:* the helm's screens wake from right to left, and the comment beside them says left to
+  right; ORION's caption can stay up over the start of the next scene; in the reduced-motion wake, a skip in the
+  middle of a cross-fade can leave the player facing the wrong way.
+- **To undo:** `git revert` the commits that name D-62, newest first. `330a741` is `master` as it was before them.

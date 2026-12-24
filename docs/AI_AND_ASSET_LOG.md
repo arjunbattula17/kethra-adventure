@@ -13,6 +13,27 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-24 (Claude Code): every cutscene
+
+**What the team asked for:** every cutscene brought up to the quality of the best one, the black hole after New game,
+or past it. Each scene its own light, mood and moment; camera moves with build-up, impact and release; no pops,
+freezes or blank frames; everything drawn live, with lighter settings for weak machines; no rapid flashing, and
+reduced motion respected; the story, dialogue, skips, saves and play as before; shared effects in shared code.
+The work was to be checked with captured frames and with two rounds of fresh reviewers, and then shipped.
+
+**What the AI did (DECISIONS D-62):** compared every scene with the black hole, frame by frame, before touching any;
+wrote the shared effects (`src/cinema/`) and rebuilt the opening, the five scenes aboard, the start and end of the
+flight and the four endings on them; made their sounds in code; and wrote the tools that take their pictures and
+time them. AI reviewers who had not seen the work judged it twice against the black hole, and read the code for
+faults; what they found was put right between the rounds. No model, texture, sound or font file was added.
+
+**What the AI could not do:** see it on a real graphics card, or hear it. The machine it worked on draws in software, so
+the pictures are the game's own but the frame rates are not.
+
+**What the team should be able to explain:** why no light is added aboard for a cutscene (the number of lights is part
+of every material's program, so one more would compile them all again in the middle of the shot), and why every
+scene runs on one clock of its own (so a slow frame slows the whole event together and nothing drifts out of step).
+
 ## Session 2026-12-24 (Claude Code): the guide trail
 
 **What the team asked for:** one written brief: a trail of glowing arrows on the ground that leads to the

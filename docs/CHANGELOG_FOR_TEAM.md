@@ -6,6 +6,30 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## Every cutscene, brought up to the black hole (2026-12-24)
+
+Details: DECISIONS D-62. On `master`. Pictures, before and after: `docs/screens/cutscenes/`.
+- **What changed for a player:** every scene that plays by itself now has its own light and its own moment, the way
+  New game's black hole does. The opening's white sky turns the Wren into a black shape, and when the dark comes
+  back it is another sky with another star. Waking is seen through eyelids that will not stay open. The lights come
+  back one breaker at a time and then all at once. You see Kethra from the seat before anything else happens. The
+  view really goes out through the bridge's glass. And the four endings are four different shots: a sunrise, an
+  engine that will not hold, an eclipse, and a hull turning over in the dark.
+- **What did not change:** the story, every caption, the skips, the checkpoints and saves, the puzzles, the flight, and
+  the black hole itself. The whole game still fits its 4:30.
+- **Why:** the owner asked for it: next to the black hole the other scenes looked like they came from a cheaper game.
+- **How to change one:** each scene aboard is a file in `src/ship/wake/cine/`, with its beats in seconds at the top. The
+  endings' differences are one table, `src/ship/outro/looks.ts`. What they share is `src/cinema/`. After a change,
+  `node tools/capture-cutscenes.mjs shots wake` takes its pictures on any machine, however slow, and
+  `node tools/cutscene-motion.mjs shots` says whether the view jumps or the picture flashes.
+- **Rubric line:** polish (one level of craft from the first click to the end card), technical skill (one screen pass
+  shared by every scene, and not one light added aboard), storytelling (each ending is told by its own shot).
+- **To a judge in two sentences:** "Every cutscene is drawn live by the same small toolkit: one full-screen pass, a camera
+  with weight, and light borrowed from lamps that are already in the room. So each could have a moment of its own
+  without costing the ship anything while you play."
+- **Still open:** frame rates on a real graphics card, and how the new sounds sound to a person: they were measured
+  here, on a machine with neither.
+
 ## The guide trail: arrows on the floor that lead to the objective (2026-12-24)
 
 Details: DECISIONS D-61. Merged into `master` on 2026-12-24, so the production site has it.

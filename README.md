@@ -88,7 +88,11 @@ frame), `unused-assets.mjs` (files in `public/` nothing asks for), `reachable.mj
 files the game can reach), `perf-orion.mjs` (what ORION's walking frame adds to each of perf-wake's
 views, against a build without it, and what its update costs a frame), `capture-orion.mjs` (the
 frame in pictures: its body, a walk and a turn frame by frame, its card, a wait at a locked door:
-`docs/screens/orion/`).
+`docs/screens/orion/`), `capture-cutscenes.mjs` (every cutscene, New game's black hole included, at the
+moments asked for and in bursts of neighbouring frames, on a clock of its own, so a slow machine takes the
+same pictures as a fast one), `cutscene-motion.mjs` (from those: jumps between frames, flashes a second, how
+fast the view turns), `perf-cutscenes.mjs` (what each costs: draw calls, triangles, frame time, and the
+renderer it was measured on).
 `tools/archive/` holds the old game's scripts; they are not expected to run against this build.
 
 ## Project map
@@ -96,12 +100,13 @@ frame in pictures: its body, a walk and a turn frame by frame, its card, a wait 
 |---|---|
 | `src/core/` | engine, game flow (boot, intro, ship, flight, outro, end card), save system, quality tiers |
 | `src/content/` | **string table** (`strings.ts`), **tuning file** (`tuning.ts`), **key bindings** (`controls.ts`) |
+| `src/cinema/` | what every cutscene is staged with: the screen pass (shock ring, light shafts, zoom blur, focus and eyelids), the camera's weight, lens flares, a star, sparks, lit air, the clouds of a sky, the grades, shapes in time |
 | `src/galaxy/` | the title's backdrop and black hole, the Wren from outside (`title/titleShip.ts`), the intro cinematic, the sky |
-| `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) |
+| `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) and the four endings' light, lens and staging (`outro/looks.ts`) |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
 | `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Flight Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight optional rooms |
 | `src/ship/rooms/` | what E does in the optional rooms: ORION's lines, sitting down and getting up |
-| `src/ship/wake/` | the beats aboard and the director that plays them |
+| `src/ship/wake/` | the beats aboard and the director that plays them; `cine/`, the cutscenes aboard: waking, every light returning, taking and leaving a seat, the helm, the asteroid strike |
 | `src/ship/orion/` | ORION's walking frame: its walk (`gait.ts`), its routes over the ship's own layout and colliders (`nav.ts`), what it does (`mind.ts`) and says (`lines.ts`), its body (`body.ts`, `rig.ts`), and `Orion.ts`, which puts them in the ship |
 | `src/ship/guide/` | the guide trail: where its arrows lie (`route.ts`), by ORION's path-finder read for the player's body |
 | `src/ship/relink/`, `bypass/` | the puzzles: rules in one file, picture in another |
