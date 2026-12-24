@@ -2312,7 +2312,7 @@ For the team to check here: the eight remarks ORION makes in the new rooms, whic
 - **To undo:** `git revert -m 1` of the commit on `master` named "merge: living engines and finished rooms
   (D-58), into master" takes all of it out at once, and leaves the arcade, ORION and the one ship.
 
-### D-59 · CHANGE · The flight to Kethra: the player flies the Wren through the asteroids to the planet, in place of the debris laser — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; not merged into master, so not live; reversible*
+### D-59 · CHANGE · The flight to Kethra: the player flies the Wren through the asteroids to the planet, in place of the debris laser — *Done 2026-12-24 on branch claude/gifted-knuth-p235ee; merged into `master` the same day at the owner's word (pull request 5), for Vercel's production build; reversible*
 
 The owner asked for it: "In my game Kethra, there's a mini game where you shoot asteroids with a gun. Find
 it and replace it with a new mini game where you fly our ship, dodge asteroids and try to reach planet
@@ -2417,4 +2417,5 @@ into this branch on 2026-12-24. What had to change for the two to be one ship:
   its sounds, which were measured and not heard.
 - Frame times on a real GPU have not been taken.
 - `docs/DESIGN.md` and older entries here still name Clearance and the turret, as records of their time.
-- **To undo:** revert the commits of 2026-12-24 that name D-59, the flight or the tour.
+- **To undo:** `git revert -m 1` of the commit on `master` that merged pull request 5 takes all of it out at once, and
+  leaves the engines and rooms.
