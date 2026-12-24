@@ -155,6 +155,7 @@ export class WakeDirector {
   prepare(): Promise<void> {
     const { ship, sky } = this.scene;
     const { x, z, eyeY } = SEATS.turret;
+    this.scene.hung = this.outlook.hung;
     return this.outlook.prepare({ bay: ship.zones.turret.group, from: new THREE.Vector3(x, eyeY, z), sky: sky.group, noMerge: ship.kit.noMerge, low: getActiveEngine()?.getQualityTier() === 'low' });
   }
 

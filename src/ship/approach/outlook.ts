@@ -38,6 +38,12 @@ export class Outlook {
   private stone: THREE.ShaderMaterial | null = null;
   private readonly rocks: Adrift[] = [];
   private planet: PlanetInstance | null = null;
+  /** Kethra's place in the sky, for the ship to draw it only while there is glass in sight that way (ShipInteriorScene.hung). */
+  readonly hung = {
+    object: new THREE.Group(),
+    bearing: Math.atan2(-KETHRA.toward.x, -KETHRA.toward.z),
+    reach: THREE.MathUtils.degToRad(KETHRA.degrees * 1.2),
+  };
   /** Where the player's eye is, in the world: the planet's shader reads it off a camera. */
   private readonly eye = new THREE.PerspectiveCamera();
   private reached = false;
@@ -85,7 +91,8 @@ export class Outlook {
     this.planet = buildPlanetInstance({ ...kethra, radius: KETHRA.distance * Math.sin(THREE.MathUtils.degToRad(KETHRA.degrees)) }, at, at.clone().addScaledVector(SUN, 1000), this.eye, undefined, KETHRA.tint);
     this.planet.group.name = 'kethra-outside';
     this.planet.group.rotation.set(0.32, 2.1, -0.42);
-    o.sky.add(this.planet.group);
+    this.hung.object.add(this.planet.group);
+    o.sky.add(this.hung.object);
     this.setReached(this.reached);
     await Promise.all([rockTextures().ready, planetTexturesReady()]);
   }
@@ -124,7 +131,7 @@ export class Outlook {
     this.batch?.dispose();
     this.model?.dispose();
     this.stone?.dispose();
-    this.planet?.group.removeFromParent();
+    this.hung.object.removeFromParent();
     this.planet?.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;

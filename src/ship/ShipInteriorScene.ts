@@ -69,6 +69,7 @@ const FOG_WATCH = 0.045;
 const FOG_SHIP = 0.02;
 /** The zones with glass to the outside: the sky is drawn while one of them is. */
 const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons', 'staffRoom', 'medBay'];
+const TURN = Math.PI * 2;
 const _look = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _view = new THREE.Frustum();
@@ -343,6 +344,12 @@ export class ShipInteriorScene implements GameScene {
     bus.emit('scene:ship_interior:ready');
   }
 
+  /**
+   * What hangs in the sky to one side of the ship (Kethra: approach/outlook.ts), drawn only while a zone with glass is
+   * in sight that way: its bearing, as the player's yaw is measured, and how far it reaches to either side (radians).
+   */
+  hung: { readonly object: THREE.Object3D; readonly bearing: number; readonly reach: number } | null = null;
+
   /** Draws every zone, whatever is in view: for the tools that photograph the ship from outside it. */
   showAll = false;
   /** The Watch Room in place wherever the player is: it alone has lights that cast shadows (Engine.setScene). */
@@ -390,6 +397,13 @@ export class ShipInteriorScene implements GameScene {
     }
     autos.show(all ? null : seen);
     this.sky.group.visible = all || WINDOWED.some((id) => seen.has(id));
+    if (this.hung) {
+      const { object, bearing, reach } = this.hung;
+      const off = Math.atan2(Math.sin(bearing - yaw), Math.cos(bearing - yaw));
+      // The bearings a zone is seen through are from the way the eye faces, as `off` is.
+      const faces = ([from, to]: [number, number]) => [0, TURN, -TURN].some((turn) => off + turn - reach < to && off + turn + reach > from);
+      object.visible = all || WINDOWED.some((id) => seen.has(id) && faces(this.sight.windows.get(id)!));
+    }
     return seen;
   }
 
