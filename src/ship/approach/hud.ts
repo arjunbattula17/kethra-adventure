@@ -172,10 +172,15 @@ export class ApproachHud {
   }
 
   /** Kethra: the working display goes, and its name stands in the view. */
-  arrive(): void {
+  /** Kethra reached: the instruments go. */
+  clear(): void {
     this.setNote(null);
     this.setBrief(null);
     this.root.classList.add('arrived');
+  }
+
+  /** And its name comes up. */
+  arrive(): void {
     this.reached.append(el('div', 'approach-reached-name', t('approach.kethra')), el('div', 'approach-reached-line', t('approach.reached')));
     this.reached.classList.add('visible');
   }

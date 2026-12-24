@@ -9,6 +9,7 @@ import { GRADES } from '../../core/GradeGlowPass';
 import { InputManager } from '../../core/InputManager';
 import type { Pacer } from '../../core/prepare';
 import { mulberry32 } from '../../core/rng';
+import { CinemaSounds } from '../../audio/cinemaSounds';
 import { ShipSounds } from '../../audio/shipSounds';
 import type { Thrusters } from '../../audio/shipSounds';
 import { Music } from '../../audio/Music';
@@ -23,6 +24,13 @@ import { buildTitleShip } from '../../galaxy/title/titleShip';
 import type { TitleShip } from '../../galaxy/title/titleShip';
 import { buildTitleSky } from '../../galaxy/title/titleSky';
 import type { TitleSky } from '../../galaxy/title/titleSky';
+import { CameraRig } from '../../cinema/cameraRig';
+import { Flares } from '../../cinema/flares';
+import { fitFov } from '../../cinema/lens';
+import { CINE } from '../../cinema/grades';
+import { ScreenStage } from '../../cinema/screenStage';
+import { Star, WORLD_EDGE } from '../../cinema/star';
+import { decay, range, smooth } from '../../cinema/timing';
 import { damp, ease, motion } from '../../motion';
 import { PlayerController } from '../../player/PlayerController';
 import { ControlsPanel } from '../../ui/ControlsPanel';
@@ -47,6 +55,11 @@ import type { PilotInput, SimEvent } from './sim';
  *
  * Kethra is as big as it would be: a world of its own radius, seen from as far as the counter says. So it
  * grows slowly at first and then all at once, and the flight ends on the title's own view of it.
+ *
+ * Its two cinematic moments, the setting off and Kethra, are staged with the cutscenes' own tools
+ * (src/cinema, DECISIONS D-62): the engines light into the lens and the view is thrown back from them; at
+ * the end the rush drains away and a star comes up over Kethra's edge as the ship levels out. In between,
+ * in the player's hands, none of it is drawn but the engines' glow.
  *
  * Cost: the hull's three draws, the planet's two, the sky's four, three batches of rocks, the streaks, two
  * pools of specks and a few rings. Nothing is allocated in flight.
@@ -80,7 +93,7 @@ const LAMP_LOW = new THREE.Color(0xffb45a);
  * title sees its ground by a low sun; from here most of the lit side faces us, so its sunlight is brought
  * down to keep the title's greens, and so is the glow of its night side.
  */
-const KETHRA = { km: 6000, arrive: 1900, radius: 600, turn: 120, sunlight: 0.58, nightGlow: 0.45 } as const;
+const KETHRA = { km: 6000, arrive: 1900, radius: 600, turn: 120, sunlight: 0.58, nightGlow: 0.25 } as const;
 /** Kethra at the end, as the title frames it: its radius as seen, and its middle to the right of dead ahead and below it (degrees). */
 const ARRIVED = { angle: 58.2, right: 48, up: -46 } as const;
 /** Kethra is drawn right after the sky (titleSky.ts: -1000 and -999), without depth: nothing in the flight is ever behind it. */
@@ -103,8 +116,6 @@ const CLOSING = { round: -20, far: 17, up: 4.4 } as const;
 const FOV = 52;
 /** The view opens this much by Kethra, for the speed. */
 const FOV_FAST = 9;
-/** The least width of view, for its height: a window narrower than this sees more up and down instead. */
-const LEAST_ASPECT = 1.6;
 
 /** How far the ship leans into a slide, at its top speed (degrees). */
 const LEAN = { roll: 30, pitch: 15, yaw: 11, settle: 9 } as const;
@@ -132,6 +143,23 @@ const DUST = [0.42, 0.4, 0.38] as const;
 const BRIEF_HOW_SECONDS = 4.5;
 /** A free cursor has to go this far (pixels) before it takes the ship from the keys: a brush of the mouse is not a hand on it. */
 const CURSOR_WAKE = 6;
+
+/** Setting off: when the engines take hold, in seconds of the look at the ship. */
+const IGNITE = 1.05;
+/** At Kethra: when its name comes up, as the star clears the edge (seconds from reaching it). */
+const NAMED = 2.7;
+/** The mouths of her two engines, in hull axes (titleShip.ts). */
+const ENGINES = [new THREE.Vector3(-5.28, 0.38, -1.92), new THREE.Vector3(-5.28, 0.38, 1.92)];
+/** Looked at from its side, the ship is seen whole: no scenery behind or before it within so many degrees of its middle, and all of it by so many more. */
+const CLEAR = [19, 9] as const;
+/** The star's own colour on the hull, as it comes up over Kethra. */
+const DAWN_GOLD = new THREE.Color(1, 0.72, 0.42);
+/**
+ * The star that comes up over Kethra's edge at the end, where the title has it, and where the light on Kethra
+ * goes round to with it: low across the ground, as the title sees it, so that its relief shows.
+ */
+const DAWN = new THREE.Vector3(-0.14, -0.015, -1).normalize();
+const DAWN_LIGHT = new THREE.Vector3(-0.86, 0.3, -0.42).normalize();
 
 const clamp01 = (k: number) => (k < 0 ? 0 : k > 1 ? 1 : k);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -181,11 +209,18 @@ export class ApproachScene implements GameScene {
   private kethra!: HeroPlanet;
   /** Kethra's middle. Its air's shader and the hull's reflections read this very vector: it is moved, never replaced. */
   private readonly kethraAt = new THREE.Vector3(0, 0, -10000);
+  /** The light on Kethra, and the way its air blazes: both go round to the dawn as it is reached. */
+  private readonly kethraSun = SUN.clone();
+  private readonly kethraGlare = SUN.clone();
   /** The ship: `rig` slides and leans, in the scene's axes; the hull inside it faces along its own +X. */
   private readonly rig = new THREE.Group();
   private ship!: TitleShip;
   /** The hull's lights as built, for a hit, a loss and the last of the hull to change and give back. */
-  private readonly built = { lamps: new THREE.Color(), fill: new THREE.Color(), bounce: new THREE.Color() };
+  private readonly built = { lamps: new THREE.Color(), fill: new THREE.Color(), bounce: new THREE.Color(), key: new THREE.Color(), sun: new THREE.Color() };
+  /** Toward the light on the hull's edges: it goes round to the star as that comes up. */
+  private readonly sunNow = RIM.clone();
+  /** How much the shot is a look at the ship (1) rather than the way ahead (0). */
+  private looking = 0;
   private stone!: THREE.ShaderMaterial;
   private readonly batches: RockBatch[] = [];
   private readonly models: THREE.BufferGeometry[] = [];
@@ -211,6 +246,18 @@ export class ApproachScene implements GameScene {
   /** ORION's guidance: on, and offered. */
   private guide = false;
   private guideOffered = false;
+
+  private screen!: ScreenStage;
+  private readonly cineRig = new CameraRig({ omega: 5.5, zeta: 0.5 });
+  private readonly flares = new Flares(2);
+  /** How hard the engines burn into the lens now, on its way to what the moment asks. */
+  private burn = 0.12;
+  private named = false;
+  /** How far ahead of the camera the engines have thrown her. */
+  private lunge = 0;
+  private dawn!: Star;
+  /** The engines have taken hold: their kick is given once. */
+  private lit = false;
 
   private time = 0;
   /** What a hit leaves, 1 to 0: the shake of the view, and the red and the dip of the ship's lights. */
@@ -280,7 +327,7 @@ export class ApproachScene implements GameScene {
         BAND,
         { stars: low ? 4200 : 8000, pace },
       ),
-      buildTitleShip(renderer, { keyDir: KEY, sunDir: RIM, bounceDir: BOUNCE, fillDir: FILL, planetCenter: this.kethraAt, planetRadius: KETHRA.radius, planetLight: SUN, pace }),
+      buildTitleShip(renderer, { keyDir: KEY, sunDir: this.sunNow, bounceDir: BOUNCE, fillDir: FILL, planetCenter: this.kethraAt, planetRadius: KETHRA.radius, planetLight: SUN, pace }),
     ]);
     this.sky.setReveal(1, 1);
     this.scene.add(this.sky.group);
@@ -296,6 +343,8 @@ export class ApproachScene implements GameScene {
     const { uLampColor, uFillColor, uBounceColor } = this.ship.shade;
     this.built.lamps.copy(uLampColor.value);
     this.built.fill.copy(uFillColor.value);
+    this.built.key.copy(this.ship.shade.uKeyColor.value);
+    this.built.sun.copy(this.ship.shade.uSunColor.value);
     this.built.bounce.copy(uBounceColor.value);
     await pacer?.tick();
 
@@ -329,6 +378,14 @@ export class ApproachScene implements GameScene {
       this.scene.add(mesh);
     }
 
+    this.dawn = new Star(DAWN.clone(), { count: 1, min: new THREE.Vector3(-1, -1, -40), size: new THREE.Vector3(2, 2, 2), stream: new THREE.Vector3(0, 0, 0.1) });
+    this.dawn.occluders.push({ in: hull, centre: new THREE.Vector3(-0.6, 0.1, 0), half: new THREE.Vector3(5.4, 1.4, 4.2) });
+    // Not before Kethra's edge has gone down past it.
+    this.dawn.occluders.push({ in: this.kethra.group, centre: new THREE.Vector3(), half: new THREE.Vector3(1, 1, 1).multiplyScalar(KETHRA.radius), edge: WORLD_EDGE });
+    this.scene.add(this.flares.mesh, this.dawn.group);
+    this.screen = new ScreenStage(engine, this, GRADES.title);
+    await this.screen.prepare();
+
     // Repeatable under ?seed, which replaces Math.random (boot.ts).
     this.sim = new ApproachSim(APPROACH, mulberry32(Math.floor(Math.random() * 0xffffffff)));
     this.drawRocks();
@@ -341,8 +398,8 @@ export class ApproachScene implements GameScene {
     this.kethra = buildHeroPlanet({
       radius: KETHRA.radius,
       center: this.kethraAt,
-      sunDir: SUN,
-      glareDir: SUN,
+      sunDir: this.kethraSun,
+      glareDir: this.kethraGlare,
       day: planetTexture('kethra_day.jpg', true),
       night: planetTexture('kethra_night.jpg', true),
       clouds: planetTexture('clouds.jpg', false),
@@ -352,7 +409,10 @@ export class ApproachScene implements GameScene {
     });
     this.kethra.setReveal(1, 1);
     this.kethra.group.rotation.y = KETHRA.turn * DEG;
-    (this.kethra.surface.material as THREE.ShaderMaterial).uniforms.uSunColor.value.multiplyScalar(KETHRA.sunlight);
+    const ground = this.kethra.surface.material as THREE.ShaderMaterial;
+    ground.uniforms.uSunColor.value.multiplyScalar(KETHRA.sunlight);
+    // The title sees this water a long way off. From here a lake with the sun in it is a white blot beside the ship.
+    ground.fragmentShader = ground.fragmentShader.replace('pow(nh, 900.0) * 2.2 + pow(nh, 90.0) * 0.12', 'pow(nh, 900.0) * 0.5 + pow(nh, 90.0) * 0.03');
     this.kethra.group.traverse((o) => {
       const part = o as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
       if (!part.isMesh) return;
@@ -426,6 +486,7 @@ export class ApproachScene implements GameScene {
   // ------------------------------------------------------------------ starting and stopping
 
   onEnter(): void {
+    this.screen.begin();
     const hud = new ApproachHud(APPROACH.HITS, { onGuide: () => this.setGuide(!this.guide), onRetry: () => this.retry() });
     this.hud = hud;
     hud.mount();
@@ -520,6 +581,10 @@ export class ApproachScene implements GameScene {
     if (sim.mayRetry && !this.called) orionSays('orion.approach.lost');
     this.called = sim.mayRetry;
     if (this.arriving >= 0) this.arriving += dt;
+    if (this.arriving >= NAMED && !this.named) {
+      this.named = true;
+      this.hud?.arrive();
+    }
 
     this.shake = Math.max(0, this.shake - dt * 1.8);
     this.hurt = Math.max(0, this.hurt - dt * 1.6);
@@ -534,6 +599,7 @@ export class ApproachScene implements GameScene {
     this.placeBackdrop(near);
     this.drawRocks();
     this.drawMarks();
+    this.stageMoments(near, dt);
     this.thrusters?.set(sim.phase === 'down' ? 0.1 : lerp(0.45, 1, sim.progress) * (1 - near * 0.6), Math.min(1, Math.hypot(sim.vx, sim.vy) / APPROACH.STEER_SPEED));
 
     const { hud } = this;
@@ -651,7 +717,10 @@ export class ApproachScene implements GameScene {
     UIManager.showLetterbox(true);
     gameState.notePuzzleSolved('approach');
     ShipSounds.arrive();
-    this.hud?.arrive();
+    this.hud?.clear();
+    // With no star coming up to bring it (reduced motion), the name is there at once.
+    this.named = motion.reduced;
+    if (this.named) this.hud?.arrive();
     this.onReached?.();
     orionSays('orion.approach.done');
   }
@@ -669,7 +738,15 @@ export class ApproachScene implements GameScene {
     rig.rotation.z = damp(rig.rotation.z, (-vx * LEAN.roll * level - near * 7) * DEG - this.lost * 0.7, LEAN.settle, dt);
     rig.rotation.x = damp(rig.rotation.x, (vy * LEAN.pitch * level + near * 3) * DEG - this.lost * 0.18, LEAN.settle, dt);
     rig.rotation.y = damp(rig.rotation.y, -vx * LEAN.yaw * DEG * level + this.lost * 0.25, LEAN.settle, dt);
-    const thrust = sim.phase === 'down' ? 0 : 0.7 + 0.3 * sim.progress - 0.55 * near;
+    // Setting off they only idle, and draw a breath, until they take hold; then more than they will ever need again.
+    const setting = sim.phase === 'intro' && !motion.reduced;
+    const since = sim.phaseTime - IGNITE;
+    const lit = smooth(since / 0.14);
+    const start = setting ? 0.2 - 0.12 * smooth(range(since, -0.28, -0.04)) * (1 - lit) + lit * (0.5 + 0.55 * decay(since, 0, 1.5)) : 1;
+    // She goes, and the camera catches her up.
+    this.lunge = setting && since > 0 ? 1.9 * smooth((since - 0.12) / 0.4) * (1 - smooth(range(since, 0.45, 1.7))) : 0;
+    rig.position.z = -this.lunge;
+    const thrust = sim.phase === 'down' ? 0 : setting ? start : 0.7 + 0.3 * sim.progress - 0.55 * near;
     this.ship.update(this.time, thrust * (1 - this.hurt * 0.5), 0);
 
     // Its lamps: the title's blue-white, amber on its last hit, out when it is lost, dimmed by a hit and
@@ -680,7 +757,12 @@ export class ApproachScene implements GameScene {
     if (sim.hull <= 1 && this.arriving < 0) uLampColor.value.lerp(LAMP_LOW, 1);
     uLampColor.value.multiplyScalar((1 - this.lost) * blink * (1 - this.hurt * 0.5));
     uFillColor.value.copy(this.built.fill).lerp(HURT, this.hurt * this.hurt);
-    uPower.value *= 1 - this.lost;
+    uPower.value *= (1 - this.lost) * (setting ? 0.25 + 0.75 * lit : 1);
+    // The star coming up is on her too: gold along the edges it can see, and cold on ours.
+    const gold = smooth(range(near, 0.62, 0.97));
+    this.ship.shade.uSunColor.value.copy(this.built.sun).lerp(_gold.copy(DAWN_GOLD).multiplyScalar(6.5), gold);
+    this.ship.shade.uKeyColor.value.copy(this.built.key).multiplyScalar(1 - 0.45 * near).lerp(_gold.copy(DAWN_GOLD).multiplyScalar(1.5), 0.6 * gold);
+    this.sunNow.copy(RIM).lerp(DAWN, gold).normalize();
   }
 
   /** What is not in the way: the scenery and the streaks, coming at the speed the rocks do. */
@@ -729,14 +811,20 @@ export class ApproachScene implements GameScene {
           y = eye.y + dy * k;
         }
       }
-      const grown = clamp01(r.age / 0.6);
+      // At Kethra the last of them go, too.
+      const grown = clamp01(r.age / 0.6) * (this.arriving >= 0 ? clamp01(1 - this.arriving * 1.8) : 1);
       (i % 2 ? angular : chunky).add(x, y, -r.z, r.radius * grown, r.age * (0.3 + r.seed * 0.9) + r.seed * TAU, r.seed);
     }
     // The rocks thin out as Kethra nears: at the end there is nothing beside the ship but sky.
-    const kept = this.scenery.length * clamp01((1 - this.sim.progress) * 8);
+    const kept = this.scenery.length * clamp01((1 - this.sim.progress) * 8) * (this.arriving >= 0 ? clamp01(1 - this.arriving * 1.6) : 1);
+    _to.copy(this.eye).negate().normalize();
     for (let i = 0; i < kept; i++) {
       const s = this.scenery[i];
-      const grown = clamp01((SCENERY.far - s.z) / 60);
+      let grown = clamp01((SCENERY.far - s.z) / 60);
+      if (this.looking > 0) {
+        const off = Math.acos(THREE.MathUtils.clamp(_at.set(s.x, s.y, -s.z).sub(this.eye).normalize().dot(_to), -1, 1)) / DEG;
+        grown *= 1 - this.looking * (1 - smooth((off - CLEAR[0]) / CLEAR[1]));
+      }
       far.add(s.x, s.y, -s.z, s.radius * grown, this.time * s.spin + s.seed * TAU, s.seed);
     }
     for (const b of this.batches) b.end();
@@ -778,6 +866,7 @@ export class ApproachScene implements GameScene {
     const level = 1 - near;
     const opening = sim.phase === 'intro' && !motion.reduced ? 1 - ease.standard(clamp01(sim.phaseTime / Math.max(0.01, APPROACH.INTRO_SECONDS * 0.9))) : 0;
     const part = opening + near;
+    this.looking = Math.min(1, part * 1.6);
     const from = opening > 0 ? OPENING : CLOSING;
     const round = from.round * DEG * part;
     const back = lerp(CHASE.back, from.far, part);
@@ -797,13 +886,65 @@ export class ApproachScene implements GameScene {
       camera.position.y += Math.sin(t * 51 + 1.3) * 0.5 * s;
       camera.rotateZ(Math.sin(t * 29 + 0.4) * 2.6 * DEG * s);
     }
-    this.setFov(FOV + (motion.reduced ? 0 : FOV_FAST * ease.standard(sim.progress) * level));
+    // Thrown back as the engines take hold.
+    const kick = sim.phase === 'intro' && sim.phaseTime > IGNITE ? 3 * smooth((sim.phaseTime - IGNITE) / 0.3) * Math.exp(-(sim.phaseTime - IGNITE) * 1.6) : 0;
+    this.setFov(FOV + (motion.reduced ? 0 : FOV_FAST * ease.standard(sim.progress) * level + kick));
+  }
+
+  /** What the lens makes of the setting off and of Kethra; nothing, but the engines' glow, in between. */
+  private stageMoments(near: number, dt: number): void {
+    const { sim, screen, camera, flares, dawn } = this;
+    const still = motion.reduced;
+    const setting = sim.phase === 'intro' && !still;
+    const since = setting ? sim.phaseTime - IGNITE : 10;
+    if (setting && since >= 0 && !this.lit) {
+      this.lit = true;
+      CinemaSounds.ignite(0.35);
+      this.cineRig.hit(0.34, { z: 1.6, pitch: 0.06 });
+    }
+    if (!setting) this.lit = false;
+    // Gone by the time the player has the view.
+    this.cineRig.handheld = setting ? (sim.phaseTime < APPROACH.INTRO_SECONDS - 1.2 ? 0.3 : 0) : 0.25 * near;
+    // The player's view is their own: no weight on the camera while they have it.
+    if (setting || near > 0) {
+      this.cineRig.apply(camera, dt);
+      camera.updateMatrixWorld();
+    }
+
+    this.rig.updateMatrixWorld(true);
+    const asked = setting ? (since >= 0 ? 0.42 + 1.5 * decay(since, 0, 2.2) : 0.08) : lerp(0.42, 0.24, near);
+    // It jumps only when they catch.
+    this.burn = setting && since >= 0 && since < 0.2 ? Math.max(this.burn, asked * smooth(since / 0.1)) : damp(this.burn, asked, 3, dt);
+    const burn = this.burn * (1 - this.lost);
+    _glow.copy(this.ship.shade.uEngineColor.value).lerp(_white, 0.22);
+    for (let i = 0; i < ENGINES.length; i++) flares.set(i, this.ship.body.localToWorld(_at.copy(ENGINES[i])), _glow, burn, 0.52 + 0.24 * Math.min(1, burn * 0.7), i === 1 ? 4.4 * burn : 0, 0.25);
+    flares.update();
+
+    const u = screen.fx.uniforms;
+    screen.blend(CINE.arrival, near);
+    u.uZoom.value = u.uChroma.value = u.uRays.value = 0;
+    u.uShock.value.w = 0;
+    dawn.level = still ? 0 : 1.15 * smooth(range(near, 0.3, 0.6));
+    dawn.setDust(0);
+    if (dawn.level > 0 || dawn.shown) dawn.update(camera, dt, this.time);
+    if (setting && since >= 0) {
+      const rush = decay(since, 0, 2.2);
+      // From the ship outward, so that it is the sky that smears and not her.
+      screen.project(this.rig.position, camera, u.uCentre.value);
+      u.uZoom.value = 0.08 * smooth(since / 0.16) * rush;
+      u.uChroma.value = 0.012 * rush;
+      screen.grade.exposure += 0.14 * rush;
+    } else if (dawn.level > 0 && screen.project(_to.copy(camera.position).addScaledVector(DAWN, 100), camera, u.uCentre.value)) {
+      u.uRays.value = 0.55 * dawn.level * dawn.clear;
+      u.uRayFloor.value = 0.6;
+      u.uRayTint.value.setRGB(1, 0.86, 0.68);
+    }
+    screen.frame(camera);
   }
 
   private setFov(fov: number): void {
     const { camera } = this;
-    const tall = Math.max(1, LEAST_ASPECT / camera.aspect);
-    const wanted = (2 * Math.atan(Math.tan((fov / 2) * DEG) * tall)) / DEG;
+    const wanted = fitFov(fov, camera.aspect);
     if (Math.abs(wanted - camera.fov) < 0.01) return;
     camera.fov = wanted;
     camera.updateProjectionMatrix();
@@ -818,10 +959,17 @@ export class ApproachScene implements GameScene {
     const { camera, kethra, kethraAt } = this;
     this.sky.update(camera);
     const seen = Math.asin(KETHRA.km / (KETHRA.km + KETHRA.arrive + this.distanceKm()));
-    const angle = lerp(seen, ARRIVED.angle * DEG, near);
-    _to.set(Math.tan(ARRIVED.right * DEG * near), Math.tan(ARRIVED.up * DEG * near), -1).normalize();
+    // The edge of it comes into the picture early. Its size keeps step, or the star would clear the edge and be covered again.
+    const swing = 1 - (1 - near) ** 1.4;
+    const angle = lerp(seen, ARRIVED.angle * DEG, swing);
+    _to.set(Math.tan(ARRIVED.right * DEG * swing), Math.tan(ARRIVED.up * DEG * swing), -1).normalize();
+    this.kethraSun.copy(SUN).lerp(DAWN_LIGHT, smooth(near)).normalize();
+    this.kethraGlare.copy(SUN).lerp(DAWN, smooth(near)).normalize();
     kethraAt.copy(_to).multiplyScalar(KETHRA.radius / Math.sin(angle)).add(camera.position);
     kethra.group.position.copy(kethraAt);
+    // Its ground keeps its face to us as it goes: turned with the swing, or a world 12,000 km across rolls like a ball.
+    _swing.setFromUnitVectors(_ahead, _to);
+    kethra.group.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, KETHRA.turn * DEG).premultiply(_turned.identity().slerp(_swing, 0.82));
     kethra.update(this.time);
     this.ship.shade.uBounceColor.value.copy(this.built.bounce).multiplyScalar(0.25 + 1.6 * Math.sin(angle));
   }
@@ -842,6 +990,9 @@ export class ApproachScene implements GameScene {
     this.stone?.dispose();
     this.dust?.dispose();
     this.sparks?.dispose();
+    this.flares.dispose();
+    this.dawn?.dispose();
+    this.screen?.dispose();
     this.streaks?.geometry.dispose();
     this.streaks?.material.dispose();
     this.danger?.traverse((o) => {
@@ -856,3 +1007,9 @@ export class ApproachScene implements GameScene {
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
+const _glow = new THREE.Color();
+const _gold = new THREE.Color();
+const _ahead = new THREE.Vector3(0, 0, -1);
+const _swing = new THREE.Quaternion();
+const _turned = new THREE.Quaternion();
+const _white = new THREE.Color(1, 1, 1);

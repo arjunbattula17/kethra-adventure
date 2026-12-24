@@ -189,7 +189,7 @@ body.reduced-motion .approach-guide.offered { background-color: rgba(217, 164, 6
   transform: translate(-50%, -50%);
 }
 .approach-reached.visible { opacity: 1; transition: opacity var(--dur-large) var(--ease-decelerate); }
-.approach-reached-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(56px, 10vw, 140px); line-height: 1; letter-spacing: 0.14em; margin-right: -0.14em; text-transform: uppercase; white-space: nowrap; }
+.approach-reached-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(48px, 8.4vw, 118px); line-height: 1; letter-spacing: 0.14em; margin-right: -0.14em; text-transform: uppercase; white-space: nowrap; }
 .approach-reached-line { margin-top: 10px; font-size: calc(23px * var(--text-scale)); }
 .approach-hud.arrived .approach-top, .approach-hud.arrived .approach-guide { opacity: 0; pointer-events: none; transition: opacity var(--dur-medium) var(--ease-accelerate); }
 
