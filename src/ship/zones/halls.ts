@@ -280,7 +280,7 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
     cableTray(z, -13.95, 0.93, -13.95, 4, z.zone.height - 0.46, z.zone.height);
     // Inside each corner with the spine, where the two walls stop short of each other at the foot: space showed
     // through, and Kethra does once the ship is there.
-    for (const x of [-17.394, -13.006]) block(z.group, metricBox(0.38, 0.8, 0.38, [1, 1]), z.kit.m.recess, x, 0.4, 4.194).castShadow = false;
+    for (const x of [-17.704, -12.696]) block(z.group, metricBox(1, 0.8, 0.38, [1, 1]), z.kit.m.recess, x, 0.4, 4.194).castShadow = false;
     wallSign(z, L.n, -19.3, [way('sign.way.turret', '←')]);
     wallSign(z, L.n, -27.2, [way('sign.way.bridge', '→'), way('sign.way.commons', '→')]);
     overhead(z, -25.2, 2, Math.PI / 2, [[way('sign.way.turret', '←')]], [[way('sign.way.bridge', '←'), way('sign.way.commons', '→')]]);
