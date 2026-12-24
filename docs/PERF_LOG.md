@@ -1084,3 +1084,24 @@ of rocks. The space scenes' own budget is 150,000 on Performance (`docs/DESIGN.m
 this machine, with other work running on it, and are for comparing the two builds only.
 
 **Not measured:** frame times on a real GPU. `node tools/intro-check.mjs` takes them on a laptop.
+
+## 2026-12-24 · The flight to Kethra (D-58)
+
+One whole flight, stepped by hand from the seat to Kethra with ORION's rings on, and the renderer's own
+counts read 56 times on the way: a whole frame each time, with its post passes. This sandbox has no GPU;
+counts are the same on any. The budget is the one for scenes in space (`docs/DESIGN.md` §7).
+
+| | Draw calls a frame | Budget | Triangles a frame | Budget |
+|---|---|---|---|---|
+| Performance | 15 to 22 | 80 | 95,000 to 105,000 | 150,000 |
+| Quality | 25 to 32 | 160 | 144,000 to 172,000 | 300,000 |
+
+The most is about two thirds of the way there, where the rocks are thickest. The ship is 41,000 of the
+triangles. No shader program is compiled between the first frame and the last, on either tier. The game's
+own work each frame (the rules, the rocks, the display) takes 0.1 ms or less in 95 frames of 100.
+
+The rooms aboard stay in memory while the flight is on screen, so that they come back at once. They are
+not drawn.
+
+**Not measured:** frame times on a real GPU, and what the two scenes together take of a small laptop's
+graphics memory. `node tools/perf-wake.mjs --views=approach` takes the first on the team's laptop.

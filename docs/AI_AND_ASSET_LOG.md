@@ -49,6 +49,13 @@ slower; that ORION's rings count as a hint, as aim assist did; how hard it is.
 - A check that nothing on the display overlaps said all was well at every window size, because it had left out
   the column on the left.
 - The engines went on rumbling under the pause menu.
+- Six AI reviewers then found more. A hit was no louder than a near miss on a laptop's speakers, since most of
+  its sound was too low for them. Clicking Resume sent the ship across the lane to where the button had been.
+  If the browser reset the graphics, Kethra came back as a blue ocean. ORION called the hull patched at the
+  moment it broke, and spoke of navigation being out in a story where nothing ever mends it. The red DEBRIS
+  PROXIMITY screen stayed lit with Kethra behind it. With the look at the ship set to 0 seconds the whole
+  flight was a black screen, and the test for the numbers never ended if they were made easy. All of it is put
+  right, and most of it is now checked by a test.
 
 **What the team must be able to explain**
 - How there is always a gap, and how the test knows without trusting the code that makes them

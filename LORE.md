@@ -209,10 +209,11 @@ Each level ends on something the player learns that the previous one didn't tell
 The running game is the short one aboard the Wren (D-44, D-50). Its second level takes the ship to Kethra.
 - **Where the Wren is:** adrift a little way short of Kethra, among rocks.
 - **Why it goes:** with the power back the engines answer. It is not safe among the rocks, and the helm
-  stays locked while there are any about. Over Kethra, space is clear.
-- **Why by hand, and why from the Flight Bay:** navigation is still out, as ORION says on waking, so the
-  ship is steered by eye. The Flight Bay is where that is done: one seat in a glass dome on the port side.
-  It steers. It does not set a course.
+  stays locked while there are any about. Over Kethra there is only the odd stray, which is what the secret
+  ending needs.
+- **Why by hand, and why from the Flight Bay:** no autopilot will thread loose rock, as ORION says at its
+  door, so the ship is steered by eye. The Flight Bay is where that is done: one seat in a glass dome on the
+  port side. It steers. It does not set a course.
 - **Why the Bridge comes after:** the way home is a course, and only the helm sets one.
 - **If it goes badly:** the Wren falls back, patches its hull and tries again. Nothing breaks apart and
   nobody is hurt.

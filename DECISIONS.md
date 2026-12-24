@@ -2114,14 +2114,15 @@ code was to go if nothing else used it, and nothing unrelated was to change.
   `outlook.ts` what is outside the ship's glass before and after. Every number is in `APPROACH`
   (`src/content/tuning.ts`), the ones for length and difficulty first.
 - **What is seen is the title screen's**: its ship, Kethra, sky and stone, built by the same functions and
-  lit for a view from behind. Kethra is drawn as big as a world of 6,000 km looks from the distance on the
-  counter, and the flight ends on the title's own view of it.
+  lit for a view from behind. Kethra is drawn as big as a world 6,000 km in radius looks from the distance on
+  the counter, and the flight ends on the title's own view of it.
 - **It is steered** with W A S D or the arrow keys, a captured mouse, or a free cursor where a browser will
   not give the mouse up to the game. A key held always has the ship.
 - **There is always a gap.** Rocks are dealt in whole groups before they are in sight: a gap first, within
   reach of the last one, then rocks round it. A group that would leave any place in the lane without a way
   past gives up rocks until none is left without. The first rock of a group is put at the last gap and the
-  second where the ship is, so staying put is never the way.
+  second where the ship is, if the new gap leaves room for them: a ship that stays put is hit more and more often
+  on the way in, and none that was tried ever reached Kethra.
 - **A hit** takes one of four marks off the hull and is a mistake on the record, as a rock at the shield
   was. The last mark turns the ship's lamps amber and the edge of the view red. With none left the ship goes
   dark and drifts, whole, and Space, Enter or a click begins the flight again. From the second loss on it
@@ -2147,13 +2148,16 @@ the crew's arcade cabinet, is a different, optional game and was left alone.
 **Decisions to check.**
 - **The new names**, Flight Bay and FLIGHT. The owner did not ask for them by name; they follow from the gun
   going. They are eight strings (`src/content/strings.ts`).
-- **The story text in LORE.md** is new: navigation is out, so the ship is steered by eye from the Flight Bay,
-  which cannot set a course; the way home is a course, so the Bridge comes next.
+- **The story text in LORE.md** is new: no autopilot will thread loose rock, so the ship is steered by eye from
+  the Flight Bay, which cannot set a course; the way home is a course, so the Bridge comes next. Two of ORION's
+  older lines were changed to fit: at the Bridge door it no longer speaks of rocks nobody has seen yet, and
+  engine one no longer waits for the helm.
 - **Kilometres.** The counter starts at 80,000 km. The archived game's charts have Kethra millions of
   kilometres away, and the Watch Room's desk chart still draws the Wren there. At that distance Kethra would
   be too small to see.
-- **How long it is.** 38 s of flight, about 45 with its beginning and its end, because the brief gives this
-  game 35 to 45 s of a run that must end inside 4:30. `SECONDS` changes it.
+- **How long it is.** 38 s of flight and 45.2 with its beginning and its end, 46.3 as timed with the changes of
+  scene: a second over the 35 to 45 the brief gives this game. The whole run still ends inside 4:30. `SECONDS`
+  changes it.
 - **The last shot** still shows Kethra as one small world among five. It was to stay as it is.
 - **This brings back the kind of game D-44 took out** (Belt Run), at the owner's request, outside the ship and
   with the title's ship. None of Belt Run's code was used.

@@ -37,6 +37,12 @@ Walks between objectives, on foot: 12.6 s (the Watch Room to the power board), 5
 3.2 s; the limit is 15 s each. The puzzle times are what the script was told to spend, not a
 measurement of people.
 
+**Since 2026-12-24** the flight to Kethra stands where Clearance did, and the Turret Bay is the Flight
+Bay (DECISIONS D-58). The build before it and the build with it were timed one after the other on a
+machine with no graphics card, where everything loads more slowly: 280.2 s and 283.4 s after the title,
+so it adds 3.2 s (Clearance 42.8, the flight 46.3). On the machine of the table above that comes to about
+264 s (4:24). It has not been timed there.
+
 ### What passes
 DECISIONS D-53 has the table: the whole-game flow test (109 checks), the timed run (100), the
 opening's skip (15), the aft check (39), the level select and cards (38), collision (74), the

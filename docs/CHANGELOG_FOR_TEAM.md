@@ -28,8 +28,12 @@ site does not have it yet. Pictures: `docs/screens/flight/`.
 - **Always a way through:** a group of rocks is worked out before any of it is in sight, a gap first and then
   the rocks round it. A test searches every flight backwards from Kethra and finds a way through from
   everywhere in the lane, even with numbers far harder than the game's [sourced: `tools/test-approach.mjs`].
-- **The numbers to change** are at the top of the `APPROACH` table in `src/content/tuning.ts`: `SECONDS` for
-  how long it is, `HITS`, `SPEED`, `GROUP_SECONDS`, `ROCKS` and `GAP` for how hard. Run the test after.
+- **The numbers to change** are at the top of the `APPROACH` table in `src/content/tuning.ts`, each with what it
+  does beside it. `SECONDS` is how long the flight is; longer is also harder, as the hull has to last. For how
+  hard, `HITS`, `GAP_MOVE` and `GAP` change it most, then `GROUP_SECONDS` and `ROCKS`; `SPEED` changes how it
+  looks and feels. Run `node tools/test-approach.mjs` after: it says whether there is still always a way
+  through, and how a beginner would do. If `HITS` changed, `node tools/gen-controls-doc.mjs` writes the
+  how-to-play guide again.
 - **Rubric line:** game design (a flight that teaches itself, gets harder and can always be flown), technical
   skill (a fairness rule that is proved, not hoped for), polish (one ship, one planet, one sky), storytelling
   (you reach the planet the game is named after).

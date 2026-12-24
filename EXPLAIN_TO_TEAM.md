@@ -317,6 +317,10 @@ ship, a planet that grows, and always a way through.
 - *"How does it get harder?"* Speed, the time between groups, how many rocks, their size, their drift, how
   wide the gap is and how far it is from the last one each go evenly from one number at the start to
   another at Kethra. In the last third three times as many rocks go by as in the first.
+- *"Which number would you change to make it easier?"* More `HITS`, or a smaller `GAP_MOVE`, which is how far
+  each gap is from the last. Not `SPEED`: slower rocks hardly help. To make it harder, the same two the other
+  way, or a narrower `GAP`. `GROUP_SECONDS` cut by much does the opposite of what one would think: with no time
+  to reach the next gap the game leaves rocks out, and the flight gets emptier.
 - *"Why does the planet grow slowly and then all at once?"* It is drawn as big as a world that size looks
   from the distance on the counter. Things do that when you drive towards them too.
 - *"Is it the same planet and ship as the title's?"* Yes, and the same sky and the same stone: the code that
