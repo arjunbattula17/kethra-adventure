@@ -526,9 +526,9 @@ const STAR_TINTS = [
 ];
 
 /**
- * The view through the glass: deep space, a nebula field, a dust lane, a gas-giant limb catching
- * the local star, and a distant hull. Authored at the aperture's own aspect (~3.66:1) so circles
- * stay circular once it is mapped onto the viewport plane.
+ * The view through the glass: deep space, a nebula field, a dust lane and a gas-giant limb catching
+ * the local star. Authored at the aperture's own aspect (~3.66:1) so circles stay circular once it is
+ * mapped onto the viewport plane.
  */
 export function buildSpaceBackdropTexture(): THREE.CanvasTexture {
   const w = 2048;
@@ -706,22 +706,6 @@ export function buildSpaceBackdropTexture(): THREE.CanvasTexture {
   c.beginPath();
   c.arc(px, py, pr - 6, Math.PI * 1.05, Math.PI * 1.68);
   c.stroke();
-  c.restore();
-
-  // A distant hull silhouette with running lights, so the void has a sense of traffic and scale.
-  c.save();
-  c.translate(430, 470);
-  c.rotate(0.11);
-  c.fillStyle = 'rgba(24,30,40,0.95)';
-  c.fillRect(-96, -7, 192, 14);
-  c.fillRect(-44, -16, 62, 10);
-  c.fillRect(66, -12, 26, 24);
-  c.fillStyle = 'rgba(90,104,124,0.85)';
-  c.fillRect(-96, -7, 192, 2);
-  c.globalCompositeOperation = 'lighter';
-  star(c, -92, 0, 1.7, 'rgba(255,90,60,1)', 6);
-  star(c, 88, 2, 1.7, 'rgba(120,230,255,1)', 6);
-  for (let i = 0; i < 7; i++) star(c, -60 + i * 18, -12, 0.9, 'rgba(200,230,255,1)', 3);
   c.restore();
 
   // Clamped, never scrolled: this layer carries a planet and a galaxy, which cannot be made to

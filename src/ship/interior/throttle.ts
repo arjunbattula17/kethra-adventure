@@ -48,7 +48,7 @@ export function buildThrottle(ctx: InteriorCtx): Throttle {
   rimBand.position.y = 0.18;
   pivot.add(rimBand);
 
-  // Four pod lamps in a row along the base: one per engine. They are one mesh and one material, each
+  // Four pod lamps in a row along the base: one per group of engines. They are one mesh and one material, each
   // lamp reading its glow from its own texel of a 4 x 1 texture: four materials were four draw calls.
   const texels = new Uint8Array(16);
   const glow = new THREE.DataTexture(texels, 4, 1);

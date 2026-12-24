@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { centralNormalsInv } from '../../core/pixelOps';
+import { traceHullPlan } from '../../galaxy/title/shipPlan';
 
 // Procedural canvas art for the suspended command display. The reference's screen bank is a
 // single continuous holo composition broken across a 3x2 grid of physical panes -- the concentric
@@ -771,26 +772,19 @@ export function buildAuxScreenTexture(variant: 0 | 1): THREE.CanvasTexture {
 
   if (variant === 0) {
     label(c, 'HULL', 14, 26, 14, CYAN, 0.85);
-    // Simple ship silhouette schematic with hot-spot sections.
+    // The ship from above, nose left, with hot-spot sections.
     c.save();
     c.globalAlpha = 0.55;
     c.strokeStyle = CYAN;
     c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(40, 100);
-    c.lineTo(96, 66);
-    c.lineTo(196, 74);
-    c.lineTo(214, 100);
-    c.lineTo(196, 126);
-    c.lineTo(96, 134);
-    c.closePath();
+    traceHullPlan(c, (x, z) => [130 - x * 10.6, 91 - z * 10.6]);
     c.stroke();
     c.globalAlpha = 0.5;
     c.fillStyle = CORAL;
     c.fillRect(150, 82, 34, 20);
     c.globalAlpha = 0.35;
     c.fillStyle = CYAN;
-    c.fillRect(96, 104, 46, 22);
+    c.fillRect(112, 104, 34, 15);
     c.restore();
     for (let i = 0; i < 3; i++) fakeText(c, 14, 150 + i * 13, 200, 4, CYAN, 0.3, rand);
     label(c, 'BR-3 BREACH', 150, 168, 11, RED, 0.85);
