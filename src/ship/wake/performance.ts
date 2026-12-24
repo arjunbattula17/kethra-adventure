@@ -7,28 +7,28 @@
  * Plain data and pure functions with no imports, so the tools in tools/ can load it straight into
  * Node (tools/test-endings.mjs).
  */
-export type PuzzleId = 'relink' | 'bypassA' | 'clearance' | 'bypassB';
+export type PuzzleId = 'relink' | 'bypassA' | 'approach' | 'bypassB';
 
 /** The four puzzles, in the order they are played. */
-export const PUZZLE_ORDER: PuzzleId[] = ['relink', 'bypassA', 'clearance', 'bypassB'];
+export const PUZZLE_ORDER: PuzzleId[] = ['relink', 'bypassA', 'approach', 'bypassB'];
 
 /**
  * Every hint a puzzle can give, by name. A hint is used once the game has shown it (the timed ones)
- * or the player has asked for it (Relink's button, Clearance's aim assist).
+ * or the player has asked for it (Relink's button, ORION's guidance on the flight).
  *
  * - relink: ORION's line, the ghost wire, and the "Show me one wire" button.
  * - bypass: the feed plate's pulse, and the glint on the correct wire's end.
- * - clearance: aim assist, the one piece of help the turret offers.
+ * - approach: ORION's guidance, the one piece of help on the flight to Kethra.
  */
 export const HINTS: Record<PuzzleId, readonly string[]> = {
   relink: ['orion', 'ghost', 'button'],
   bypassA: ['sticker', 'glint'],
-  clearance: ['assist'],
+  approach: ['guide'],
   bypassB: ['sticker', 'glint'],
 };
 
 export interface PuzzleRecord {
-  /** Relink: a move the board refused. Bypass: a wrong feed or a spark outside the band. Clearance: a rock that reached the hull. */
+  /** Relink: a move the board refused. Bypass: a wrong feed or a spark outside the band. Approach: a rock that hit the ship. */
   mistakes: number;
   /** Names from HINTS, each at most once. */
   hintsUsed: string[];
@@ -41,7 +41,7 @@ export type Performance = Record<PuzzleId, PuzzleRecord>;
 
 export function newPerformance(): Performance {
   const record = (id: PuzzleId): PuzzleRecord => ({ mistakes: 0, hintsUsed: [], hintsOffered: HINTS[id].length, solved: false });
-  return { relink: record('relink'), bypassA: record('bypassA'), clearance: record('clearance'), bypassB: record('bypassB') };
+  return { relink: record('relink'), bypassA: record('bypassA'), approach: record('approach'), bypassB: record('bypassB') };
 }
 
 /** How one puzzle went, for the line said before the next: any hint counts first, then any mistake. */
@@ -114,7 +114,7 @@ export function shipStatus(ending: EndingId, p: Performance, roughMistakes: numb
   const warn = (bad: boolean): SystemState => (rough && bad ? 'warning' : 'ok');
   return [
     { system: 'engine', state: warn(totalMistakes(p) >= roughMistakes) },
-    { system: 'hull', state: warn(p.clearance.mistakes > 0) },
+    { system: 'hull', state: warn(p.approach.mistakes > 0) },
     { system: 'power', state: warn(p.relink.mistakes > 0) },
     { system: 'doors', state: warn(p.bypassA.mistakes + p.bypassB.mistakes > 0) },
     { system: 'guidance', state: ending === 'noHints' ? 'manual' : 'ok' },
@@ -129,7 +129,7 @@ export function performanceFor(ending: EndingId): Performance {
   if (ending === 'rough') {
     p.relink.mistakes = 3;
     p.bypassA.mistakes = 2;
-    p.clearance.mistakes = 4;
+    p.approach.mistakes = 4;
   }
   return p;
 }

@@ -1,21 +1,19 @@
 import * as THREE from 'three';
 import { DOME, SEATS, ZONES } from '../interior/shipLayout';
 import { buildShell } from '../interior/zoneShell';
-import { aimTarget, block, box3, chair, extinguisher, fuse, glazed, metricBox, place, screen, stencil } from '../interior/zoneKit';
+import { aimTarget, block, box3, chair, extinguisher, glazed, metricBox, place, screen, stencil } from '../interior/zoneKit';
 import type { ZoneBuild } from '../interior/zoneKit';
 import { buildChevronTexture } from '../interior/wallsTextures';
 import { t } from '../../content/strings';
-import type { TurretMount } from '../clearance/ClearanceGame';
 
 /**
- * The Turret Bay (DECISIONS D-50): the old gunner room's turret, seat and glass bay, turned to look
- * out to port through a taller dome, in a room with a door at each end. Clearance is played from
- * the seat. Every size comes from shipLayout.ts.
+ * The Flight Bay (DECISIONS D-50, D-58): a seat with the ship's spare flight controls, in a glass dome
+ * looking out to port, in a room with a door at each end. The flight to Kethra begins from the seat. Every
+ * size comes from shipLayout.ts, where the room's id is still `turret`, from when it had one.
  */
 export interface TurretBay {
-  mount: TurretMount;
   seat: { target: THREE.Object3D; anchor: THREE.Vector3 };
-  /** The red DEBRIS PROXIMITY screen beside the seat, pulsing while the rocks wait to be cleared. */
+  /** The red DEBRIS PROXIMITY screen beside the seat, pulsing while the ship is among the rocks. */
   setWarning(on: boolean): void;
 }
 
@@ -30,7 +28,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   await buildShell(z, { cuts: [{ side: 'w', lo: seat.z - DOME.halfMouth, hi: seat.z + DOME.halfMouth }] });
 
   // The dome: two angled panes and a flat one between them, standing out of the port wall, so the
-  // gunner sits in glass. The wall either side of it is the shell's.
+  // pilot sits in glass. The wall either side of it is the shell's.
   const xc = r.x0 - DOME.depth;
   glazed(z, r.x0, seat.z - DOME.halfMouth, xc, seat.z - DOME.halfCentre, DOME.sill, DOME.top, H);
   glazed(z, xc, seat.z - DOME.halfCentre, xc, seat.z + DOME.halfCentre, DOME.sill, DOME.top, H);
@@ -38,11 +36,11 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   // The dome's own deck and roof, outside the room's rectangle.
   block(group, metricBox(DOME.depth + 0.3, 0.2, DOME.halfMouth * 2, [2, 2]), m.recess, r.x0 - (DOME.depth + 0.3) / 2, -0.1, seat.z).castShadow = false;
   block(group, metricBox(DOME.depth + 0.3, 0.15, DOME.halfMouth * 2, [2, 2]), m.recess, r.x0 - (DOME.depth + 0.3) / 2, H + 0.075, seat.z);
-  // Nobody walks into the dome: the turret's ring fills its mouth.
+  // Nobody walks into the dome: the seat's ring fills its mouth.
   colliders.push(box3(xc - 0.3, 0, seat.z - DOME.halfMouth, seat.x - 0.55, H, seat.z + DOME.halfMouth), box3(seat.x - 0.55, 0, seat.z - 0.75, seat.x + 0.6, 1.4, seat.z + 0.75));
 
-  // The turret: a ring let into the deck, and on it the base that turns with the aim, carrying the
-  // seat, the two grips and their column. The barrels are outside the glass, on the same pivot.
+  // The flight seat: a ring let into the deck, and in it the seat's base, with the two grips on their
+  // column in front of it.
   block(group, new THREE.CylinderGeometry(1.15, 1.15, 0.03, 40), m.rail, seat.x, 0.015, seat.z).castShadow = false;
   const hazard = new THREE.MeshStandardMaterial({ map: buildChevronTexture(), roughness: 0.7, metalness: 0.1, transparent: true });
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.13, 40), hazard);
@@ -52,11 +50,10 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   group.add(ring);
 
   // The base's own +Z is straight ahead out of the glass: a quarter turn puts that on -X.
-  const AHEAD = -Math.PI / 2;
   const base = new THREE.Group();
-  base.name = 'turret-base';
+  base.name = 'flight-seat';
   base.position.set(seat.x, 0, seat.z);
-  base.rotation.y = AHEAD;
+  base.rotation.y = -Math.PI / 2;
   group.add(base);
   block(base, new THREE.CylinderGeometry(0.85, 0.9, 0.09, 32), dark, 0, 0.075, 0);
   const seatGroup = chair(kit);
@@ -66,33 +63,8 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   block(base, metricBox(0.62, 0.05, 0.06, [1, 1]), m.rail, 0, 0.86, 0.6);
   for (const side of [-1, 1]) block(base, new THREE.CylinderGeometry(0.024, 0.024, 0.2, 10), dark, side * 0.28, 0.95, 0.6);
 
-  // The debris laser: twin barrels on a yoke outside the glass, further out than any pane, so they
-  // swing clear of the dome through the whole sweep, and low, so from the seat they sit along the
-  // bottom of the view and never under the crosshair. They pitch on their own pivot.
-  const gun = new THREE.Group();
-  gun.position.set(0, 0.02, 3.0);
-  base.add(gun);
-  block(gun, metricBox(0.7, 0.3, 0.5, [1, 1]), dark, 0, 0, 0);
-  const tip = new THREE.MeshStandardMaterial({ color: 0x2a2118, emissive: 0xd9a441, emissiveIntensity: 1.6, roughness: 0.4 });
-  for (const side of [-1, 1]) {
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 1.9, 12), m.rail);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(side * 0.2, 0, 1.15);
-    gun.add(barrel);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.07, 12), tip);
-    cap.rotation.x = Math.PI / 2;
-    cap.position.set(side * 0.2, 0, 2.1);
-    gun.add(cap);
-  }
-  block(base, metricBox(0.3, 0.16, 2.6, [1, 1]), dark, 0, -0.12, 1.7);
-  fuse(gun);
-  fuse(base, gun);
-  base.traverse((o) => kit.noMerge.add(o));
-  kit.ownLight.add(tip);
-  kit.animated.add(tip);
-
   // The proximity screen, on a post inboard of the seat, facing the room: red, and pulsing while
-  // the rocks are still out there.
+  // the ship is still among the rocks.
   const post = new THREE.Group();
   post.position.set(seat.x + 1.2, 0, seat.z + 1.55);
   post.rotation.y = Math.PI / 2 + 0.5;
@@ -114,7 +86,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
       g.font = '700 54px Rajdhani, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(t('clearance.proximity').toUpperCase(), w / 2, h * 0.36);
+      g.fillText(t('approach.proximity').toUpperCase(), w / 2, h * 0.36);
       g.beginPath();
       g.arc(w / 2, h * 0.98, h * 0.42, Math.PI * 1.15, Math.PI * 1.85);
       g.stroke();
@@ -141,25 +113,10 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   ]);
   colliders.push(box3(r.x1 - 0.8, 0, r.z0 + 1.8, r.x1, 1.6, r.z0 + 2.6), box3(r.x1 - 2.4, 0, r.z1 - 0.9, r.x1 - 0.1, 1.1, r.z1));
   extinguisher(z, r.x1, r.z0 + 0.6, -1, 0);
-  stencil(group, t('sign.gunner.laser'), 1.8, xc + 0.13, DOME.top + 0.45, seat.z, Math.PI / 2);
-  stencil(group, t('sign.gunner.traverse'), 0.9, r.x1 - 0.012, 2.1, r.z0 + 3.4, -Math.PI / 2);
-
-  const eye = new THREE.Vector3(seat.x, seat.eyeY, seat.z);
-  const mount: TurretMount = {
-    space: group,
-    camera: null as unknown as THREE.PerspectiveCamera,
-    eye,
-    ahead: seat.yaw,
-    // Yaw is positive to the gunner's right: a negative turn about +Y. The scene adds the view to
-    // this (ShipInteriorScene), since the camera is the player's.
-    aim(yaw, pitch) {
-      base.rotation.y = AHEAD - yaw;
-      gun.rotation.x = -pitch;
-    },
-  };
+  stencil(group, t('sign.flight.manual'), 1.8, xc + 0.13, DOME.top + 0.45, seat.z, Math.PI / 2);
+  stencil(group, t('sign.flight.thrusters'), 0.9, r.x1 - 0.012, 2.1, r.z0 + 3.4, -Math.PI / 2);
 
   return {
-    mount,
     seat: { target: aimTarget(z, 'turret-seat-target', 1.1, 1.6, 1.1, seat.x, 0.8, seat.z), anchor: new THREE.Vector3(seat.x, 1.5, seat.z) },
     setWarning(on) {
       warning = on;

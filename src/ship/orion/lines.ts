@@ -105,11 +105,11 @@ const GATES: Partial<Record<StringKey, (k: Known) => boolean>> = {
   'orion.lead.box.1': (k) => k.reached('bypassA'),
   'orion.lead.box.2': (k) => k.reached('bypassA'),
   'orion.lead.box.3': (k) => k.reached('bypassA'),
-  'orion.lead.seat.1': (k) => k.reached('gunner'),
-  'orion.lead.seat.2': (k) => k.reached('gunner'),
-  'orion.lead.seat.3': (k) => k.reached('gunner'),
-  // The laser and its rocks are the Turret Bay's to show.
-  'orion.room.turret': (k) => k.reached('gunner') && k.seen.has('turret'),
+  'orion.lead.seat.1': (k) => k.reached('flightSeat'),
+  'orion.lead.seat.2': (k) => k.reached('flightSeat'),
+  'orion.lead.seat.3': (k) => k.reached('flightSeat'),
+  // That the ship can be flown from there is the Flight Bay's to show.
+  'orion.room.turret': (k) => k.reached('flightSeat') && k.seen.has('turret'),
   'orion.room.bridge': (k) => k.reached('pilot') && k.seen.has('bridge'),
   'orion.room.watch': (k) => k.seen.has('watch'),
   'orion.room.commons': (k) => k.seen.has('commons'),

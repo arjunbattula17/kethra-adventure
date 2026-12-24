@@ -127,6 +127,19 @@ function defaultState(): GameStateData {
 }
 
 /**
+ * How the player did at the debris laser, which stood where the flight to Kethra does now (DECISIONS D-58),
+ * from a save made then, under the flight's names. The next lock's line and the ending go by it, so a save
+ * past it keeps it. One left part-way through has nothing the flight can use, and starts it clean.
+ */
+function fromClearance(performance: Record<string, unknown>): Record<string, unknown> | undefined {
+  const old = performance.clearance as Record<string, unknown> | null | undefined;
+  if (old?.solved !== true) return undefined;
+  // Aim assist was its one hint, as guidance is the flight's.
+  const helped = Array.isArray(old.hintsUsed) && old.hintsUsed.includes('assist');
+  return { mistakes: old.mistakes, hintsUsed: helped ? ['guide'] : [], solved: true };
+}
+
+/**
  * Backfills a parsed save against the current shape.
  *
  * loadFrom used to assign the parsed JSON straight onto `data`, so a save written before a field
@@ -199,7 +212,7 @@ function migrateSave(raw: unknown): GameStateData {
 
   const savedPerformance = (saved.performance ?? {}) as Record<string, unknown>;
   for (const id of PUZZLE_ORDER) {
-    const entry = savedPerformance[id] as Record<string, unknown> | undefined;
+    const entry = (savedPerformance[id] ?? (id === 'approach' ? fromClearance(savedPerformance) : undefined)) as Record<string, unknown> | undefined;
     if (!entry || typeof entry !== 'object') continue;
     const record = base.performance[id];
     record.mistakes = Math.max(0, Math.floor(num(entry.mistakes, 0)));

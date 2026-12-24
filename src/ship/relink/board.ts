@@ -20,7 +20,7 @@
  *     g green (5,3)  v violet (3,2)  b blue (4,4)  y yellow (4,1)  r red (5,2)
  *   upper case: the systems, each where it is in the ship
  *     C CONSOLES (0,4), the Watch Room        R RADIO (0,0), Comms, off the fore corridor
- *     L COMMONS LIGHTS (2,3), the Commons     D DOOR LOCKS (1,1), the Turret Bay's doors
+ *     L COMMONS LIGHTS (2,3), the Commons     D DOOR LOCKS (1,1), the Flight Bay's doors
  *     A AIR PLANT (2,0), Life Support, off the port passage
  *
  * The board is solved when every breaker reaches its system, no wire crossing or overlapping another,

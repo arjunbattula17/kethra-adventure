@@ -18,7 +18,7 @@
  *                  |  BRIDGE   |
  *     Comms S======+----L------+=S Deflectors
  *       +----L---+   |fore
- *       | TURRET |   |spine    +---------+
+ *       | FLIGHT |   |spine    +---------+
  *       +----L---+   |         |  WATCH  |
  *     S==port====+---+------+--+   ROOM  |
  *       +--------+          |pass--------+
@@ -80,6 +80,7 @@ export const AFT_WALL = { face: 7.565, upper: 7.914, back: 8.77, step: 3.02 } as
 
 const HALL_H = 4;
 
+/** `turret` is the Flight Bay: its id is from when it had a turret (until D-58), and saves and the tools hold it. */
 export const ZONES: Record<ZoneId, Zone> = {
   watch: { id: 'watch', kind: 'room', name: 'room.watch', x0: CABIN.x0, x1: CABIN.x1, z0: CABIN.z0, z1: CABIN.z1, height: CABIN.height },
   watchPass: { id: 'watchPass', kind: 'hall', name: 'room.hall', x0: -5.2, x1: -1.2, z0: AFT_WALL.back, z1: 12, height: HALL_H },
@@ -115,7 +116,7 @@ export type PortalKind = 'open' | 'wide' | 'locked' | 'sealed';
 
 /** The six doors that never open. */
 export type SealedId = 'comms' | 'deflectors' | 'lifeSupport' | 'survey' | 'infirmary' | 'security';
-/** The three that open to Bypass. The two turret doors share one lock circuit. */
+/** The three that open to Bypass. The Flight Bay's two doors share one lock circuit. */
 export type LockedId = 'turretFore' | 'turretPort' | 'bridge';
 
 export interface Portal {
@@ -243,13 +244,13 @@ export interface Seat {
   stand: { x: number; z: number };
 }
 
-/** The turret looks out to port through the bay's dome; the helm looks over the bow. */
+/** The flight seat looks out to port through the Flight Bay's dome; the helm looks over the bow. */
 export const SEATS: { turret: Seat; helm: Seat } = {
   turret: { x: -32.63, z: 8, yaw: Math.PI / 2, eyeY: 1.32, stand: { x: -31.1, z: 8 } },
   helm: { x: CENTRELINE_X, z: -10.13, yaw: 0, eyeY: 1.26, stand: { x: CENTRELINE_X, z: -8.7 } },
 };
 
-/** The turret bay's dome, in plan, as the old gunner room's bay was: where it leaves the port wall
+/** The Flight Bay's dome, in plan, as the old gunner room's bay was: where it leaves the port wall
  * and how far out its flat centre pane stands. */
 export const DOME = { halfMouth: 2.8, halfCentre: 1.5, depth: 0.98, sill: 0.45, top: 4.4 } as const;
 

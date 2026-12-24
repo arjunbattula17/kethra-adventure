@@ -11,11 +11,13 @@ import type { Beat } from '../ship/wake/beats';
 import { WakeDirector } from '../ship/wake/WakeDirector';
 import { Orion } from '../ship/orion/Orion';
 import type { WakeOutroScene } from '../ship/WakeOutroScene';
+import type { ApproachScene } from '../ship/approach/ApproachScene';
 import { EndCard } from '../ui/EndCard';
 import { bus } from './EventBus';
 import { IdleWatch } from './IdleWatch';
 import { ENDINGS } from '../content/tuning';
 import { t } from '../content/strings';
+import type { StringKey } from '../content/strings';
 import { chooseEnding, performanceFor, shipStatus, smoothAllowance } from '../ship/wake/performance';
 import { AFT_CHECKS, aftChecked } from '../ship/wake/beats';
 import type { EndingId } from '../ship/wake/performance';
@@ -56,21 +58,24 @@ function stagedProgress(building: string, from = 0.05, to = 0.97): (fraction: nu
   };
 }
 const shipLoadingProgress = stagedProgress('Waking the Wren');
+const flightLoadingProgress = stagedProgress('Warming the engines');
 
 /**
  * Scene-level states of a playthrough (DECISIONS D-44): the cinematic after the title's black hole,
- * the Wren, the pull-out to the whole ship, and the end card. Everything aboard the Wren is one
- * state; its beats (waking, the three puzzles, the two doors) are the ship's own, in ship/wake.
+ * the Wren, the flight to Kethra, the pull-out to the whole ship, and the end card. Everything aboard
+ * the Wren is one state; its beats (waking, the puzzles, the doors) are the ship's own, in ship/wake.
+ * The flight (D-58) leaves from aboard and comes back there: the ship is put aside whole meanwhile.
  * One transition runs at a time, and only along EDGES, so a double click or a stale callback can't
  * start a second or out-of-place transition.
  */
-export type FlowState = 'boot' | 'intro' | 'ship' | 'outro' | 'endcard';
+export type FlowState = 'boot' | 'intro' | 'ship' | 'flight' | 'outro' | 'endcard';
 
 const EDGES: Record<FlowState, FlowState[]> = {
   boot: ['intro', 'ship'],
   intro: ['ship'],
-  // ship → ship is "Restart from checkpoint" in the pause menu.
-  ship: ['ship', 'outro'],
+  // ship → ship is "Restart from checkpoint" in the pause menu, and so is flight → ship before Kethra.
+  ship: ['ship', 'flight', 'outro'],
+  flight: ['ship'],
   outro: ['endcard'],
   // The end card leaves by reloading the page onto the title.
   endcard: [],
@@ -94,6 +99,9 @@ export class GameFlow {
   state: FlowState = 'boot';
   private busy = false;
 
+  /** The flight to Kethra, preparing itself while the player is on the way to its seat. */
+  private flightPrep: Promise<BackgroundPrep<ApproachScene>> | null = null;
+
   /** The last shot, preparing itself while the player is in the pilot room. */
   private outroPrep: Promise<BackgroundPrep<WakeOutroScene>> | null = null;
 
@@ -103,13 +111,22 @@ export class GameFlow {
   constructor(engine: Engine) {
     this.engine = engine;
     this.idle.watch(() => this.idleCounts());
-    // The pilot room is one seat away from the end: the last shot is made ready from here, so the
-    // cut to it has nothing to wait for.
     bus.on('wake:beat', (beat: Beat) => {
       // The title's level select offers every level reached in any run (LevelsReached).
       LevelsReached.mark(levelOf(beat));
+      // The flight is made ready while its door's lock is worked on (the panel is up and nothing is drawn, so
+      // it costs no frames), or from its door for a save that resumes there; and the last shot from the
+      // pilot room, one seat away from the end. So the cut to either has nothing to wait for.
+      if (beat === 'bypassA' || beat === 'flightSeat') this.prepareFlight().catch(() => {});
       if (beat === 'pilot') void this.prepareOutro();
     });
+  }
+
+  private prepareFlight(): Promise<BackgroundPrep<ApproachScene>> {
+    this.flightPrep ??= import('../ship/approach/ApproachScene').then(({ ApproachScene }) => new BackgroundPrep(this.engine, new ApproachScene(), PACE.background));
+    // One that could not load is not kept: taking the seat asks for it again.
+    this.flightPrep.then((prep) => prep.done).catch(() => (this.flightPrep = null));
+    return this.flightPrep;
   }
 
   private prepareOutro(): Promise<BackgroundPrep<WakeOutroScene>> {
@@ -299,13 +316,16 @@ export class GameFlow {
 
   /**
    * A new Wren, with its director made as soon as the room is built: what the director draws (the
-   * arrow, the turret's rocks) is then compiled with the room, behind the same cover.
+   * arrow, the rocks outside) is then compiled with the room, behind the same cover.
    */
   private newShip(): ShipInteriorScene {
     const scene = new ShipInteriorScene();
     scene.onBuilt = async () => {
       this.leaveShip();
-      this.director = new WakeDirector(scene, { onHelm: () => void this.go('outro', () => this.pullOut()) });
+      this.director = new WakeDirector(scene, {
+        onHelm: () => void this.go('outro', () => this.pullOut()),
+        onFlight: (line) => void this.go('flight', () => this.takeOff(line)),
+      });
       this.levelCard = new LevelCard();
       const beds = new ZoneBeds();
       this.beds = beds;
@@ -326,6 +346,41 @@ export class GameFlow {
     this.levelCard = null;
     this.beds?.dispose();
     this.beds = null;
+  }
+
+  /**
+   * From the flight seat to the ship's outside, to fly it to Kethra (ship/approach). The rooms aboard are
+   * put aside whole, and land() comes back to them. `line` is what ORION says as it begins.
+   */
+  private async takeOff(line: StringKey): Promise<void> {
+    const ready = this.prepareFlight();
+    let finished = false;
+    void ready.then((prep) => (finished = prep.finished), () => {});
+    await UIManager.fadeToBlack();
+    // The seat was reached before it was ready, or before its code has come down: the rest at full pace,
+    // behind the loading bar.
+    if (!finished) UIManager.showLoading();
+    const prep = await ready;
+    if (!finished) {
+      prep.pacer.pace = PACE.loading;
+      prep.onProgress = flightLoadingProgress;
+      flightLoadingProgress(prep.fraction, prep.stage);
+    }
+    const flight = await prep.done;
+    this.flightPrep = null;
+    flight.line = line;
+    flight.onReached = () => this.director?.kethraReached();
+    flight.onDone = () => void this.go('ship', () => this.land());
+    await this.engine.setScene(() => flight, { prepared: true, quiet: finished, keep: true });
+    await UIManager.fadeFromBlack();
+  }
+
+  /** Kethra reached: back aboard, in the flight seat, with the ship as it was left. */
+  private async land(): Promise<void> {
+    await UIManager.fadeToBlack();
+    await this.engine.setScene(() => this.shipScene!, { prepared: true, quiet: true, onProgress: shipLoadingProgress });
+    void this.director!.landed();
+    await UIManager.fadeFromBlack();
   }
 
   /**
@@ -387,6 +442,8 @@ export class GameFlow {
   /** Straight aboard at a beat: Continue, a restart from the checkpoint, and the tools' ?beat=. */
   private async boardAt(beat: Beat): Promise<void> {
     await UIManager.fadeToBlack();
+    // Begun again from the flight: the rooms it left aside go, as new ones are built.
+    this.engine.dropAside();
     this.shipScene = this.newShip();
     await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress });
     this.engine.start();
@@ -431,6 +488,6 @@ export class GameFlow {
   }
 
   canRestartCheckpoint(): boolean {
-    return this.state === 'ship' && !this.busy;
+    return (this.state === 'ship' || this.state === 'flight') && !this.busy;
   }
 }

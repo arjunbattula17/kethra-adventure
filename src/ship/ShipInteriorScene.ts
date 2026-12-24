@@ -139,8 +139,11 @@ export class ShipInteriorScene implements GameScene {
   private pool!: LightPool;
   /** Everything of the Watch Room that is drawn, as one group: left undrawn when it is out of sight. */
   private readonly cabin = new THREE.Group();
-  /** The stars beyond the ship's glass; drawn only while a room with a window is. */
-  private sky: SpaceSky | null = null;
+  /**
+   * The stars beyond the ship's glass; drawn only while a room with a window is. It moves with the
+   * camera, so what the director hangs in it (Kethra) keeps its place among them.
+   */
+  readonly sky: SpaceSky = buildSpaceSky({ seed: 0x2b3 });
   /**
    * Runs once the room is built, before the engine compiles and warms it: the director (ship/wake)
    * adds what it draws here, so that is compiled behind the same cover and not in play.
@@ -280,19 +283,6 @@ export class ShipInteriorScene implements GameScene {
     for (const z of Object.values(this.ship.zones)) this.scene.add(z.group);
     for (const id of LOCKED_IDS) this.scene.add(this.ship.doorGroups[id]);
     this.floorMeshes.push(...this.ship.floors);
-    // The turret's aim turns its seat and barrels (zones/turret.ts) and, here, the view: the player
-    // sits in it with their own control off, so the camera goes where the turret points.
-    const turret = this.ship.turret.mount;
-    const turnTurret = turret.aim;
-    turret.camera = this.camera;
-    turret.aim = (yaw, pitch) => {
-      turnTurret(yaw, pitch);
-      this.player.yaw = turret.ahead - yaw;
-      this.player.pitch = pitch;
-      this.player.rig.rotation.set(0, this.player.yaw, 0);
-      this.camera.rotation.set(pitch, 0, 0);
-    };
-    this.sky = buildSpaceSky({ seed: 0x2b3 });
     this.sky.group.visible = false;
     this.scene.add(this.sky.group);
     // Every lamp beyond the Watch Room is lit by this handful of lights, which follow the player.
@@ -340,18 +330,8 @@ export class ShipInteriorScene implements GameScene {
     bus.emit('scene:ship_interior:ready');
   }
 
-  /**
-   * From the turret's seat the dome fills the view and the way back into the ship is behind the
-   * head: only the Turret Bay and the sky are drawn while this is on.
-   */
-  setSeatView(on: boolean): void {
-    this.seatView = on;
-    this.cullBySight();
-  }
-
   /** Draws every zone, whatever is in view: for the tools that photograph the ship from outside it. */
   showAll = false;
-  private seatView = false;
   /** The Performance tier's merged meshes, once the room has been brought down to that tier. */
   private lowMerge: LowMerge | null = null;
 
@@ -372,12 +352,6 @@ export class ShipInteriorScene implements GameScene {
     const { doors } = this.ship;
     const yaw = Math.atan2(-_look.x, -_look.z);
     const seen = this.sight.update(p.x, p.z, yaw, half, (id) => doors[id as keyof typeof doors].door.openness > 0);
-    if (this.seatView) {
-      seen.clear();
-      seen.add('turret');
-      this.sight.windows.clear();
-      this.sight.windows.set('turret', [-Math.PI, Math.PI]);
-    }
     const all = this.showAll;
     if (this.lowMerge) {
       // The camera's view as it is now; the renderer works its own out only when it draws.
@@ -390,7 +364,7 @@ export class ShipInteriorScene implements GameScene {
       const { low, high } = doors[id].portal;
       this.ship.doorGroups[id].visible = all || seen.has(low!) || seen.has(high!);
     }
-    if (this.sky) this.sky.group.visible = all || WINDOWED.some((id) => seen.has(id));
+    this.sky.group.visible = all || WINDOWED.some((id) => seen.has(id));
     return seen;
   }
 
@@ -549,7 +523,7 @@ export class ShipInteriorScene implements GameScene {
     // The haze thins on the way out of the Watch Room: the rooms beyond are several times its length.
     const fog = this.scene.fog as THREE.FogExp2;
     fog.density = THREE.MathUtils.damp(fog.density, this.sight.here === 'watch' ? FOG_WATCH : FOG_SHIP, 2.5, dt);
-    if (this.sky?.group.visible) this.sky.update(this.camera);
+    if (this.sky.group.visible) this.sky.update(this.camera);
     this.onTick?.(dt, elapsed);
   }
 

@@ -45,10 +45,10 @@ export const BINDINGS = {
   coachNext: { action: 'Tips in a puzzle: next', keys: ['Enter', 'Space', 'Click'], codes: ['Enter', 'NumpadEnter', 'Space'], note: 'The ? in the panel’s corner shows the tips again.' },
   coachSkip: { action: 'Tips in a puzzle: skip', keys: ['Esc'], codes: ['Escape'] },
   bypassSpark: { action: 'Door lock: spark the wire', keys: ['Space', 'E', 'Click'], codes: ['Space', 'KeyE'], note: 'When the needle is in the green.' },
-  // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
-  turretAim: { action: 'Debris laser: aim', keys: ['Mouse', 'W', 'A', 'S', 'D', '←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'The turret does not walk, so the movement keys turn it.' },
-  turretFire: { action: 'Debris laser: fire', keys: ['Click', 'Space'], codes: ['Mouse0', 'Space'], note: 'Hold to keep firing.' },
-  turretAssist: { action: 'Debris laser: aim assist on or off', keys: ['T', 'Click its button'], codes: ['KeyT'], note: 'With aim assist on the turret turns to the nearest rock by itself. Press Space to fire.' },
+  // Approach, the flight to Kethra from the seat in the Flight Bay (src/ship/approach).
+  approachSteer: { action: 'Flight: steer the ship', keys: ['Mouse', 'W', 'A', 'S', 'D', '←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'Up is up. The ship follows the mouse, or goes the way a key is held.' },
+  approachGuide: { action: 'Flight: ORION’s guidance on or off', keys: ['T', 'Click its button'], codes: ['KeyT'], note: 'With guidance on, blue rings mark the gaps ahead. You still steer.' },
+  approachRetry: { action: 'Flight: try again after too many hits', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter', 'NumpadEnter', 'Mouse0'] },
   // OFF-WATCH, the crew's arcade cabinet in the Commons (src/arcade, DECISIONS D-55). Optional.
   arcadePlay: { action: 'Arcade: step up to the screen', keys: ['E'], codes: ['KeyE'], note: 'At the crew’s arcade cabinet in the Commons, once the ship has power. It is optional and never on the way.' },
   arcadeMove: { action: 'Arcade: move the choice, steer, aim', keys: ['W', 'A', 'S', 'D', '←', '→', '↑', '↓', 'Mouse'], codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
@@ -84,10 +84,9 @@ export const CONTROL_CONTEXTS = {
     { keys: ['Space', 'E'], word: 'controls.word.spark' },
     { keys: ['Esc'], word: 'controls.word.close' },
   ],
-  clearance: [
-    { keys: ['Mouse', 'WASD', 'Arrows'], word: 'controls.word.aim' },
-    { keys: ['Click', 'Space'], word: 'controls.word.fire' },
-    { keys: ['T'], word: 'controls.word.assist' },
+  approach: [
+    { keys: ['Mouse', 'WASD', 'Arrows'], word: 'controls.word.steer' },
+    { keys: ['T'], word: 'controls.word.guide' },
     { keys: ['Esc'], word: 'controls.word.pause' },
   ],
   arcade: [
@@ -102,4 +101,4 @@ export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'orionChoose', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist', 'arcadePlay', 'arcadeMove', 'arcadeChoose', 'arcadeUndo', 'arcadeBack'];
+export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'orionChoose', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'approachSteer', 'approachGuide', 'approachRetry', 'arcadePlay', 'arcadeMove', 'arcadeChoose', 'arcadeUndo', 'arcadeBack'];

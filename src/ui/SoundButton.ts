@@ -29,7 +29,7 @@ export const SoundButton = {
       button.title = t(muted ? 'sound.off' : 'sound.on');
     };
     const toggle = () => SettingsPanel.setMuted(!SettingsPanel.muted);
-    // A click on it is not a click on the game under it (the look prompt, the turret's laser).
+    // A click on it is not a click on the game under it (the look prompt, the flight's "try again").
     button.addEventListener('mousedown', (e) => e.stopPropagation());
     button.addEventListener('click', () => {
       button.blur();
