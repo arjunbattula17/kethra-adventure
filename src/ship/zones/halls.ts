@@ -20,6 +20,15 @@ export async function buildHall(z: ZoneBuild): Promise<void> {
   await DRESS[z.zone.id]?.(z);
 }
 
+/**
+ * A dark plate outside a hall's walls, as a box from corner to corner. Walls meet with a hair between them here and
+ * there, and only black space was behind it; Kethra hangs to port once the ship is there, and would show as a line
+ * of light.
+ */
+function backing(z: ZoneBuild, [x0, x1]: [number, number], [y0, y1]: [number, number], [z0, z1]: [number, number]): void {
+  block(z.group, metricBox(x1 - x0, y1 - y0, z1 - z0, [1, 1]), z.kit.m.recess, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).castShadow = false;
+}
+
 type Arrow = '←' | '↑' | '→';
 
 /** A wayfinding string's words (content/strings.ts, sign.way.*), with the arrow that is right for where this sign hangs. */
@@ -275,11 +284,15 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   foreCorridor(z) {
     const L = wallLines(z.zone);
+    // The far side of the hollow between this hall, the spine and the Flight Bay, from under the deck up; the seam
+    // over the sealed door; and the one along the forward wall, where its two bands meet.
+    backing(z, [-21.12, -21.08], [-4, 4], [4.005, 11.995]);
+    backing(z, [-33.52, -33.48], [2.7, 3.9], [0, 4]);
+    backing(z, [-33.2, -17.4], [2.9, 3.4], [-0.22, -0.18]);
     hallTray(z, 'x', -1);
     // The spine's tray comes in over its mouth and joins this one.
     cableTray(z, -13.95, 0.93, -13.95, 4, z.zone.height - 0.46, z.zone.height);
-    // Inside each corner with the spine, where the two walls stop short of each other at the foot: space showed
-    // through, and Kethra does once the ship is there.
+    // Inside each corner with the spine, where the two walls stop short of each other at the foot.
     for (const x of [-17.704, -12.696]) block(z.group, metricBox(1, 0.8, 0.38, [1, 1]), z.kit.m.recess, x, 0.4, 4.194).castShadow = false;
     wallSign(z, L.n, -19.3, [way('sign.way.turret', '←')]);
     wallSign(z, L.n, -27.2, [way('sign.way.bridge', '→'), way('sign.way.commons', '→')]);
@@ -291,6 +304,8 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
 
   async portPassage(z) {
     const L = wallLines(z.zone);
+    // The seam over the sealed door.
+    backing(z, [-33.52, -33.48], [2.7, 3.9], [12, 17.5]);
     hallTray(z, 'x', 1);
     overhead(z, -26.7, 14, Math.PI / 2, [[way('sign.way.turret', '→')]], [[way('sign.way.commons', '↑'), way('sign.way.electrical', '→')]]);
     planScreen(z, L.s, -29.2, -29.2, 14);
