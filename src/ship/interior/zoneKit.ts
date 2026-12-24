@@ -44,6 +44,8 @@ export interface Fixture {
   keep?: number;
   /** Lit by itself, whatever the ship's power (an engine's core): the room sets its strength, and the pool leaves it alone. */
   own?: true;
+  /** A cutscene's lamp (wake/cine/shipStage.ts): a light is on it from the frame it is asked for, with no fade in. */
+  cue?: true;
 }
 
 export interface ShipKit {

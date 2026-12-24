@@ -670,6 +670,8 @@ export class Engine {
         this.renderScale = scale;
         this.applyTier(this.tier, true);
       }
+      // Whatever the last scene had over its picture was its own: a cutscene may be cut away from in the middle of one.
+      this.postFx.setScreenEffect(null);
       this.postFx.setActive(scene.scene, scene.camera);
       this.postFx.setAOSupported(scene.usesAO !== false);
       this.postFx.setGrade(scene.grade);
@@ -692,6 +694,12 @@ export class Engine {
       timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
       if (remade) scene.showCasters?.(false);
       scene.onEnter?.();
+      // A cut with nothing over it: what is on the canvas now is the warm-up's picture, and the player is
+      // looking at it. Draw the shot's own first frame over it, in this same task.
+      if (!loading && !UIManager.isCovered()) {
+        scene.update(0, motion.gameTime);
+        this.postFx.render();
+      }
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
       if (litMaterials(scene.scene).some(hasQuickLights)) void this.upgradeQuickLights(scene);
     } finally {
@@ -891,6 +899,8 @@ export class Engine {
     const times: number[] = [];
     const wasPaused = this.paused;
     this.paused = true;
+    // Not through what the scene on screen has over its own picture; it asks for that again on its next frame.
+    this.postFx.setScreenEffect(null);
     let lastYield = performance.now();
     try {
       for (let i = 0; i < 12; i++) {

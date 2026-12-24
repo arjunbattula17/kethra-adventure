@@ -32,6 +32,10 @@ export class LightPool {
   private readonly slots: Slot[] = [];
   private readonly fixtures: Fixture[];
   private since = REASSIGN_SECONDS;
+  /** How many fixtures there were at the last look: one added or taken away is looked at straight away. */
+  private known = -1;
+  /** The last of them, so that one put out and another lit in the same frame is noticed in it. */
+  private latest: Fixture | undefined;
   /** The ship's power, as a multiple of each fixture's strength (ShipPower's practical level). */
   gain = 1;
   /** How far the ship is into the blackout (ShipPower.blackout): how far the light has gone to amber. */
@@ -53,21 +57,26 @@ export class LightPool {
   /** Moves the lights to the fixtures nearest (x, y, z) among the zones in view, and steps the fades. */
   update(dt: number, x: number, y: number, z: number, visible: Set<ZoneId>): void {
     this.since += dt;
-    if (this.since >= REASSIGN_SECONDS) {
+    if (this.since >= REASSIGN_SECONDS || this.fixtures.length !== this.known || this.fixtures[this.known - 1] !== this.latest) {
       this.since = 0;
+      this.known = this.fixtures.length;
+      this.latest = this.fixtures[this.known - 1];
       this.assign(x, y, z, visible);
     }
     for (const s of this.slots) {
       if (s.next !== s.fixture) {
-        s.level = Math.max(0, s.level - dt * FADE_PER_SECOND);
+        s.level = s.next?.cue ? 0 : Math.max(0, s.level - dt * FADE_PER_SECOND);
         if (s.level <= 0) {
           s.fixture = s.next;
+          if (s.fixture?.cue) s.level = 1;
           if (s.fixture) {
             s.light.position.set(s.fixture.x, s.fixture.y, s.fixture.z);
             s.light.distance = s.fixture.distance;
           }
         }
       } else if (s.fixture) s.level = Math.min(1, s.level + dt * FADE_PER_SECOND);
+      // A cutscene's lamp may swing.
+      if (s.fixture?.cue) s.light.position.set(s.fixture.x, s.fixture.y, s.fixture.z);
       this.shine(s);
     }
   }
@@ -122,7 +131,9 @@ export class LightPool {
       if (s.next && free.has(s.next)) free.delete(s.next);
       else idle.push(s);
     }
-    const left = [...free];
+    // A cutscene's lamp takes the dimmest of the lights that are free, so what it leaves is least missed.
+    const left = [...free].sort((a, b) => (a.cue ? 1 : 0) - (b.cue ? 1 : 0));
+    idle.sort((a, b) => a.light.intensity - b.light.intensity);
     for (const s of idle) s.next = left.pop() ?? null;
   }
 }

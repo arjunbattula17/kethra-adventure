@@ -60,9 +60,12 @@ function impulse(c: AudioContext, seconds: number): AudioBuffer {
   return buffer;
 }
 
-/** The buffers, made once per page while the title waits (prepareSingularitySound): ~0.6 M samples. */
+/**
+ * The buffers, made once per page while the title waits (prepareSingularitySound): ~0.6 M samples. The
+ * other cutscenes' sounds play through the same ones (cinemaRig.ts).
+ */
 let made: { ctx: AudioContext; white: AudioBuffer; brown: AudioBuffer; hall: AudioBuffer } | null = null;
-function buffers(c: AudioContext) {
+export function buffers(c: AudioContext) {
   if (made?.ctx !== c) made = { ctx: c, white: noiseBuffer(c, 2.5, false), brown: noiseBuffer(c, 3, true), hall: impulse(c, 3.8) };
   return made;
 }

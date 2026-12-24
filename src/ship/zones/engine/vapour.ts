@@ -98,6 +98,13 @@ export class Vapour {
     return this.puffs.length;
   }
 
+  /** None left. */
+  clear(): void {
+    this.spare.push(...this.puffs);
+    this.puffs.length = 0;
+    this.mesh.geometry.setDrawRange(0, 0);
+  }
+
   add(p: Puff): void {
     if (this.puffs.length >= this.max) return;
     const puff = this.spare.pop() ?? ({} as (typeof this.puffs)[number]);
