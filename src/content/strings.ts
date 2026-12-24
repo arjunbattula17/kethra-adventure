@@ -687,6 +687,8 @@ export const STRINGS = {
   'end.returning': 'Returning to the title in {n} s',
 
   // Settings added with the redesign.
+  'settings.guideTrail': 'Guide Trail',
+  'settings.guideTrail.hint': 'Glowing arrows on the floor lead to your objective. Off, a small arrow at the edge of the screen points the way.',
   'settings.controlsPanel': 'Show controls panel',
   'settings.minimap': 'Show minimap',
   'settings.minimapNorth': 'Minimap: bow stays up',

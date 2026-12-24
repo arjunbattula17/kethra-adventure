@@ -254,6 +254,100 @@ export const ARROW = {
 } as const;
 
 /**
+ * The guide trail (src/ship/guide/route.ts works it out, src/ui/GuideTrail.ts draws it, DECISIONS D-61):
+ * arrows on the deck along the way to the objective, and the ring they give way to. Lengths are metres,
+ * measured along the way, and times seconds of game time. The first four are its look at a glance.
+ */
+export const GUIDE = {
+  /** From one arrow to the next. */
+  SPACING: 1.4,
+  /** How much of the way shows: the trail reaches this far ahead of the player. */
+  LENGTH: 10,
+  /** The arrows' colour and the ring's. The same yellow as every other mark for the objective. */
+  COLOR: ARROW.COLOR,
+  /** How fast the arrows glide toward the objective, a second. Reduced motion holds them where they are. */
+  SPEED: 0.6,
+
+  /**
+   * An arrow goes out this far ahead of the player, and begins to this much farther on: as they come to it, and
+   * no sooner. Where the way bends close by (out from a lock's box and round the door beside it) the nearest one
+   * is what leads round the corner, and without it a player walks at the next, into the door's frame.
+   */
+  START: 0.3,
+  FADE_NEAR: 0.6,
+  /** The last of the trail's length, over which the arrows fade in. */
+  FADE_FAR: 3.5,
+  /** The way's own last stretch, which has no arrows on it: they would run in under the thing they lead to. */
+  END: 0.9,
+  /** How quickly an arrow's strength follows what it should be: nine tenths of the way in about this long. */
+  FADE_SECONDS: 0.22,
+  /** For a new objective the trail runs out from the player's feet, this fast (metres a second). */
+  UNROLL: 16,
+
+  /** With this much of the way left the ring and the floating arrow take the trail's place, or this near its end in a straight line, in the same room; the trail comes back this much farther off. */
+  ARRIVE: 5,
+  ARRIVE_STRAIGHT: 3,
+  ARRIVE_BACK: 1,
+
+  /** The player is off the way when they are this far to one side of it, and is then found another, but no more often than this (seconds). */
+  STRAY: 1.2,
+  REPLAN: 0.5,
+  /** Somebody who has stopped for this long (seconds) this far off it may be caught on a corner it goes round: it begins at their feet again. */
+  HALT_SECONDS: 0.4,
+  HALT_OFF: 0.25,
+  /** Higher than this over the deck (up a ladder, on an engine's catwalk) there is no way along the deck from here. */
+  ABOVE_DECK: 1.5,
+  /** Corners are rounded over this much of the way either side of each arrow. */
+  ROUND: 0.6,
+  /** When another way is found the arrows slide over to it. One that would have to go farther than this fades out where it was and comes up there instead. */
+  JUMP: 1.6,
+
+  /** An arrow: half its width, how far its arms sweep back, and how thick they are along the way. */
+  HALF: 0.31,
+  SWEEP: 0.34,
+  THICK: 0.27,
+  /** The ring: its radius to the middle of its line, and the line's width. */
+  RING: 0.52,
+  RING_THICK: 0.1,
+  /** The dark edge round both, and how far the glow reaches past it and how strong it is there (0 to 1). */
+  EDGE: 0.035,
+  GLOW: 0.22,
+  GLOW_STRENGTH: 0.4,
+  /** How strong an arrow is at its strongest (0 to 1). */
+  STRENGTH: 0.95,
+  /**
+   * A slow wave of light runs along the arrows the way they point: how much an arrow dims between crests,
+   * the crests' distance apart, and their speed. It is what still says "this way" when nothing glides.
+   */
+  WAVE: 0.3,
+  WAVE_LENGTH: 5.6,
+  WAVE_SPEED: 4,
+  /** The ring's ripple: one every so many seconds, spreading this far. */
+  RIPPLE_SECONDS: 1.5,
+  RIPPLE: 0.4,
+
+  /**
+   * Drawn this high over the deck, and in front of whatever lies on it up to this much higher still: treads,
+   * sills, painted lines, light strips. The plates of the Watch Room's walkway stand higher than any of those.
+   * No more than it has to be: the feet of whoever stands on an arrow are painted over by as much.
+   */
+  LIFT: 0.03,
+  OVER: 0.015,
+  OVER_PLATES: 0.08,
+  /** Out of the picture this long (the player looks another way), the chevron at the screen's edge points back to the trail. */
+  UNSEEN_SECONDS: 0.4,
+  /** Where along the way that chevron points: this far ahead of the player. */
+  LEAD: 3,
+
+  /**
+   * The player's body, for the path-finder ORION uses (ship/orion/nav.ts), in place of ORION's own numbers:
+   * the room it likes round it, the least it takes (PLAYER_RADIUS and a little), how tight a place it may
+   * set out from and how far off the nearest clear deck may be, and what it steps over and stands under.
+   */
+  BODY: { CLEAR: 0.6, CLEAR_TIGHT: 0.36, START_WALK: 0.25, START_FAR: 2, STEP_OVER: PLAYER.STEP_OVER, HEIGHT: PLAYER.PLAYER_HEIGHT, HEADROOM: 0 },
+} as const;
+
+/**
  * Relink, the ship's power bus on the wall panel in Electrical (src/ship/relink). The board itself, its
  * breakers and the stored solution are in relink/board.ts: change that and run tools/test-relink.mjs.
  */

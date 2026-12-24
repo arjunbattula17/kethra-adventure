@@ -15,7 +15,8 @@
 import type { ORION } from '../../content/tuning';
 import type { Portal, Zone } from '../interior/shipLayout';
 
-export type NavConfig = typeof ORION;
+/** The ORION table, or one like it with other numbers: the guide trail's is the player's body (ship/guide/route.ts). */
+export type NavConfig = { readonly [K in keyof typeof ORION]: (typeof ORION)[K] extends number ? number : (typeof ORION)[K] };
 
 /** A solid thing's box: the shape of a collider's `box`. */
 export interface NavBox {

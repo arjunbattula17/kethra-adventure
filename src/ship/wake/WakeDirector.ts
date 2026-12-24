@@ -8,13 +8,14 @@ import { WakeEyes, warmWakeBlur } from './WakeEyes';
 import { RelinkPanel } from '../relink/RelinkPanel';
 import { BypassPanel } from '../bypass/BypassPanel';
 import { Outlook } from '../approach/outlook';
-import { AFT_WALL, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONE_IDS, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
+import { AFT_WALL, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
 import type { LockedId, ZoneId } from '../interior/shipLayout';
 import { LAMP_GREEN, LAMP_RED } from '../interior/roomKit';
 import { MONITOR_ANCHOR } from '../interior/console';
 import { ObjectiveArrow } from '../../ui/ObjectiveArrow';
 import { Minimap } from '../../ui/Minimap';
 import { EdgeChevron } from '../../ui/EdgeChevron';
+import { GuideTrail } from '../../ui/GuideTrail';
 import type { MapView } from '../../ui/Minimap';
 import { UIManager } from '../../ui/UIManager';
 import { HoldToSkip } from '../../ui/HoldToSkip';
@@ -24,6 +25,7 @@ import { coachSeen } from '../../ui/CoachMark';
 import { rate, totalMistakes } from './performance';
 import type { EndingId, PuzzleId } from './performance';
 import { PanelManager } from '../../ui/PanelManager';
+import { SettingsPanel } from '../../ui/SettingsPanel';
 import { ArcadeHost } from '../../arcade/ArcadeHost';
 import { getActiveEngine } from '../../core/EngineRegistry';
 import { gameState } from '../../core/GameState';
@@ -31,7 +33,7 @@ import { SaveSystem } from '../../core/SaveSystem';
 import { bus } from '../../core/EventBus';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
-import { ENDINGS, THEME_STATS, WAKE } from '../../content/tuning';
+import { ENDINGS, ORION, THEME_STATS, WAKE } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import { Music } from '../../audio/Music';
 import { motion, ease, SPRING, stepSpring, CameraPath } from '../../motion';
@@ -66,6 +68,15 @@ const CREW_FLAG = 'medbay_seen';
 /** Which of the two Bypass boards a locked door's box opens: the Flight Bay's two share the first, the bridge's is the burned one. */
 type BoardId = 'A' | 'B';
 const boardOf = (id: LockedId): BoardId => (id === 'bridge' ? 'B' : 'A');
+/** Where the player stands to try a locked door, on the side its box is, and to work that box: the distances ORION leads them to. */
+function doorStand(id: LockedId): { x: number; z: number } {
+  const p = portal(id);
+  return portalApproach(p, p.box!.side === 'high' ? 1 : -1, ORION.DOOR_STAND);
+}
+function boxStand(id: LockedId): { x: number; z: number } {
+  const box = boxPoint(portal(id));
+  return { x: box.x + box.nx * ORION.BOX_STAND, z: box.z + box.nz * ORION.BOX_STAND };
+}
 /** The zones a save at each checkpoint has certainly walked through, for a map that has no record of its own. */
 const SEEN_BY: [Beat, ZoneId[]][] = [
   ['wake', ['watch']],
@@ -92,6 +103,8 @@ export class WakeDirector {
   private readonly onFlight: (line: StringKey) => void;
   private readonly arrow: ObjectiveArrow;
   private readonly chevron = new EdgeChevron();
+  /** The arrows on the deck that lead to the objective (DECISIONS D-61). Public for the tools. */
+  readonly trail: GuideTrail;
   private readonly minimap = new Minimap();
   private readonly seen = new Set<ZoneId>();
   private readonly opened = new Set<LockedId>();
@@ -116,6 +129,8 @@ export class WakeDirector {
   /** True while a scripted move has the camera: nothing can be interacted with, the arrow is away. */
   private directing = false;
   private target: THREE.Vector3 | null = null;
+  /** Where the player stands for it, and the guide trail ends. */
+  private goal: { x: number; z: number } | null = null;
   private doorTried: Record<LockedId, boolean> = { turretFore: false, turretPort: false, bridge: false };
   /** The Flight Bay door the player went for: the nearer one to Electrical until they try the other. */
   private turretDoor: LockedId = 'turretPort';
@@ -135,6 +150,7 @@ export class WakeDirector {
     this.onHelm = opts.onHelm;
     this.onFlight = opts.onFlight;
     this.arrow = new ObjectiveArrow(scene.scene);
+    this.trail = new GuideTrail(scene);
     this.fault = buildFault(scene);
     const engineering = () => gameState.data.attributes.engineering;
     this.relink = new RelinkPanel({ engineering, onSolved: () => void this.lightsReturn() });
@@ -388,7 +404,7 @@ export class WakeDirector {
 
   // ------------------------------------------------------------------ beats
 
-  /** Enters a beat: its objective and the arrow's target. */
+  /** Enters a beat: its objective, the arrow's target and where the trail to it ends. */
   private setBeat(beat: Beat): void {
     this.beat = beat;
     const { scene } = this;
@@ -405,18 +421,25 @@ export class WakeDirector {
     const key = objective[beat];
     if (key) gameState.setObjective(t(key), this.aftNote(beat));
     const { ship } = scene;
-    const targets: Partial<Record<Beat, THREE.Vector3>> = {
-      console: ship.terminal.anchor,
-      doorA: this.outside(this.turretDoor),
-      bypassA: ship.boxes[this.turretDoor].anchor,
-      flightSeat: ship.turret.seat.anchor,
-      doorB: this.outside('bridge'),
-      bypassB: ship.boxes.bridge.anchor,
-      pilot: ship.bridge.seat.anchor,
+    const targets: Partial<Record<Beat, [thing: THREE.Vector3, stand: { x: number; z: number }]>> = {
+      console: [ship.terminal.anchor, { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }],
+      doorA: [this.outside(this.turretDoor), doorStand(this.turretDoor)],
+      bypassA: [ship.boxes[this.turretDoor].anchor, boxStand(this.turretDoor)],
+      flightSeat: [ship.turret.seat.anchor, SEATS.turret.stand],
+      doorB: [this.outside('bridge'), doorStand('bridge')],
+      bypassB: [ship.boxes.bridge.anchor, boxStand('bridge')],
+      pilot: [ship.bridge.seat.anchor, SEATS.helm.stand],
     };
-    this.target = targets[beat] ?? null;
-    this.arrow.setTarget(this.target);
+    const [thing, stand] = targets[beat] ?? [null, null];
+    this.pointAt(thing, stand);
     bus.emit('wake:beat', beat);
+  }
+
+  /** What the player is to use next, for every mark that points to it, and where they stand to use it. */
+  private pointAt(target: THREE.Vector3 | null, stand: { x: number; z: number } | null): void {
+    this.target = target;
+    this.goal = stand;
+    this.arrow.setTarget(target);
   }
 
   /** A locked door's anchor on the side its hotwire box is: the side the player comes to it from. */
@@ -775,8 +798,7 @@ export class WakeDirector {
     const next: Beat = board === 'A' ? 'bypassA' : 'bypassB';
     if (this.beat === next) {
       // The Flight Bay's other door, tried second: the arrow moves to the box beside this one.
-      this.target = this.scene.ship.boxes[id].anchor;
-      this.arrow.setTarget(this.target);
+      this.pointAt(this.scene.ship.boxes[id].anchor, boxStand(id));
     } else this.setBeat(next);
   }
 
@@ -1038,10 +1060,17 @@ export class WakeDirector {
 
     const pointing = !this.directing && !PanelManager.isOpen && this.target !== null;
     const inSight = pointing && this.inSight(this.target!);
-    this.arrow.setShown(inSight);
+    // The trail on the deck leads there, unless Settings has it off or there is no way along the deck. The
+    // arrow then waits until the player is near, where it and a ring on the deck take the trail's place. It is
+    // for somebody who can walk it: the tools that photograph the ship take the player's legs away first.
+    this.trail.update(dt, pointing && player.enabled && SettingsPanel.hud('guideTrail') ? this.target : null, this.goal, this.opened);
+    const led = this.trail.leads;
+    this.arrow.setShown(inSight && (!led || this.trail.route.near));
     this.arrow.update(dt, camera);
-    // Out of sight, a chevron at the screen's edge points the way to walk: at the next doorway.
-    this.chevron.update(camera, pointing && !inSight ? this.wayTo(this.target!) : null);
+    // Out of sight, a chevron at the screen's edge points the way to walk: at the next doorway, or with a
+    // trail to follow, back to it while the player is looking another way.
+    const away = led ? !this.trail.inView : pointing && !inSight;
+    this.chevron.update(camera, !away ? null : led ? this.trail.back : this.wayTo(this.target!));
 
     const map = this.map;
     const objective = this.objective();
@@ -1145,6 +1174,7 @@ export class WakeDirector {
     this.outlook.dispose();
     this.arcade.dispose();
     this.arrow.dispose();
+    this.trail.dispose();
     this.chevron.dispose();
     this.minimap.dispose();
     this.fault.dispose();
