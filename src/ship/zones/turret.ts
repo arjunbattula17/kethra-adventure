@@ -95,6 +95,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
     { live: true },
   );
   warn.mesh.position.set(0, 1.45, 0.034);
+  warn.mesh.name = 'proximity-screen';
   colliders.push(box3(seat.x + 1.0, 0, seat.z + 1.35, seat.x + 1.4, 1.7, seat.z + 1.75));
   let warning = false;
   z.ticks.push((_dt, elapsed) => {

@@ -473,8 +473,8 @@ export class ApproachSim {
    * One group, for progress `k`: `since` seconds behind the last on the flight's clock, `ahead` metres
    * off now and `seconds` away. First the gap, a good way from the last one; then a rock where the last
    * gap was and one where the ship is now, if the new gap leaves room for them there: a ship that stays put
-   * is met more and more often on the way in, and never gets to Kethra; then rocks round the gap, which make
-   * it read as one, and over the rest of the lane.
+   * is met more and more often on the way in, and hardly ever gets to Kethra (one flight in five hundred
+   * does); then rocks round the gap, which make it read as one, and over the rest of the lane.
    */
   private dealGroup(k: number, since: number, ahead: number, seconds: number): void {
     const cfg = this.cfg;

@@ -356,7 +356,7 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
   }
   check('a rock that meets the ship hits it, and the hull is one worse', !!at && sim.hull === whole - 1 && sim.hits === 1 && rock.struck);
   check('it is told where, for the sparks', at !== null && Math.abs(at.x - rock.x) < 1 && at.radius === rock.radius);
-  check('the ship is thrown off it', Math.hypot(sim.vx, sim.vy) > CFG.KNOCK * 0.5, `${Math.hypot(sim.vx, sim.vy).toFixed(1)} m/s`);
+  check('the ship is thrown off it', Math.hypot(sim.vx, sim.vy) >= CFG.KNOCK * 0.5, `${Math.hypot(sim.vx, sim.vy).toFixed(1)} m/s`);
   // Nothing more for SAFE_SECONDS, whatever comes.
   let hits = 0;
   let since = 0;
@@ -370,13 +370,13 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
 
   const miss = flying(5, {}, true);
   const wide = CFG.SHIP.HALF_WIDTH + CFG.SHIP.RADIUS + 3 * CFG.ROCK_HIT;
-  putRock(miss, 12, wide + 0.3);
+  putRock(miss, 12, wide + Math.min(0.3, CFG.NEAR / 2));
   let near = 0;
   for (let t = 0; t < 25 / miss.speed; t += DT) {
     miss.step(DT, hands());
     near += events(miss, 'near').length;
   }
-  check('one that only just goes by does not, and is heard', miss.hits === 0 && near === 1);
+  check('one that only just goes by does not, and is heard', miss.hits === 0 && near === (CFG.NEAR > 0 ? 1 : 0));
 }
 
 // ---------------------------------------------------------------- too many, and again
@@ -441,8 +441,10 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
   const both = run({ steerX: 1, steerY: 1 }, 0.4, [-10, -7]);
   check('two keys go no faster than one', both.peak <= CFG.STEER_SPEED + 1e-6 && both.peak > CFG.STEER_SPEED * 0.9 && right.peak <= CFG.STEER_SPEED);
   check('up is up, and right is right', run({ steerY: 1 }, 0.2).sim.y > 0 && run({ steerX: 1 }, 0.2).sim.x > 0);
-  const point = run({ point: true, pointX: 8, pointY: 0 }, 1.25);
-  check('the ship goes to where the mouse points, and stays there', Math.abs(point.sim.x - 8) < 0.1 && Math.abs(point.sim.vx) < 0.5, `${point.sim.x.toFixed(2)} of 8 m in 1.25 s`);
+  // To cross the 8 m, and then to come to rest: a ship that is slower to answer takes longer over it.
+  const settle = 8 / CFG.STEER_SPEED + 10 * CFG.STEER_RESPONSE;
+  const point = run({ point: true, pointX: 8, pointY: 0 }, settle);
+  check('the ship goes to where the mouse points, and stays there', Math.abs(point.sim.x - 8) < 0.1 && Math.abs(point.sim.vx) < 0.5, `${point.sim.x.toFixed(2)} of 8 m in ${settle.toFixed(2)} s`);
   feel('and hardly swings past it', point.over < 8 * 1.05, `${((point.over / 8 - 1) * 100).toFixed(1)}% past`);
   const edge = run({ steerX: 1, steerY: 1 }, 3).sim;
   check('it cannot leave the lane', edge.x === W && edge.y === H && edge.vx === 0 && edge.vy === 0);
@@ -508,7 +510,7 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
     const sim = flying(5, {}, true);
     const rock = putRock(sim, 12, side * 3);
     while (sim.hits === 0 && sim.time < 20) sim.step(DT, hands());
-    check(`met on its ${side < 0 ? 'left' : 'right'}, the ship is thrown to the other side at KNOCK, and the rock the other way`, Math.abs(sim.vx + side * CFG.KNOCK) < 0.5 && Math.sign(rock.vx) === side, `${sim.vx.toFixed(1)} m/s`);
+    check(`met on its ${side < 0 ? 'left' : 'right'}, the ship is thrown to the other side at KNOCK, and the rock the other way`, Math.abs(sim.vx + side * CFG.KNOCK) < 0.5 && (CFG.KNOCK === 0 || Math.sign(rock.vx) === side), `${sim.vx.toFixed(1)} m/s`);
     const z = rock.z;
     for (let i = 0; i < 10; i++) sim.step(DT, hands());
     check('and the rock goes on by: it does not vanish', rock.alive && rock.struck && rock.z < z);
@@ -528,6 +530,26 @@ const all = (pilot, o) => SEEDS.map((seed) => fly(pilot, seed, o));
     });
   }
   check(`the last of the rocks is by CLEAR_SECONDS (${CFG.CLEAR_SECONDS}) before Kethra`, last <= CFG.SECONDS - CFG.CLEAR_SECONDS + 0.1, last ? `${(CFG.SECONDS - last).toFixed(1)} s before it` : 'there are none');
+
+  // However fast rocks are asked to drift, a gap may not close on a ship on its way through it.
+  let most = 0;
+  for (const seed of SEEDS.slice(0, 8)) {
+    const met = new Map();
+    fly('gap to gap', seed, {
+      extra: { DRIFT: [30, 30], HITS: 1e9 },
+      each(sim) {
+        for (const r of sim.rocks) {
+          if (!r.alive || r.struck || Math.abs(r.z) > CFG.SHIP.HALF_LENGTH + r.radius * CFG.ROCK_HIT) met.delete(r);
+          else if (!met.has(r)) met.set(r, [r.x, r.y]);
+          else most = Math.max(most, Math.hypot(r.x - met.get(r)[0], r.y - met.get(r)[1]));
+        }
+      },
+    });
+  }
+  check('no rock drifts more than 1.2 m while it goes by the ship, though DRIFT were 30 m/s', most < 1.25, `${most.toFixed(2)} m at the most`);
+  // The first gap may be no further off than the ship can be in the time there is before it.
+  const soon = SEEDS.slice(0, 12).map((seed) => flying(seed, { FIRST_SECONDS: 0.6, GAP_MOVE: [18, 18] }).nextGap());
+  check('the first gap is within reach when it comes early', soon.every((g) => g && Math.hypot(g.x, g.y) <= CFG.STEER_SPEED * 0.6), `${Math.max(...soon.map((g) => (g ? Math.hypot(g.x, g.y) : NaN))).toFixed(1)} m away at the most, 0.6 s after setting off`);
 
   // Two in a line: the nearer is the one to mark.
   const line = flying(4, {}, true);

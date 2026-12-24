@@ -6,9 +6,9 @@
 //   2. sitting still: a hit and all that answers it, ORION's guidance offered and used, the ship lost, and
 //      the flight begun again by key, by click and by the button; then what the record says of it afterwards;
 //   3. the captured mouse and the free cursor, keys and mouse together, Esc, and "Restart from checkpoint"
-//      out of the flight;
-//   4. with reduced motion on; the display at every window and text size; and nothing of the game it replaced
-//      anywhere in the build's own words.
+//      out of the flight; then with other numbers in the table than the ones it comes with;
+//   4. with reduced motion on; how loud a hit is; the display at every window and text size; and nothing of the
+//      game it replaced anywhere in the build's own words.
 //   5. the ship put aside and brought back: its shadows, its size, a lost graphics context. (Slow: Balanced.)
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
@@ -55,9 +55,26 @@ const LOSS_NOISE = /context lost|Context Lost|context restored|Context Restored|
 async function newPage(settings = null) {
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: SOFTWARE_GL ? 0.25 : 1 });
   if (settings) await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [SETTINGS, JSON.stringify(settings)]);
-  // Every sound the game starts, counted: the effects are made of short sources (audio/shipSounds.ts).
+  // Every sound the game starts, counted: the effects are made of short sources (audio/shipSounds.ts). And how
+  // loud the last third of a second was, of what a laptop's speakers can play (over 300 Hz).
   await context.addInitScript(() => {
     window.__sounds = 0;
+    const { connect } = AudioNode.prototype;
+    let ear = null;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to === this.context.destination && this.context instanceof AudioContext) {
+        const small = new BiquadFilterNode(this.context, { type: 'highpass', frequency: 300 });
+        ear = new AnalyserNode(this.context, { fftSize: 16384 });
+        connect.call(small, ear);
+        connect.call(this, small);
+      }
+      return connect.call(this, to, ...rest);
+    };
+    window.__loud = () => {
+      const heard = new Float32Array(ear?.fftSize ?? 1);
+      ear?.getFloatTimeDomainData(heard);
+      return Math.sqrt(heard.reduce((sum, v) => sum + v * v, 0) / heard.length);
+    };
     for (const kind of [window.OscillatorNode, window.AudioBufferSourceNode]) {
       const start = kind.prototype.start;
       kind.prototype.start = function (...rest) {
@@ -123,6 +140,15 @@ const flight = (page) =>
     };
   });
 
+/** Puts a rock right in front of the ship, or, `beside` metres clear of it, with nothing else able to hit it. */
+const meet = (page, beside = null) =>
+  page.evaluate(([beside, { SHIP, ROCK_HIT }]) => {
+    const { sim } = window.__DEBUG__.engine.getCurrentScene();
+    sim.safeLeft = beside === null ? 0 : 60;
+    const off = beside === null ? 0 : SHIP.HALF_WIDTH + SHIP.RADIUS + 3 * ROCK_HIT + beside;
+    Object.assign(sim.rocks[0], { alive: true, x: sim.x + off, y: sim.y, z: 3, vx: 0, vy: 0, radius: 3, struck: false, passed: false });
+  }, [beside, APPROACH]);
+
 /** Flies from gap to gap by holding real keys, until `stop` says so. `keys` are left, right, up and down. */
 async function flyByKeys(page, keys, stop, each = null) {
   const held = new Set();
@@ -165,6 +191,9 @@ const parts = {
     check('E is offered at the seat', (await near()) < 3.5, await page.locator('#interact-prompt').textContent());
     await shot(page, '1-seat');
     await page.evaluate(() => { window.__ship = window.__DEBUG__.engine.getCurrentScene(); window.__director = window.__DEBUG__.flow.director; });
+    /** How bright the screen beside the seat is, by its own colour and glow. */
+    const warned = () => page.evaluate(() => { const { color, emissiveIntensity } = window.__ship.scene.getObjectByName('proximity-screen').material; return color.r + color.g + color.b + emissiveIntensity; });
+    check('the screen beside the seat warns of the rocks', (await warned()) > 3);
     await page.keyboard.press('KeyE');
     await until(page, 'the flight', FLYING, 240);
 
@@ -228,6 +257,7 @@ const parts = {
     check('the player is back aboard the same ship, as it was left', back.same && back.aside === null);
     check('nothing of the flight’s display is left behind', back.hud === 0 && !back.flying);
     check('and Kethra is outside the glass', back.kethra);
+    check('with no more rocks to warn of, the screen is dark', (await warned()) === 0);
     await until(page, 'the level’s end', () => window.__DEBUG__.flow.levelCard.showing === 'LEVEL 2 · COMPLETE', 20);
     await shot(page, '1-back');
     await until(page, 'control', ABOARD, 60);
@@ -314,7 +344,7 @@ const parts = {
     await until(page, 'the way to begin again', () => document.querySelector('.approach-retry.ready') !== null, 30);
     await page.waitForTimeout(400);
     s = await flight(page);
-    check('then the way to begin again is offered, and ORION is ready too', s.lost && s.retry && (await patched()));
+    check('then the way to begin again is offered, with ORION ready too and the hull shown patched', s.lost && s.retry && (await patched()) && s.pips === APPROACH.HITS);
     await shot(page, '2-lost');
 
     const begun = async (how) => {
@@ -322,7 +352,7 @@ const parts = {
       const v = await flight(page);
       check(`${how} begins it again from the start, with the hull whole`, v.phase === 'flight' && v.hull === APPROACH.HITS && v.progress < 0.1 && v.pips === APPROACH.HITS && v.distance > APPROACH.DISTANCE_KM * 0.9, `${v.distance} km, hull ${v.hull}`);
       await page.waitForTimeout(500);
-      check('and the words are gone', !(await flight(page)).lost);
+      check('and the words are gone, ORION’s too', !(await flight(page)).lost && !(await patched()));
     };
     const lose = async () => {
       await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().sim.fail());
@@ -421,10 +451,26 @@ const parts = {
     check('Esc brings up the pause menu, and the flight stands still under it', a.time === b.time && a.x === b.x && a.distance === b.distance);
     check('and its engines fall quiet', await page.evaluate(() => window.__power === 0));
     await shot(page, '3-paused');
+    // For a moment after Esc a browser will not capture the mouse again: here, the next three times it is asked.
+    await page.evaluate(() => {
+      const ask = Element.prototype.requestPointerLock;
+      window.__refuse = 3;
+      Element.prototype.requestPointerLock = function (...rest) {
+        if (window.__refuse === 0) return ask.apply(this, rest);
+        window.__refuse--;
+        setTimeout(() => document.dispatchEvent(new Event('pointerlockerror')));
+        return Promise.reject(new DOMException('refused', 'NotAllowedError'));
+      };
+    });
     await page.keyboard.press('Escape');
     await until(page, 'the flight to go on', (t) => window.__DEBUG__.engine.getCurrentScene().sim.time > t, 15, b.time);
     check('Esc again goes on with it, where it was', Math.abs((await flight(page)).x - b.x) < 3);
     check('and its engines are heard again', await page.evaluate(() => window.__power > 0.4));
+    for (let i = 0; i < 6 && !(await page.evaluate(() => document.pointerLockElement)); i++) {
+      await page.mouse.click(640, 500);
+      await page.waitForTimeout(150);
+    }
+    check('a browser that has captured the mouse before is asked again after it refuses, until it does', await page.evaluate(() => window.__refuse === 0 && document.pointerLockElement !== null));
 
     // Resume, clicked: on the way to its button the mouse is the menu's. (No rock may throw the ship meanwhile.)
     await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().sim.safeLeft = 60));
@@ -451,22 +497,31 @@ const parts = {
     if (!(await page.locator('#pause-panel').isVisible().catch(() => false))) await page.keyboard.press('Escape');
     await page.locator('#pause-panel button', { hasText: STRINGS['pause.restart'] }).click({ timeout: 10000 });
     // A rock meets the ship while the screen is still going dark.
-    await page.evaluate(() => {
-      const { sim } = (window.__left = window.__DEBUG__.engine.getCurrentScene());
-      window.__hits = sim.hits;
-      sim.safeLeft = 0;
-      Object.assign(sim.rocks[0], { alive: true, x: sim.x, y: sim.y, z: 3, vx: 0, vy: 0, radius: 3, struck: false, passed: false });
-    });
+    await page.evaluate(() => (window.__hits = (window.__left = window.__DEBUG__.engine.getCurrentScene()).sim.hits));
+    await meet(page);
     await until(page, 'the ship', ABOARD, 240);
     check('a rock can still hit the ship as the screen goes dark on it', await page.evaluate(() => window.__left.sim.hits === window.__hits + 1));
     const again = await page.evaluate(() => ({ beat: window.__DEBUG__.flow.director.beat, gone: window.__gone, aside: window.__DEBUG__.engine.aside, hud: document.querySelectorAll('.approach-hud').length, flying: document.body.classList.contains('flying'), record: window.__DEBUG__.gameState.data.performance.approach }));
     check('“Restart from checkpoint” leaves the flight for the seat it began from', again.beat === 'flightSeat' && again.hud === 0 && !again.flying);
     check('with the ship that waited taken down, once, and not kept', again.gone === 1 && again.aside === null);
     check('and the record as the checkpoint had it', again.record.mistakes === 0 && !again.record.solved);
+    // With other numbers in the table (src/content/tuning.ts), as someone who adjusts it might leave them.
+    await page.evaluate(() => Object.assign(window.__left.sim.cfg, { HITS: 2, INTRO_SECONDS: 0 }));
     await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
     await until(page, 'the flight again', FLYING, 240);
     s = await flight(page);
-    check('and it can be flown again', s.hull === APPROACH.HITS && s.progress < 0.2);
+    check('and it can be flown again, here with HITS 2', s.hull === 2 && s.pips === 2 && s.progress < 0.2);
+    check('INTRO_SECONDS 0 leaves out the look at the ship, and not the picture', await page.evaluate(() => { const { camera, sim } = window.__DEBUG__.engine.getCurrentScene(); return sim.phase === 'flight' && camera.matrixWorld.elements.every(Number.isFinite); }));
+    for (const n of [1, 2]) {
+      await meet(page);
+      await until(page, `hit ${n}`, (n) => window.__DEBUG__.engine.getCurrentScene().sim.hits === n, 10, n);
+    }
+    await until(page, 'the way to begin again', () => document.querySelector('.approach-retry.ready') !== null, 30);
+    s = await flight(page);
+    check('lost while it is still being told how to steer, it is told no more', s.lost && !s.brief, s.brief || '');
+    await page.keyboard.press('Space');
+    const offered = await until(page, 'the offer', () => document.querySelector('.approach-guide.offered') !== null, 30);
+    check('with so few hits to give, ORION guidance is offered on the next try', offered && (await flight(page)).restarts === 1);
     await page.context().close();
 
     // A browser that will not give the mouse up to the game (some managed Chromebooks).
@@ -504,7 +559,7 @@ const parts = {
   // -------------------------------------------------------------------------------- 4
   async 4() {
     console.log('\n4 · Reduced motion, every window, and nothing left of the old game');
-    const page = await newPage({ reducedMotion: true });
+    const page = await newPage({ reducedMotion: true, music: 0 });
     await intoTheFlight(page);
     await page.evaluate(() => {
       const scene = window.__DEBUG__.engine.getCurrentScene();
@@ -521,12 +576,36 @@ const parts = {
     await page.waitForTimeout(250);
     check('reduced motion: a hit does not shake the view', (await page.evaluate(() => window.__view.shake)) === 0);
     check('but is still seen', s.hurt > 0.1, `opacity ${s.hurt}`);
-    await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().sim.fail());
-    await until(page, 'the way to begin again', () => document.querySelector('.approach-retry.ready') !== null, 30);
+    const lose = async () => {
+      await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().sim.fail());
+      await until(page, 'the way to begin again', () => document.querySelector('.approach-retry.ready') !== null, 30);
+    };
+    const begin = async () => {
+      await page.keyboard.press('Space');
+      await until(page, 'the flight', () => window.__DEBUG__.engine.getCurrentScene().sim.phase === 'flight', 10);
+    };
+    await lose();
     await page.waitForTimeout(100);
     check('and so are the words that matter', (await flight(page)).lost);
-    await page.keyboard.press('Space');
-    await until(page, 'the flight', () => window.__DEBUG__.engine.getCurrentScene().sim.phase === 'flight', 10);
+    await begin();
+
+    // What a hit sounds like, beside a rock that only just goes by. (Before the rocks come, and with the music off.)
+    const loudest = async (beside) => {
+      await meet(page, beside);
+      let most = 0;
+      for (let i = 0; i < 6; i++) {
+        await page.waitForTimeout(100);
+        most = Math.max(most, await page.evaluate(() => window.__loud()));
+      }
+      return most;
+    };
+    await page.waitForTimeout(900);
+    const near = await loudest(0.3);
+    await page.waitForTimeout(400);
+    const blow = await loudest(null);
+    check('a hit is heard well over a rock that only just goes by, on speakers that play nothing under 300 Hz', near > 0 && blow > near * 3, `${(blow / near).toFixed(1)} times as loud`);
+    await lose();
+    await begin();
 
     // The display, at every window and text size: nothing lies on anything, nothing is cut off.
     await page.evaluate(() => { window.__DEBUG__.engine.setPaused(true); });
@@ -622,7 +701,7 @@ const parts = {
     const page = await newPage();
     await aboard(page, 'beat=flightSeat&tier=medium&seed=11');
     /** How much of the Watch Room's one shadow map holds something, read back through a copy of its depth. */
-    const shadows = () =>
+    const shadows = (page) =>
       page.evaluate(() => {
         const { engine } = window.__DEBUG__;
         const { renderer: r } = engine;
@@ -672,7 +751,7 @@ const parts = {
         for (let i = 0; i < n * n; i++) if (px[4 * i] < 0.9999) held++;
         return (100 * held) / (n * n);
       });
-    const before = await shadows();
+    const before = await shadows(page);
     await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
     await until(page, 'the flight', FLYING, 240);
     check('above Performance the frame governor does not judge the flight', await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().governed === false));
@@ -680,13 +759,13 @@ const parts = {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.evaluate(() => window.__kethra.solve('approach'));
     await until(page, 'the ship again', ABOARD, 120);
-    const after = await shadows();
+    const after = await shadows(page);
     check('the Watch Room’s shadows are as they were', before > 5 && Math.abs(after - before) < 1, `${before.toFixed(1)}% of the map holds something before the flight, ${after.toFixed(1)}% after`);
     check('its view has the window’s new shape', await page.evaluate(() => Math.abs(window.__DEBUG__.engine.getCurrentScene().camera.aspect - 1024 / 768) < 0.01));
     await page.context().close();
 
     const lost = await newPage();
-    await intoTheFlight(lost);
+    await intoTheFlight(lost, 'beat=flightSeat&tier=medium&seed=11');
     expectLoss = true;
     // Kethra large and still, and the view as it is drawn: 160 by 90 of its pixels.
     await lost.evaluate(() => {
@@ -725,6 +804,8 @@ const parts = {
     await until(lost, 'the ship again', ABOARD, 200);
     check('a graphics context lost on the way is made good behind the loading bar', await bar);
     check('and the ship is lit again', await lost.evaluate(() => { const { environment } = window.__DEBUG__.engine.getCurrentScene().scene; return environment !== null && environment !== window.__light; }));
+    const again = await shadows(lost);
+    check('with every shadow the Watch Room had', Math.abs(again - before) < 1, `${again.toFixed(1)}% of the map`);
     expectLoss = false;
     await lost.context().close();
   },

@@ -543,7 +543,7 @@ export class ApproachScene implements GameScene {
       hud.setHull(sim.mayRetry ? APPROACH.HITS : sim.hull);
       // What to do, over the look at the ship; then what with, as it sets off and there is something to steer
       // round. A first try only: whoever begins again has read it.
-      if (sim.phase === 'flight') hud.setBrief(sim.restarts === 0 && sim.phaseTime < BRIEF_HOW_SECONDS ? 'approach.brief.how' : null);
+      if (sim.phase !== 'intro') hud.setBrief(sim.phase === 'flight' && sim.restarts === 0 && sim.phaseTime < BRIEF_HOW_SECONDS ? 'approach.brief.how' : null);
       hud.setLost(sim.phase === 'down', sim.mayRetry);
       hud.update(dt);
     }

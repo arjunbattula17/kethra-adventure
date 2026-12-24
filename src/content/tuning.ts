@@ -299,11 +299,11 @@ export const APPROACH = {
    * emptier and easier: with no time to reach the next gap, rocks are left out so that there is still a way past.
    */
   GROUP_SECONDS: [2.2, 1.2],
-  /** Rocks in a group: at most this many, and at least one. More than 6 adds little: there is no room for them. */
+  /** Rocks in a group: at most this many, and at least one. 8 at Kethra is hardly harder than 6; 12 is, about as much as a clearly narrower GAP. */
   ROCKS: [1, 6],
   /** Their radius; each is up to 40 % more or less. Much bigger ones make it easier, as fewer fit. */
   ROCK_SIZE: [2.3, 3.2],
-  /** How fast they may drift sideways as they come. */
+  /** How fast they may drift sideways as they come. No more than about 4 at the start and 6 at Kethra counts: any faster, and a gap could close as the ship goes through it. */
   DRIFT: [0, 4],
   /** Every group leaves one gap this clear on all sides of the ship. Narrower is harder. */
   GAP: [4.4, 2.2],
