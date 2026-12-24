@@ -1981,6 +1981,7 @@ const HULL_FRAGMENT = /* glsl */ `
   uniform vec3 uFillDir;
   uniform vec3 uFillColor;
   uniform float uPower;
+  uniform float uTubes;
   uniform float uLampFront;
   uniform float uLampStutter;
   uniform vec3 uCabinColor;
@@ -2042,7 +2043,8 @@ const HULL_FRAGMENT = /* glsl */ `
       // The white marker lamps follow the lamp colour's level (1 on the title), so a ship with its
       // lamps turned down (the outro's stranded ending) has no lamp left at full white.
       if (kind < 5.5) e = mix(uLampColor, uMarkerColor * max(uLampColor.r, max(uLampColor.g, uLampColor.b)), clamp(tint - 1.0, 0.0, 1.0)) * (0.7 + 2.6 * min(tint, 1.0) + 2.0 * max(tint - 1.0, 0.0)) * lampLevel();
-      else if (kind < 6.5) e = uEngineColor * tint * tint * 2.3 * uPower;
+      // The launch tubes glow as the engines do; every engine lies aft of them.
+      else if (kind < 6.5) e = uEngineColor * tint * tint * 2.3 * uPower * (vLocal.x > -4.5 ? uTubes : 1.0);
       else e = mix(uEngineColor, vec3(1.0), 0.6) * 2.6 * uPower;
       gl_FragColor = vec4(e * uFade, 1.0);
       #include <tonemapping_fragment>
@@ -2293,6 +2295,8 @@ export interface HullShade {
   uCabinColor: { value: THREE.Color };
   /** The chambers' glow. Set by update(): scale it after. */
   uPower: { value: number };
+  /** How much of that glow the launch tubes share: as built, all of it. */
+  uTubes: { value: number };
   /** Lamps aft of here (hull axes, x) are dark, and those just ahead of it are as steady as uLampStutter. As built, all are lit. */
   uLampFront: { value: number };
   uLampStutter: { value: number };
@@ -2365,6 +2369,7 @@ export async function buildTitleShip(renderer: THREE.WebGLRenderer, o: TitleShip
     uLampColor: { value: new THREE.Color(0.3, 0.72, 1.0) },
     uMarkerColor: { value: new THREE.Color(0.86, 0.93, 1.0) },
     uPower: power,
+    uTubes: { value: 1 },
     uLampFront: { value: -1e3 },
     uLampStutter: { value: 1 },
     uCabinColor: { value: new THREE.Color(0) },

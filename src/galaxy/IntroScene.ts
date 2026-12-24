@@ -72,7 +72,7 @@ const TIMELINE = {
   firstBlink: 11.05,
   /** The emergency-light front sweeps the lamps bow to stern over `span`. */
   wave: { at: 11.7, span: 2.6 },
-  /** The engine chambers warm for the attempt. */
+  /** The engines warm for the attempt: a faint flame gathers at the stern. */
   chambers: { at: 13.6, dur: 1.45 },
   crewGlow: { at: 14.4, dur: 1.9 },
   engineAttempt: 15.35,
@@ -85,8 +85,8 @@ const LEVEL = {
   dim: 0.12,
   /** The lamps on emergency power: 1 is as bright as the title's. */
   emergency: 1.15,
-  /** The engine chambers warming for the attempt, as a fraction of the glow they have at no thrust. */
-  chambers: 0.3,
+  /** The engines warming for the attempt: the flame they get, as a fraction of full ahead. */
+  chambers: 0.4,
   /** Amber spilling from the bridge's windows. */
   cabin: 3.2,
   /** Bright enough to glow: the port beacon's first blink is the first sign of life. */
@@ -126,11 +126,11 @@ const WAVE_TO_X = -7.4;
 
 /** The engines' three coughs: [offset from engineAttempt (s), peak]. Each lasts ENGINE_PULSE s. */
 const ENGINE_PULSES: ReadonlyArray<readonly [number, number]> = [
-  [0, 0.9],
-  [0.32, 0.6],
-  [0.58, 0.28],
+  [0, 1],
+  [0.32, 0.75],
+  [0.58, 0.5],
 ];
-const ENGINE_PULSE = 0.16;
+const ENGINE_PULSE = 0.22;
 
 /**
  * The camera, ship-relative (+X nose, +Y up, +Z toward the camera's side): where it is and where it
@@ -498,18 +498,20 @@ export class IntroScene implements GameScene {
       u.uMarkerColor.value.copy(LAMP_EMERGENCY);
       u.uLampFront.value = WAVE_FROM_X + (WAVE_TO_X - WAVE_FROM_X) * easeInOutSine(ramp(t, TIMELINE.wave.at, TIMELINE.wave.span));
       u.uLampStutter.value = stutter(t, 1);
+      // Nor is there power for the launch tubes: what the engines do next is to be seen at the stern.
+      u.uTubes.value = 0;
     }
 
     // Settle: somebody's home.
     u.uCabinColor.value.copy(CABIN_COLOR).multiplyScalar(LEVEL.cabin * easeInOutSine(ramp(t, TIMELINE.crewGlow.at, TIMELINE.crewGlow.dur)));
 
-    // Engines: full ahead until the white sky. Later the chambers warm, cough three times, weaker each
-    // time, and go cold for good.
+    // Engines: full ahead until the white sky. Later they warm, cough three times, weaker each time, and
+    // go cold for good.
     const since = t - TIMELINE.engineAttempt;
     const warming = ramp(t, TIMELINE.chambers.at, TIMELINE.chambers.dur);
     let glow = running;
-    if (warming > 0 && since < 0) glow = LEVEL.chambers * easeOutCubic(warming) * (warming < 0.4 ? stutter(t, 7) : 1);
     let thrust = underWay(t);
+    if (warming > 0 && since < 0) thrust = glow = LEVEL.chambers * easeOutCubic(warming) * (warming < 0.4 ? stutter(t, 7) : 1);
     for (const [offset, peak] of ENGINE_PULSES) {
       const p = since - offset;
       if (p >= 0 && p < ENGINE_PULSE) thrust = glow = peak * (1 - p / ENGINE_PULSE);
