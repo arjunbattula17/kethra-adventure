@@ -708,7 +708,7 @@ const parts = {
   // -------------------------------------------------------------------------------- 5
   async 5() {
     console.log('\n5 · The ship put aside, and brought back whole');
-    const page = await newPage();
+    const page = await newPage({ cameraShake: 0 });
     await aboard(page, 'beat=flightSeat&tier=medium&seed=11');
     /** How much of the Watch Room's one shadow map holds something, read back through a copy of its depth. */
     const shadows = (page) =>
@@ -765,6 +765,20 @@ const parts = {
     await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
     await until(page, 'the flight', FLYING, 240);
     check('above Performance the frame governor does not judge the flight', await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().governed === false));
+    await until(page, 'setting off', () => window.__DEBUG__.engine.getCurrentScene().sim.phase === 'flight', 30);
+    await page.evaluate(() => {
+      const scene = window.__DEBUG__.engine.getCurrentScene();
+      const place = scene.placeCamera;
+      window.__shake = 0;
+      scene.placeCamera = function (...a) {
+        place.apply(this, a);
+        window.__shake = Math.max(window.__shake, this.camera.position.distanceTo(this.eye));
+      };
+    });
+    await meet(page);
+    await until(page, 'a hit', () => window.__DEBUG__.engine.getCurrentScene().sim.hits === 1, 15);
+    await page.waitForTimeout(300);
+    check('with Camera shake at 0 in Settings, a hit does not shake the view', await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().hurt > 0 && window.__shake === 0));
     // The window changes shape meanwhile, and the graphics context goes and comes back.
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.evaluate(() => window.__kethra.solve('approach'));
