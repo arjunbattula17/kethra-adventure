@@ -291,10 +291,10 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
   foreCorridor(z) {
     const L = wallLines(z.zone);
     // The far side of the hollow between this hall, the spine and the Flight Bay, from under the deck up; then where
-    // the walls' two bands meet, along the forward wall and inside the one with the door to Comms.
+    // the walls' two bands meet, inside the one shared with the Bridge and the one with the door to Comms.
     backing(z, [-21.12, -21.08], [-4, 4], [4.005, 11.995]);
-    backing(z, [-33.2, -17.4], [2.9, 3.4], [-0.22, -0.18]);
-    backing(z, [-33.21, -33.19], [2.9, 3.4], [-0.22, 3.98]);
+    backing(z, [-33.2, -17.4], [2.9, 3.4], [-0.01, 0.01]);
+    backing(z, [-33.21, -33.19], [2.9, 3.4], [0.02, 3.98]);
     hallTray(z, 'x', -1);
     // The spine's tray comes in over its mouth and joins this one.
     cableTray(z, -13.95, 0.93, -13.95, 4, z.zone.height - 0.46, z.zone.height);
