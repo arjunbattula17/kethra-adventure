@@ -163,6 +163,11 @@ function instrument(corners) {
       for (let i = 0; i < px.length; i += 4) text += String.fromCharCode(px[i], px[i + 1], px[i + 2]);
       return btoa(text);
     },
+    /** Where the light on the ship comes from: how far from above the key is, and how far from our side the key and the fill are (1 straight, 0 across, less from beyond). */
+    falls(s) {
+      const ours = s.camera.position.clone().sub(s.ship.group.position).normalize();
+      return { up: s.ship.shade.uKeyDir.value.y, key: s.ship.shade.uKeyDir.value.dot(ours), fill: s.ship.shade.uFillDir.value.dot(ours) };
+    },
     light: (shade) => ['uKeyColor', 'uSunColor', 'uFillColor', 'uLampColor', 'uEngineColor'].map((k) => shade[k].value.toArray().map((v) => +v.toFixed(3)).join(' ')).join(' | '),
     /** The hull as it lies in the scene: the way from its aftmost point to its foremost, its length, and whether its top is up. */
     lie(scene) {
@@ -221,6 +226,9 @@ const aboard = (page) => until(page, () => { const d = window.__DEBUG__; return 
 const route = (page) => page.evaluate(() => window.__kinds.join(' → '));
 const model = (page) => page.evaluate(() => window.__ship.model(window.__DEBUG__.engine.getCurrentScene().scene));
 const same = (a, b) => a.ships === 1 && b.ships === 1 && a.hull === b.hull && a.markings === b.markings;
+/** Whether the light falls on the ship as it does on the title's: its decks lit, and the side toward us in the shade its lamps need. */
+const litAlike = ({ up, key, fill }) => up > 0.3 && key < 0.1 && fill > 0.1;
+const told = ({ up, key, fill }) => `key ${up.toFixed(2)} up and ${key.toFixed(2)} our way, fill ${fill.toFixed(2)} our way`;
 const against = (a, b) => `${b.ships} ship, ${b.triangles} triangles; ${b.hull === a.hull ? 'the same model' : 'another model'}${b.markings === a.markings ? '' : ', other markings'}`;
 const portrait = async (page) => Buffer.from(await page.evaluate(() => window.__ship.portrait(window.__DEBUG__.engine.getCurrentScene())), 'base64');
 /** Holds one portrait to another: how many pixels are of the ship, and how many of them are not the same. */
@@ -265,14 +273,14 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   check('the title flies one ship', title.ships === 1 && title.triangles > 40000, `${title.triangles} triangles`);
   const rest = await page.evaluate(() => {
     const s = window.__DEBUG__.engine.getCurrentScene();
-    const { seen, hidden, put, light } = window.__ship;
+    const { seen, hidden, put, light, falls } = window.__ship;
     if (!s.ship.shade) return null;
     const update = s.update;
     s.update = () => {};
     s.flyShip(3);
     s.ship.update(10, 0);
     const u = s.ship.shade;
-    const out = { front: u.uLampFront.value, stutter: u.uLampStutter.value, cabin: u.uCabinColor.value.toArray(), marker: u.uMarkerColor.value.toArray(), drawn: seen(s, hidden(s.ship.group)), lamps: seen(s, put(u, { uLampColor: 0 })), light: light(u) };
+    const out = { front: u.uLampFront.value, stutter: u.uLampStutter.value, cabin: u.uCabinColor.value.toArray(), marker: u.uMarkerColor.value.toArray(), drawn: seen(s, hidden(s.ship.group)), lamps: seen(s, put(u, { uLampColor: 0 })), light: light(u), falls: falls(s) };
     s.update = update;
     return out;
   });
@@ -299,7 +307,7 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   // The opening played through on its own clock, a twentieth of a second at a time.
   const r = await page.evaluate(() => {
     const engine = window.__DEBUG__.engine;
-    const { seen, sides, hidden, put, light, lie, glow, others } = window.__ship;
+    const { seen, sides, hidden, put, light, falls, lie, glow, others } = window.__ship;
     const s = engine.getCurrentScene();
     s.onDone = null;
     s.openingHeld = () => false;
@@ -339,7 +347,7 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
     const engines = () => { const undo = [hidden(plumes)(), put(u, { uPower: 0 })()]; return () => undo.forEach((back) => back()); };
     // What is looked at in the picture, and when: how many pixels each light accounts for.
     const looks = {
-      3: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), plumes: sides(s, hidden(plumes)), above: u.uKeyDir.value.y, ours: u.uFillDir.value.dot(s.camera.position.clone().sub(group.position).normalize()) }),
+      3: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), plumes: sides(s, hidden(plumes)), falls: falls(s) }),
       7: () => ({ flood: seen(s, put(u, { uFillColor: 0, uBounceColor: 0 })) }),
       10: () => ({ ship: seen(s, hidden(group)), glow: glow(s) }),
       11.1: () => ({ port: seen(s, hidden(s.beacons.port.mesh)), colours: [s.beacons.port.mesh.material.color.toArray(), s.beacons.starboard.tint.toArray()] }),
@@ -412,7 +420,7 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   const look = r.looks;
   const between = (a, b) => r.steps.filter((s) => s.t >= a && s.t <= b);
   check('it is lit as on the title: the same key, rim, fill, lamps and engines', look[3].light === rest.light, look[3].light === rest.light ? look[3].light : `${look[3].light}, and on the title ${rest.light}`);
-  check('the key light comes from above it, and the fill from our side', look[3].above > 0.3 && look[3].ours > 0.1, `${look[3].above.toFixed(2)} up, ${look[3].ours.toFixed(2)} our way`);
+  check('its key comes from above and beyond it, and its fill from our side, as on the title', litAlike(rest.falls) && litAlike(look[3].falls), `${told(look[3].falls)}; on the title ${told(rest.falls)}`);
   check('it is 8.7 long, and in the picture', Math.abs(look[3].lie.length - 8.7) < 0.1 && look[3].ship > 5000 && look[10].ship > 5000, `${look[3].lie.length.toFixed(2)} long; ${look[3].ship} pixels of 129,600 at 3 s, ${look[10].ship} at 10 s`);
   check('it flies nose first, the right way up, with the stars streaming aft along it', r.moved > 0.99 && look[3].lie.up && r.streamed < 0 && look[3].along > 0.9999, `nose along its way ${r.moved.toFixed(3)}; a star goes ${r.streamed.toFixed(1)} along it in a twentieth of a second`);
   const framed = between(0, 15).filter((s) => s.edge !== undefined);
@@ -515,14 +523,14 @@ await section('3', 'the endings', async () => {
   check('and it is the same to look at: alone, in one light, the same picture', picture.ok, picture.detail);
   const e = await page.evaluate(() => {
     const s = window.__DEBUG__.engine.getCurrentScene();
-    const { seen, sides, hidden, put, light, lie } = window.__ship;
+    const { seen, sides, hidden, put, light, falls, lie } = window.__ship;
     s.onDone = null;
     const update = s.update.bind(s);
     s.update = () => {};
     const steps = (seconds) => { for (let i = 0; i < seconds * 30; i++) update(1 / 30); s.scene.updateMatrixWorld(true); s.camera.updateMatrixWorld(true); };
     while (s.elapsed < 4) steps(0.1);
     const u = s.ship.shade;
-    const wide = { light: light(u), ship: seen(s, hidden(s.ship.group)), lamps: seen(s, put(u, { uLampColor: 0 })), length: lie(s.scene).length };
+    const wide = { light: light(u), falls: falls(s), ship: seen(s, hidden(s.ship.group)), lamps: seen(s, put(u, { uLampColor: 0 })), length: lie(s.scene).length };
     while (s.elapsed < 7) steps(0.1);
     const from = s.ship.group.position.clone();
     steps(0.5);
@@ -545,7 +553,7 @@ await section('3', 'the endings', async () => {
     }
     return { ...wide, plumes, leaving, worlds, solid, drawn };
   });
-  check('at the size it has in the opening, in the title’s light, its lamps lit', Math.abs(e.length - 8.7) < 0.1 && e.light === titleLight && e.ship > 4000 && e.lamps > 100, `${e.length.toFixed(2)} long; ${e.ship} pixels of ship, ${e.lamps} of its lamps; ${e.light === titleLight ? 'the same light' : `${e.light}, and on the title ${titleLight}`}`);
+  check('at the size it has in the opening, in the title’s light, its lamps lit', Math.abs(e.length - 8.7) < 0.1 && e.light === titleLight && litAlike(e.falls) && e.ship > 4000 && e.lamps > 100, `${e.length.toFixed(2)} long; ${e.ship} pixels of ship, ${e.lamps} of its lamps; ${told(e.falls)}; ${e.light === titleLight ? 'the title’s colours' : `${e.light}, and on the title ${titleLight}`}`);
   check('and it leaves nose first, its exhaust behind it', e.leaving > 0.99 && e.plumes.aft > 200 && e.plumes.ahead === 0, `${e.leaving.toFixed(3)}; ${e.plumes.aft} pixels of plumes aft of its middle, ${e.plumes.ahead} ahead`);
   check('the other three endings show it too', Object.values(e.drawn).every((n) => n > 3000), Object.entries(e.drawn).map(([name, n]) => `${name} ${n} pixels`).join(', '));
   check('nothing else is solid in any of the four but the worlds', Object.values(e.solid).every((n) => n <= e.worlds), `${Object.entries(e.solid).map(([name, n]) => `${name} ${n}`).join(', ')}, and ${e.worlds} worlds and rings`);

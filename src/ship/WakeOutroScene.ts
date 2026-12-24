@@ -47,8 +47,12 @@ const SHIP_SCALE = 0.72;
 /** How the ship lies at the cut. */
 const SHIP_TILT = new THREE.Euler(0.1, 0, 0.06);
 
-/** Toward the system's sun as the wide shot sees it (outroSystem.ts): off the left of the frame. */
-const SUN = new THREE.Vector3(-0.64, 0.34, 0.69);
+/**
+ * Toward the light on the ship: from the left, the side the system's sun is on (outroSystem.ts), but high
+ * and a little beyond the ship, as on the title. Its decks take it, and the flank toward us lies in shade,
+ * where its lamps show.
+ */
+const KEY = new THREE.Vector3(-0.9, 1.3, -0.2).normalize();
 /** A second light, from behind the ship, for its edges. */
 const RIM = new THREE.Vector3(-6, 3, -10).normalize();
 /** No planet below to throw its light up, as Kethra does on the title: only a little of the sky's. */
@@ -103,7 +107,7 @@ export class WakeOutroScene implements GameScene {
     this.scene.background = new THREE.Color(0x010208);
     // No world under this ship: its shader's planet is put where nothing reflects it.
     this.ship = await buildTitleShip(engine.renderer, {
-      keyDir: SUN.clone().add(new THREE.Vector3(0, 0.5, 0)).normalize(),
+      keyDir: KEY,
       sunDir: RIM,
       bounceDir: new THREE.Vector3(0, -1, 0),
       fillDir: new THREE.Vector3(4, 2, 10).normalize(),
