@@ -2107,7 +2107,7 @@ and reaching Kethra goes on with the story the way finishing the old game did. T
 smooth, to work with every input the game has, and to look and sound like the rest of it; the old shooting
 code was to go if nothing else used it, and nothing unrelated was to change.
 
-**What changed.**
+**What changed.** Pictured in `docs/screens/flight/setting-off-to-kethra.jpg`.
 - **Approach** (`src/ship/approach/`) takes the place of Clearance, at the same point in Level 2 and from
   the same seat. `sim.ts` is the rules, with no imports, so Node can fly them; `ApproachScene.ts` the
   picture and the player's hands; `hud.ts` the display; `rocks.ts` the pools of rocks and sparks;
@@ -2161,3 +2161,28 @@ the crew's arcade cabinet, is a different, optional game and was left alone.
 - **The last shot** still shows Kethra as one small world among five. It was to stay as it is.
 - **This brings back the kind of game D-44 took out** (Belt Run), at the owner's request, outside the ship and
   with the title's ship. None of Belt Run's code was used.
+
+**Tests** (this sandbox, software renderer):
+| Check | Result |
+|---|---|
+| `node tools/test-approach.mjs` (new; the rules in Node, 6 s) | all 70 pass. Every rock of a flight is written down and the lane searched backwards from Kethra: there is a way through from everywhere in it, after every group, with the ship sliding at half its top speed; and so there is with numbers far harder than these. Pretend players fly it: a ship that sits still never gets there; a slow beginner does on the first try 78 times in 100, an ordinary player every time, and one who goes from gap to gap is never touched. The rules were broken on purpose in more than fifty ways, and what the first version of this test let through it now catches. It was run on 26 other tables of numbers: it says which play differently, and calls none of them broken that is not |
+| `node tools/test-approach-flow.mjs` (new; the running game in a browser, with real keys and a real mouse, in five parts) | all pass: to Kethra on the keys, and what follows; sitting still, a hit, the loss and the three ways to begin again; the mouse captured, free and refused, the pause, a restart from the checkpoint; reduced motion, and the display at every window and text size; the ship put aside and brought back, and a graphics context lost in mid flight |
+| `node tools/test-ship.mjs` (a new section) | all pass. The ship flown is the title's, vertex for vertex, and photographed alone it is the same picture (0 of 20,258 pixels differ); it is wholly in view in every corner of its lane, and Kethra is bigger at every look |
+| A second search of the rocks, written separately and with the ship's own inertia | 1,728 groups, each from 46,207 places and speeds: none shuts the ship in. The worst needs 1.0 s of warning, and there is always at least 0.25 s more than that |
+| The rest of the game against the build before, on a clock that makes every frame repeatable | the title, the opening and all four endings are the same to the last pixel; aboard, only the room's name, the rocks or Kethra outside, and the warning screen differ |
+| The whole story, saves made by the build before at each checkpoint, unasked-for input, the aft check, the title, ORION's walking frame, collisions, every puzzle's rules | all pass. The software renderer's own two messages fail the "no console warning" line of some suites here, and one check of `test-levels` (the sound of the Watch Room) fails, on the build before as well |
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-24). 15 to 23 draw calls a frame on the Performance tier and 25 to
+33 on Quality, at most 105,000 and 172,000 triangles; the budgets for a scene in space are 80 and 160 calls,
+150,000 and 300,000 triangles. No program is compiled after its first frame.
+
+**How long the game is.** The build before and this one, timed one after the other here, came to 280.2 s and
+283.4 s after the title. The flight adds 3.2 s. On the team's PC, where the old game ran 4:21, that is about 4:24,
+inside the brief's 4:30; it has not been timed there.
+
+**Remaining.**
+- How hard it is was set with pretend players. It wants a few real ones (`docs/PLAYTEST_REPORT.md`), and so do
+  its sounds, which were measured and not heard.
+- Frame times on a real GPU have not been taken.
+- `docs/DESIGN.md` and older entries here still name Clearance and the turret, as records of their time.
+- **To undo:** revert the commits of 2026-12-24 that name D-58, the flight or the tour.

@@ -119,8 +119,8 @@ body.reduced-motion .approach-guide.offered { background-color: rgba(217, 164, 6
 .approach-hud.hull-low .approach-note { color: #ffb3a6; border-color: var(--warn); }
 
 /* Before the rocks: what to do, and then with what. Large, on its own dark plate, in the switch's place: two
-   short rows at a time, and in a small window no larger than keeps it to two and clear of Kethra and of the
-   ship. */
+   short rows at a time, and in a small window no larger than keeps it to two, so that once the view has come
+   round behind the ship it lies over neither the ship nor Kethra. */
 .approach-brief {
   position: absolute;
   top: var(--switch);
