@@ -2396,6 +2396,19 @@ the crew's arcade cabinet, is a different, optional game and was left alone.
 283.4 s after the title. The flight adds 3.2 s. On the team's PC, where the old game ran 4:21, that is about 4:24,
 inside the brief's 4:30; it has not been timed there.
 
+**Together with the engines and rooms (D-58).** `master` gained them while this was being made, and was merged
+into this branch on 2026-12-24. What had to change for the two to be one ship:
+- *The Turret Bay's new fittings* stay, and serve the Flight Bay. The bank by the wall and the coolant are the
+  thrusters', with the sign over them; the lens on the bench is the star tracker's; the tally on the wall is of
+  rocks dodged, and ORION's line about it no longer speaks of a laser. Security's door board, its camera stills
+  and the way signs name the Flight Bay.
+- *Kethra is outside the new glass too*: over the capsules in the Med Bay, once the ship is there.
+- *Seams.* The dark plates that keep Kethra from showing as a line of light in the port halls are inside the
+  walls now, as there are rooms beyond them, and the leaves of the doors that open by themselves have a seal
+  along the top. From every standing place in every room without glass, at three eye heights, 14 single pixels
+  of it are left.
+- *The Camera shake setting* reaches a hit in flight: as before at its default of 60 %, and none at 0.
+
 **Remaining.**
 - How hard it is was set with pretend players. It wants a few real ones (`docs/PLAYTEST_REPORT.md`), and so do
   its sounds, which were measured and not heard.
