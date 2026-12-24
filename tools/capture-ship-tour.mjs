@@ -249,8 +249,10 @@ if (want('play')) {
   await shot(page, 'Playing it', 'play-relink-board', 'Relink: the ship’s power map', 'blackout');
   await page.evaluate(() => window.__kethra.solve('wiring'));
   await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'lights', undefined, { timeout: 15000 }).catch(() => {});
+  // By the game's own clock: on a machine with no graphics card it runs far behind the wall's.
   for (const [i, wait] of [1.9, 1.6, 0.3].entries()) {
-    await page.waitForTimeout(wait * 1000);
+    const from = await page.evaluate(() => window.__DEBUG__.motion.gameTime);
+    await page.waitForFunction((t) => window.__DEBUG__.motion.gameTime >= t, from + wait, { timeout: 60000, polling: 16 });
     await shot(page, 'Playing it', `play-lights-return-${i + 1}`, ['Every light comes on at once', 'LEVEL 1 · COMPLETE', 'The view turns to the way out'][i], 'the lights return');
   }
   await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'doorA' && window.__DEBUG__.flow.director.free, undefined, { timeout: 20000 }).catch(() => {});
