@@ -469,6 +469,29 @@ const parts = {
     check('and it can be flown again', s.hull === APPROACH.HITS && s.progress < 0.2);
     await page.context().close();
 
+    // A browser that will not give the mouse up to the game (some managed Chromebooks).
+    const barred = await newPage();
+    await barred.addInitScript(() => {
+      window.__asked = 0;
+      Element.prototype.requestPointerLock = function () {
+        window.__asked++;
+        setTimeout(() => document.dispatchEvent(new Event('pointerlockerror')));
+        return Promise.reject(new DOMException('refused', 'NotAllowedError'));
+      };
+    });
+    await intoTheFlight(barred);
+    await until(barred, 'setting off', () => window.__DEBUG__.engine.getCurrentScene().sim.phase === 'flight', 30);
+    await barred.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().sim.safeLeft = 60));
+    const before = await barred.evaluate(() => window.__asked);
+    for (let i = 0; i < 4; i++) {
+      await barred.mouse.click(640, 500);
+      await barred.waitForTimeout(150);
+    }
+    check('a browser that refuses to capture the mouse is not asked for it at every click', (await barred.evaluate(() => window.__asked)) - before === 2);
+    await barred.mouse.move(640 + 0.35 * 1280 * 0.5, 360 - 0.35 * 720 * 0.5, { steps: 6 });
+    check('and the ship follows the cursor there', await until(barred, 'the ship at the cursor', ([x, y]) => { const { sim } = window.__DEBUG__.engine.getCurrentScene(); return Math.abs(sim.x - x) < 1.6 && Math.abs(sim.y - y) < 1.6; }, 15, [APPROACH.LANE[0] * 0.5, APPROACH.LANE[1] * 0.5]));
+    await barred.context().close();
+
     // The window left for another while the flight is being fetched.
     const away = await newPage();
     await aboard(away, 'beat=flightSeat&tier=low');

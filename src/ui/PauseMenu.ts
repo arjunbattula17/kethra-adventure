@@ -9,7 +9,7 @@ import { t } from '../content/strings';
 interface PauseOptions {
   /** Whether pausing makes sense right now (not on the title, not mid-cinematic). */
   canPause: () => boolean;
-  /** Whether "Restart from checkpoint" applies (aboard, with no scene change running). */
+  /** Whether "Restart from checkpoint" applies (aboard or on the flight to Kethra, with no scene change running). */
   canRestart: () => boolean;
   restart: () => void;
   /** Saves and leaves for the title. If the save fails it stays and returns false, unless

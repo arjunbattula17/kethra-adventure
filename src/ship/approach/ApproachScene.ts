@@ -252,10 +252,11 @@ export class ApproachScene implements GameScene {
    * A browser that refuses to capture the mouse (some managed Chromebooks) would refuse again at every
    * click, and say so each time. After the second click it refuses, the flight stops asking: the ship
    * follows the free cursor, as it does before the first. A refusal nobody's click asked for (a menu closed
-   * with Esc) is not that, and is not counted.
+   * with Esc) is not that, and is not counted; nor is any from a browser that has captured it in this flight,
+   * which only makes the player wait a second after Esc.
    */
   private readonly onLockError = () => {
-    if (!navigator.userActivation?.isActive || this.lockedOut || ++this.lockRefusals < 2) return;
+    if (this.captured || !navigator.userActivation?.isActive || this.lockedOut || ++this.lockRefusals < 2) return;
     this.lockedOut = true;
     InputManager.captureAllowed = false;
   };
@@ -564,7 +565,7 @@ export class ApproachScene implements GameScene {
    * the mouse go, so the ship does not swing back to where the mouse was once the key is up.
    *
    * A captured mouse moves the point it steers for, and still does once let go: after a menu the browser may
-   * take a second to give it back, or want a click. Only one that has never been captured, or cannot be, is
+   * take a second to give it back, or want a click. Only one that has not been captured in this flight is
    * followed by where it is on the page.
    */
   private readHands(): void {
@@ -577,16 +578,14 @@ export class ApproachScene implements GameScene {
     }
     this.underMenu = false;
     let moved = InputManager.consumeMouseDelta();
-    if (InputManager.pointerLocked) {
-      this.lockRefusals = 0;
-      this.captured = true;
-    } else moved = this.loose;
+    if (InputManager.pointerLocked) this.captured = true;
+    else moved = this.loose;
     input.steerX = (anyDown(BINDINGS.right.codes) ? 1 : 0) - (anyDown(BINDINGS.left.codes) ? 1 : 0);
     input.steerY = (anyDown(BINDINGS.forward.codes) ? 1 : 0) - (anyDown(BINDINGS.back.codes) ? 1 : 0);
     if (input.steerX !== 0 || input.steerY !== 0) {
       input.point = false;
       this.cursorTravel = 0;
-    } else if (this.captured && !this.lockedOut) {
+    } else if (this.captured) {
       if (moved.x !== 0 || moved.y !== 0) {
         if (!input.point) {
           input.point = true;
