@@ -32,6 +32,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   await page.keyboard.press('Escape');
   await aboard(page, 'console', 30);
   check('wake: the cinematic still ends standing, with control', (await view(page)).free);
+  await page.context().close();
 }
 
 // Relink: E twice, Esc keeps what was drawn, the board still solves.
@@ -63,6 +64,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   check('relink: reopened, the wire is still there (progress is kept)', (await picture()) !== empty);
   check('relink: and the board still solves', await page.evaluate(() => window.__kethra.solve('wiring')));
   await aboard(page, 'doorA', 30);
+  await page.context().close();
 }
 
 // Bypass: every key at once, then Esc and back.
@@ -98,6 +100,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   const solved = await page.evaluate(() => window.__kethra.solve('bypass'));
   check('bypass: it opens again and solves', again && solved, `open ${again}, solved ${solved}, prompt "${await page.evaluate(() => document.querySelector('#interaction-prompt')?.textContent ?? '')}"`);
   await aboard(page, 'flightSeat', 20);
+  await page.context().close();
 }
 
 // The flight to Kethra: Esc pauses, and the rocks wait; and the pause menu's restart goes back aboard.
@@ -133,6 +136,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
   await flying();
   check('flight: Kethra can still be reached', await page.evaluate(() => window.__kethra.solve('approach')));
   await aboard(page, 'doorB', 30);
+  await page.context().close();
 }
 
 // H and M, remembered across a reload; and nothing overlaps at three sizes.
@@ -176,6 +180,7 @@ const overlayOpen = (page) => page.evaluate(() => document.querySelector('.panel
     check(`${w} x ${h}: the minimap is ${Math.round(Math.max(140, (180 * h) / 1080))} px (180 at 1080p, never under 140)`, Math.abs(clash.map - Math.max(140, (180 * h) / 1080)) <= 2, `${clash.map} px`);
     check(`${w} x ${h}: the objective is at least 15 px tall text`, clash.text >= 15, `${clash.text} px`);
   }
+  await page.context().close();
 }
 
 await browser.close();

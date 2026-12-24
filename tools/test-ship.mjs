@@ -626,12 +626,17 @@ await section('4', 'the flight to Kethra', async () => {
     const out = { length: lies.length, way: lies.way.z, up: lies.up, ship: seen(s, hidden(s.ship.group)), plumes: sides(s, hidden(s.scene.getObjectByName('title-ship-plumes'))) };
     for (const [name, x, y] of [['middle', 0, 0], ['port, up', -1, 1], ['starboard, up', 1, 1], ['port, down', -1, -1], ['starboard, down', 1, -1]]) places[name] = put(x * lane[0], y * lane[1]);
     put(0, 0);
-    // Kethra, five times on the way: how many pixels of the picture are its, and where its middle is.
+    // Kethra, five times on the way: how many pixels of the picture are its, as it is and with no rocks in front
+    // of it, and where its middle is.
     const kethra = [];
     for (const at of [0.2, 0.4, 0.6, 0.8, 0.95]) {
       while (s.sim.progress < at) window.__fly(0.2);
       const middle = s.kethra.group.position.clone().project(s.camera);
-      kethra.push({ at, pixels: seen(s, hidden(s.kethra.group)), x: +middle.x.toFixed(2), y: +middle.y.toFixed(2) });
+      const look = { at, pixels: seen(s, hidden(s.kethra.group)), x: +middle.x.toFixed(2), y: +middle.y.toFixed(2) };
+      for (const { mesh } of s.batches) mesh.visible = false;
+      look.whole = seen(s, hidden(s.kethra.group));
+      for (const { mesh } of s.batches) mesh.visible = true;
+      kethra.push(look);
     }
     return { ...out, places, kethra };
   }, APPROACH.LANE);
@@ -640,7 +645,7 @@ await section('4', 'the flight to Kethra', async () => {
   const out = Object.entries(f.places).filter(([, [l, r, d, u]]) => l < -1 || r > 1 || d < -1 || u > 1);
   check('and wholly in it in every corner of its lane', out.length === 0, (out.length ? out : Object.entries(f.places)).map(([name, box]) => `${name} ${box.join(' ')}`).join('; '));
   check('Kethra is in the picture all the way', f.kethra.every((k) => Math.abs(k.x) < 0.6 && Math.abs(k.y) < 1 && k.pixels > 100), JSON.stringify(f.kethra));
-  check('and takes up more of it at every look', f.kethra.every((k, i) => i === 0 || k.pixels > f.kethra[i - 1].pixels * 1.2), f.kethra.map((k) => k.pixels).join(' < '));
+  check('and is bigger at every look, by a third at least', f.kethra.every((k, i) => i === 0 || k.whole > f.kethra[i - 1].whole * 1.33), f.kethra.map((k) => k.whole).join(' < '));
   await page.context().close();
 });
 

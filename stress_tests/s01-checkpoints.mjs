@@ -67,6 +67,7 @@ for (const c of CHECKPOINTS) {
   check('an old save: the title has no Chapters button', (await page.getByRole('button', { name: 'Chapters' }).count()) === 0);
   check('an old save: it is left where it was (ignored, not deleted or rewritten)', (await page.evaluate(() => localStorage.getItem('kethra_save_v1'))) === old);
   check('an old save: nothing writes the chapter store', (await page.evaluate(() => localStorage.getItem('kethra_chapters_v1'))) === '{"kethra":"{}"}');
+  await page.context().close();
 }
 
 // A save from before the flight to Kethra (DECISIONS D-58), when a game with a debris laser stood in its place,
@@ -106,6 +107,7 @@ for (const c of CHECKPOINTS) {
   await page.getByRole('button', { name: 'New game' }).click();
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'IntroScene', undefined, { timeout: 120000 });
   check('an unreadable save: New game still starts', true);
+  await page.context().close();
 }
 
 // Restart from checkpoint, from the pause menu.
@@ -130,6 +132,7 @@ for (const c of CHECKPOINTS) {
   // The lights' checkpoint resumes at the power board in Electrical (WakeDirector.resumePose).
   check('restart: the player is back where the checkpoint stands them, with control', Math.abs(v.x - RELINK_TERMINAL.approachX) < 0.2 && Math.abs(v.z - RELINK_TERMINAL.z) < 0.2 && v.free, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}`);
   check('restart: the stat the checkpoint awarded is not awarded twice', v.stats.engineering === 2, `engineering ${v.stats.engineering}`);
+  await page.context().close();
 }
 
 await browser.close();
