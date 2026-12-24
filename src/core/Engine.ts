@@ -92,6 +92,9 @@ export interface GameScene {
   update(dt: number, elapsed: number): void;
   dispose(): void;
   onResize?(width: number, height: number): void;
+  /** For a scene that draws only what is in sight: what casts its shadows in place all the same (on), or only
+   * what is in sight again (off). Asked for around the one frame in which they are painted anew. */
+  showCasters?(on: boolean): void;
   /** Opt out of screen-space ambient occlusion. Defaults to on. A scene that is mostly empty space
    * has nothing for GTAO to occlude, and the pass's half-resolution buffer instead paints visible
    * blocky rectangles across the sky and a hard square halo around additive sprites -- see the
@@ -633,7 +636,8 @@ export class Engine {
       if (this.fullPresetPending && !this.aside && !back) this.applyFullPreset(this.tier);
       // Shadows switched on or off in Settings meanwhile, or the graphics context lost: then they must be,
       // behind the loading bar as they first were.
-      if (back && back.compiledFor !== this.programsFor()) {
+      const remade = back !== null && back.compiledFor !== this.programsFor();
+      if (remade) {
         loading = true;
         UIManager.showLoading();
         await this.warmScene(scene, { onProgress: opts.onProgress });
@@ -673,8 +677,10 @@ export class Engine {
       // One paint for the new scene's maps; consumed by the first render when autoUpdate is off. Not for one
       // coming back, nor for the one shown meanwhile (which must cast no shadows): the maps of a scene put
       // aside were painted with the whole of it in place, and painted again now would hold only what is in
-      // sight from where it was left. From the flight seat that is nothing of the Watch Room.
-      if (!back && !this.aside) this.renderer.shadowMap.needsUpdate = true;
+      // sight from where it was left. From the flight seat that is nothing of the Watch Room. Lost, or never
+      // painted, they are painted now, with what casts them put in place for it.
+      if ((!back || remade) && !this.aside) this.renderer.shadowMap.needsUpdate = true;
+      if (remade) scene.showCasters?.(true);
       this.handleResize();
       // Warm-up frame, drawn while the loading overlay (boot) or fade-to-black (transitions)
       // still covers the screen. compileAsync links the programs, but drivers defer per-program
@@ -684,6 +690,7 @@ export class Engine {
       // texture sources) moved from after the overlay to behind it; real GPUs pay the same
       // pattern at smaller scale, on boot and on every ship<->planet transition.
       timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
+      if (remade) scene.showCasters?.(false);
       scene.onEnter?.();
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
       if (litMaterials(scene.scene).some(hasQuickLights)) void this.upgradeQuickLights(scene);
