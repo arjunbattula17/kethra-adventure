@@ -264,12 +264,6 @@
   "state": "Quality"
  },
  {
-  "room": "doors",
-  "file": "doors-open.jpg",
-  "caption": "Med Bay, opening",
-  "state": "Quality"
- },
- {
   "room": "portEngine",
   "file": "port-engine-dark-door.jpg",
   "caption": "Idling, before the power is back",
@@ -495,6 +489,12 @@
   "room": "turret",
   "file": "turret-tally.jpg",
   "caption": "The bench and the racks",
+  "state": "Quality"
+ },
+ {
+  "room": "doors",
+  "file": "doors-open.jpg",
+  "caption": "Med Bay, opening",
   "state": "Quality"
  }
 ]
