@@ -55,7 +55,12 @@ slower; that ORION's rings count as a hint, as aim assist did; how hard it is.
   moment it broke, and spoke of navigation being out in a story where nothing ever mends it. The red DEBRIS
   PROXIMITY screen stayed lit with Kethra behind it. With the look at the ship set to 0 seconds the whole
   flight was a black screen, and the test for the numbers never ended if they were made easy. All of it is put
-  right, and most of it is now checked by a test.
+  right, and all but the words about navigation is now checked by a test.
+- Two more tried the finished build. In a window half a screen wide the distance and the hull were cut off the
+  display. After the flight Kethra shone through seams in the corridor by the Flight Bay as threads of light.
+  And ten of the fixes could have been undone without any test noticing. The first two are put right (of the
+  light, a pixel here and there is left), and the tests were made to notice: eleven faults were put back on
+  purpose, and each now fails.
 
 **What the team must be able to explain**
 - How there is always a gap, and how the test knows without trusting the code that makes them

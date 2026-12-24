@@ -328,9 +328,10 @@ ship, a planet that grows, and always a way through.
   screen's view of Kethra.
 - *"What happens to the inside of the ship meanwhile?"* It is put aside whole and brought back afterwards, so
   there is no loading on the way back (`Engine.setScene`, `keep`).
-- *"How hard is it?"* Pretend players of several kinds fly it in the test: one who sits still never gets there,
-  a slow beginner does on the first try about three times in four, and one who goes from gap to gap is never
-  touched. A flight lost twice comes a little slower, and slower again each time after; the game never says so.
+- *"How hard is it?"* Pretend players of several kinds fly it in the test: one who sits still hardly ever gets
+  there (about one flight in five hundred), a slow beginner does on the first try about three times in four,
+  and one who goes from gap to gap is never touched. A flight lost twice comes a little slower, and slower
+  again each time after; the game never says so.
 
 ## The seams test (`stress_tests/s15-seams.mjs`)
 **What:** the stress scenario for where the two branches' work met (2026-10-25): no look prompt
