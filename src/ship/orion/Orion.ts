@@ -14,7 +14,8 @@ import { OrionCard } from '../../ui/OrionCard';
 import { PanelManager } from '../../ui/PanelManager';
 import { SettingsPanel } from '../../ui/SettingsPanel';
 import { UIManager } from '../../ui/UIManager';
-import { LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
+import { AUTO_IDS, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
+import type { DoorGuest } from '../interior/autoDoor';
 import type { ShipInteriorScene } from '../ShipInteriorScene';
 import { AFT_CHECKS, aftFlag, reached } from '../wake/beats';
 import type { WakeDirector } from '../wake/WakeDirector';
@@ -32,11 +33,12 @@ import { OrionNav, navPath } from './nav';
  *
  * It reads the ship as the game has it and keeps no map of its own: the rooms and openings are
  * shipLayout's, the solid things are the player's colliders, a locked door is open when its own
- * collider says so, and what the player is to do next is the director's objective.
+ * collider says so, a door that opens by itself opens for the frame when its way goes through it, and
+ * what the player is to do next is the director's objective.
  *
  * It is never needed. It is no obstacle (the player's colliders do not include it; it steps out of
  * the way), E on it gives way to every other target, and while the game has the player's attention
- * (a puzzle, a seat, a cinematic, a tutorial prompt or a coach mark, a change of scene) it comes to
+ * (a puzzle, a seat of any kind, a cinematic, a tutorial prompt or a coach mark, a change of scene) it comes to
  * rest, offers nothing and says nothing. While another line is up it waits its turn.
  */
 
@@ -63,6 +65,9 @@ function boxStand(id: (typeof LOCKED_IDS)[number]): { x: number; z: number } {
 /** The aft check's flags in the save, and whether one of them is still to be set. */
 const AFT_FLAGS = AFT_CHECKS.map(aftFlag);
 const unchecked = (flag: string): boolean => !gameState.hasFlag(flag);
+
+/** The rooms behind doors that open by themselves (DECISIONS D-58): there to be looked round. */
+const LOOK_ROUND: ReadonlySet<string> = new Set(AUTO_IDS);
 
 const _eye = new THREE.Vector3();
 const _look = new THREE.Vector3();
@@ -91,6 +96,10 @@ export class Orion {
   private readonly unhook: (() => void)[] = [];
   /** The locked doors: each one's collider, which is empty once the way through is clear, and how it last stood. */
   private readonly doors: { id: string; collider: THREE.Box3; open: boolean }[];
+  /** What stands in its way and may yet move: the locked doors' leaves. */
+  private readonly solids: ShipInteriorScene['player']['colliders'];
+  /** What the doors that open by themselves are told of it. */
+  private readonly guest: DoorGuest;
 
   private clock = 0;
   private placed = false;
@@ -127,12 +136,20 @@ export class Orion {
     }
     keep.push(RELINK_TERMINAL.approachX, RELINK_TERMINAL.z, ORION.KEEP_OFF);
     this.keepOff = new Float32Array(keep);
-    this.nav.build(scene.player.colliders, this.keepOff);
+    // The player's colliders, but for the leaves that part for it.
+    const leaves = new Set(scene.ship.autos.doors.map((door) => door.collider));
+    const locked = new Set(LOCKED_IDS.map((id) => scene.ship.doors[id].door.collider));
+    this.solids = scene.player.colliders.filter(({ box }) => locked.has(box));
+    this.nav.settle(scene.player.colliders.filter(({ box }) => !leaves.has(box) && !locked.has(box)));
+    this.nav.build(this.solids, this.keepOff);
     this.warm();
     this.doors = LOCKED_IDS.map((id) => ({ id, collider: scene.ship.doors[id].door.collider, open: false }));
 
     const sights = sightsIn(STATUS_COLUMN, (id) => portalPoint(portal(id)));
     this.mind = new OrionMind(ORION, this.gait, this.nav, this.lines, navPath(), navPath(), navPath(), sights, (key, n, way, place) => this.speak(key, n, way, place), Math.random);
+    const place = new Map(PORTALS.map((p, i) => [p.id, i]));
+    this.guest = { x: PARK.x, z: PARK.z, through: (id) => this.mind.goesBy(place.get(id)!) };
+    scene.ship.autos.guest = this.guest;
     this.senses = {
       px: 0,
       pz: 0,
@@ -204,7 +221,7 @@ export class Orion {
   private warm(): void {
     const { nav } = this;
     const way = navPath();
-    nav.build(this.scene.player.colliders, this.keepOff);
+    nav.build(this.solids, this.keepOff);
     for (const id of ZONE_IDS) {
       const x = (ZONES[id].x0 + ZONES[id].x1) / 2;
       const z = (ZONES[id].z0 + ZONES[id].z1) / 2;
@@ -223,7 +240,7 @@ export class Orion {
       if (this.nav.setOpen(door.id, open)) changed = true;
     }
     if (!changed) return;
-    this.nav.build(this.scene.player.colliders, this.keepOff);
+    this.nav.build(this.solids, this.keepOff);
     this.mind.changed();
   }
 
@@ -290,7 +307,7 @@ export class Orion {
     s.px = p.x;
     s.pz = p.z;
     s.powered = scene.power.stage === 'full';
-    s.held = this.away() || director.cinematic || director.teaching || !director.free || !scene.player.enabled || PanelManager.isOpen || coachShowing();
+    s.held = this.away() || director.cinematic || director.teaching || !director.free || !scene.player.enabled || scene.player.held !== null || PanelManager.isOpen || coachShowing();
     // Someone else's line on screen, or a level's card: it waits, and a moment longer.
     const caption = UIManager.captionEl;
     const other = caption.classList.contains('visible') && caption.firstChild !== this.ownCaption;
@@ -300,8 +317,9 @@ export class Orion {
     const target = director.objective();
     if (target !== this.aimed) this.aim(target);
     // About the aft check: some of it is still to do, and the player is aft of the Commons, where nothing else they are asked to do is.
+    // Or having a look round a room nobody has to visit: that is no wandering either.
     const zone = zoneAt(p.x, p.z);
-    s.errand = zone !== null && ZONES[zone].z0 >= ZONES.commons.z1 && reached(director.beat, 'doorA') && AFT_FLAGS.some(unchecked);
+    s.errand = zone !== null && reached(director.beat, 'doorA') && (LOOK_ROUND.has(zone) || (ZONES[zone].z0 >= ZONES.commons.z1 && AFT_FLAGS.some(unchecked)));
     s.map = SettingsPanel.hud('minimap');
 
     // Drawn while its room is (ShipInteriorScene.cullBySight, as of the frame before).
@@ -322,6 +340,8 @@ export class Orion {
       }
     }
     mind.update(dt, s);
+    this.guest.x = gait.x;
+    this.guest.z = gait.z;
     if (mind.notes !== this.noted) {
       this.noted = mind.notes;
       this.sounds.chirp();
@@ -365,6 +385,7 @@ export class Orion {
 
   dispose(): void {
     for (const off of this.unhook) off();
+    this.scene.ship.autos.guest = null;
     this.director.map.orion = null;
     this.director.map.way = null;
     this.card.dispose();

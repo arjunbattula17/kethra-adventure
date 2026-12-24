@@ -51,6 +51,9 @@ coding assistant; docs/AI_AND_ASSET_LOG.md is the record of that for the honor s
   stones, the water and the mist, all sound, and all writing. The list with file names is in
   docs/ASSET_LICENSE_LOG.md, "Made in this repo".
 
+- **Added 2026-12-23** (DECISIONS D-58): the two drives, eight rooms, and `public/textures/cctv/cctv.jpg`,
+  which is this game's own rooms photographed by `tools/bake-cctv.mjs`. No third-party file was added.
+
 ## In the repository, not in the build
 
 Nothing here is served to a player: none of it is under `public/` and no code loads it. It matters

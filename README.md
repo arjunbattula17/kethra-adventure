@@ -9,9 +9,11 @@ the next.
 
 This is the whole ship (DECISIONS D-50 to D-53), on the branch `integration/whole-ship-final`
 (`feat/whole-ship` with the aft check, the readiness pass and master's two-step tutorial merged
-in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones. The three-level planet game before
-that is kept whole at the tag `archive/full-game-2026-12` and the branch `archive/full-game`, and
-its source is in `src/archive/`, out of the build.
+in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones. Since then it has
+gained the arcade cabinet (D-55), ORION's walking frame (D-56), one ship for the title, the opening and the
+ending (D-57), and two engines that run with eight more rooms to look round, all optional (D-58): twenty-four
+zones. The three-level planet game before that is kept whole at the tag `archive/full-game-2026-12` and the
+branch `archive/full-game`, and its source is in `src/archive/`, out of the build.
 
 ## Play locally
 ```
@@ -59,14 +61,20 @@ node tools/test-aft-check.mjs   # the optional aft check: its four places, its c
 node tools/test-orion.mjs       # ORION's walking frame, in Node: its walk, its routes over the ship's own layout, what it does and says
 node tools/test-orion-flow.mjs  # the same in the game's own update loop: woken, asked, followed, led from the first locked door to the helm, walked with through the rest of the ship; --only=1..9 runs one section
 node tools/collision-check.mjs  # the whole ship: where a player can walk, every doorway's width, each walk's length
+node tools/test-engine.mjs      # the drives' clock and their sound, in Node
+node tools/test-engine-room.mjs # the engine rooms: running, idling in the blackout, the ladders and the catwalk, the shake
+node tools/test-rooms.mjs       # the eight optional rooms: their doors, everything E does in them, getting up again
 node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole
 ```
 Measurement and looking: `perf-wake.mjs` (draw calls, triangles and frame time for every view of
-the ship, on Performance at 6× slower and on Quality), `ship-count.mjs` (each zone's meshes),
+the ship, on Performance at 6× slower and on Quality), `budget-scan.mjs` (draw calls and triangles from
+everywhere a player can stand, against the budgets), `ship-count.mjs` (each zone's meshes),
 `ship-plan.mjs` (draws and checks the floor plan), `ship-probe.mjs` (one view, with its cost),
 `capture-ship-tour.mjs` (the whole ship in pictures, lit and dark, with the title, each puzzle and
-the ending: `docs/screens/ship-tour/index.html`), `capture-outro.mjs` (the last shot, frame by
+the ending: `docs/screens/ship-tour/index.html`), `capture-rooms.mjs` (the engine rooms and the eight
+optional rooms: `docs/screens/engines-and-rooms/index.html`), `room-density.mjs` (how full each room
+is), `bake-cctv.mjs` (the pictures on Security's monitors), `capture-outro.mjs` (the last shot, frame by
 frame), `unused-assets.mjs` (files in `public/` nothing asks for), `reachable.mjs` (which source
 files the game can reach), `perf-orion.mjs` (what ORION's walking frame adds to each of perf-wake's
 views, against a build without it, and what its update costs a frame), `capture-orion.mjs` (the
@@ -82,7 +90,8 @@ frame in pictures: its body, a walk and a turn frame by frame, its card, a wait 
 | `src/galaxy/` | the title's backdrop and black hole, the Wren from outside (`title/titleShip.ts`), the intro cinematic, the sky |
 | `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
-| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core |
+| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight optional rooms |
+| `src/ship/rooms/` | what E does in the optional rooms: ORION's lines, sitting down and getting up |
 | `src/ship/wake/` | the beats aboard and the director that plays them |
 | `src/ship/orion/` | ORION's walking frame: its walk (`gait.ts`), its routes over the ship's own layout and colliders (`nav.ts`), what it does (`mind.ts`) and says (`lines.ts`), its body (`body.ts`, `rig.ts`), and `Orion.ts`, which puts them in the ship |
 | `src/ship/relink/`, `bypass/`, `clearance/` | the three puzzles: rules in one file, picture in another |

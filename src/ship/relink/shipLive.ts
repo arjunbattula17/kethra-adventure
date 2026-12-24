@@ -2,7 +2,7 @@ import { getActiveEngine } from '../../core/EngineRegistry';
 import { bus } from '../../core/EventBus';
 import { ShipSounds } from '../../audio/shipSounds';
 import { LAMP_RED } from '../interior/roomKit';
-import { LOCKED_IDS, SEALED_IDS } from '../interior/shipLayout';
+import { LOCKED_IDS } from '../interior/shipLayout';
 import type { Ship } from '../interior/shipBuild';
 import type { SystemKind } from './board';
 
@@ -11,7 +11,8 @@ import type { SystemKind } from './board';
  * shows each system coming up on its plan (art.ts paintShipLive), and the ship behind the panel
  * answers too.
  *
- *   door locks      every door's lamp, and every hotwire box's, shows red: locked, and powered
+ *   door locks      every locked door's lamp, and every hotwire box's, shows red: locked, and powered;
+ *                   the strips light on the doors that will open by themselves
  *   air plant       the ventilation starts (and stops again if the wire is taken out)
  *   radio           a burst of static
  *   consoles        a relay closes
@@ -66,6 +67,6 @@ export class ShipLive {
       ship.doors[id].setLamp(colour);
       ship.boxes[id].lamp.set(colour, 1.4);
     }
-    for (const id of SEALED_IDS) ship.sealed[id].setLamp(colour);
+    ship.autos.setCircuit(on);
   }
 }

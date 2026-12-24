@@ -50,19 +50,28 @@ export const SECRETS = [
   ['the starboard engine, before it is seen', /\bstarboard engine\b|\bengine two\b|\bother half\b/i, saw('stbdEngine')],
   ['the engines, before either is seen', /\bengines?\b/i, saw('portEngine', 'stbdEngine')],
   ['the drive core, before it is seen', /\bcore\b|\brail\b|\bcontainment\b/i, saw('driveCore')],
+  // The rooms nobody has to visit (DECISIONS D-58), each its own to show; who is in the Med Bay most of all.
+  ['the Med Bay and who is in it, before it is seen', /\bmed(ical)? bay\b|\basleep\b|\bsleepers?\b|\bcapsules?\b|\bpods?\b|\bcarrow\b|\bmbeki\b|\bcrew of\b/i, saw('medBay')],
+  ['Security, before it is seen', /\bsecurity\b|\bcameras?\b/i, saw('security')],
+  ['the Staff Room, before it is seen', /\bstaff room\b|\bsofa\b|\bkettle\b/i, saw('staffRoom')],
+  ['the Crew Quarters, before they are seen', /\bcrew quarters\b|\bcabins?\b|\bbunks?\b/i, saw('crewQuarters')],
+  ['the Survey Office, before it is seen', /\bsurvey\b|\bcharts?\b/i, saw('survey')],
+  ['Life Support, before it is seen', /\blife support\b|\bgreen water\b|\bfilters?\b/i, saw('lifeSupport')],
+  ['Comms and what it hears, before it is seen', /\bcomms\b|\bradio\b|\bheadset\b|\bsignal\b|\bstill listening\b/i, saw('comms')],
+  ['the Deflectors, before they are seen', /\bdeflectors?\b|\bdust\b|\bbanks\b/i, saw('deflectors')],
 ];
 
 /**
  * What it never says, whatever has been seen: how the voyage ends and what decides it; what the player
- * learns only by checking a thing aft or trying a sealed door, which nothing tells the frame they have
- * done; and what the story has not told yet.
+ * learns only by checking a thing aft, or by reading Security's lock board, which nothing tells the
+ * frame they have done; and what the story has not told yet.
  */
 export const NEVER = new RegExp(
   [
     /\bhome\b|\badrift\b|\bdrifts\b|\brescue|\bstrand|\bending\b|\baccepted\b|\brough(er)?\b|\bsmooth ride\b|\bstrikes?\b|\bstruck\b|\bhits? (us|the ship|you)\b/,
     /\b(sat|sit|stand|stay|keep) still\b|\bstill too long\b|\bidle\b|\btimer\b|\bmistakes?\b|\bhints?\b|\bforgiven\b/,
     /\btook the worst\b|\btrim\b|\bbanked\b|\bmid-lift\b|\bbrake\b|\bthrough all of it\b/,
-    /\binfirmary\b|\bsecurity\b|\bsurvey\b|\blife support\b|\bcomms\b|\bradio\b|\bdeflector|\bfield\b/,
+    /\binfirmary\b|\byour access\b|\bdid this\b|\bcryo\b|\breserve power\b|\bday 22\b/,
     /\bchoir\b|\bkethra\b|\bisilthe\b|\bkindling\b|\bwhite sky\b|\bcrystal|\bcold sleep\b|\bwho cut\b|\banswer\b|\bsolution\b/,
   ]
     .map((r) => r.source)
@@ -113,12 +122,19 @@ export const TOLD = [
   ['orion.aft.stbdEngine', null],
   ['orion.aft.driveCore', null],
   ['aft.complete', null],
-  ['orion.sealed.infirmary', null],
-  ['orion.sealed.security', null],
-  ['orion.sealed.survey', null],
-  ['orion.sealed.lifeSupport', null],
-  ['orion.sealed.comms', null],
-  ['orion.sealed.deflectors', null],
+  ['prompt.med.pod', 'doorA', 'medBay'],
+  ['orion.staff.photo', 'doorA', 'medBay'],
+  ['prompt.staff.sofa', 'doorA', 'staffRoom'],
+  ['prompt.crew.bunk', 'doorA', 'crewQuarters'],
+  ['prompt.survey.chart', 'doorA', 'survey'],
+  ['prompt.life.filter', 'doorA', 'lifeSupport'],
+  ['prompt.comms.seat', 'doorA', 'comms'],
+  ['prompt.deflect.charge', 'doorA', 'deflectors'],
+  // The story's own voice tells these, over the capsules, the lock board and the radio; the frame never does.
+  ['orion.med.carrow', null],
+  ['orion.med.mbeki', null],
+  ['orion.sec.board', null],
+  ['orion.comms.signal', null],
   ['orion.outro.smooth', null],
   ['orion.outro.rough', null],
   ['orion.outro.rougher', null],

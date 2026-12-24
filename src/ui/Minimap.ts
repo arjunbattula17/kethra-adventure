@@ -1,4 +1,4 @@
-import { BOW, CONSOLE, DOME, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, zoneAt } from '../ship/interior/shipLayout';
+import { BOW, CONSOLE, DOME, LANDMARKS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, zoneAt } from '../ship/interior/shipLayout';
 import type { LockedId, Portal, ZoneId } from '../ship/interior/shipLayout';
 import { BINDINGS } from '../content/controls';
 import { ARROW } from '../content/tuning';
@@ -16,7 +16,7 @@ export interface MapView {
   objective: { x: number; z: number } | null;
   /** The zones the player has seen into so far: the rest of the ship is not drawn. */
   seen: ReadonlySet<ZoneId>;
-  /** Whether the ship has power. Until it does no door is marked: the dark ship shows none. */
+  /** Whether the ship has power. Until it does no door is marked: the dark ship shows plain wall. */
   powered: boolean;
   /** The locked doors that have opened. */
   open: ReadonlySet<LockedId>;
@@ -47,9 +47,9 @@ for (const id of ZONE_IDS) {
     }
     if (hi > from) runs.push(axis === 'z' ? [from, at, hi, at] : [at, from, at, hi]);
   };
-  // An opening leaves a gap unless it is a sealed door, which the map draws as wall with a lock on it.
+  // Every opening leaves a gap. A door that is shut is drawn across it, frame by frame.
   const gaps = (axis: 'x' | 'z', at: number): [number, number][] =>
-    PORTALS.filter((p) => p.kind !== 'sealed' && p.axis === axis && Math.abs(p.at - at) < 0.7 && (p.low === id || p.high === id)).map((p) => [p.centre - p.width / 2, p.centre + p.width / 2]);
+    PORTALS.filter((p) => p.axis === axis && Math.abs(p.at - at) < 0.7 && (p.low === id || p.high === id)).map((p) => [p.centre - p.width / 2, p.centre + p.width / 2]);
   if (id === 'bridge') {
     // The wedge: the bow's two corners are cut back (shipLayout.ts, BOW).
     runs.push([r.x0, r.z0 + BOW.cut, r.x0 + BOW.cut, r.z0], [r.x0 + BOW.cut, r.z0, r.x1 - BOW.cut, r.z0], [r.x1 - BOW.cut, r.z0, r.x1, r.z0 + BOW.cut]);
@@ -75,13 +75,14 @@ for (const id of ZONE_IDS) {
  * canvas strokes instead of a second camera's render.
  *
  * It shows the ship round the player, turned so that the way they face is up (Settings can pin the
- * bow to the top instead). A room is drawn once the player has seen into it, and not before. Once
- * the ship has power, a locked door is a red bar with a padlock, an opened one a gap with the
- * padlock standing open, and a sealed door a padlock on unbroken wall: they differ in shape as well
- * as colour. The player is an amber arrow; the objective is a pulsing dot in the 3D arrow's yellow,
- * held at the map's edge while it is further away than the map reaches. ORION's walking frame is
- * four short cool-white bars (Settings can leave it off), and a way it has just told the player is
- * a dotted line; both are drawn only in rooms the player has seen.
+ * bow to the top instead). A room is drawn once the player has seen into it, and not before, with
+ * what it is known by (shipLayout.ts, LANDMARKS). Once the ship has power, a locked door is a red bar
+ * with a padlock, an opened one a gap with the padlock standing open, and a door that opens by itself
+ * two short bars with a gap between them: they differ in shape as well as colour. Before that every
+ * shut door is plain wall. The player is an amber arrow; the objective is a pulsing dot in the 3D arrow's
+ * yellow, held at the map's edge while it is further away than the map reaches. ORION's walking frame is
+ * four short cool-white bars (Settings can leave it off), and a way it has just told the player is a
+ * dotted line; both are drawn only in rooms the player has seen.
  *
  * M hides and shows it, as does Settings; it is away during cinematics and puzzles.
  */
@@ -187,13 +188,26 @@ export class Minimap {
 
     // The doors, once the ship has power.
     for (const p of PORTALS) {
-      if (p.kind !== 'locked' && p.kind !== 'sealed') continue;
+      if (p.kind !== 'locked' && p.kind !== 'auto') continue;
       if (!((p.low && view.seen.has(p.low)) || (p.high && view.seen.has(p.high)))) continue;
-      const open = p.kind === 'locked' && view.open.has(p.id as LockedId);
       const [ax, az, bx, bz] = ends(p);
+      if (p.kind === 'auto') {
+        // Its two leaves, drawn back a little from each other: it opens. With the power out, wall.
+        const k = view.powered ? 0.36 : 0.5;
+        g.strokeStyle = view.powered ? COLORS.ink : COLORS.wall;
+        g.lineWidth = view.powered ? 2 : 1.5;
+        g.beginPath();
+        g.moveTo(...at(ax, az));
+        g.lineTo(...at(ax + (bx - ax) * k, az + (bz - az) * k));
+        g.moveTo(...at(bx, bz));
+        g.lineTo(...at(bx - (bx - ax) * k, bz - (bz - az) * k));
+        g.stroke();
+        continue;
+      }
+      const open = view.open.has(p.id as LockedId);
       if (!open) {
-        g.strokeStyle = view.powered && p.kind === 'locked' ? COLORS.sealed : COLORS.wall;
-        g.lineWidth = view.powered && p.kind === 'locked' ? 3 : 1.5;
+        g.strokeStyle = view.powered ? COLORS.sealed : COLORS.wall;
+        g.lineWidth = view.powered ? 3 : 1.5;
         g.beginPath();
         g.moveTo(...at(ax, az));
         g.lineTo(...at(bx, bz));
@@ -214,6 +228,22 @@ export class Minimap {
     mark('electrical', RELINK_TERMINAL.x + 0.5, RELINK_TERMINAL.z);
     mark('turret', SEATS.turret.x, SEATS.turret.z);
     mark('bridge', SEATS.helm.x, SEATS.helm.z);
+    g.lineWidth = 1;
+    for (const id of view.seen) {
+      for (const m of LANDMARKS[id] ?? []) {
+        g.beginPath();
+        if ('r' in m) g.arc(...at(m.x, m.z), m.r * scale, 0, Math.PI * 2);
+        else {
+          g.moveTo(...at(m.x - m.w / 2, m.z - m.d / 2));
+          g.lineTo(...at(m.x + m.w / 2, m.z - m.d / 2));
+          g.lineTo(...at(m.x + m.w / 2, m.z + m.d / 2));
+          g.lineTo(...at(m.x - m.w / 2, m.z + m.d / 2));
+          g.closePath();
+        }
+        g.stroke();
+      }
+    }
+    g.lineWidth = 1.2;
     if (view.seen.has('commons')) {
       g.beginPath();
       g.arc(...at(STATUS_COLUMN.x, STATUS_COLUMN.z), STATUS_COLUMN.radius * scale, 0, Math.PI * 2);

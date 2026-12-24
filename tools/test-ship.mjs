@@ -5,7 +5,8 @@
 //      size it should be and flies nose first; it is in frame, and clear of the camera and of the stars that
 //      stream past; its lamps, beacons and engines do in the picture what each beat of the opening says.
 //   2. Aboard: a new game after the opening, Continue, and Restart from checkpoint never show a ship from
-//      outside on the way; and two screens in the Watch Room are painted with this hull's outline.
+//      outside on the way; and two screens in the Watch Room and the Deflectors' board are painted with
+//      this hull's outline.
 //   3. The endings: the same ship again, at the same size and in the same light, leaving nose first.
 // What is lit is judged by drawing the frame twice, as it is and with that light put out, and counting the
 // pixels that differ: a light that is set but not drawn does not pass. That it is the same ship is judged by
@@ -479,9 +480,9 @@ await section('2', 'aboard: after the opening, Continue, Restart from checkpoint
     const views = [fit(round.map(([x, z]) => [z, -x])), fit(round.map(([x, z]) => [-x, -z]))];
     const shown = new Set();
     window.__DEBUG__.engine.getCurrentScene().scene.traverse((o) => { for (const m of [o.material].flat()) for (const key of ['map', 'emissiveMap']) if (m?.[key]) shown.add(m[key].image); });
-    return window.__lines.filter(({ on, points }) => [...on].some((canvas) => shown.has(canvas)) && views.some((view) => fit(points).every((p, i) => Math.hypot(p[0] - view[i][0], p[1] - view[i][1]) < 0.01))).map(({ on }) => { const [painted] = on; return `${painted.width} x ${painted.height}`; });
+    return window.__lines.filter(({ on, points }) => [...on].some((canvas) => shown.has(canvas)) && views.some((view) => fit(points).every((p, i) => Math.hypot(p[0] - view[i][0], p[1] - view[i][1]) < 0.01))).map(({ on }) => [...on][0]).filter((painted, i, all) => all.indexOf(painted) === i).map((painted) => `${painted.width} x ${painted.height}`);
   }, HULL_PLAN);
-  check('two screens in the Watch Room are painted with that outline', screens.length === 2, screens.join(', ') || 'none');
+  check('two screens in the Watch Room and the board in the Deflectors are painted with that outline', screens.length === 3, screens.join(', ') || 'none');
   await page.context().close();
   page = await open('?beat=doorA&tier=low&coach=off');
   await aboard(page);

@@ -6,8 +6,9 @@ import type { ZoneId } from '../ship/interior/shipLayout';
 /**
  * The background sound of each part of the ship, one bed (a continuous layer of sound) per kind of
  * place, cross-faded as the player walks: the Commons an airy hum, the halls ventilation, Electrical
- * a mains buzz, the engine rooms a deep rumble, the Drive Core a slow pulse, the Cargo Hold creaks,
- * the Bridge soft beeps. The Watch Room has none: the ship's own hum (ShipInteriorScene) is its sound,
+ * a mains buzz, the engine rooms a wash of air under their drives (engineSound.ts), the Drive Core a slow pulse, the Cargo Hold creaks,
+ * the Bridge soft beeps. The rooms nobody has to visit each have their own: a slow two-note alert in the
+ * Med Bay, water in Life Support, static in Comms. The Watch Room has none: the ship's own hum (ShipInteriorScene) is its sound,
  * and it runs under every bed. The Turret Bay shares the halls' bed.
  *
  * Synthesized like the rest of the game's sound (no files), on the music bus, so the music slider and
@@ -15,7 +16,7 @@ import type { ZoneId } from '../ship/interior/shipLayout';
  * every bed is darker and quieter, and whatever implies power (moving air, the buzz, the beeps) is
  * silent; when the lights come back the beds come up with them.
  */
-export type BedKind = 'commons' | 'hall' | 'electrical' | 'engine' | 'core' | 'cargo' | 'bridge';
+export type BedKind = 'commons' | 'hall' | 'electrical' | 'engine' | 'core' | 'cargo' | 'bridge' | 'medbay' | 'watch' | 'lounge' | 'cabins' | 'chart' | 'water' | 'static' | 'field';
 
 const ROOM_BEDS: Partial<Record<ZoneId, BedKind>> = {
   commons: 'commons',
@@ -26,6 +27,14 @@ const ROOM_BEDS: Partial<Record<ZoneId, BedKind>> = {
   driveCore: 'core',
   bridge: 'bridge',
   turret: 'hall',
+  medBay: 'medbay',
+  security: 'watch',
+  staffRoom: 'lounge',
+  crewQuarters: 'cabins',
+  survey: 'chart',
+  lifeSupport: 'water',
+  comms: 'static',
+  deflectors: 'field',
 };
 
 /** The bed heard in `zone`, or null for the Watch Room. */
@@ -159,13 +168,11 @@ const RECIPES: Record<BedKind, (v: Voices, bed: Bed) => void> = {
     v.hum('sawtooth', 200.6, 0.003, buzz, { type: 'bandpass', freq: 1200, q: 3 });
     v.sway(buzz, 8.3, 0.12);
   },
-  // Two low notes a fraction apart, beating slowly, under a wide rumble.
+  // The room's air, and the plant round the drive. The drive itself is heard from where it stands (engineSound.ts).
   engine: (v, bed) => {
-    v.hum('sawtooth', 41.2, 0.045, undefined, { type: 'lowpass', freq: 140, q: 0.7 });
-    v.hum('sawtooth', 41.9, 0.045, undefined, { type: 'lowpass', freq: 140, q: 0.7 });
-    v.hum('triangle', 82.41, 0.014);
-    v.sway(v.noise('lowpass', 240, 0.7, 0.035), 0.23, 0.2);
+    v.sway(v.noise('lowpass', 240, 0.7, 0.03), 0.23, 0.2);
     v.noise('bandpass', 900, 0.6, 0.008, bed.live);
+    v.sway(v.noise('bandpass', 2600, 0.8, 0.004, bed.live), 0.31, 0.5);
   },
   // One slow swell and fall, about every three seconds, with a faint shimmer riding it when powered.
   core: (v, bed) => {
@@ -190,10 +197,66 @@ const RECIPES: Record<BedKind, (v: Voices, bed: Bed) => void> = {
     v.hum('sine', 110, 0.012);
     v.hum('sine', 164.81, 0.006);
   },
+  // Clean still air, and the capsules' plant a long way down in it; its alert is a one-off sound (alert, below).
+  medbay: (v, bed) => {
+    v.noise('bandpass', 900, 0.4, 0.006);
+    v.sway(v.hum('sine', 82.41, 0.012), 0.125, 0.45);
+    v.hum('sine', 123.47, 0.005, bed.live);
+  },
+  // Eight screens and a rack of tape: a thin high whine under a mains hum.
+  watch: (v, bed) => {
+    v.noise('lowpass', 260, 0.7, 0.012);
+    v.hum('square', 60, 0.006, bed.live, { type: 'lowpass', freq: 160, q: 0.7 });
+    v.hum('sine', 3135, 0.0012, bed.live);
+  },
+  // The softest of them: a low warm chord that hardly moves.
+  lounge: (v) => {
+    v.noise('lowpass', 220, 0.7, 0.012);
+    v.sway(v.hum('sine', 110, 0.009), 0.06, 0.35);
+    v.sway(v.hum('sine', 164.81, 0.005), 0.045, 0.4);
+    v.sway(v.hum('triangle', 220, 0.0022), 0.08, 0.6);
+  },
+  // Behind a curtain: the ducts, and not much else.
+  cabins: (v) => {
+    v.sway(v.noise('lowpass', 170, 0.7, 0.024), 0.09, 0.3);
+    v.hum('sine', 65.41, 0.007);
+  },
+  // The chart's own note: two glassy tones that drift against each other.
+  chart: (v, bed) => {
+    v.noise('bandpass', 1300, 0.5, 0.005);
+    const glass = v.group(1, bed.live);
+    v.hum('sine', 293.66, 0.0045, glass);
+    v.hum('sine', 294.4, 0.0045, glass);
+    v.hum('sine', 440, 0.002, glass);
+    v.sway(glass, 0.07, 0.4);
+  },
+  // Fans and moving water; its bubbles are one-off sounds (bubble, below).
+  water: (v, bed) => {
+    v.noise('lowpass', 210, 0.7, 0.03);
+    v.sway(v.noise('bandpass', 380, 1.1, 0.02, bed.live), 0.4, 0.45);
+    v.sway(v.noise('bandpass', 820, 1.6, 0.007, bed.live), 0.9, 0.5);
+    v.hum('sine', 98, 0.008, bed.live);
+  },
+  // A receiver left open on an empty band.
+  static: (v, bed) => {
+    v.noise('lowpass', 240, 0.7, 0.012);
+    v.sway(v.noise('bandpass', 2600, 0.8, 0.006, bed.live), 0.17, 0.7);
+    v.hum('sawtooth', 100, 0.0035, bed.live, { type: 'bandpass', freq: 300, q: 1.4 });
+  },
+  // The ring: a low drone turning over, with an edge on it.
+  field: (v, bed) => {
+    v.noise('lowpass', 200, 0.7, 0.014);
+    const drone = v.group(1, bed.live);
+    v.hum('sawtooth', 55, 0.02, drone, { type: 'lowpass', freq: 170, q: 0.9 });
+    v.hum('sine', 110, 0.012, drone);
+    v.hum('sine', 165.4, 0.006, drone);
+    v.sway(drone, 0.27, 0.35);
+    v.sway(v.noise('highpass', 5200, 0.6, 0.0022, bed.live), 0.55, 0.7);
+  },
 };
 
 /** The beds with one-off sounds: the seconds between them. */
-const EVERY: Partial<Record<BedKind, [number, number]>> = { cargo: [4, 10], bridge: [2.5, 6] };
+const EVERY: Partial<Record<BedKind, [number, number]>> = { cargo: [4, 10], bridge: [2.5, 6], medbay: [4.4, 4.4], water: [0.12, 0.7], static: [7, 13], watch: [3, 8] };
 
 /** The hull settling in the hold: a slow groan sliding down, sometimes with a knock under it. */
 function creak(ctx: AudioContext, bed: Bed): void {
@@ -228,6 +291,41 @@ function beep(ctx: AudioContext, bed: Bed): void {
   if (Math.random() < 0.4) blip(ctx, bed.live, freq, t0 + 0.17, 0.08, 0.012);
 }
 
+/** The capsules' alert: two slow soft notes, one under the other, and then a good while of nothing. It asks; it does not shout. */
+function alert(ctx: AudioContext, bed: Bed): void {
+  const t0 = ctx.currentTime + 0.05;
+  blip(ctx, bed.live, 587.33, t0, 0.75, 0.011);
+  blip(ctx, bed.live, 440, t0 + 0.7, 1.1, 0.012);
+}
+
+/** A bubble coming up past the glass: a small note that rises as it goes. */
+function bubble(ctx: AudioContext, bed: Bed): void {
+  const t0 = ctx.currentTime + 0.02;
+  const from = between(260, 620);
+  const osc = ctx.createOscillator();
+  osc.frequency.setValueAtTime(from, t0);
+  osc.frequency.exponentialRampToValueAtTime(from * between(1.5, 2.2), t0 + 0.07);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(between(0.003, 0.011), t0 + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.1);
+  osc.connect(gain);
+  gain.connect(bed.live);
+  osc.start(t0);
+  osc.stop(t0 + 0.14);
+}
+
+/** What the open receiver keeps catching: four steps of Day 22's signal, so far off as hardly to be there. */
+function murmur(ctx: AudioContext, bed: Bed): void {
+  const t0 = ctx.currentTime + 0.05;
+  for (const [i, on] of [1, 1, 0, 1].entries()) blip(ctx, bed.live, on ? 659.25 : 440, t0 + i * 0.13, 0.1, on ? 0.0045 : 0.002);
+}
+
+/** A monitor moving on to its next camera. */
+function click(ctx: AudioContext, bed: Bed): void {
+  blip(ctx, bed.live, 1480, ctx.currentTime + 0.02, 0.018, 0.006);
+}
+
 function blip(ctx: AudioContext, to: AudioNode, freq: number, t0: number, seconds: number, vol: number): void {
   const osc = ctx.createOscillator();
   osc.frequency.value = freq;
@@ -241,7 +339,7 @@ function blip(ctx: AudioContext, to: AudioNode, freq: number, t0: number, second
   osc.stop(t0 + seconds + 0.05);
 }
 
-const ONE_OFF: Partial<Record<BedKind, (ctx: AudioContext, bed: Bed) => void>> = { cargo: creak, bridge: beep };
+const ONE_OFF: Partial<Record<BedKind, (ctx: AudioContext, bed: Bed) => void>> = { cargo: creak, bridge: beep, medbay: alert, water: bubble, static: murmur, watch: click };
 
 export class ZoneBeds {
   private bed: Bed | null = null;
@@ -282,8 +380,8 @@ export class ZoneBeds {
     bed.next -= dt;
     if (bed.next > 0) return;
     bed.next = between(...EVERY[bed.kind]!);
-    // The Bridge's instruments are dark with the power out; the hold creaks either way.
-    if (bed.kind !== 'bridge' || this.powered) ONE_OFF[bed.kind]!(ctx, bed);
+    // Instruments and running water are silent with the power out; the hold creaks either way.
+    if (bed.kind === 'cargo' || this.powered) ONE_OFF[bed.kind]!(ctx, bed);
   }
 
   /** What is sounding, as the audio graph has it: for the tools in tools/. */

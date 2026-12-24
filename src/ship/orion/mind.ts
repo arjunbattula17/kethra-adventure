@@ -59,7 +59,7 @@ export interface Senses {
   gz: number;
   ax: number;
   az: number;
-  /** The player is about something it asked of them that is not on the way to `goal`: the aft check. */
+  /** The player is about something that is not on the way to `goal`: the aft check it asked of them, or a room there only to be looked round. */
   errand: boolean;
   /** The minimap is showing: the way it tells can be seen there. */
   map: boolean;
@@ -288,6 +288,13 @@ export class OrionMind {
   private company(): 'following' | 'leading' | 'idle' {
     const mode = this.mode === 'showing' || this.mode === 'moving' ? this.after : this.mode;
     return mode === 'following' || mode === 'leading' ? mode : 'idle';
+  }
+
+  /** Whether the way it is walking goes through an opening (a place in nav.portals). */
+  goesBy(portal: number): boolean {
+    if (!this.hasWay) return false;
+    for (let k = 0; k < this.own.doorCount; k++) if (this.own.doors[k] === portal) return true;
+    return false;
   }
 
   /** The deck or a door has changed: any way it has may be out of date. */
@@ -653,11 +660,15 @@ export class OrionMind {
     return this.time - this.plannedAt > this.cfg.REPLAN && Math.hypot(s.px - this.planX, s.pz - this.planZ) > 0.6;
   }
 
-  /** Whether it is on a corner it is rounding, or about to be: a new way found now would have it stop there. */
+  /**
+   * Whether it is on a corner it is rounding, or about to be: a new way found now would have it stop there.
+   * Only while it walks. Where its way to the player ends just past such a corner it comes to rest on it, and
+   * would otherwise never look for a new one, however far they went.
+   */
   private rounding(): boolean {
     const o = this.own;
     const k = this.leg;
-    if (k >= o.count || o.eased[k] === 0) return false;
+    if (this.gait.mode !== 'walk' || k >= o.count || o.eased[k] === 0) return false;
     return o.eased[k] === 2 || Math.hypot(o.points[2 * k] - this.gait.x, o.points[2 * k + 1] - this.gait.z) < this.cfg.ROLL_SPARE;
   }
 

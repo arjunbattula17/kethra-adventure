@@ -12,6 +12,8 @@
 //   node tools/test-orion.mjs
 //   node tools/test-orion.mjs --table candidate.json    the same checks with ORION keys replaced
 //                                                       from a JSON file, for tuning
+//   node tools/test-orion.mjs --part=1/4                a share of them, to run the four side by side:
+//                                                       all of it in one is some ten minutes on a laptop
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -22,12 +24,19 @@ import { OrionMind, swingRoom } from '../src/ship/orion/mind.ts';
 import { OrionLines, ORION_LINES, ROOM_LINES, PLACE_NAMES, ARRIVAL_LINES, allowed, everyLine, sightsIn } from '../src/ship/orion/lines.ts';
 import { ORION as SHIPPED, PLAYER } from '../src/content/tuning.ts';
 import { STRINGS, t, wordCount } from '../src/content/strings.ts';
-import { ZONES, ZONE_IDS, PORTALS, SEATS, STATUS_COLUMN, zoneAt, portal, portalApproach, portalPoint, boxPoint } from '../src/ship/interior/shipLayout.ts';
+import { AUTO_IDS, ZONES, ZONE_IDS, PORTALS, SEATS, STATUS_COLUMN, zoneAt, portal, portalApproach, portalPoint, boxPoint } from '../src/ship/interior/shipLayout.ts';
 import { BEAT_ORDER, reached } from '../src/ship/wake/beats.ts';
 import { NEVER, TOLD, leaksOf } from './lib/orion-secrets.mjs';
 
 const tableArg = process.argv.indexOf('--table');
 const ORION = tableArg > 0 ? { ...SHIPPED, ...JSON.parse(readFileSync(process.argv[tableArg + 1], 'utf8')) } : SHIPPED;
+
+// The checks are in blocks that share nothing but what is defined outside them. With --part=k/n this run
+// does every n-th block, and every n-th of the places the longest check goes to (`placed`).
+const [PART, PARTS] = (/^--part=(\d+)\/(\d+)$/.exec(process.argv.find((a) => a.startsWith('--part=')) ?? '') ?? [0, 1, 1]).slice(1).map(Number);
+let block = 0;
+let placed = 0;
+const mine = () => block++ % PARTS === PART - 1;
 
 let failed = 0;
 function check(name, ok, detail = '') {
@@ -334,7 +343,7 @@ function drive(dt, seconds, command) {
 // ---------------------------------------------------------------------------------------------
 // The walk (gait.ts)
 // ---------------------------------------------------------------------------------------------
-{
+if (mine()) {
   const WALKS = {
     'twelve metres at a leading pace': { seconds: 9, to: [0, -12], command: (time, g, c) => Object.assign(c, { speed: 3.9, heading: 0, remain: Math.max(0, 12 + g.z) }) },
     'three metres at a stroll': { seconds: 9, to: [0, -3], command: (time, g, c) => Object.assign(c, { speed: 1.7, heading: 0, remain: Math.max(0, 3 + g.z) }) },
@@ -727,16 +736,16 @@ const BESIDE = { commons: [STATUS_COLUMN.x + 5, STATUS_COLUMN.z + 4], portEngine
 const centre = (id) => BESIDE[id] ?? [(ZONES[id].x0 + ZONES[id].x1) / 2, (ZONES[id].z0 + ZONES[id].z1) / 2];
 
 /**
- * The ship's walls from the layout alone: each room's four sides with a gap at each doorway that
- * is not sealed, the short tunnel where a doorway runs through a thick wall, and the column in the
- * Commons. No furniture: the game builds that with its scene, and tools/test-orion-flow.mjs walks
+ * The ship's walls from the layout alone: each room's four sides with a gap at each doorway, the
+ * short tunnel where a doorway runs through a thick wall, and the column in the Commons. The leaves of
+ * a door that opens by itself are not there: it parts for the frame (src/ship/orion/Orion.ts). No furniture: the game builds that with its scene, and tools/test-orion-flow.mjs walks
  * the frame round it there, in every room and passage.
  */
 function walls() {
   const out = [];
   const T = 0.1;
   const add = (x0, x1, z0, z1) => out.push({ box: { min: { x: x0, y: 0, z: z0 }, max: { x: x1, y: 3, z: z1 } } });
-  const doorways = PORTALS.filter((p) => p.kind !== 'sealed');
+  const doorways = PORTALS;
   for (const id of ZONE_IDS) {
     const r = ZONES[id];
     // A room is on the low side of a doorway in its far wall and the high side of one in its near wall.
@@ -804,7 +813,7 @@ function reachable(from, open) {
   while (queue.length) {
     const here = queue.shift();
     for (const p of PORTALS) {
-      if (p.kind === 'sealed' || (p.kind === 'locked' && !open.includes(p.id))) continue;
+      if (p.kind === 'locked' && !open.includes(p.id)) continue;
       const next = p.low === here ? p.high : p.high === here ? p.low : null;
       if (next && !seen.has(next)) {
         seen.add(next);
@@ -816,7 +825,7 @@ function reachable(from, open) {
 }
 const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => LOCKED.filter((id, i) => bits & (1 << i)));
 
-{
+if (mine()) {
   const path = navPath();
   let routes = 0;
   let missed = [];
@@ -848,7 +857,8 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
           const steps = Math.ceil(Math.hypot(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]) / 0.1);
           for (let s = 0; s <= steps; s++) tight = Math.min(tight, nav.gapAt(p[2 * k - 2] + ((p[2 * k] - p[2 * k - 2]) * s) / steps, p[2 * k - 1] + ((p[2 * k + 1] - p[2 * k - 1]) * s) / steps));
         }
-        for (let k = 0; ok && k < path.doorCount; k++) if (PORTALS[path.doors[k]].kind === 'sealed') barred.push(`${name}: by ${PORTALS[path.doors[k]].id}`);
+        // A room nobody has to visit has one door and leads nowhere: only a way to it or from it goes by that.
+        for (let k = 0; ok && k < path.doorCount; k++) if (PORTALS[path.doors[k]].kind === 'auto' && ![a, b].includes(PORTALS[path.doors[k]].id)) barred.push(`${name}: by ${PORTALS[path.doors[k]].id}`);
         for (let k = 0; ok && k < path.count; k++) if (zoneAt(p[2 * k], p[2 * k + 1]) === null) barred.push(`${name}: outside every room`);
         const endRoom = ok ? zoneAt(p[2 * path.count - 2], p[2 * path.count - 1]) : null;
         if (can.has(b)) {
@@ -1062,34 +1072,19 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
   nav.build(WALLS, []);
   nav.route(sx, sz, gx, gz, path);
   check('[S3.9b] it re-reads a door when its state changes: shut, then open, then shut again', LOCKED.includes(before) && changed && opened && path.shut >= 0, `stopped at ${before}, then went through [${usedDoors}]`);
-  // The sealed rooms: no way goes by one of their doors, not one asked for to just behind it, and
-  // not if there were a room there. (There is none in the layout: this test gives each a small one.)
-  const SEALED = PORTALS.filter((p) => p.kind === 'sealed');
-  const closets = SEALED.map((p) => {
-    const out = p.low === null ? -1 : 1;
-    const [n0, n1] = [Math.min(p.at, p.at + 3 * out), Math.max(p.at, p.at + 3 * out)];
-    const [a0, a1] = [p.centre - 2, p.centre + 2];
-    return { id: `behind ${p.id}`, kind: 'room', name: '', height: 4, ...(p.axis === 'z' ? { x0: a0, x1: a1, z0: n0, z1: n1 } : { x0: n0, x1: n1, z0: a0, z1: a1 }) };
-  });
-  const inCloset = (x, z) => closets.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1)?.id ?? null;
-  const roomed = new OrionNav(ORION, [...zones, ...closets], PORTALS.map((p) => (p.kind === 'sealed' ? { ...p, low: p.low ?? `behind ${p.id}`, high: p.high ?? `behind ${p.id}` } : p)), (x, z) => zoneAt(x, z) ?? inCloset(x, z));
-  for (const id of LOCKED) roomed.setOpen(id, true);
-  roomed.build(WALLS, []);
-  let behind = 0;
-  for (const [over, there] of [[nav, 'as it is'], [roomed, 'with rooms behind them']]) {
-    for (const p of SEALED) if (over.setOpen(p.id, true)) barred.push(`${p.id}, the ship ${there}: it can be opened`);
-    for (const r of closets) {
-      for (const from of ZONE_IDS) {
-        behind++;
-        const found = over.route(...centre(from), (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, path);
-        const p = path.points;
-        let into = null;
-        for (let k = 0; found && k < path.count; k++) if (zoneAt(p[2 * k], p[2 * k + 1]) === null) into = `${p[2 * k].toFixed(1)}, ${p[2 * k + 1].toFixed(1)}`;
-        if (into) barred.push(`${from} to ${r.id}, the ship ${there}: comes to ${into}`);
-      }
+  // The rooms behind doors that open by themselves are ends and never ways: each is come to by its own
+  // door and no other room's, whatever the locked doors are doing.
+  let ends = 0;
+  for (const doors of everyDoorState) {
+    const over = ship(doors);
+    for (const id of AUTO_IDS) {
+      const found = over.route(...centre('commons'), ...centre(id), path);
+      const by = Array.from(path.doors.slice(0, path.doorCount)).map((q) => PORTALS[q]).filter((q) => q.kind === 'auto').map((q) => q.id);
+      ends++;
+      if (!found || path.shut >= 0 || by.join() !== id) barred.push(`the Commons to ${id} with [${doors}] open: ${found ? `by [${by}]` : 'no way'}`);
     }
   }
-  check(`[S3.10b] the sealed rooms are never on a way: not on any of those ${routes}, nor on ${behind} asked for to just behind their ${SEALED.length} doors`, barred.length === 0, barred.slice(0, 3).join('; '));
+  check(`[S3.10b] a room nobody has to visit is never on a way to somewhere else: not on any of those ${routes}; and each of the ${AUTO_IDS.length} is come to by its own door alone, ${ends} ways`, barred.length === 0, barred.slice(0, 3).join('; '));
 
   // Where it stands about: never in a doorway, never on a place it was told to keep clear.
   const keep = [SEATS.turret.stand.x, SEATS.turret.stand.z, 1.2, SEATS.helm.stand.x, SEATS.helm.stand.z, 1.2];
@@ -1101,7 +1096,7 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
     const [x, z] = centre(id);
     for (const [near, far, want] of [[0, 6, 2], [2, 9, 5], [0, 3, 1.5]]) {
       if (!open.spot(x, z, near, far, want, x, z, x, z, 0, at)) continue;
-      const inMouth = PORTALS.some((p) => Math.abs((p.axis === 'z' ? at.z : at.x) - p.at) < ORION.MOUTH - 0.13 && Math.abs((p.axis === 'z' ? at.x : at.z) - p.centre) < p.width / 2 + ORION.MOUTH_SIDE - 0.13);
+      const inMouth = PORTALS.some((p) => Math.abs((p.axis === 'z' ? at.z : at.x) - p.at) < (p.kind === 'auto' ? ORION.MOUTH_AUTO : ORION.MOUTH) - 0.13 && Math.abs((p.axis === 'z' ? at.x : at.z) - p.centre) < p.width / 2 + ORION.MOUTH_SIDE - 0.13);
       const onKept = Math.hypot(at.x - keep[0], at.z - keep[1]) < 1.2 - 0.18 || Math.hypot(at.x - keep[3], at.z - keep[4]) < 1.2 - 0.18;
       if (inMouth || onKept || !open.parkable(at.x, at.z) || open.gapAt(at.x, at.z) < ORION.CLEAR - 0.02 || zoneAt(at.x, at.z) !== id) bad.push(id);
     }
@@ -1126,7 +1121,7 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
     // each other across it, wherever along the way through they are.
     const unseen = [];
     let slid = 0;
-    for (const p of PORTALS.filter((q) => q.kind !== 'sealed')) {
+    for (const p of PORTALS) {
       for (const across of [-0.4, 0, 0.4]) {
         const on = (along) => (p.axis === 'z' ? [p.centre + across * p.width, p.at + along] : [p.at + along, p.centre + across * p.width]);
         for (let apart = 1; apart <= ORION.TALK_RANGE; apart += 0.5) {
@@ -1139,27 +1134,30 @@ const everyDoorState = Array.from({ length: 1 << LOCKED.length }, (v, bits) => L
         }
       }
     }
-    check(`[G1] straight through an open doorway it can be hailed from everywhere within reach: ${slid} pairs of places slid through all ${PORTALS.filter((q) => q.kind !== 'sealed').length}`, unseen.length === 0, unseen.length ? `${unseen.length} cannot: ${unseen.slice(0, 3).join('; ')}` : '');
+    check(`[G1] straight through an open doorway it can be hailed from everywhere within reach: ${slid} pairs of places slid through all ${PORTALS.length}`, unseen.length === 0, unseen.length ? `${unseen.length} cannot: ${unseen.slice(0, 3).join('; ')}` : '');
 
     // Any two points of the ship, in every state of the doors: seen means the same room, or a
     // straight line through the opening of a doorway that joins the two rooms and is not shut. An
     // opening through a thick wall is a tunnel, and the line must be in it at both its ends, but for
     // an end that is behind one of the two.
     const rand = stream(0x5e35);
+    const inWall = (x, z) => ZONE_IDS.some((id) => x > ZONES[id].x0 - 0.125 && x < ZONES[id].x1 + 0.125 && z > ZONES[id].z0 - 0.125 && z < ZONES[id].z1 + 0.125);
     const wrong = [];
     let pairs = 0;
     let across = 0;
     for (const doors of everyDoorState) {
       const nav = ship(doors);
       for (let k = 0; k < 4000; k++) {
-        const [ax, az, bx, bz] = [-39 + rand() * 48, -12 + rand() * 92, 0, 0];
+        const [ax, az] = [-45 + rand() * 56, -12 + rand() * 92];
         const [cx, cz] = [ax + (rand() - 0.5) * 12, az + (rand() - 0.5) * 12];
         if (!nav.sees(ax, az, cx, cz)) continue;
         pairs++;
         const [ra, rb] = [zoneAt(ax, az), zoneAt(cx, cz)];
         if (ra === rb && ra !== null) continue;
+        // A point in the thickness of a wall that does not lie on the grid is in the square of the room beside it: nobody stands there.
+        if ((ra === null && inWall(ax, az)) || (rb === null && inWall(cx, cz))) continue;
         across++;
-        const joins = PORTALS.filter((q) => q.kind !== 'sealed' && (q.kind !== 'locked' || doors.includes(q.id)) && ((q.low === ra && q.high === rb) || (q.low === rb && q.high === ra)));
+        const joins = PORTALS.filter((q) => (q.kind !== 'locked' || doors.includes(q.id)) && ((q.low === ra && q.high === rb) || (q.low === rb && q.high === ra)));
         const straight = joins.some((q) => {
           const [a0, a1, b0, b1] = q.axis === 'z' ? [az, ax, cz, cx] : [ax, az, cx, cz];
           const [z1, z0] = q.axis === 'z' ? [ZONES[q.low].z1, ZONES[q.high].z0] : [ZONES[q.low].x1, ZONES[q.high].x0];
@@ -1427,7 +1425,7 @@ const trails = (sim, dt) => {
 };
 
 // The blackout, the lights, and the first meeting.
-{
+if (mine()) {
   const home = [-23.4, 26.6, Math.PI / 2];
   const sim = new Sim({ at: home, awake: false, met: false, player: [-31, 22], powered: false, known: { reached: (beat) => reached('console', beat), seen: new Set(['watch', 'watchPass', 'commons', 'electrical']) } });
   sim.run(20);
@@ -1447,7 +1445,7 @@ const trails = (sim, dt) => {
 }
 
 // The player's three asks, and what each does.
-{
+if (mine()) {
   const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
   sim.run(1);
   check('[S5.2] idle, its card offers the way, a lead, or its company', sim.mind.mode === 'idle' && sim.mind.options().join() === 'way,lead,with' && sim.mind.offering);
@@ -1492,7 +1490,7 @@ const trails = (sim, dt) => {
 }
 
 // Hailed on the move: it is leading, the player comes along a few steps behind at a stroll, a walk or a run, presses E on it and stops to read its card.
-{
+if (mine()) {
   const unstopped = [];
   const lost = [];
   const after = [];
@@ -1593,7 +1591,7 @@ const trails = (sim, dt) => {
 }
 
 // Asked the way.
-{
+if (mine()) {
   const sim = new Sim({ at: [-29, 24, 0], player: [-29, 21.5], known: { reached: (beat) => reached('doorA', beat), seen: new Set(['watch', 'watchPass', 'commons', 'electrical']) } });
   const goal = GOALS.turretDoor();
   sim.aim(goal);
@@ -1775,7 +1773,7 @@ const trails = (sim, dt) => {
 }
 
 // Its words and the slab it raises go together: asked the way, or come to the thing it leads to, while its last line is still up.
-{
+if (mine()) {
   /** Whether a slab is swung out as it points with one. */
   const pointing = (sim) => sim.gait.mode === 'stand' && sim.gait.pose.pitch.some((swing, i) => !sim.gait.pose.planted[i] && Math.abs(swing) > ORION.SHOW_PITCH / 2);
   const apartFrom = [];
@@ -1827,7 +1825,7 @@ const trails = (sim, dt) => {
 }
 
 // Leading the player to what they are to do, through the real doorways.
-for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electrical'], ['the lock box beside it', GOALS.turretBox, 'commons'], ['the gunner\'s seat', GOALS.turretSeat, 'commons'], ['the bridge door', GOALS.bridgeDoor, 'cargo'], ['the pilot\'s seat', GOALS.helmSeat, 'driveCore']]) {
+if (mine()) for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electrical'], ['the lock box beside it', GOALS.turretBox, 'commons'], ['the gunner\'s seat', GOALS.turretSeat, 'commons'], ['the bridge door', GOALS.bridgeDoor, 'cargo'], ['the pilot\'s seat', GOALS.helmSeat, 'driveCore']]) {
   const goal = make();
   const sim = led(from, goal, follows);
   const p = sim.gait.pose;
@@ -1848,7 +1846,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // A player who stops following is waited for; one who goes on ahead is not.
-{
+if (mine()) {
   const goal = GOALS.helmSeat();
   let stopAt = Infinity;
   let said = 0;
@@ -1942,7 +1940,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // Asked to lead by a player who stands before the very doorway the way goes through, with no room to pass them.
-{
+if (mine()) {
   const [x, z] = centre('foreSpine');
   const door = portalApproach(portal('commonsFore'), -1, 1);
   const goal = GOALS.turretDoor();
@@ -2004,7 +2002,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // Asked to lead, the player runs on, gets there first and is standing by the thing when it comes up: wherever they stand.
-{
+if (mine()) {
   const wrong = [];
   let places = 0;
   let nearest = Infinity;
@@ -2048,7 +2046,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // Following.
-{
+if (mine()) {
   const sim = new Sim({ at: [-29, 24, 0], player: [-29, 21.5] });
   sim.run(1);
   sim.ask('with');
@@ -2068,46 +2066,6 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S3.5c] wherever it stops for more than a moment is somewhere it may stand: no doorway, no seat', sim.badPark === 0, `${(sim.badPark * DT).toFixed(1)} s badly parked`);
   check('[D4] round the whole ship without a pad sliding, a joint over-reaching, a wall touched or a shut door crossed', clean(sim), cleanly(sim));
   check('[S2.9a] and nothing whips or jumps on the way', sim.watch.swing < 14 && sim.watch.leap <= 0.05 && sim.watch.fastest <= ORION.SPEED_FOLLOW + 1e-6, `slabs under ${sim.watch.swing.toFixed(1)} rad/s, top speed ${sim.watch.fastest.toFixed(2)} m/s`);
-
-  // Wherever the player stops: on a grid over every room and passage, doorways' mouths and corners included.
-  const lost = [];
-  let stops = 0;
-  for (const id of ZONE_IDS) {
-    const r = ZONES[id];
-    for (let x = r.x0 + 1; x < r.x1; x += 1.5) {
-      for (let z = r.z0 + 1; z < r.z1; z += 1.5) {
-        const to = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
-        if (to.nav.gapAt(x, z) < 0.45) continue;
-        to.run(1);
-        to.ask('with');
-        to.send(x, z);
-        if (to.walkLeg === 0) continue;
-        stops++;
-        to.run(90, (dt) => to.walking(dt), () => to.walkLeg >= to.walkPath.count);
-        // They stand there. How near it brings itself, and whether, a quarter of a minute on, it has settled.
-        let own = Infinity;
-        let late = 0;
-        let fromX = to.gait.pose.x;
-        let fromZ = to.gait.pose.z;
-        const from = to.time;
-        to.run(45, () => {}, () => {
-          const step = Math.hypot(to.gait.pose.x - fromX, to.gait.pose.z - fromZ);
-          fromX = to.gait.pose.x;
-          fromZ = to.gait.pose.z;
-          if (step > 1e-9) own = Math.min(own, to.toPlayer);
-          if (to.time - from > 15) late += step;
-          return false;
-        });
-        const why = [];
-        if (own < ORION.PASS - 0.1) why.push(`brought itself within ${own.toFixed(2)} m of them`);
-        if (late > 1) why.push(`went on walking about, ${late.toFixed(1)} m`);
-        if (to.toPlayer > ORION.TAG_FAR) why.push(`left ${to.toPlayer.toFixed(1)} m behind`);
-        if (!clean(to)) why.push(cleanly(to));
-        if (why.length) lost.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): ${why.join('; ')}`);
-      }
-    }
-  }
-  check(`[A4] wherever in the ship the player stops, it comes to rest and never brings itself nearer them than it passes anyone: ${stops} stopping places in ${ZONE_IDS.length} rooms and passages`, stops > 400 && lost.length === 0, lost.slice(0, 6).join(' | '));
 
   // Down a straight passage, where nothing but its own pace is in question: the Commons to the Hold.
   const straight = new Sim({ at: [-15.2, 15, 0], player: [-15.2, 17.5] });
@@ -2220,8 +2178,94 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[A4] down a straight passage it keeps up with a walking player, a few steps behind and not dropping back', early <= 8 && late <= Math.min(early + 0.5, 6.5) && straight.heels >= 1.2 && clean(straight), `${early.toFixed(1)} m behind once it is going, ${late.toFixed(1)} m forty metres on; ${cleanly(straight)}`);
 }
 
-// A door that is shut.
+// Wherever the player stops: on a grid over every room and passage, doorways' mouths and corners included. (Shared out by --part.)
 {
+  const lost = [];
+  const left = [];
+  let stops = 0;
+  for (const id of ZONE_IDS) {
+    const r = ZONES[id];
+    for (let x = r.x0 + 1; x < r.x1; x += 1.5) {
+      for (let z = r.z0 + 1; z < r.z1; z += 1.5) {
+        const to = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
+        if (to.nav.gapAt(x, z) < 0.45 || placed++ % PARTS !== PART - 1) continue;
+        to.run(1);
+        to.ask('with');
+        to.send(x, z);
+        if (to.walkLeg === 0) continue;
+        stops++;
+        to.run(90, (dt) => to.walking(dt), () => to.walkLeg >= to.walkPath.count);
+        // They stand there. How near it brings itself, and whether, a quarter of a minute on, it has settled.
+        let own = Infinity;
+        let late = 0;
+        let fromX = to.gait.pose.x;
+        let fromZ = to.gait.pose.z;
+        const from = to.time;
+        to.run(45, () => {}, () => {
+          const step = Math.hypot(to.gait.pose.x - fromX, to.gait.pose.z - fromZ);
+          fromX = to.gait.pose.x;
+          fromZ = to.gait.pose.z;
+          if (step > 1e-9) own = Math.min(own, to.toPlayer);
+          if (to.time - from > 15) late += step;
+          return false;
+        });
+        const why = [];
+        if (own < ORION.PASS - 0.1) why.push(`brought itself within ${own.toFixed(2)} m of them`);
+        if (late > 1) why.push(`went on walking about, ${late.toFixed(1)} m`);
+        if (to.toPlayer > ORION.TAG_FAR) why.push(`left ${to.toPlayer.toFixed(1)} m behind`);
+        if (!clean(to)) why.push(cleanly(to));
+        if (why.length) lost.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): ${why.join('; ')}`);
+        // They walk off again, back the way they came.
+        to.send(-12, 27);
+        to.run(60, (dt) => to.walking(dt), () => to.walkLeg >= to.walkPath.count);
+        if (!to.run(20, () => {}, () => to.toPlayer <= ORION.FOLLOW_FAR + 0.6)) left.push(`${id} (${x.toFixed(1)}, ${z.toFixed(1)}): ${to.toPlayer.toFixed(1)} m behind`);
+      }
+    }
+  }
+  check(`[A4] wherever in the ship the player stops, it comes to rest and never brings itself nearer them than it passes anyone: ${stops} stopping places in ${ZONE_IDS.length} rooms and passages`, stops > 400 / PARTS && lost.length === 0, lost.slice(0, 6).join(' | '));
+  check('[A4] and when they walk off again it comes after them, from every one of those places', left.length === 0, `${left.length} left behind: ${left.slice(0, 6).join(' | ')}`);
+}
+
+// Come to rest on a corner it was rounding, it goes after the player when they walk off. A new way is not
+// looked for in the middle of a rounded corner, and it once took itself to be in the middle of that one
+// for as long as it stood there: 14 walks in 300 round the end of the mess tables left it behind for good.
+if (mine()) {
+  const next = stream(0x5e7);
+  const near = () => (next() - 0.5) * 0.8;
+  const left = [];
+  let resting = 0;
+  let walks = 0;
+  for (; walks < 120; walks++) {
+    const sim = new Sim({ at: [-27.6, 14.9, 1.5], player: [-31, 14], furniture: TABLES });
+    const walk = (points) => {
+      let k = 0;
+      sim.run(120, (dt) => {
+        for (let step = 3.2 * dt; k < points.length && step > 1e-9; ) {
+          const [dx, dz] = [points[k][0] - sim.s.px, points[k][1] - sim.s.pz];
+          const d = Math.hypot(dx, dz);
+          const share = d > step ? step / d : 1;
+          sim.s.px += dx * share;
+          sim.s.pz += dz * share;
+          step -= d * share;
+          if (share === 1) k++;
+        }
+      }, () => k >= points.length);
+    };
+    sim.run(1);
+    sim.ask('with');
+    sim.run(4);
+    walk([[-27.7, 14], [-20, 14], [-12 + near(), 18 + near()], [-10.4 + near(), 25.6 + near()], [-9 + near(), 26.8 + near()]]);
+    sim.run(10);
+    const { own, leg } = sim.mind;
+    if (leg < own.count && own.eased[leg] !== 0) resting++;
+    walk([[-10.4, 25.6], [-12, 18], [-20, 14], [-31, 14]]);
+    if (!sim.run(20, () => {}, () => sim.toPlayer <= ORION.FOLLOW_FAR + 0.6)) left.push(`${sim.toPlayer.toFixed(1)} m`);
+  }
+  check(`[A4] come to rest on a corner it was rounding (${resting} times in ${walks} walks), it goes after a player who walks off`, resting > 5 && left.length === 0, `left behind ${left.length} times: ${left.slice(0, 5).join(', ')}`);
+}
+
+// A door that is shut.
+if (mine()) {
   const sim = new Sim({ open: [], at: [-12, 30, 0], player: [-12, 27] });
   sim.run(1);
   sim.ask('with');
@@ -2240,7 +2284,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // Out of the player's way.
-{
+if (mine()) {
   // Two seconds' warning is what a machine that turns before it walks can use: a player at a walk,
   // from that far off, from eight ways round and from dead ahead and dead behind, whichever pair
   // of slabs it last stood on, at a good frame rate and at poor ones.
@@ -2292,7 +2336,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
   check('[S3.5c] a player standing in its way down a passage is gone round, not walked through', sim.nearest >= 0.8 && sim.gait.pose.z > 46 && clean(sim), `passed ${sim.nearest.toFixed(2)} m from them; ${cleanly(sim)}`);
 }
 
-{
+if (mine()) {
   // Stood between a standing player and a locked door, it is the one in the way: it gets out from
   // between them, not into them, and goes round them only where its way out would pass them.
   const plain = navPath();
@@ -2346,7 +2390,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // A player who looks lost.
-{
+if (mine()) {
   const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
   sim.aim(GOALS.helmSeat());
   const lostLines = () => sim.said.filter((l) => ORION_LINES.lost.includes(l.key));
@@ -2491,7 +2535,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // The aft check is no excuse for ever: with one of its places left alone, a player who goes on wandering aft is offered the way.
-{
+if (mine()) {
   const skip = new Sim({ at: [-12, 30, 0], player: [-15.2, 60] });
   skip.aim(GOALS.turretDoor());
   skip.s.errand = true;
@@ -2506,7 +2550,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // Left alone it stays nearby without following.
-{
+if (mine()) {
   const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27] });
   sim.run(30);
   const stayed = Math.hypot(sim.gait.pose.x + 12, sim.gait.pose.z - 30);
@@ -2594,7 +2638,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // Whenever the game has the player's attention.
-{
+if (mine()) {
   const sim = new Sim({ at: [-29, 24, 0], player: [-29, 21.5] });
   sim.run(1);
   sim.ask('with');
@@ -2642,7 +2686,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 
 // One line at a time, each for its reading time, unless the player has chosen from its card: that is answered at once. A line
 // it says once is said in full once.
-{
+if (mine()) {
   const ROOM = 'orion.room.commons';
   const hailed = () => {
     const sim = new Sim({ at: [-12, 30, 0], player: [-12, 27.5] });
@@ -2792,7 +2836,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 
 // Saying a line is no checkpoint. What it has said is a flag in the game's state, written when the game next saves:
 // a save of its own, in the middle of a beat, would bring that beat's mistakes back with "Restart from checkpoint".
-{
+if (mine()) {
   const files = ['ship/orion/Orion.ts', 'ship/orion/mind.ts', 'ship/orion/lines.ts', 'ui/orion.ts', 'ui/OrionCard.ts', 'audio/orionSounds.ts'];
   const saving = files.filter((file) => /\bSaveSystem\b|\blocalStorage\b/.test(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')));
   check('[S5.8] the frame and its lines write no save of their own: the story’s checkpoints stay the only ones', saving.length === 0, saving.length ? `the save is written from ${saving.join(', ')}` : `${files.length} files`);
@@ -2800,7 +2844,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 
 // ORION is the ship's voice as well: the story tells lines of its own in the same captions, and while one of those is
 // up the frame is seen to be speaking, as it is for a line it begins itself.
-{
+if (mine()) {
   /** A line of the story's up for `seconds`: the lamps it shows meanwhile, and how tall it stands by the end. */
   const told = (sim, seconds, each) => {
     const lamps = new Set();
@@ -2869,7 +2913,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // Its two notes: for each dialogue it begins, hailed or of its own.
-{
+if (mine()) {
   const sim = new Sim({ at: [-12, 30.5, 0], player: [-10, 27], seed: 5 });
   sim.aim(GOALS.helmSeat());
   sim.run(1);
@@ -2901,7 +2945,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 }
 
 // How much it talks.
-{
+if (mine()) {
   const sim = new Sim({ at: [-29, 24, 0], player: [-29, 21.5], seed: 11 });
   sim.run(1);
   sim.ask('with');
@@ -2933,12 +2977,12 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 
   // A door the player has not tried, shut in front of them: whether it opens, and why not, is theirs to find out.
   const NAMES_DOOR = /\b(doors?|locks?|locked|seal|sealed|shut)\b/i;
-  const untried = PORTALS.filter((p) => p.kind === 'sealed' || p.kind === 'locked');
+  const untried = PORTALS.filter((p) => p.kind === 'locked');
   const about = [];
   let heard = 0;
   let stood = 0;
   for (const p of untried) {
-    const side = (p.kind === 'locked' ? p.box.side === 'high' : p.high !== null) ? 1 : -1;
+    const side = p.box.side === 'high' ? 1 : -1;
     const at = portalApproach(p, side, 1.5);
     const zone = zoneAt(at.x, at.z);
     const here = ['watch', 'watchPass', 'commons', 'electrical', zone, ...(zone === 'foreCorridor' ? ['foreSpine'] : [])];
@@ -2952,7 +2996,7 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
       for (const l of sim.said) if (NAMES_DOOR.test(l.text)) about.push(`${off} m along from the middle of ${p.id}, ${l.at.toFixed(0)} s in: "${l.text}"`);
     }
   }
-  check(`[S3.4] standing at a door the player has not tried, it says nothing about the door: the ${untried.length} doors that are sealed or locked, ${stood} places`, stood === 3 * untried.length && heard >= stood && about.length === 0, `${heard} lines${about.length ? `, ${about.length} about the door: ${about.slice(0, 3).join('; ')}` : ''}`);
+  check(`[S3.4] standing at a door the player has not tried, it says nothing about the door: the ${untried.length} doors that are locked, ${stood} places`, stood === 3 * untried.length && heard >= stood && about.length === 0, `${heard} lines${about.length ? `, ${about.length} about the door: ${about.slice(0, 3).join('; ')}` : ''}`);
 
   // Aft, by the bulkhead its sensors stop at: a remark for a player who has seen beyond it, once, and only there.
   const hold = portalPoint(portal('aftCargo'));
@@ -3007,21 +3051,31 @@ for (const [name, make, from] of [['the turret door', GOALS.turretDoor, 'electri
 const openAt = (beat) => LOCKED.filter((id) => reached(beat, id === 'bridge' ? 'pilot' : 'gunner'));
 /**
  * Every set of rooms a player could have seen by a beat with the power back: those the story has walked
- * them through, and any on from them, each through an open doorway of one they have seen.
+ * them through, and any on from them, each through an open doorway of one they have seen. The rooms
+ * nobody has to visit lead nowhere else, so what has been seen of one bears on nothing but itself: each
+ * is put to the least and to the most of the rest a player could have seen, not to every set of them.
  */
 function seenBy(beat) {
   if (!reached(beat, 'doorA')) return [];
   const sets = new Map([['', ['watch', 'watchPass', 'commons', 'electrical']]]);
   for (const rooms of sets.values()) {
     for (const p of PORTALS) {
-      if (p.kind === 'sealed' || (p.kind === 'locked' && !openAt(beat).includes(p.id)) || rooms.includes(p.low) === rooms.includes(p.high)) continue;
+      if (p.kind === 'auto' || (p.kind === 'locked' && !openAt(beat).includes(p.id)) || rooms.includes(p.low) === rooms.includes(p.high)) continue;
       const more = ZONE_IDS.filter((id) => rooms.includes(id) || id === p.low || id === p.high);
       sets.set(more.join(), more);
     }
   }
   const been = (rooms) =>
     (!reached(beat, 'bypassA') || rooms.includes('portPassage') || rooms.includes('foreCorridor')) && (!reached(beat, 'doorB') || rooms.includes('turret')) && (!reached(beat, 'bypassB') || rooms.includes('foreCorridor'));
-  return [...sets.values()].filter(been);
+  const all = [...sets.values()].filter(been);
+  const bySize = [...all].sort((a, b) => a.length - b.length);
+  for (const base of new Set([bySize[0], bySize[bySize.length - 1]])) {
+    for (const id of AUTO_IDS) {
+      const door = portal(id);
+      if (base && base.includes(door.low === id ? door.high : door.low)) all.push(ZONE_IDS.filter((room) => room === id || base.includes(room)));
+    }
+  }
+  return all;
 }
 /** What the player is to do next at a beat, as the director points at it (WakeDirector.setBeat): a door, its box, a seat; in the gunner's seat for the rocks, where the game holds the frame quiet, still that. */
 function goalAt(beat, rooms) {
@@ -3034,7 +3088,7 @@ function goalAt(beat, rooms) {
   return { goal: 'door', stand: portalApproach(portal(door), side, 1.5), thing: portalApproach(portal(door), side, 0.2) };
 }
 
-{
+if (mine()) {
   const all = everyLine();
   const DIRS = ['orion.dir.fore', 'orion.dir.aft', 'orion.dir.port', 'orion.dir.stbd'];
   const places = [...new Set(Object.values(PLACE_NAMES))];
@@ -3296,7 +3350,7 @@ function goalAt(beat, rooms) {
 }
 
 // ------------------------------------------------- the checklist and the checks, held together
-{
+if (PART === 1) {
   const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
   const cited = (file) => new Set([...read(file).matchAll(/check\(\s*[`'"]\[([A-Za-z0-9.]+)\]/g)].map((m) => m[1]));
   const tests = { N: cited('./test-orion.mjs'), B: cited('./test-orion-flow.mjs') };

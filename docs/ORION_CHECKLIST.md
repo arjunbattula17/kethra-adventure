@@ -94,7 +94,7 @@ is a row here, and every test and picture a row names exists.
 | S3.9c | Uses collision information | `OrionNav.build` reads the scene's own colliders into its grid | N as S2.6; B as S2.6, S7.4 |
 | S3.9d | Uses objective locations | `Orion.aim` reads the director's objective into `Senses.goal` | B |
 | S3.10a | Never guides through a locked door | `OrionNav.rooms` (a shut door is no way through), `route` (`NavPath.shut`) | N; B |
-| S3.10b | Never guides into an inaccessible area | `OrionNav.route` ends at the shut door; the sealed rooms are not zones | N |
+| S3.10b | Never guides into an inaccessible area | `OrionNav.route` ends at the shut door; the rooms nobody has to visit (DECISIONS D-58) have a door each, which parts for it (`AutoDoors.guest`), and are on the way to nowhere else | N |
 
 ## 4 · Personality and dialogue
 

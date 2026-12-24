@@ -8,8 +8,8 @@ import { WakeEyes, warmWakeBlur } from './WakeEyes';
 import { RelinkPanel } from '../relink/RelinkPanel';
 import { BypassPanel } from '../bypass/BypassPanel';
 import { ClearanceGame } from '../clearance/ClearanceGame';
-import { AFT_WALL, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEALED_IDS, SEATS, WAKE_SPOT, ZONE_IDS, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
-import type { LockedId, SealedId, ZoneId } from '../interior/shipLayout';
+import { AFT_WALL, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONE_IDS, portal, portalApproach, portalPoint, zoneAt } from '../interior/shipLayout';
+import type { LockedId, ZoneId } from '../interior/shipLayout';
 import { LAMP_GREEN, LAMP_RED } from '../interior/roomKit';
 import { MONITOR_ANCHOR } from '../interior/console';
 import { ObjectiveArrow } from '../../ui/ObjectiveArrow';
@@ -34,6 +34,7 @@ import { ENDINGS, THEME_STATS, WAKE } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import { Music } from '../../audio/Music';
 import { motion, ease, SPRING, stepSpring, CameraPath } from '../../motion';
+import { RoomActions } from '../rooms/RoomActions';
 
 /** Standing eye height, as PlayerController holds it. */
 const EYE = 1.7;
@@ -57,6 +58,9 @@ interface Pose {
   yaw: number;
   pitch: number;
 }
+
+/** Set once the player has seen the two crew in their capsules. */
+const CREW_FLAG = 'medbay_seen';
 
 /** Which of the two Bypass boards a locked door's box opens: the turret bay's two share the first, the bridge's is the burned one. */
 type BoardId = 'A' | 'B';
@@ -100,6 +104,8 @@ export class WakeDirector {
   private readonly relink: RelinkPanel;
   private readonly bypass: Record<BoardId, BypassPanel>;
   private readonly clearance: ClearanceGame;
+  /** What E does in the rooms nobody has to visit. Public for the tools. */
+  readonly rooms: RoomActions;
   private readonly unhook: (() => void)[] = [];
   private skip: HoldToSkip | null = null;
   private eyes: WakeEyes | null = null;
@@ -137,6 +143,7 @@ export class WakeDirector {
       onComplete: () => void this.hullClear(),
     });
     for (const id of AFT_CHECKS) this.mapChecks.push({ id, zone: id, x: scene.ship.aft[id].x, z: scene.ship.aft[id].z, done: false });
+    this.rooms = new RoomActions(scene, () => !this.directing && !this.tutorial?.active && reached(this.beat, 'doorA'));
     // While the arcade has the player, the director holds as it does for a cinematic: no prompts, no
     // arrow, no idle hints.
     this.arcade = new ArcadeHost(scene, { hold: (on) => (this.directing = on) });
@@ -154,7 +161,7 @@ export class WakeDirector {
   /**
    * Everything in the ship that E can ever act on. In the blackout that is the power board alone:
    * no door answers until the ship has power. After it, each locked door and its box by its beat,
-   * and the six sealed doors, which only ever shudder.
+   * and whatever the rooms nobody has to visit hold (ship/rooms/RoomActions.ts).
    */
   private register(): void {
     const { scene } = this;
@@ -191,17 +198,6 @@ export class WakeDirector {
             this.sayOnce(board === 'A' ? this.lineFor('bypassA', 'relink') : this.lineFor('bypassB', 'clearance'));
             this.bypass[board].open();
           },
-        }),
-      );
-    }
-    for (const id of SEALED_IDS) {
-      this.unhook.push(
-        scene.interaction.register({
-          object: ship.sealed[id].target,
-          label: t('prompt.door'),
-          range: 2.6,
-          enabled: () => idle() && lit(),
-          onInteract: () => this.trySealed(id),
         }),
       );
     }
@@ -315,6 +311,7 @@ export class WakeDirector {
     ship.terminal.setFault(!lit);
     ship.column.set(lit ? 'lit' : 'fault', 1);
     ship.core.setPower(lit ? 1 : 0);
+    for (const engine of Object.values(ship.engines)) engine.clock.setPower(lit, true);
     if (lit) this.stopVent ??= ShipSounds.startVent();
     for (const id of LOCKED_IDS) {
       const open = reached(beat, id === 'bridge' ? 'pilot' : 'gunner');
@@ -325,9 +322,10 @@ export class WakeDirector {
         this.opened.add(id);
       }
     }
-    for (const id of SEALED_IDS) ship.sealed[id].setLamp(lit ? LAMP_RED : null);
+    ship.autos.setPower(lit);
     ship.turret.setWarning(reached(beat, 'gunner') && !reached(beat, 'doorB'));
     ship.bridge.setHelm(0);
+    ship.bridge.setCrew(gameState.hasFlag(CREW_FLAG));
     this.clearance.setIdle(!reached(beat, 'doorB'));
   }
 
@@ -375,6 +373,7 @@ export class WakeDirector {
   /** The camera to a scripted move: no control, no prompts, no HUD. */
   private takeControl(): void {
     this.directing = true;
+    this.rooms.release();
     this.scene.player.enabled = false;
     this.scene.interaction.release();
     if (PanelManager.isOpen) PanelManager.close();
@@ -702,12 +701,13 @@ export class WakeDirector {
     scene.power.apply('full');
     ship.terminal.setFault(false);
     ship.core.setPower(1);
+    for (const engine of Object.values(ship.engines)) engine.clock.setPower(true);
     this.stopVent ??= ShipSounds.startVent();
     for (const id of LOCKED_IDS) {
       ship.doors[id].setLamp(LAMP_RED);
       ship.boxes[id].lamp.set(LAMP_RED, 1.4);
     }
-    for (const id of SEALED_IDS) ship.sealed[id].setLamp(LAMP_RED);
+    ship.autos.setPower(true);
     this.card('complete', 1);
 
     // The view turns from the board to the doorway, and through it the column lights bow to stern.
@@ -774,16 +774,6 @@ export class WakeDirector {
       this.target = this.scene.ship.boxes[id].anchor;
       this.arrow.setTarget(this.target);
     } else this.setBeat(next);
-  }
-
-  /** A sealed door: a clunk, a shudder, and ORION's one line about that room. It never opens. */
-  private trySealed(id: SealedId): void {
-    const { door, setLamp } = this.scene.ship.sealed[id];
-    door.shudder();
-    ShipSounds.doorClunk(this.said.has(`orion.sealed.${id}`));
-    this.blink(setLamp, 2);
-    orionSays(`orion.sealed.${id}`);
-    this.said.add(`orion.sealed.${id}`);
   }
 
   // A lock bypassed: its door opens ------------------------------------------------------------
@@ -943,6 +933,8 @@ export class WakeDirector {
     scene.power.apply('emergency');
     this.fault.setActive(true);
     scene.ship.core.setPower(0);
+    scene.ship.autos.setPower(false);
+    for (const engine of Object.values(scene.ship.engines)) engine.clock.setPower(false);
     scene.ship.column.set('fault');
     this.stopVent?.();
     this.stopVent = null;
@@ -1021,6 +1013,14 @@ export class WakeDirector {
       gameState.setFlag(`seen_${id}`);
     }
 
+    // The first sight of the two asleep in the Med Bay: the Bridge's crew status says so from then on.
+    if (!this.directing && !gameState.hasFlag(CREW_FLAG) && scene.ship.medBay.seenBy(camera, scene.sight.visible)) {
+      gameState.setFlag(CREW_FLAG);
+      scene.ship.bridge.setCrew(true);
+      SaveSystem.save();
+    }
+    if (!this.directing) this.rooms.update(dt);
+
     // ORION, once, on the way aft with the power back: what there is to look over there.
     if (here === 'aftSpine' && reached(this.beat, 'doorA') && !this.directing && this.aftNote() !== '') this.sayOnce('orion.aft.ask');
     // ORION, once, on first stepping into the Turret Bay and onto the Bridge.
@@ -1089,7 +1089,7 @@ export class WakeDirector {
     while (queue.length) {
       const zone = queue.shift()!;
       for (const p of PORTALS) {
-        if (p.kind === 'sealed' || (p.kind === 'locked' && !this.opened.has(p.id as LockedId))) continue;
+        if ((p.kind === 'auto' && !reached(this.beat, 'doorA')) || (p.kind === 'locked' && !this.opened.has(p.id as LockedId))) continue;
         const next = p.low === zone ? p.high : p.high === zone ? p.low : null;
         if (!next || visited.has(next)) continue;
         visited.add(next);
@@ -1132,6 +1132,7 @@ export class WakeDirector {
 
   dispose(): void {
     this.disposed = true;
+    this.rooms.dispose();
     for (const off of this.unhook) off();
     this.scene.onTick = null;
     this.skip?.dispose();

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ZONES } from '../interior/shipLayout';
+import { EXTENT, ZONES } from '../interior/shipLayout';
 import type { ZoneId } from '../interior/shipLayout';
 import { buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
 import type { WallLine } from '../interior/zoneShell';
@@ -135,9 +135,9 @@ function planScreen(z: ZoneBuild, w: WallLine, a: number, hereX: number, hereZ: 
     c.font = '700 40px Rajdhani, sans-serif';
     c.fillText(`${t('sign.deck.code')} · ${t('sign.deck.label')}`, cw / 2, 50);
     // Bow up, as the minimap draws it with north up: the whole ship in the space under the title.
-    const scale = Math.min((cw - 60) / 48, (ch - 190) / 92);
-    const px = (x: number) => cw / 2 + (x + 15.2) * scale;
-    const py = (zz: number) => 96 + (zz + 12) * scale;
+    const scale = Math.min((cw - 44) / (EXTENT.x1 - EXTENT.x0), (ch - 190) / (EXTENT.z1 - EXTENT.z0));
+    const px = (x: number) => cw / 2 + (x - (EXTENT.x0 + EXTENT.x1) / 2) * scale;
+    const py = (zz: number) => 96 + (zz - EXTENT.z0) * scale;
     for (const r of Object.values(ZONES)) {
       const room = r.kind === 'room';
       c.fillStyle = room ? 'rgba(92,209,176,0.16)' : 'rgba(92,209,176,0.07)';
@@ -147,8 +147,14 @@ function planScreen(z: ZoneBuild, w: WallLine, a: number, hereX: number, hereZ: 
       c.strokeRect(px(r.x0), py(r.z0), (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale);
       if (!room) continue;
       c.fillStyle = ink;
-      c.font = '700 13px Rajdhani, sans-serif';
-      c.fillText(t(r.name as StringKey), px((r.x0 + r.x1) / 2), py((r.z0 + r.z1) / 2));
+      // Two short lines rather than one that runs out through the room's walls.
+      const words = t(r.name as StringKey).split(' ');
+      const lines = words.length > 1 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : words;
+      let size = 13;
+      const wide = (r.x1 - r.x0) * scale - 6;
+      do c.font = `700 ${size}px Rajdhani, sans-serif`;
+      while (Math.max(...lines.map((line) => c.measureText(line).width)) > wide && --size > 7);
+      lines.forEach((line, i) => c.fillText(line, px((r.x0 + r.x1) / 2), py((r.z0 + r.z1) / 2) + (i - (lines.length - 1) / 2) * size));
     }
     const amber = '#f2b63d';
     c.fillStyle = amber;
@@ -278,18 +284,20 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
     hallTray(z, 'x', -1);
     // The spine's tray comes in over its mouth and joins this one.
     cableTray(z, -13.95, 0.93, -13.95, 4, z.zone.height - 0.46, z.zone.height);
-    wallSign(z, L.n, -19.3, [way('sign.way.turret', '←')]);
+    // Facing whoever comes up the spine: the turret and Comms to the left, the Deflectors to the right.
+    wallSign(z, L.n, -19.3, [way('sign.way.turret', '←'), way('sign.way.comms', '←')]);
+    wallSign(z, L.n, -11.3, [way('sign.way.deflectors', '→')]);
     wallSign(z, L.n, -27.2, [way('sign.way.bridge', '→'), way('sign.way.commons', '→')]);
-    overhead(z, -25.2, 2, Math.PI / 2, [[way('sign.way.turret', '←')]], [[way('sign.way.bridge', '←'), way('sign.way.commons', '→')]]);
+    overhead(z, -25.2, 2, Math.PI / 2, [[way('sign.way.turret', '←'), way('sign.way.comms', '↑')]], [[way('sign.way.bridge', '←'), way('sign.way.commons', '→')]]);
     pipeRun(z, L.s, -24.8, -17.6);
-    firePoint(z, L.s, -11.2);
+    firePoint(z, L.e, 2);
     wallDuct(z, L.n, -23.2, 2.85);
   },
 
   async portPassage(z) {
     const L = wallLines(z.zone);
     hallTray(z, 'x', 1);
-    overhead(z, -26.7, 14, Math.PI / 2, [[way('sign.way.turret', '→')]], [[way('sign.way.commons', '↑'), way('sign.way.electrical', '→')]]);
+    overhead(z, -26.7, 14, Math.PI / 2, [[way('sign.way.turret', '→'), way('sign.way.lifeSupport', '↑')]], [[way('sign.way.commons', '↑'), way('sign.way.electrical', '→')]]);
     planScreen(z, L.s, -29.2, -29.2, 14);
     wallSign(z, L.s, -27.2, [way('sign.way.commons', '←'), way('sign.way.electrical', '←')]);
     await wallVent(z, L.s, -31.6, 0.62);
@@ -298,7 +306,7 @@ const DRESS: Partial<Record<ZoneId, (z: ZoneBuild) => void | Promise<void>>> = {
   aftSpine(z) {
     const L = wallLines(z.zone);
     hallTray(z, 'z', 1);
-    overhead(z, -15.2, 39, Math.PI, [[way('sign.way.aft', '↑')]], [[way('sign.way.commons', '↑')]]);
+    overhead(z, -15.2, 39, Math.PI, [[way('sign.way.aft', '↑')], [way('sign.way.security', '←'), way('sign.way.medBay', '→')]], [[way('sign.way.commons', '↑')]]);
     overhead(
       z,
       -15.2,

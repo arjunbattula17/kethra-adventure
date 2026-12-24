@@ -160,9 +160,22 @@ export const AudioSystem = {
   setVolume(bus: 'master' | 'music' | 'sfx', v: number): void {
     volumes[bus] = Math.max(0, Math.min(1, v));
     if (bus === 'master' && master) master.gain.value = masterLevel();
-    if (bus === 'music' && musicBus) musicBus.gain.value = volumes.music;
+    if (bus === 'music' && musicBus) {
+      musicBus.gain.cancelScheduledValues(0);
+      musicBus.gain.value = volumes.music;
+    }
     if (bus === 'music' && arcadeBus) arcadeBus.gain.value = volumes.music;
     if (bus === 'sfx' && sfxBus) sfxBus.gain.value = volumes.sfx;
+  },
+
+  /** The music and the rooms' background turned down to `to` of their level for `seconds`, and back: for something faint to be heard over them. */
+  duck(to: number, seconds: number): void {
+    if (!ctx || !musicBus) return;
+    const { gain } = musicBus;
+    const now = ctx.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(volumes.music * to, now, 0.2);
+    gain.setTargetAtTime(volumes.music, now + seconds, 0.5);
   },
 
   /** The sound button: everything off, or back at the sliders' levels. */

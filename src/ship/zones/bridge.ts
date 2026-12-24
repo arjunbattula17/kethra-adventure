@@ -6,6 +6,7 @@ import type { Screen, ZoneBuild } from '../interior/zoneKit';
 import { lamp } from '../interior/roomKit';
 import type { Lamp } from '../interior/roomKit';
 import { t } from '../../content/strings';
+import { dressBridge } from './dressing';
 
 /**
  * The Bridge (DECISIONS D-50): the old pilot room's helm, chair and canopy at the ship's bow, in a
@@ -16,6 +17,8 @@ export interface Bridge {
   seat: { target: THREE.Object3D; anchor: THREE.Vector3 };
   /** The helm's screens: 0 reads HELM LOCKED, and they come alive one by one as k goes to 1. */
   setHelm(k: number): void;
+  /** The crew status on the desk's starboard wing: whether the two asleep are shown as critical. */
+  setCrew(critical: boolean): void;
   /** The middle of the canopy glass, which the last shot pushes out through. */
   canopy: THREE.Vector3;
 }
@@ -169,6 +172,51 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   recorder.mesh.rotation.set(-0.16, Math.PI, 0);
   recorder.material.emissiveIntensity = 0.9;
 
+  // The crew's status, on its starboard wing: three names, and how each of them is.
+  let critical = false;
+  const crew = screen(
+    z,
+    desk,
+    0.72,
+    0.4,
+    (g, w, h) => {
+      const ink = '#5cd1b0';
+      g.fillStyle = '#04141a';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = ink;
+      g.lineWidth = 4;
+      g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = ink;
+      g.textBaseline = 'middle';
+      g.textAlign = 'left';
+      g.font = '700 34px Rajdhani, sans-serif';
+      g.fillText(t('bridge.crew.title'), 26, 38);
+      g.fillRect(26, 62, w - 52, 3);
+      const asleep = t(critical ? 'bridge.crew.critical' : 'bridge.crew.sleep');
+      const rows: [string, string, string][] = [
+        [t('bridge.crew.carrow'), asleep, critical ? '#ff6a5a' : '#7fb8ff'],
+        [t('bridge.crew.mbeki'), asleep, critical ? '#ff6a5a' : '#7fb8ff'],
+        [t('bridge.crew.lead'), t('bridge.crew.watch'), ink],
+      ];
+      rows.forEach(([name, state, colour], i) => {
+        const y = 104 + i * 66;
+        g.fillStyle = '#cfe9e2';
+        g.textAlign = 'left';
+        g.font = '700 30px Rajdhani, sans-serif';
+        g.fillText(name, 26, y);
+        g.fillStyle = colour;
+        g.textAlign = 'right';
+        g.font = '700 28px Rajdhani, sans-serif';
+        g.fillText(state, w - 26, y);
+      });
+    },
+    { live: true },
+  );
+  block(desk, metricBox(0.8, 0.48, 0.06, [1, 1]), dark, -1.95, 1.24, 0.3).rotation.x = -0.16;
+  crew.mesh.position.set(-1.95, 1.24, 0.262);
+  crew.mesh.rotation.set(-0.16, Math.PI, 0);
+  crew.material.emissiveIntensity = 0.9;
+
   // The pilot's chair, facing the bow, with Mbeki's jacket over its back.
   const seatGroup = chair(kit);
   seatGroup.position.set(seat.x, 0, seat.z + 0.1);
@@ -245,6 +293,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   stencil(group, t('sign.pilot.helm'), 2.0, cx, BOW.top + 0.75, r.z0 + 0.13, 0);
   stencil(group, t('sign.pilot.attitude'), 0.9, r.x1 - 0.112, 2.1, r.z1 - 3.2, -Math.PI / 2);
   await Promise.all(jobs);
+  dressBridge(z);
 
   // The helm's own lamp, on the canopy's header under its name: amber while locked, sea-green once live.
   const helmLamp: Lamp = lamp(group, new THREE.BoxGeometry(0.4, 0.06, 0.03), cx, BOW.top + 0.42, r.z0 + 0.13);
@@ -256,6 +305,11 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   return {
     seat: { target: aimTarget(z, 'helm-seat-target', 1.1, 1.6, 1.1, seat.x, 0.8, seat.z), anchor: new THREE.Vector3(seat.x, 1.5, seat.z) },
     canopy: new THREE.Vector3(cx, (BOW.top + BOW.sill) / 2, r.z0),
+    setCrew(on) {
+      if (on === critical) return;
+      critical = on;
+      crew.repaint();
+    },
     setHelm(k) {
       // Light travels: the screens come alive left to right, a third of the way apart.
       const lit = Math.min(3, Math.floor(k * 3 + 1e-6));

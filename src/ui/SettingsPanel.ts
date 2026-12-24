@@ -26,6 +26,8 @@ interface Settings {
   reducedMotion: boolean;
   textSize: TextSize;
   sensitivity: number;
+  /** How much of any camera shake reaches the view, 0 to 1 (the engine rooms' rumble, a knock). */
+  cameraShake: number;
   /** The controls panel on the left: shown at all, and folded down to its tab (H). */
   controlsPanel: boolean;
   controlsCollapsed: boolean;
@@ -71,6 +73,7 @@ function defaults(): Settings {
     reducedMotion: osPrefersReducedMotion(),
     textSize: 'default',
     sensitivity: 1,
+    cameraShake: 0.6,
     controlsPanel: true,
     controlsCollapsed: false,
     minimap: true,
@@ -106,6 +109,7 @@ function loadSettings(): Settings | null {
       reducedMotion: bool(p.reducedMotion, d.reducedMotion),
       textSize: p.textSize === 'large' || p.textSize === 'larger' ? p.textSize : 'default',
       sensitivity: num(p.sensitivity, 1, 0.4, 2.5),
+      cameraShake: num(p.cameraShake, d.cameraShake, 0, 1),
       controlsPanel: bool(p.controlsPanel, d.controlsPanel),
       controlsCollapsed: bool(p.controlsCollapsed, d.controlsCollapsed),
       minimap: bool(p.minimap, d.minimap),
@@ -176,6 +180,7 @@ class SettingsPanelImpl {
     document.body.classList.toggle('text-large', s.textSize === 'large');
     document.body.classList.toggle('text-larger', s.textSize === 'larger');
     PlayerController.sensitivity = s.sensitivity;
+    PlayerController.shake = s.cameraShake;
     if (applyTier) this.applyGraphics();
   }
 
@@ -278,6 +283,7 @@ class SettingsPanelImpl {
     text.appendChild(this.segmented(['Default', 'Large', 'Larger'], sizes.indexOf(s.textSize), (i) => this.change({ textSize: sizes[i] }, true)));
     a11y.appendChild(text);
     a11y.appendChild(this.slider('Mouse sensitivity', s.sensitivity, 0.4, 2.5, 0.1, (v) => this.change({ sensitivity: v }), (v) => `${Math.round(v * 100)}%`));
+    a11y.appendChild(this.slider(t('settings.cameraShake'), s.cameraShake, 0, 1, 0.05, (v) => this.change({ cameraShake: v }), (v) => `${Math.round(v * 100)}%`, t('settings.cameraShake.hint')));
     panel.appendChild(a11y);
 
     // The HUD's two optional parts, each with its own key as well.
@@ -304,7 +310,7 @@ class SettingsPanelImpl {
     return QUALITY_OPTIONS.find((o) => o.key === tier)?.label ?? 'Quality';
   }
 
-  private slider(label: string, value: number, min: number, max: number, step: number, onInput: (v: number) => void, fmt: (v: number) => string): HTMLElement {
+  private slider(label: string, value: number, min: number, max: number, step: number, onInput: (v: number) => void, fmt: (v: number) => string, hint?: string): HTMLElement {
     const row = el('div', 'settings-row');
     const id = `set-${label.replace(/\W+/g, '-').toLowerCase()}`;
     const lab = el('label', '', `${label}: ${fmt(value)}`);
@@ -322,6 +328,7 @@ class SettingsPanelImpl {
       onInput(v);
     };
     row.append(lab, input);
+    if (hint) row.appendChild(el('div', 'hint', hint));
     return row;
   }
 

@@ -1,4 +1,5 @@
 import { AudioSystem } from './AudioSystem';
+import { SIGNAL } from '../content/tuning';
 
 /**
  * The sounds of the game aboard the Wren (DECISIONS D-44): the fault lamp, the three puzzles, the
@@ -178,7 +179,7 @@ export const ShipSounds = {
   },
 
   // ---- doors
-  /** A sealed door, tried: a heavy clunk. `soft` for the second and later tries. */
+  /** A locked door, tried: a heavy clunk. `soft` for the second and later tries. */
   doorClunk(soft = false): void {
     note(62, 0, 0.18, 'sine', soft ? 0.05 : 0.09);
     burst(0.07, { freq: 240, q: 1.2, vol: soft ? 0.03 : 0.06, type: 'lowpass' });
@@ -193,6 +194,91 @@ export const ShipSounds = {
     burst(seconds, { freq: 5200, to: 1400, q: 0.4, vol: 0.04, attack: 0.05, type: 'highpass' });
     sweep(48, 72, seconds, 'triangle', 0.035);
     note(98, seconds - 0.05, 0.14, 'sine', 0.05);
+  },
+
+  /** One of the doors that open by themselves, parting or meeting: a soft breath of air, and a bump as they meet. */
+  doorSlide(opening: boolean): void {
+    burst(0.4, { freq: opening ? 1500 : 2600, to: opening ? 3000 : 1000, q: 0.5, vol: 0.02, attack: 0.04 });
+    sweep(opening ? 60 : 88, opening ? 92 : 58, 0.38, 'triangle', 0.018);
+    if (!opening) note(74, 0.44, 0.12, 'sine', 0.035);
+  },
+
+  /** The headset in Comms: Day 22's signal, faint and a long way off, under static, for `seconds`. The music steps back for it. */
+  signal(seconds: number): void {
+    AudioSystem.duck(0.12, seconds + 0.6);
+    // The click of the headset's jack, then the band's own hiss.
+    burst(0.03, { freq: 1500, q: 2, vol: 0.05 });
+    burst(seconds, { at: 0.15, freq: 2300, q: 0.7, vol: 0.013, attack: 0.3 });
+    burst(seconds, { at: 0.15, freq: 620, q: 3, vol: 0.02, attack: 0.5 });
+    const n = Math.floor(seconds / SIGNAL.SECONDS);
+    for (let i = 0; i < n; i++) {
+      const at = 0.35 + i * SIGNAL.SECONDS;
+      const on = SIGNAL.STEPS[i % SIGNAL.STEPS.length] === '1';
+      // Swelling and fading, as something does that has come this far.
+      const far = 0.55 + 0.45 * Math.sin(i * 0.37);
+      note(on ? 659.25 : 440, at, SIGNAL.SECONDS * (on ? 0.9 : 0.45), 'sine', (on ? 0.03 : 0.013) * far);
+      if (on) note(1318.51, at, SIGNAL.SECONDS * 0.7, 'sine', 0.006 * far);
+    }
+  },
+  /** The Deflectors' banks taking a charge: a hum climbing over `seconds`, and a relay as they are full. */
+  charge(seconds: number): void {
+    burst(0.05, { freq: 1200, q: 2, vol: 0.06 });
+    sweep(55, 220, seconds, 'sawtooth', 0.012);
+    sweep(110, 440, seconds, 'triangle', 0.035);
+    sweep(165, 661, seconds, 'sine', 0.016);
+    burst(0.04, { at: seconds - 0.02, freq: 1900, q: 3, vol: 0.08 });
+    note(440, seconds, 0.7, 'sine', 0.03);
+  },
+  /** Life Support's fans run up, hold, and let down again: `seconds` at full. */
+  fans(seconds: number): void {
+    const out = AudioSystem.effectsOutput();
+    if (!out) return;
+    const { ctx, bus } = out;
+    const t0 = ctx.currentTime;
+    burst(0.05, { freq: 900, q: 2, vol: 0.06 });
+    const air = noiseSource(ctx);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 0.6;
+    band.frequency.setValueAtTime(260, t0);
+    band.frequency.linearRampToValueAtTime(900, t0 + 0.9);
+    band.frequency.setValueAtTime(900, t0 + seconds);
+    band.frequency.linearRampToValueAtTime(240, t0 + seconds + 2);
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(0, t0);
+    level.gain.linearRampToValueAtTime(0.075, t0 + 0.9);
+    level.gain.setValueAtTime(0.075, t0 + seconds);
+    level.gain.linearRampToValueAtTime(0, t0 + seconds + 2.2);
+    air.connect(band);
+    band.connect(level);
+    level.connect(bus);
+    air.start(t0);
+    air.stop(t0 + seconds + 2.3);
+    // The blades' own note, climbing and falling with them.
+    const hum = ctx.createOscillator();
+    hum.type = 'triangle';
+    hum.frequency.setValueAtTime(48, t0);
+    hum.frequency.exponentialRampToValueAtTime(132, t0 + 1);
+    hum.frequency.setValueAtTime(132, t0 + seconds);
+    hum.frequency.exponentialRampToValueAtTime(46, t0 + seconds + 2);
+    const humLevel = ctx.createGain();
+    humLevel.gain.setValueAtTime(0, t0);
+    humLevel.gain.linearRampToValueAtTime(0.045, t0 + 0.8);
+    humLevel.gain.setValueAtTime(0.045, t0 + seconds);
+    humLevel.gain.linearRampToValueAtTime(0, t0 + seconds + 2);
+    hum.connect(humLevel);
+    humLevel.connect(bus);
+    hum.start(t0);
+    hum.stop(t0 + seconds + 2.1);
+  },
+  /** A locker's latch, and its thin steel door swinging. */
+  locker(opening: boolean): void {
+    burst(0.03, { freq: 2100, q: 3, vol: 0.05 });
+    burst(0.26, { at: 0.05, freq: opening ? 700 : 900, to: opening ? 1100 : 500, q: 2, vol: 0.014, attack: 0.05 });
+    if (!opening) {
+      note(132, 0.5, 0.16, 'triangle', 0.04);
+      burst(0.05, { at: 0.5, freq: 900, q: 1.4, vol: 0.05 });
+    }
   },
 
   // ---- Relink

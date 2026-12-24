@@ -66,7 +66,7 @@ const W = (Math.max(...xs) + 4 - x0) * S;
 const H = (Math.max(...zs) + 4 - z0) * S;
 const X = (x) => ((x - x0) * S).toFixed(1);
 const Z = (z) => ((z - z0) * S).toFixed(1);
-const COLORS = { open: '#46c27a', wide: '#46c27a', locked: '#e5484d', sealed: '#8a94a0' };
+const COLORS = { open: '#46c27a', wide: '#46c27a', locked: '#e5484d', auto: '#5cb8e8' };
 let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="sans-serif"><rect width="100%" height="100%" fill="#0b0e13"/>`;
 for (const id of ZONE_IDS) {
   const r = ZONES[id];
@@ -77,7 +77,7 @@ for (const p of PORTALS) {
   const h = p.width / 2;
   const [ax, az, bx, bz] = p.axis === 'z' ? [p.centre - h, p.at, p.centre + h, p.at] : [p.at, p.centre - h, p.at, p.centre + h];
   svg += `<line x1="${X(ax)}" y1="${Z(az)}" x2="${X(bx)}" y2="${Z(bz)}" stroke="${COLORS[p.kind]}" stroke-width="5"/>`;
-  if (p.kind === 'sealed' || p.kind === 'locked') svg += `<text x="${X((ax + bx) / 2)}" y="${Z((az + bz) / 2) - 6}" fill="${COLORS[p.kind]}" font-size="10" text-anchor="middle">${p.kind === 'sealed' ? 'S' : 'L'} ${p.id}</text>`;
+  if (p.kind === 'auto' || p.kind === 'locked') svg += `<text x="${X((ax + bx) / 2)}" y="${Z((az + bz) / 2) - 6}" fill="${COLORS[p.kind]}" font-size="10" text-anchor="middle">${p.kind === 'auto' ? 'A' : 'L'} ${p.id}</text>`;
   if (p.box) {
     const b = boxPoint(p);
     svg += `<rect x="${X(b.x) - 3}" y="${Z(b.z) - 3}" width="6" height="6" fill="#d9a441"/>`;

@@ -44,6 +44,14 @@ export const ROOM_LINES: Record<string, StringKey> = {
   portEngine: 'orion.room.portEngine',
   stbdEngine: 'orion.room.stbdEngine',
   driveCore: 'orion.room.driveCore',
+  medBay: 'orion.room.medBay',
+  security: 'orion.room.security',
+  staffRoom: 'orion.room.staffRoom',
+  crewQuarters: 'orion.room.crewQuarters',
+  survey: 'orion.room.survey',
+  lifeSupport: 'orion.room.lifeSupport',
+  comms: 'orion.room.comms',
+  deflectors: 'orion.room.deflectors',
   watchPass: 'orion.room.hall',
   foreSpine: 'orion.room.hall',
   foreCorridor: 'orion.room.hall',
@@ -64,6 +72,14 @@ export const PLACE_NAMES: Record<string, StringKey> = {
   portEngine: 'orion.place.portEngine',
   stbdEngine: 'orion.place.stbdEngine',
   driveCore: 'orion.place.driveCore',
+  medBay: 'orion.place.medBay',
+  security: 'orion.place.security',
+  staffRoom: 'orion.place.staffRoom',
+  crewQuarters: 'orion.place.crewQuarters',
+  survey: 'orion.place.survey',
+  lifeSupport: 'orion.place.lifeSupport',
+  comms: 'orion.place.comms',
+  deflectors: 'orion.place.deflectors',
   watchPass: 'orion.place.hall',
   foreSpine: 'orion.place.hall',
   foreCorridor: 'orion.place.hall',
@@ -83,8 +99,8 @@ export const ARRIVAL_LINES = {
 
 /**
  * What it remarks on in passing, where the layout has it (ship/interior/shipLayout.ts): the status
- * column and the hold's doorway. No door that is locked or sealed is among them: that one will not
- * open is the player's to find out by trying it, and the game tells them then.
+ * column and the hold's doorway. No door that is locked is among them: that one will not open is the
+ * player's to find out by trying it, and the game tells them then.
  */
 export function sightsIn(column: { x: number; z: number }, doorway: (id: string) => { x: number; z: number }): Sight[] {
   const hold = doorway('aftCargo');
@@ -118,6 +134,15 @@ const GATES: Partial<Record<StringKey, (k: Known) => boolean>> = {
   'orion.room.portEngine': (k) => k.seen.has('portEngine'),
   'orion.room.stbdEngine': (k) => k.seen.has('stbdEngine'),
   'orion.room.driveCore': (k) => k.seen.has('driveCore'),
+  // The rooms nobody has to visit (DECISIONS D-58): each is its own to show.
+  'orion.room.medBay': (k) => k.seen.has('medBay'),
+  'orion.room.security': (k) => k.seen.has('security'),
+  'orion.room.staffRoom': (k) => k.seen.has('staffRoom'),
+  'orion.room.crewQuarters': (k) => k.seen.has('crewQuarters'),
+  'orion.room.survey': (k) => k.seen.has('survey'),
+  'orion.room.lifeSupport': (k) => k.seen.has('lifeSupport'),
+  'orion.room.comms': (k) => k.seen.has('comms'),
+  'orion.room.deflectors': (k) => k.seen.has('deflectors'),
   // ORION's own request about the aft rooms comes first (orion.aft.ask, in the aft passage).
   'orion.note.aft': (k) => k.seen.has('aftSpine') && AFT_ROOMS.some((id) => k.seen.has(id)),
   'orion.note.column': (k) => k.seen.has('commons'),

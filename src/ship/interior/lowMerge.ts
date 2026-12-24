@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { ZONES } from './shipLayout';
+import { ZONES, ZONE_IDS } from './shipLayout';
 import type { ZoneId } from './shipLayout';
+import type { ZoneSight } from './zoneSight';
 import { materialSignature } from './batchStaticGeometry';
 import { samplingKey } from './materialMerge';
 
@@ -8,61 +9,79 @@ import { samplingKey } from './materialMerge';
 const CELL = 4;
 /** Meshes with more triangles than this are cut into plan squares; lighter ones are one part each. */
 const SPLIT_ABOVE = 1500;
-/** A one-off thing wider than this is left alone: the stars beyond the window, the sheet of status lamps. */
-const ROOM_WIDE = 8;
-/** A part that moves (a door leaf) stays within this of where it was built. */
-const TRAVEL = 1.5;
+/** What moves is found where it was when last drawn: it may have gone this much further since (metres). */
+const LAG = 0.25;
 /**
- * The camera's view is widened by this (metres at a part's edge) before a part is left out, so that
- * a slow turn does not move a part in or out, and its list to the graphics card, on every frame.
+ * A part is drawn from when it comes this near (metres) to the camera's view. The player's camera is
+ * already where it will be drawn from when the parts in view are found; one moved by a scene
+ * (a cinematic) moves after that, and is a frame ahead.
  */
-const VIEW_MARGIN = 1;
+const VIEW_MARGIN = 0.3;
 /**
  * A part this far (metres) inside its zone's walls on every side is seen from another zone only
- * through a doorway. One that reaches a wall or stands in a doorway (a door's frame, a beam that
- * runs on into the next room) can show beside the doorway too, and is drawn whenever its zone is.
+ * through a doorway. One that reaches the wall that doorway is in, or stands in the doorway (its
+ * frame), can show beside it too, and is drawn whenever its zone is seen in through that wall
+ * (ZoneSight.entries). On any other wall it can only be seen through the doorway, like the rest: the
+ * Watch Room is nearly all wall, and all of it used to be drawn for the strip of it that shows across
+ * the Commons.
  */
 const WALL_CLEAR = 0.05;
 /**
- * A zone's window is widened by this on each side (radians) before a part is left out. ZoneSight
- * works from a doorway's width in the floor plan; the hole in the wall is a few centimetres wider
- * than that in places (a frame's chamfer, the gap beside a door leaf), and a pixel of the room
- * behind shows there.
+ * A part that runs on into another room by more than this (a beam, a frame) shows there as well: drawn
+ * whenever its zone is. Not a door between two zones: it belongs to both, and shows only in the part of
+ * the view that one or the other is seen through.
  */
-const WINDOW_MARGIN = 0.03;
+const RUNS_ON = 0.02;
+const ALWAYS = 16;
 
 /** A group of the ship that is drawn or not as one: a zone, a door between two, the Watch Room. */
 export interface MergeOwner {
   /** Seen whenever any of these is. */
   zones: ZoneId[];
   root: THREE.Object3D;
-  /** Also leave what is not merged (its moving and one-off things) undrawn thing by thing, by where each is. */
-  loose?: boolean;
+  /** Drawn only while the eye is within this many metres of it, in plan: a zone's small parts (zoneKit.ts, `lod`). */
+  within?: number;
 }
 
-/** A part of the ship that is drawn or left out as one. */
+/** What ZoneSight found in view, and how much of each opening it is seen through. */
+export type Seen = Pick<ZoneSight, 'windows' | 'tops' | 'entries'>;
+
+/** Where a part of the ship is, which decides whether it can be seen. */
 interface Part {
   zones: ZoneId[];
   x0: number;
   x1: number;
+  /** Its lowest point: whether it shows under the head of a doorway. */
+  y0: number;
   z0: number;
   z1: number;
-  /** Whether it is clear of its zone's walls: only then is it left out for being outside the zone's window. */
-  enclosed: boolean;
-  /** The ball around a merged part, tested against the camera's view here. A loose thing is left to three.js. */
-  ball: THREE.Sphere | null;
-  on: boolean;
+  /** How near the eye has to be, in plan. */
+  within: number;
+  /** The walls of its zone it reaches, as ZoneSight.entries has them; or ALWAYS. It is left out for being outside the zone's window only where the zone is not seen in through one of them. */
+  walls: number;
+  /**
+   * A merged part's box, VIEW_MARGIN larger, tested against the camera's view here. (A ball round it, for a
+   * wall 5 m high, takes in a fifth to a quarter more triangles.) A loose thing is left to three.js.
+   */
+  box: THREE.Box3 | null;
 }
 
 /** A merged part: a run of its mesh's triangles. */
 interface Run extends Part {
   start: number;
   count: number;
+  on: boolean;
 }
 
-/** A thing left as it was, taken off the camera's layer when out of view. */
-interface Loose extends Part {
+/** A thing left as it was, and taken off the camera's layer while none of its parts can be seen. */
+interface Loose {
   drawn: THREE.Object3D;
+  zones: ZoneId[];
+  /** Where it is, plan square by plan square; one part, found again each time, for what moves. */
+  parts: Part[];
+  /** For what moves: the ball round it as it was built, which goes where it goes. */
+  carried: THREE.Sphere | null;
+  on: boolean;
 }
 
 /** One material's static triangles from the whole ship, and which of them are being drawn. */
@@ -93,17 +112,20 @@ type Edges = [number, number, number, number] | null;
  * mesh keeps the list of all its triangles part by part: a part is a source mesh, or one plan
  * square of a source mesh of more than SPLIT_ABOVE triangles. Each frame the parts in view are
  * found (inside the camera's view, and inside the part of the view their zone is seen through:
- * ZoneSight.windows), and when that set changes the mesh's index list is rewritten with those
- * parts only. So a material is one real draw of exactly the triangles in view.
+ * ZoneSight.windows and tops), and when that set changes the mesh's index list is rewritten with
+ * those parts only. So a material is one real draw of exactly the triangles in view.
  *
  * This replaces an earlier version built on three.js BatchedMesh (branch perf/low-regroup, D-52).
  * A BatchedMesh is counted as one call, but the graphics driver still draws its pieces one by one
  * and reads each piece's place from a texture; the count fell and the worst frames got slower.
  *
  * Before merging, materials that draw the same become one: every kit file brings its own copy of
- * the kit's materials and textures. A material that changes after the build (`animated`) or keeps
+ * the kit's materials and textures, and every zone its own of the plain painted surfaces
+ * (materialMerge.ts, mergeSurfaces). A material that changes after the build (`animated`) or keeps
  * its own light through a power cut (`ownLight`) is left as it is. See-through materials are not
- * merged: their meshes are drawn back to front, zone by zone, and stay that way.
+ * merged: their meshes are drawn back to front, zone by zone, and stay that way. What is left as it
+ * is, is drawn only while a part of it can be seen: from across the Commons a sliver of the Watch
+ * Room shows, and its hundred one-off things, most of them as wide as the room, are 60 draws (D-58).
  *
  * Nothing drawn changes: the same triangles with the same materials, in the same places.
  */
@@ -131,7 +153,7 @@ export class LowMerge {
         const mesh = o as THREE.Mesh;
         if (!isStatic(mesh, noMerge, floors, owner.root)) return;
         const own = mesh.material as THREE.Material;
-        const signature = animated.has(own) || ownLight.has(own) ? null : materialSignature(own, sameTexture);
+        const signature = animated.has(own) || ownLight.has(own) ? null : materialSignature(own, sameTexture, true);
         if (signature !== null) {
           const first = shared.get(signature);
           if (first) mesh.material = first;
@@ -164,7 +186,7 @@ export class LowMerge {
       }
     }
 
-    for (const owner of owners) if (owner.loose) this.gatherLoose(owner, noMerge, floors);
+    for (const owner of owners) this.gatherLoose(owner, noMerge, floors);
     console.log(`[lowMerge] ${this.merged.length} merged meshes of ${this.merged.reduce((sum, merged) => sum + merged.runs.length, 0)} parts; ${this.loose.length} loose things`);
   }
 
@@ -208,9 +230,9 @@ export class LowMerge {
         all[at++] = mirrored ? b : c;
       }
       base += geo.getAttribute('position').count;
-      const zones = sources[s].owner.zones;
-      if (count / 3 > SPLIT_ABOVE) for (const [start, length] of sortByCell(all, position, from, count)) runs.push(runOf(all, position, start, length, zones));
-      else runs.push(runOf(all, position, from, count, zones));
+      const { zones, within = Infinity } = sources[s].owner;
+      if (count / 3 > SPLIT_ABOVE) for (const [start, length] of sortByCell(all, position, from, count)) runs.push(runOf(all, position, start, length, zones, within));
+      else runs.push(runOf(all, position, from, count, zones, within));
       geo.dispose();
     }
 
@@ -230,45 +252,48 @@ export class LowMerge {
   }
 
   /**
-   * What is left of an owner and is drawn: each thing with the plan box it stays inside. Not the
-   * decks: the ray that finds the player's feet asks the camera's layer too, and a deck taken off it
-   * is a deck nobody can stand on.
+   * What is left of an owner and is drawn, and where each thing is. What stands still is known plan square
+   * by plan square; what moves, or is drawn by a shader of its own or as points or in many copies, by the
+   * ball three.js goes by when it leaves a thing out of the camera's view. One whose bounds mean nothing
+   * (rocks all over the sky) has that switched off (`frustumCulled`), and is left alone here too.
+   *
+   * Not the decks: the ray that finds the player's feet asks the camera's layer, and a deck taken off it
+   * is a deck nobody can stand on. Nor what the camera never draws (an aim box, on a layer of its own).
    */
-  private gatherLoose(owner: MergeOwner, noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>): void {
-    owner.root.traverse((o) => {
-      for (let up: THREE.Object3D | null = o; up && up !== owner.root; up = up.parent) if (floors.has(up)) return;
+  private gatherLoose({ root, zones, within = Infinity }: MergeOwner, noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>): void {
+    root.traverse((o) => {
       const drawn = o as THREE.Mesh;
       if (!drawn.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine) return;
-      if ((o as THREE.SkinnedMesh).isSkinnedMesh) return;
-      // An instanced mesh's own box holds every copy; its geometry's holds only the one shape.
-      const instanced = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh) : null;
-      if (instanced) instanced.computeBoundingBox();
-      else if (!drawn.geometry.boundingBox) drawn.geometry.computeBoundingBox();
-      const box = new THREE.Box3().copy(instanced ? instanced.boundingBox! : drawn.geometry.boundingBox!).applyMatrix4(drawn.matrixWorld);
-      if (box.isEmpty() || box.max.x - box.min.x > ROOM_WIDE || box.max.z - box.min.z > ROOM_WIDE) return;
-      let moves = false;
-      for (let up: THREE.Object3D | null = o; up && up !== owner.root; up = up.parent) moves ||= noMerge.has(up);
-      if (moves) box.expandByScalar(TRAVEL);
-      this.loose.push({ zones: owner.zones, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, enclosed: enclosed(owner.zones, box), ball: null, on: true, drawn: o });
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh || !o.layers.isEnabled(0)) return;
+      let moves: boolean = !drawn.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || [drawn.material].flat().some((material) => (material as THREE.ShaderMaterial).isShaderMaterial);
+      for (let up: THREE.Object3D | null = o; up && up !== root; up = up.parent) {
+        if (floors.has(up)) return;
+        moves ||= noMerge.has(up);
+      }
+      if (moves && !o.frustumCulled) return;
+      const carried = moves ? ballOf(drawn) : null;
+      const boxes = carried ? [_ball.copy(carried).applyMatrix4(o.matrixWorld).getBoundingBox(new THREE.Box3())] : squaresOf(drawn);
+      if (boxes.length && !boxes.some((box) => box.isEmpty())) this.loose.push({ drawn: o, zones, carried, on: true, parts: boxes.map((box) => partOf(box, zones, within)) });
     });
   }
 
   /**
    * Draws each part only where its zone is in view, and a merged part only inside the camera's view.
-   * @param windows ZoneSight's, or null to draw everything
-   * @param x, z, yaw the eye, as ZoneSight.update takes them
+   * @param seen what is in view, as ZoneSight found it; or null to draw everything
+   * @param eye, yaw as ZoneSight.update was given them
    * @param view the camera's view
    */
-  update(windows: Map<ZoneId, [number, number]> | null, x: number, z: number, yaw: number, view: THREE.Frustum): void {
+  update(seen: Seen | null, eye: { readonly x: number; readonly y: number; readonly z: number }, yaw: number, view: THREE.Frustum): void {
     this.edges.clear();
-    if (windows) {
-      for (const [zone, [from, to]] of windows) this.edges.set(zone, to - from + 2 * WINDOW_MARGIN >= Math.PI ? null : [Math.cos(yaw + from - WINDOW_MARGIN), Math.sin(yaw + from - WINDOW_MARGIN), Math.cos(yaw + to + WINDOW_MARGIN), Math.sin(yaw + to + WINDOW_MARGIN)]);
-    }
-    const edges = windows ? this.edges : null;
+    if (seen) for (const [zone, [from, to]] of seen.windows) this.edges.set(zone, to - from >= Math.PI ? null : [Math.cos(yaw + from), Math.sin(yaw + from), Math.cos(yaw + to), Math.sin(yaw + to)]);
+    const inSight = (zones: ZoneId[]): boolean => {
+      for (const zone of zones) if (this.edges.has(zone)) return true;
+      return false;
+    };
     for (const merged of this.merged) {
       let changed = false;
       for (const run of merged.runs) {
-        const on = inView(run, edges, x, z, view);
+        const on = !seen || (inSight(run.zones) && inView(run, this.edges, seen, eye, view));
         if (on === run.on) continue;
         run.on = on;
         changed = true;
@@ -276,7 +301,13 @@ export class LowMerge {
       if (changed) list(merged);
     }
     for (const thing of this.loose) {
-      const on = inView(thing, edges, x, z, view);
+      // A zone out of sight is not drawn at all: its things stay as they are.
+      if (seen && !inSight(thing.zones)) continue;
+      let on = !seen;
+      if (seen) {
+        if (thing.carried) follow(thing.parts[0], thing.carried, thing.drawn.matrixWorld);
+        for (let i = 0; i < thing.parts.length && !on; i++) on = inView(thing.parts[i], this.edges, seen, eye, view);
+      }
       if (on === thing.on) continue;
       thing.on = on;
       // Off the camera's layer, which leaves the scene's own tree and the thing's own `visible` alone.
@@ -301,7 +332,13 @@ function valuesOf(attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute
   return out;
 }
 
-const cellOf = (x: number, z: number): number => (Math.floor(x / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512;
+/**
+ * The plan square a triangle's middle is in. One wider than a square is put with the others like it: a
+ * single deck plate as wide as the room, counted into a square, made that square as wide as the room, and
+ * the three thousand small triangles in it were drawn wherever the plate was.
+ */
+const WIDE = -1;
+const cellOf = (box: THREE.Box3): number => (box.max.x - box.min.x > CELL || box.max.z - box.min.z > CELL ? WIDE : (Math.floor((box.min.x + box.max.x) / 2 / CELL) + 512) * 1024 + Math.floor((box.min.z + box.max.z) / 2 / CELL) + 512);
 
 /** Whether a mesh can be merged: drawn, solid, one material, and never moved or looked up again. */
 function isStatic(mesh: THREE.Mesh, noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, root: THREE.Object3D): boolean {
@@ -316,19 +353,15 @@ function isStatic(mesh: THREE.Mesh, noMerge: Set<THREE.Object3D>, floors: Set<TH
 }
 
 /**
- * Sorts a stretch of a triangle list by the plan square each triangle's middle is in.
+ * Sorts a stretch of a triangle list by the plan square each triangle is in.
  * @returns each square's stretch as [start, length]
  */
 function sortByCell(all: Uint16Array | Uint32Array, position: THREE.BufferAttribute, start: number, count: number): [number, number][] {
   const cells = new Map<number, number[]>();
   for (let i = start; i < start + count; i += 3) {
-    let x = 0;
-    let z = 0;
-    for (let k = 0; k < 3; k++) {
-      x += position.getX(all[i + k]) / 3;
-      z += position.getZ(all[i + k]) / 3;
-    }
-    const key = cellOf(x, z);
+    _box.makeEmpty();
+    for (let k = 0; k < 3; k++) _box.expandByPoint(_corner.fromBufferAttribute(position, all[i + k]));
+    const key = cellOf(_box);
     const list = cells.get(key);
     if (list) list.push(all[i], all[i + 1], all[i + 2]);
     else cells.set(key, [all[i], all[i + 1], all[i + 2]]);
@@ -343,18 +376,63 @@ function sortByCell(all: Uint16Array | Uint32Array, position: THREE.BufferAttrib
   return out;
 }
 
-/** A stretch of a triangle list as a part: its plan box and the ball around it. */
-function runOf(all: Uint16Array | Uint32Array, position: THREE.BufferAttribute, start: number, count: number, zones: ZoneId[]): Run {
+/** A stretch of a triangle list as a part. */
+function runOf(all: Uint16Array | Uint32Array, position: THREE.BufferAttribute, start: number, count: number, zones: ZoneId[], within: number): Run {
   _box.makeEmpty();
   for (let i = start; i < start + count; i++) _box.expandByPoint(_corner.fromBufferAttribute(position, all[i]));
-  return { zones, x0: _box.min.x, x1: _box.max.x, z0: _box.min.z, z1: _box.max.z, enclosed: enclosed(zones, _box), ball: _box.getBoundingSphere(new THREE.Sphere()), on: true, start, count };
+  return { ...partOf(_box, zones, within), box: _box.clone().expandByScalar(VIEW_MARGIN), on: true, start, count };
 }
 
-/** Whether a box is clear of the walls of the one zone it belongs to. A door between two zones never is. */
-function enclosed(zones: ZoneId[], box: THREE.Box3): boolean {
-  if (zones.length !== 1) return false;
+const partOf = ({ min, max }: THREE.Box3, zones: ZoneId[], within: number): Part => ({ zones, within, x0: min.x, x1: max.x, y0: min.y, z0: min.z, z1: max.z, walls: wallsOf(zones, min, max), box: null });
+
+/** The ball three.js knows a thing by, in the thing's own space. An instanced mesh's own holds every copy; its geometry's holds only the one shape. */
+function ballOf(thing: THREE.Mesh): THREE.Sphere {
+  const whole = (thing as THREE.InstancedMesh).isInstancedMesh ? (thing as THREE.InstancedMesh) : thing.geometry;
+  if (!whole.boundingSphere) whole.computeBoundingSphere();
+  return whole.boundingSphere!.clone();
+}
+
+/** Moves a part to where the thing it stands for has gone. */
+function follow(part: Part, carried: THREE.Sphere, to: THREE.Matrix4): void {
+  const { center, radius } = _ball.copy(carried).applyMatrix4(to);
+  const reach = radius + LAG;
+  part.x0 = center.x - reach;
+  part.x1 = center.x + reach;
+  part.y0 = center.y - reach;
+  part.z0 = center.z - reach;
+  part.z1 = center.z + reach;
+}
+
+/**
+ * Where a thing that stands still is, plan square by plan square: a box round the triangles in each. Most
+ * of the Watch Room's things are as wide as the room and nowhere near filling it.
+ */
+function squaresOf(mesh: THREE.Mesh): THREE.Box3[] {
+  const squares = new Map<number, THREE.Box3>();
+  const geo = mesh.geometry;
+  const position = geo.getAttribute('position');
+  const index = geo.getIndex();
+  const end = triangles(geo) * 3;
+  for (let i = 0; i < end; i += 3) {
+    _box.makeEmpty();
+    for (let k = 0; k < 3; k++) _box.expandByPoint(_corner.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(mesh.matrixWorld));
+    const key = cellOf(_box);
+    const square = squares.get(key);
+    if (square) square.union(_box);
+    else squares.set(key, _box.clone());
+  }
+  return [...squares.values()];
+}
+
+/** The walls a box reaches of the one zone it belongs to; ALWAYS for what runs on into another; none for a door between two. */
+function wallsOf(zones: ZoneId[], min: THREE.Vector3, max: THREE.Vector3): number {
+  if (zones.length !== 1) return 0;
   const zone = ZONES[zones[0]];
-  return box.min.x > zone.x0 + WALL_CLEAR && box.max.x < zone.x1 - WALL_CLEAR && box.min.z > zone.z0 + WALL_CLEAR && box.max.z < zone.z1 - WALL_CLEAR;
+  for (const id of ZONE_IDS) {
+    const other = ZONES[id];
+    if (other !== zone && max.x > other.x0 + RUNS_ON && min.x < other.x1 - RUNS_ON && max.z > other.z0 + RUNS_ON && min.z < other.z1 - RUNS_ON) return ALWAYS;
+  }
+  return (min.x <= zone.x0 + WALL_CLEAR ? 1 : 0) | (max.x >= zone.x1 - WALL_CLEAR ? 2 : 0) | (min.z <= zone.z0 + WALL_CLEAR ? 4 : 0) | (max.z >= zone.z1 - WALL_CLEAR ? 8 : 0);
 }
 
 /** Rewrites a merged mesh's index list with the parts in view, closed up, and sends it to the graphics card. */
@@ -374,20 +452,30 @@ function list(merged: Merged): void {
   merged.index.needsUpdate = true;
 }
 
-function inView(part: Part, edges: Map<ZoneId, Edges> | null, x: number, z: number, view: THREE.Frustum): boolean {
-  if (edges === null) return true;
-  let seen = false;
-  for (const zone of part.zones) seen ||= edges.has(zone);
-  if (!seen) return false;
-  if (part.ball) {
-    _ball.copy(part.ball).radius += VIEW_MARGIN;
-    if (!view.intersectsSphere(_ball)) return false;
-  }
+function inView(part: Part, edges: Map<ZoneId, Edges>, seen: Seen, eye: { readonly x: number; readonly y: number; readonly z: number }, view: THREE.Frustum): boolean {
+  const { x, y, z } = eye;
+  if (part.within < Infinity && Math.hypot(Math.max(part.x0 - x, 0, x - part.x1), Math.max(part.z0 - z, 0, z - part.z1)) > part.within) return false;
+  if (part.box && !view.intersectsBox(part.box)) return false;
   for (const zone of part.zones) {
     const window = edges.get(zone);
-    if (window === null || (window && (!part.enclosed || inWindow(part, window, x, z)))) return true;
+    if (window === undefined) continue;
+    if (window === null || (part.walls & (ALWAYS | seen.entries.get(zone)!)) !== 0) return true;
+    if (inWindow(part, window, x, z) && underHead(part, seen.tops.get(zone)!, x, y, z)) return true;
   }
   return false;
+}
+
+/**
+ * Whether any of a part is low enough to show under the head of the opening its zone is seen through:
+ * `top` is the rise per metre, in plan, of the line from the eye that clears it. The part's lowest point
+ * is tried where that line is highest over it: at its far side, or its near side for a line that falls.
+ */
+function underHead(part: Part, top: number, x: number, y: number, z: number): boolean {
+  const rise = part.y0 - y;
+  if (top > 0 && rise <= 0) return true;
+  if (top === Infinity) return true;
+  const reach = top > 0 ? Math.hypot(Math.max(x - part.x0, part.x1 - x), Math.max(z - part.z0, part.z1 - z)) : Math.hypot(Math.max(part.x0 - x, 0, x - part.x1), Math.max(part.z0 - z, 0, z - part.z1));
+  return rise <= top * reach;
 }
 
 /**

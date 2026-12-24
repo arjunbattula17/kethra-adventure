@@ -4,25 +4,29 @@
 // that. From every zone, at every bearing and three tilts, one frame is drawn twice in the same
 // instant, once as the game draws it and once with every part of every zone in sight switched on
 // (what the other tiers draw: whole zones, by ZoneSight), and the two must be the same picture.
-// It fails if any view differs by more than CRACK pixels, or if the merge is not there.
+// It fails if in any view a patch of 3 x 3 pixels differs, or more than CRACK pixels in all, or if the
+// merge is not there.
 //
-// Why not zero: where two wall or ceiling panels of the kit meet there is, in places, a hairline
-// gap one pixel wide, and the room behind shows through it as a single pixel when that room is
-// drawn whole. That room's part behind the gap is not in view through any doorway, so here it is
-// left out and the pixel is the dark behind the wall instead. 1 to 3 such pixels were found in 5 of
-// the 22 spots (2026-12-12). Anything a doorway shows is far more than that: before the rule that
-// keeps parts touching a wall, a door frame left out was 100 to 1,400 pixels.
+// Why not a single pixel: where two wall or ceiling panels of the kit meet there is, in places, a
+// hairline gap one pixel wide, and the room behind shows through it as a dotted line when that room is
+// drawn whole. That room's part behind the gap is not in view through any doorway, so here it is left
+// out and the line is the dark behind the wall instead: 1 to 3 pixels in 5 of 22 spots (2026-12-12), and
+// up to 35 strung along a ceiling's edge in 2 of 43 once what is above a doorway's head was left out too
+// (2026-12-24). Anything a doorway shows is a patch, and mostly far bigger: before the rule that keeps
+// parts touching a wall, a door frame left out was 100 to 1,400 pixels.
 //
 // Both ways the ship gets to that tier are tried: built for it (?tier=low), and built for Quality
-// then brought down (what the start-up benchmark does on a slow machine).
+// then brought down (what the start-up benchmark does on a slow machine). `built` or `brought-down`
+// tries one of them, and `1/3` the first of every three places, so that parts can be run side by side:
+// together they are over 5,000 pictures.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/test-low-merge.mjs
+//   node tools/test-low-merge.mjs [built | brought-down] [1/3]
 import { chromium } from 'playwright';
 import { WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
-/** Where to stand: every zone, the doorways the Watch Room is seen through, and the middle of the big rooms. */
+/** Where to stand (and how high, if not on the deck): every zone, the doorways the Watch Room is seen through, the middle of the big rooms. */
 const SPOTS = {
   'the wake spot': [WAKE_SPOT.x, WAKE_SPOT.z],
   'the Watch Room, fore': [0, 1.5],
@@ -32,6 +36,11 @@ const SPOTS = {
   'entering the Commons': [-3.2, 13.5],
   'the Commons, middle': [-13.2, 30],
   'the Commons, fore': [-15.2, 14],
+  'the arcade cabinet': [-4.2, 28.2],
+  'the Commons, by the water station': [-4, 31.5],
+  'the Commons, middle, starboard': [-8.4, 28.8],
+  'the Commons, aft port corner': [-23.5, 34.5],
+  'the Commons, by the aft doorway': [-12.4, 34.8],
   'the fore spine': [-15.2, 8],
   'the fore corridor': [-15.2, 2],
   'the fore corridor, port end': [-29.2, 2],
@@ -43,14 +52,27 @@ const SPOTS = {
   'the hold': [-15.2, 60],
   'the port engine room': [-25.2, 58],
   'the starboard engine room': [-5.2, 58],
+  'the port engine’s far walkway': [-36.5, 58],
+  'the port engine’s catwalk': [-33.9, 58, 4.72],
   'the port link': [-25.2, 70],
   'the starboard link': [-5.2, 70],
   'the drive core': [-15.2, 70],
+  // Behind the doors that open by themselves: just inside each, where the hallway shows as well, and further in.
+  'the Med Bay, at its door': [-18.4, 44],
+  'the Med Bay, middle': [-24.5, 44.5],
+  Security: [-11.8, 44],
+  'the Staff Room': [0.2, 17],
+  'the Crew Quarters': [-26.6, 30.2],
+  'a cabin': [-32.2, 33.4],
+  'the Survey Office': [0.2, 26],
+  'Life Support': [-34.6, 14],
+  Comms: [-34.6, 2],
+  'the Deflectors': [-11.2, 5.4],
 };
 const BEARINGS = 24;
 const TILTS = [0, -0.5, 0.5];
-/** The most pixels of a 1024 x 576 view that may differ: hairline gaps between panels (see above). */
-const CRACK = 4;
+/** The most pixels of a 1024 x 576 view that may differ, all of them in hairlines: gaps between panels (see above). */
+const CRACK = 48;
 
 let failed = 0;
 function check(name, ok, detail = '') {
@@ -63,7 +85,11 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
 
-for (const [how, tier] of [['built for the Performance tier', 'low'], ['built for Quality, then brought down', 'high']]) {
+const [part, parts] = (process.argv[3] ?? '1/1').split('/').map(Number);
+const HERE = Object.entries(SPOTS).filter((_, i) => i % parts === part - 1);
+
+const WAYS = { built: ['built for the Performance tier', 'low'], 'brought-down': ['built for Quality, then brought down', 'high'] };
+for (const [how, tier] of WAYS[process.argv[2]] ? [WAYS[process.argv[2]]] : Object.values(WAYS)) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1 });
   await page.goto(`${BASE}?beat=pilot&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 240000, polling: 250 });
@@ -71,7 +97,11 @@ for (const [how, tier] of [['built for the Performance tier', 'low'], ['built fo
   // arrives, and a material whose program is not ready yet is not drawn: two pictures taken then
   // differ by what finished compiling in between.
   await page.waitForTimeout(6000);
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 600000, polling: 500 });
+  // On a slow machine that is minutes, and five with no key pressed play the secret ending (IdleWatch.ts).
+  while (await page.evaluate(() => window.__DEBUG__.engine.preparing !== 0)) {
+    await page.keyboard.press('ShiftLeft');
+    await page.waitForTimeout(2000);
+  }
   if (tier !== 'low') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().adaptToTier('low'));
   const merge = await page.evaluate(() => {
     const merge = window.__DEBUG__.engine.getCurrentScene().lowMerge;
@@ -86,14 +116,16 @@ for (const [how, tier] of [['built for the Performance tier', 'low'], ['built fo
   let views = 0;
   let leftOut = 0;
   const wrong = [];
-  for (const [name, [x, z]] of Object.entries(SPOTS)) {
-    const r = await page.evaluate(async ({ x, z, bearings, tilts, crack }) => {
+  for (const [name, [x, z, y = 0]] of HERE) {
+    // Five minutes with no key pressed plays the secret ending (IdleWatch.ts), and this takes longer.
+    await page.keyboard.press('ShiftLeft');
+    const r = await page.evaluate(async ({ x, y, z, bearings, tilts, crack }) => {
       const engine = window.__DEBUG__.engine;
       const scene = engine.getCurrentScene();
       const renderer = engine.renderer;
       const gl = renderer.getContext();
       const frame = () => new Promise((res) => requestAnimationFrame(res));
-      scene.player.rig.position.set(x, 0, z);
+      scene.player.rig.position.set(x, y, z);
       await frame();
       await frame();
       const w = gl.drawingBufferWidth;
@@ -117,6 +149,7 @@ for (const [how, tier] of [['built for the Performance tier', 'low'], ['built fo
       };
       const asDrawn = new Uint8Array(w * h * 4);
       const everything = new Uint8Array(w * h * 4);
+      const other = new Uint8Array(w * h);
       const merge = scene.lowMerge;
       const out = { views: 0, leftOut: 0, most: 0, wrong: [] };
       for (const tilt of tilts) {
@@ -130,21 +163,24 @@ for (const [how, tier] of [['built for the Performance tier', 'low'], ['built fo
           for (const merged of merge.merged) for (const run of merged.runs) if (!run.on) off++;
           for (const thing of merge.loose) if (!thing.on) off++;
           draw(asDrawn);
-          // Every zone in sight seen all round, and a view that holds everything.
+          // Every zone in sight seen all round, and a view that holds everything. From where the eye is:
+          // the small parts of a room meant to be seen from near by (an owner's `within`) go by distance.
           const whole = new Map([...scene.sight.windows.keys()].map((zone) => [zone, [-Math.PI, Math.PI]]));
-          merge.update(whole, 0, 0, 0, { intersectsSphere: () => true });
+          merge.update({ windows: whole, tops: new Map(), entries: new Map() }, scene.camera.getWorldPosition(scene.camera.position.clone()), 0, { intersectsBox: () => true });
           draw(everything);
           let differ = 0;
-          for (let p = 0; p < asDrawn.length; p += 4) if (asDrawn[p] !== everything[p] || asDrawn[p + 1] !== everything[p + 1] || asDrawn[p + 2] !== everything[p + 2]) differ++;
+          for (let p = 0; p < asDrawn.length; p += 4) differ += other[p / 4] = asDrawn[p] !== everything[p] || asDrawn[p + 1] !== everything[p + 1] || asDrawn[p + 2] !== everything[p + 2] ? 1 : 0;
+          let patch = false;
+          if (differ >= 9) for (let i = w + 1; i < other.length - w - 1 && !patch; i++) patch = other[i] === 1 && [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1].every((d) => other[i + d] === 1);
           out.views++;
           out.leftOut += off;
           out.most = Math.max(out.most, differ);
-          if (differ > crack) out.wrong.push(`bearing ${Math.round((i / bearings) * 360)}, tilt ${tilt}: ${differ} pixels differ`);
+          if (patch || differ > crack) out.wrong.push(`bearing ${Math.round((i / bearings) * 360)}, tilt ${tilt}: ${differ} pixels differ${patch ? ', in a patch' : ''}`);
         }
       }
       scene.player.pitch = 0;
       return out;
-    }, { x, z, bearings: BEARINGS, tilts: TILTS, crack: CRACK });
+    }, { x, y, z, bearings: BEARINGS, tilts: TILTS, crack: CRACK });
     views += r.views;
     leftOut += r.leftOut;
     check(`${how}: from ${name}, every view is the same picture with the parts out of view left out as with its zones drawn whole (most pixels differing in a view: ${r.most})`, r.wrong.length === 0, r.wrong.slice(0, 4).join(' | '));

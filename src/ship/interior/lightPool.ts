@@ -64,7 +64,7 @@ export class LightPool {
           }
         }
       } else if (s.fixture) s.level = Math.min(1, s.level + dt * FADE_PER_SECOND);
-      s.light.intensity = s.fixture ? s.fixture.intensity * s.level * this.gain : 0;
+      s.light.intensity = s.fixture ? s.fixture.intensity * s.level * (s.fixture.own ? 1 : this.gain) : 0;
     }
   }
 
@@ -85,7 +85,7 @@ export class LightPool {
         s.light.color.setHex(s.fixture.color);
         s.light.distance = s.fixture.distance;
       }
-      s.light.intensity = s.fixture ? s.fixture.intensity * this.gain : 0;
+      s.light.intensity = s.fixture ? s.fixture.intensity * (s.fixture.own ? 1 : this.gain) : 0;
     }
   }
 
@@ -94,7 +94,8 @@ export class LightPool {
     const wanted: { f: Fixture; d: number }[] = [];
     for (const f of this.fixtures) {
       if (!visible.has(f.zone)) continue;
-      const d = (f.x - x) ** 2 + (f.y - y) ** 2 * 0.25 + (f.z - z) ** 2;
+      const far = (f.x - x) ** 2 + (f.y - y) ** 2 * 0.25 + (f.z - z) ** 2;
+      const d = f.keep ? Math.max(0, Math.sqrt(far) - f.keep) ** 2 : far;
       if (wanted.length < this.slots.length) wanted.push({ f, d });
       else {
         let worst = 0;

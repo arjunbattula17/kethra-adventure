@@ -1,0 +1,188 @@
+{
+ "before": {
+  "watch": {
+   "per": 2.14,
+   "empty": 18,
+   "count": 36,
+   "area": 168.4,
+   "verdict": "ok"
+  },
+  "commons": {
+   "per": 2.52,
+   "empty": 60,
+   "count": 145,
+   "area": 576,
+   "verdict": "THIN"
+  },
+  "bridge": {
+   "per": 0.83,
+   "empty": 47.5,
+   "count": 16,
+   "area": 192,
+   "verdict": "THIN"
+  },
+  "turret": {
+   "per": 0.73,
+   "empty": 40.2,
+   "count": 7,
+   "area": 96.0,
+   "verdict": "THIN"
+  },
+  "electrical": {
+   "per": 0.94,
+   "empty": 27,
+   "count": 9,
+   "area": 96.0,
+   "verdict": "THIN"
+  },
+  "cargo": {
+   "per": 1.05,
+   "empty": 15,
+   "count": 27,
+   "area": 256,
+   "verdict": "THIN"
+  },
+  "portEngine": {
+   "per": 0.26,
+   "empty": 4,
+   "count": 5,
+   "area": 192.0,
+   "verdict": "THIN"
+  },
+  "stbdEngine": {
+   "per": 0.26,
+   "empty": 4,
+   "count": 5,
+   "area": 192,
+   "verdict": "THIN"
+  },
+  "driveCore": {
+   "per": 2.45,
+   "empty": 20.1,
+   "count": 47,
+   "area": 192,
+   "verdict": "ok"
+  }
+ },
+ "after": {
+  "watch": {
+   "per": 2.14,
+   "empty": 18,
+   "count": 36,
+   "area": 168.4,
+   "verdict": "ok"
+  },
+  "commons": {
+   "per": 2.59,
+   "empty": 24.8,
+   "count": 149,
+   "area": 576,
+   "verdict": "ok"
+  },
+  "bridge": {
+   "per": 1.51,
+   "empty": 16.9,
+   "count": 29,
+   "area": 192,
+   "verdict": "ok"
+  },
+  "turret": {
+   "per": 1.87,
+   "empty": 16.5,
+   "count": 18,
+   "area": 96.0,
+   "verdict": "ok"
+  },
+  "electrical": {
+   "per": 1.56,
+   "empty": 10.1,
+   "count": 15,
+   "area": 96.0,
+   "verdict": "ok"
+  },
+  "cargo": {
+   "per": 1.52,
+   "empty": 13.8,
+   "count": 39,
+   "area": 256,
+   "verdict": "ok"
+  },
+  "portEngine": {
+   "per": 1.93,
+   "empty": 7.3,
+   "count": 37,
+   "area": 192.0,
+   "verdict": "ok"
+  },
+  "stbdEngine": {
+   "per": 1.93,
+   "empty": 7.3,
+   "count": 37,
+   "area": 192,
+   "verdict": "ok"
+  },
+  "driveCore": {
+   "per": 2.45,
+   "empty": 20.1,
+   "count": 47,
+   "area": 192,
+   "verdict": "ok"
+  },
+  "medBay": {
+   "per": 1.85,
+   "empty": 20.2,
+   "count": 31,
+   "area": 168,
+   "verdict": "ok"
+  },
+  "security": {
+   "per": 1.77,
+   "empty": 14.6,
+   "count": 17,
+   "area": 96,
+   "verdict": "ok"
+  },
+  "staffRoom": {
+   "per": 2.25,
+   "empty": 14.4,
+   "count": 27,
+   "area": 120,
+   "verdict": "ok"
+  },
+  "crewQuarters": {
+   "per": 2.05,
+   "empty": 25.4,
+   "count": 23,
+   "area": 112.0,
+   "verdict": "ok"
+  },
+  "survey": {
+   "per": 1.75,
+   "empty": 22.3,
+   "count": 21,
+   "area": 120,
+   "verdict": "ok"
+  },
+  "lifeSupport": {
+   "per": 1.77,
+   "empty": 8,
+   "count": 17,
+   "area": 96,
+   "verdict": "ok"
+  },
+  "comms": {
+   "per": 1.88,
+   "empty": 13.1,
+   "count": 12,
+   "area": 64,
+   "verdict": "ok"
+  },
+  "deflectors": {
+   "per": 2.73,
+   "empty": 9.8,
+   "count": 14,
+   "area": 51.2,
+   "verdict": "ok"
+  }
+ }
+}

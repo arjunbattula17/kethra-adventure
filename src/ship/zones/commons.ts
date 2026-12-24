@@ -7,6 +7,7 @@ import type { ZoneBuild } from '../interior/zoneKit';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { motion } from '../../motion';
 import { t } from '../../content/strings';
+import { dressCommons } from './dressing';
 import type { StringKey } from '../../content/strings';
 import type { ArcadeCabinet } from './arcadeCabinet';
 
@@ -134,6 +135,7 @@ export async function buildCommons(z: ZoneBuild): Promise<{ column: StatusColumn
   noticeCorner(z, loose);
   signs(z);
   overhead(z);
+  dressCommons(z);
   // In a chunk of its own, fetched here behind the ship's loading cover: not part of the first download.
   const { buildArcadeCabinet } = await import('./arcadeCabinet');
   const arcade = buildArcadeCabinet(z);
@@ -436,7 +438,8 @@ async function lockers(z: ZoneBuild, loose: Loose): Promise<void> {
   const { kit, group, colliders, zone: r } = z;
   const { m, dark } = kit;
   const w = wallLines(r).w;
-  const COUNT = 14;
+  // As many as fit between the door to the crew's quarters and the aft wall.
+  const COUNT = 7;
   const WIDE = 0.6;
   const hi = r.z1 - SKIN;
   const lo = hi - COUNT * WIDE;
@@ -464,7 +467,7 @@ async function lockers(z: ZoneBuild, loose: Loose): Promise<void> {
   many(group, wallBox(w, 0.16, 0.05, 0.008, [1, 1]), kit.paint, tags);
 
   // One left open, a jacket still on its hook.
-  const open = lo + 5.5 * WIDE;
+  const open = lo + 2.5 * WIDE;
   put(wallBox(w, 0.54, 1.8, 0.012, [1, 1]), dark, open, 1.05, 0.558);
   put(wallBox(w, 0.36, 0.62, 0.05, [1, 1]), loose.cloth, open, 1.35, 0.59);
   const leaf = new THREE.Group();
@@ -473,7 +476,7 @@ async function lockers(z: ZoneBuild, loose: Loose): Promise<void> {
   group.add(leaf);
   block(leaf, metricBox(0.02, 1.84, 0.58, [1, 1]), m.panel, 0, 1.05, 0.29);
 
-  const name = wallPoint(w, 30, 2.5, 0.012);
+  const name = wallPoint(w, mid, 2.5, 0.012);
   stencil(group, t('sign.commons.lockers'), 2.4, name.x, name.y, name.z, wallFacing(w));
   const c0 = wallPoint(w, lo, 0, 0);
   const c1 = wallPoint(w, hi, 0, 0.58);
@@ -481,15 +484,14 @@ async function lockers(z: ZoneBuild, loose: Loose): Promise<void> {
 
   // A changing bench in front, bolted down, and kit stowed on top.
   const bx = c1.x + 1.35;
-  block(group, metricBox(0.4, 0.05, 4.2, [1, 1]), m.rail, bx, 0.46, mid);
-  many(group, metricBox(0.3, 0.44, 0.06, [1, 1]), dark, [-1.8, 0, 1.8].map((dz): Point => [bx, 0.22, mid + dz]));
-  block(group, metricBox(0.3, 0.06, 0.22, [1, 1]), loose.cloth, bx, 0.515, mid - 1.2).rotation.y = 0.2;
-  many(group, new THREE.BoxGeometry(0.28, 0.2, 0.11), dark, [[bx - 0.05, 0.1, mid + 0.7], [bx - 0.02, 0.1, mid + 0.85]]);
-  colliders.push(box3(bx - 0.22, 0, mid - 2.1, bx + 0.22, 0.5, mid + 2.1));
+  block(group, metricBox(0.4, 0.05, 2.6, [1, 1]), m.rail, bx, 0.46, mid);
+  many(group, metricBox(0.3, 0.44, 0.06, [1, 1]), dark, [-1.1, 0, 1.1].map((dz): Point => [bx, 0.22, mid + dz]));
+  block(group, metricBox(0.3, 0.06, 0.22, [1, 1]), loose.cloth, bx, 0.515, mid - 0.8).rotation.y = 0.2;
+  many(group, new THREE.BoxGeometry(0.28, 0.2, 0.11), dark, [[bx - 0.05, 0.1, mid + 0.5], [bx - 0.02, 0.1, mid + 0.65]]);
+  colliders.push(box3(bx - 0.22, 0, mid - 1.3, bx + 0.22, 0.5, mid + 1.3));
   await Promise.all([
-    place(group, 'Prop_Crate3', c0.x + 0.3, 2.29, lo + 1.0, 0.2, 0.5),
-    place(group, 'Prop_Crate3', c0.x + 0.3, 2.29, lo + 1.7, -0.1, 0.5),
-    place(group, 'Prop_Crate3', c0.x + 0.3, 2.29, hi - 2.2, 0.4, 0.5),
+    place(group, 'Prop_Crate3', c0.x + 0.3, 2.29, lo + 0.45, 0.2, 0.5),
+    place(group, 'Prop_Crate3', c0.x + 0.3, 2.29, hi - 0.45, 0.4, 0.5),
   ]);
 }
 
@@ -574,6 +576,8 @@ function signs(z: ZoneBuild): void {
   deck('room.electrical', W + 2.3, 22, Math.PI / 2);
   deck('room.cargo', CENTRELINE_X, S - 2.3, Math.PI);
   deck('room.survey', E - 2.3, 26, -Math.PI / 2);
+  deck('room.staffRoom', E - 2.3, 17, -Math.PI / 2);
+  deck('room.crewQuarters', W + 2.3, 30.2, Math.PI / 2);
   extinguisher(z, W, 19.5, 1, 0);
 }
 
