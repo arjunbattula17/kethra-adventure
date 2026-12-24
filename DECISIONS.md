@@ -2026,26 +2026,31 @@ screen model as the player's main ship instead." Until now the title and the end
 (`galaxy/title/titleShip.ts`, D-37, D-50) and the opening another (`galaxy/shipHull.ts`, a small grey
 freighter with a long spine and four engine pods).
 
-**What changed.**
+**What changed.** Pictured in `docs/screens/one-ship/title-opening-ending.jpg`.
 - **The opening** (`galaxy/IntroScene.ts`) builds the title's ship, with the same function. The old hull's
   file is deleted; nothing else in the game used it.
 - **It is lit as on the title**, by its own shader in the title's colours: a key and a rim from a star
   behind it, a cool fill from our side. The scene has no lights any more. The white sky floods the hull
   from every side and leaves it under another star, the light changing side while the picture is white.
 - **Every beat falls on something this hull has.** Its lamps and boosters run and die; the port beacon
-  blinks from its blade tower; amber sweeps its lamps from bow to stern; its engine chambers warm; a
-  light settles in its bridge; its boosters cough three times. When each happens, the four lines, the
-  sounds and the skip are as they were.
+  blinks from its blade tower; amber sweeps its lamps from bow to stern; a faint flame gathers at its
+  boosters; a light settles in its bridge; the boosters cough three times. When each happens, the four
+  lines, the sounds and the skip are as they were. Its launch tubes, which as built glow with the engines,
+  stay dark on emergency power: they face the camera, and their flash hid the coughs. Its exhaust runs on
+  a clock of its own, so it burns on while the story waits for the interior to be built.
 - **Size, way and camera.** It is flown at 0.72 of its built size, as in the ending: 8.7 long, 7.5
   across the fins, 3.3 tall. Nose first, along its own long axis. The camera starts behind the ship and
   above it, as on the title but on its other side, runs along the flank with the whole ship in the
-  picture, and goes in to the bridge. The stars that stream past keep clear of the fins.
-- **The hull's shader** has three more controls, at rest on the title: a front the lamps come on behind,
-  the colour of its marker lamps, and light spilling from the bridge. The title's ship is drawn as before
-  to the last byte, cruising and under thrust.
-- **The ending** flew this ship already, in a dimmer and bluer light of its own. It has the title's
-  colours too; how dark each ending lies, its lamps, engines and beacons are as they were. The two
-  beacons are one piece of code for both scenes (`galaxy/shipBeacons.ts`).
+  picture, and goes in to the bridge. It looks a little under the ship, which so stays clear of the
+  caption until then. The stars that stream past keep clear of the fins.
+- **The hull's shader** has four more controls, at rest on the title: a front the lamps come on behind,
+  the colour of its marker lamps, light spilling from the bridge, and how much of the engines' glow the
+  launch tubes share. The title's ship is drawn as before to the last byte, cruising and under thrust.
+- **The ending** flew this ship already, in a dimmer and bluer light of its own, from our side. It has the
+  title's colours now, and its key comes from above and beyond the ship, as on the title, so the flank
+  toward us lies in the shade its lamps need: 60 of 255 under decks at 148, and on the title 68 under
+  144. How far each ending is dimmed, its lamps, engines and beacons are as they were. The two beacons
+  are one piece of code for both scenes (`galaxy/shipBeacons.ts`).
 - **Two screens in the Watch Room** (HULL DIAGNOSTIC on the console, HULL on the hanging array) drew
   outlines that were no ship's. Both draw this one from above, from a plan traced off the model
   (`galaxy/title/shipPlan.ts`).
@@ -2071,9 +2076,9 @@ collision, interaction point or route aboard depends on the hull.
 **Tests** (this sandbox, software renderer):
 | Check | Result |
 |---|---|
-| `node tools/test-ship.mjs` (new; the real game in a browser, three sections) | all passed: the opening and the ending fly the title's model, vertex for vertex; every beat of the opening falls where the hull has a lamp, a beacon or an engine; Continue and Restart from checkpoint show no ship from outside; the screens' outline is this hull's, 98% the same. On the build from before it stops at the second check |
+| `node tools/test-ship.mjs` (new; the real game in a browser, three sections) | all passed. The opening and the ending fly the title's model, vertex for vertex; photographed alone, from one place and in one light, it is the same picture on the title, in the opening and in the ending (1 pixel of 20,258 differs). Every beat of the opening shows in the picture, judged by drawing the frame with and without that light. Continue and Restart from checkpoint show no ship from outside. The two screens are painted with this hull's outline, 98% the same as the hull from above. The title's ship is held to the one the owner chose, by its triangles and a small portrait taken from the game before this change. On that game the test reports that the opening flies another model. In review the game was broken on purpose in twenty ways, most of which the first version of this test let through; this one catches each |
 | `npx tsc --noEmit -p .`, `npm run build` | clean |
-| `test-hidden` (two new rows: the old hull and its stencils are not in the build), `test-title`, `pixel-ops-check` | all passed |
+| `test-hidden` (three new rows: the old hull, its stencils and the vessel outside the window are not in the build), `test-title`, `smoke`, `pixel-ops-check`, `test-orion` | all passed |
 | `test-wake-flow` (the whole story, opening to end screen), `test-opening-skip` | 108 and 14 pass; one check fails in each, "no console warning", on the software renderer's own messages, as it does on the build before |
 
 **Performance** (`docs/PERF_LOG.md`, 2026-12-24). The opening takes 12 draw calls a frame on the
@@ -2082,5 +2087,9 @@ compiled after its first frame. Building it takes about half as long here as it 
 
 **Remaining.**
 - Frame times on a real GPU have not been taken for the opening since 2026-09-24.
+- On the Balanced and Performance tiers, which draw without multisampling, the thinnest lamps (the near
+  fin's edge, one at the bow) shimmer a little as the camera closes in, from 16.5 s. The title's ship does
+  the same there against a dark sky. Fading a lamp as it turns edge-on was tried and made no difference.
+- On a 4:3 screen the near wing tip leaves the picture at 10 s, before the push in.
 - **To undo:** revert the commits of 2026-12-24 that name D-57 or the ship; the old hull is also on
   `archive/full-game`.

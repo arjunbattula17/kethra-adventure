@@ -38,6 +38,12 @@ brighter light; that the small vessel outside the window goes.
   the title it did not look like the same ship.
 - Its first camera path had the engines' three coughs at the edge of the frame, and its first light put a
   glare over the bridge's windows in the last picture. Both showed only in pictures of the running game.
+- Its second camera path let the ship's near fin slide behind the caption, with empty sky above the ship.
+- When the engines coughed, the launch tubes on the ship's side flashed brighter than the engines did.
+- It gave the ending the title's colours, and left the light coming from the wrong side.
+- Its first test for all this could be passed by a ship at half its size, or black, or flying backwards,
+  and by the old ship coming back halfway. A reviewer set to break the game on purpose showed it, in
+  twenty ways, and the test was rewritten until it caught every one.
 
 **What the team must be able to explain**
 - How the light sweeps along the ship: one number moves from bow to stern, and the shader compares each

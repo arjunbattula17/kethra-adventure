@@ -41,12 +41,12 @@ The clock starts on the scene's first frame (see *Loading* below).
 
 | t | Beat | Picture | Text (one line at a time) |
 |---|------|---------|---------------------------|
-| 0.0 → 1.6 | anticipation | A star's light and a fill from our side find the running ship: blue-white lamps, engines burning, blinking beacons, stars streaming past. Camera begins one continuous Catmull-Rom move from the wide stern quarter, the title's own view of the ship (easeInOutSine over the whole 20.5 s). | |
+| 0.0 → 1.6 | anticipation | A star's light and a fill from our side find the running ship: blue-white lamps, engines burning, blinking beacons, stars streaming past. Camera begins one continuous Catmull-Rom move from behind the ship and above it, the title's view from its other side (easeInOutSine over the whole 20.5 s). It looks a little under the ship, which stays clear of the caption until the push in. | |
 | 0.6 → 5.1 | background | Slow truck past the running ship; dust parallax | "Day 23 past the Kessic Drift, hunting lost ships." |
 | 6.4 → 8.8 | **the white sky** | Pale shell swells behind the ship (rise 0.5 s easeOut, hold 0.3 s, fall 1.6 s), light from every side floods the hull, and every system stutters out under it | |
 | 6.55 → 11.05 | event | The dead hull drifts, lit only by a star | "Then the sky went white. The Wren went dark." |
 | 11.05 | first sign of life | Port beacon's first blink + low tone | |
-| 11.3 → 16.1 | status | 11.7 amber emergency front sweeps the lamps bow to stern (easeInOutSine, 2.6 s); 13.6 engine chambers warm + hum; 14.4 light in the bridge (easeInOutSine, 1.9 s); **15.35 engines cough three times and die**, just as the reader reaches "No engines" | "Emergency power only. No engines, no charts, no familiar stars." |
+| 11.3 → 16.1 | status | 11.7 amber emergency front sweeps the lamps bow to stern (easeInOutSine, 2.6 s); 13.6 a faint flame gathers at the stern + hum; 14.4 light in the bridge (easeInOutSine, 1.9 s); **15.35 engines cough three times and die**, just as the reader reaches "No engines" | "Emergency power only. No engines, no charts, no familiar stars." |
 | 16.3 → 20.5 | goal | Camera settles into the push on the lit bridge | "Get the Wren flying. Find the way home." (accent colour) |
 | 20.5 | hand-off | `finish()` → GameFlow's fade to black → interior | |
 
