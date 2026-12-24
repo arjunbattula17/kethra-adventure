@@ -99,6 +99,23 @@ function instrument(corners) {
       return n;
     },
     hidden: (thing) => () => { thing.visible = false; return () => (thing.visible = true); },
+    /** How far ahead of the hull's middle its exhaust is seen, along the way its nose points in the picture: less than nothing if it blows aft. */
+    exhaust(s) {
+      const V = s.camera.position.constructor;
+      const hull = s.scene.getObjectByName('title-ship-hull');
+      const plumes = s.scene.getObjectByName('title-ship-plumes');
+      const on = (x) => { const v = new V(x, 0, 0).applyMatrix4(hull.matrixWorld).project(s.camera); return [((v.x + 1) * W) / 2, ((v.y + 1) * H) / 2]; };
+      const [middle, nose] = [on(0), on(1)];
+      const way = [nose[0] - middle[0], nose[1] - middle[1]];
+      const as = draw(s.scene, s.camera);
+      plumes.visible = false;
+      const without = draw(s.scene, s.camera);
+      plumes.visible = true;
+      let sum = 0;
+      let n = 0;
+      for (let i = 0; i < as.length; i += 4) if (as[i + 2] - without[i + 2] > 6) { const at = i / 4; sum += (((at % W) - middle[0]) * way[0] + (Math.floor(at / W) - middle[1]) * way[1]) / Math.hypot(...way); n++; }
+      return n ? sum / n : NaN;
+    },
     /** Puts uniforms of the hull at other values: a number, or a colour's level. */
     put: (shade, values) => () => {
       const was = Object.keys(values).map((k) => (typeof shade[k].value === 'number' ? shade[k].value : shade[k].value.clone()));
@@ -254,7 +271,7 @@ if (only.includes('1')) {
   // The opening played through on its own clock, a twentieth of a second at a time.
   const r = await page.evaluate(() => {
     const engine = window.__DEBUG__.engine;
-    const { seen, hidden, put, light, lie, glow, others } = window.__ship;
+    const { seen, hidden, put, light, lie, glow, exhaust, others } = window.__ship;
     const s = engine.getCurrentScene();
     s.onDone = null;
     s.openingHeld = () => false;
@@ -289,7 +306,7 @@ if (only.includes('1')) {
     const heads = s.streaks.geometry.attributes.position;
     // What is looked at in the picture, and when: how many pixels each light accounts for.
     const looks = {
-      3: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), plumes: seen(s, hidden(plumes)) }),
+      3: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), plumes: seen(s, hidden(plumes)), exhaust: exhaust(s), above: u.uKeyDir.value.y, ours: u.uFillDir.value.dot(s.camera.position.clone().sub(group.position).normalize()) }),
       7: () => ({ flood: seen(s, put(u, { uFillColor: 0, uBounceColor: 0 })) }),
       10: () => ({ ship: seen(s, hidden(group)), glow: glow(s) }),
       11.1: () => ({ port: seen(s, hidden(s.beacons.port.mesh)), colours: [s.beacons.port.mesh.material.color.toArray(), s.beacons.starboard.tint.toArray()] }),
@@ -357,6 +374,7 @@ if (only.includes('1')) {
   const look = r.looks;
   const between = (a, b) => r.steps.filter((s) => s.t >= a && s.t <= b);
   check('it is lit as on the title: the same key, rim, fill, lamps and engines', look[3].light === rest.light, look[3].light === rest.light ? look[3].light : `${look[3].light}, and on the title ${rest.light}`);
+  check('the key light comes from above it, and the fill from our side', look[3].above > 0.3 && look[3].ours > 0.1, `${look[3].above.toFixed(2)} up, ${look[3].ours.toFixed(2)} our way`);
   check('it is 8.7 long, and in the picture', Math.abs(look[3].lie.length - 8.7) < 0.1 && look[3].ship > 5000 && look[10].ship > 5000, `${look[3].lie.length.toFixed(2)} long; ${look[3].ship} pixels of 129,600 at 3 s, ${look[10].ship} at 10 s`);
   check('it flies nose first, the right way up, with the stars streaming aft along it', r.moved > 0.99 && look[3].lie.up && r.streamed < 0 && look[3].along > 0.9999, `nose along its way ${r.moved.toFixed(3)}; a star goes ${r.streamed.toFixed(1)} along it in a twentieth of a second`);
   const framed = between(0, 15).filter((s) => s.edge !== undefined);
@@ -365,7 +383,7 @@ if (only.includes('1')) {
   check('no star streams through its hull', r.throughHull === 0, `${r.throughHull} of ${r.streaks.toLocaleString('en')} sent`);
   const cruise = between(0.05, 6.3);
   check('under way its two beacons blink turn about', cruise.some((s) => s.port) && cruise.some((s) => s.starboard) && !cruise.some((s) => s.port && s.starboard));
-  check('under way its lamps are lit and its engines burn', look[3].glow > 1000 && look[3].lamps > 150 && look[3].plumes > 600 && between(0.1, 6).every((s) => s.lamp > 0.9 && s.power > 0.9 && s.plume > 0.9), `${look[3].lamps} pixels of lamps, ${look[3].plumes} of plumes`);
+  check('under way its lamps are lit and its engines burn', look[3].glow > 1000 && look[3].lamps > 150 && look[3].plumes > 600 && look[3].exhaust < -50 && between(0.1, 6).every((s) => s.lamp > 0.9 && s.power > 0.9 && s.plume > 0.9), `${look[3].lamps} pixels of lamps, ${look[3].plumes} of plumes, ${Math.round(-look[3].exhaust)} aft of its middle`);
   check('while the story waits for the ship to be built behind it, its engines burn on', Math.abs(r.held[0]) < 0.01 && Math.abs(r.held[1] - 0.5) < 0.01, `the story ${r.held[0].toFixed(2)} s on, the exhaust ${r.held[1].toFixed(2)}`);
   check('the white sky lights it from every side, and puts out every light of its own', look[7].flood > 5000 && look[10].glow === 0 && between(7.4, 11).every((s) => s.lamp === 0 && s.power === 0 && s.plume === 0 && !s.port && !s.starboard), `${look[7].flood} pixels flooded; it lights ${look[3].glow} by itself at 3 s, ${look[10].glow} at 10 s`);
   const first = r.steps.find((s) => s.t > 7.4 && (s.port || s.starboard || s.lamp > 0));
@@ -454,7 +472,7 @@ if (only.includes('3')) {
   check('and it is the same to look at: alone, in one light, the same picture', picture.ok, picture.detail);
   const e = await page.evaluate(() => {
     const s = window.__DEBUG__.engine.getCurrentScene();
-    const { seen, hidden, put, light, lie } = window.__ship;
+    const { seen, hidden, put, light, lie, exhaust } = window.__ship;
     s.onDone = null;
     const update = s.update.bind(s);
     s.update = () => {};
@@ -464,11 +482,13 @@ if (only.includes('3')) {
     const wide = { light: light(u), ship: seen(s, hidden(s.ship.group)), lamps: seen(s, put(u, { uLampColor: 0 })), length: lie(s.scene).length };
     while (s.elapsed < 7) steps(0.1);
     const from = s.ship.group.position.clone();
-    steps(2);
-    return { ...wide, leaving: lie(s.scene).way.dot(s.ship.group.position.clone().sub(from).normalize()), solid: window.__ship.others(s).length, worlds: (() => { let n = 0; s.system.group.traverse((o) => o.isMesh && n++); return n; })() };
+    steps(0.5);
+    const plumes = { seen: seen(s, hidden(s.scene.getObjectByName('title-ship-plumes'))), exhaust: exhaust(s) };
+    steps(1.5);
+    return { ...wide, plumes, leaving: lie(s.scene).way.dot(s.ship.group.position.clone().sub(from).normalize()), solid: window.__ship.others(s).length, worlds: (() => { let n = 0; s.system.group.traverse((o) => o.isMesh && n++); return n; })() };
   });
   check('at the size it has in the opening, in the title’s light, its lamps lit', Math.abs(e.length - 8.7) < 0.1 && e.light === titleLight && e.ship > 4000 && e.lamps > 100, `${e.length.toFixed(2)} long; ${e.ship} pixels of ship, ${e.lamps} of its lamps; ${e.light === titleLight ? 'the same light' : `${e.light}, and on the title ${titleLight}`}`);
-  check('and it leaves nose first', e.leaving > 0.99, e.leaving.toFixed(3));
+  check('and it leaves nose first, its exhaust behind it', e.leaving > 0.99 && e.plumes.seen > 200 && e.plumes.exhaust < -50, `${e.leaving.toFixed(3)}; ${e.plumes.seen} pixels of plumes, ${Math.round(-e.plumes.exhaust)} aft of its middle`);
   check('nothing else there is solid but the worlds', e.solid <= e.worlds, `${e.solid} things, ${e.worlds} of them worlds and rings`);
   await page.context().close();
 }
