@@ -1,4 +1,4 @@
-// The pictures on Security's monitors (DECISIONS D-57): twelve stills of the ship's own rooms, taken in
+// The pictures on Security's monitors (DECISIONS D-58): twelve stills of the ship's own rooms, taken in
 // the game from high in a corner of each, shrunk, drained of colour, ruled and labelled as a cheap
 // camera would show them, and packed four across into public/textures/cctv/cctv.jpg. Nothing is
 // rendered live. Run it again after changing how one of these rooms looks.

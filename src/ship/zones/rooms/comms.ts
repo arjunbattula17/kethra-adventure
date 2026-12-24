@@ -13,7 +13,7 @@ import { t } from '../../../content/strings';
 import { LivePicture, V, ceilingLight, deckPaint, plate, seat, solid, swivelChair, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * Comms (DECISIONS D-57), at the port end of the fore corridor: a small dark room with one tall lit thing
+ * Comms (DECISIONS D-58), at the port end of the fore corridor: a small dark room with one tall lit thing
  * in it. The long range radio is still tuned to what it picked up on the twenty-second day, and has
  * not been told to stop: the oscilloscope draws it, the printer has printed it down onto the floor, and
  * anyone who puts on the headset can hear it.

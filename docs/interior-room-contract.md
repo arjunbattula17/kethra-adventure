@@ -7,7 +7,7 @@ Room** below it is the original cabin's own measured contract, still true for th
 ## The whole ship
 
 The ship is one table, `src/ship/interior/shipLayout.ts`: twenty-four zones (rooms and halls, each an
-axis-aligned box; the first sixteen on the kit's 4 m grid, the eight rooms of D-57 fitted between
+axis-aligned box; the first sixteen on the kit's 4 m grid, the eight rooms of D-58 fitted between
 them) and the openings between them. `node tools/ship-plan.mjs`
 draws it (`docs/screens/ship-tour/plan.svg`) and checks it. Bow is −Z, port is −X, the deck is
 y = 0. Change a size or a doorway in the table and nowhere else.
@@ -111,7 +111,7 @@ whole room it stands in.
 
 To look at a change: `node tools/ship-probe.mjs <outDir> --beat pilot --tier high name:x:z:yaw:pitch`
 for one view, `node tools/capture-ship-tour.mjs` for the whole tour, `node tools/capture-rooms.mjs`
-for the engine rooms and the eight rooms of D-57 (`docs/screens/engines-and-rooms/index.html`).
+for the engine rooms and the eight rooms of D-58 (`docs/screens/engines-and-rooms/index.html`).
 
 ## The Watch Room
 

@@ -1,4 +1,4 @@
-// The engine rooms as a player finds them (DECISIONS D-57): that the way round the drive is clear and
+// The engine rooms as a player finds them (DECISIONS D-58): that the way round the drive is clear and
 // at least 2 m wide, that both ladders can be climbed and the catwalk walked from one to the other,
 // that nobody walking past a ladder is caught by it, that the view shakes harder nearer the drive and
 // not at all under reduced motion or with the setting at zero, that no more steam is alive than the

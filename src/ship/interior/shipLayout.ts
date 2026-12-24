@@ -37,7 +37,7 @@
  *                +----------+
  *
  * L is a locked door, A one that opens by itself once the ship has power, = a plain doorway. The
- * eight rooms behind the A's (DECISIONS D-57) are off the way to the helm: nothing needs them.
+ * eight rooms behind the A's (DECISIONS D-58) are off the way to the helm: nothing needs them.
  *
  * Plain data with no imports, so the tools load it straight into Node.
  */

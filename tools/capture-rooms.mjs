@@ -1,4 +1,4 @@
-// The engine rooms and the rooms round the ship in pictures (DECISIONS D-57): each new room from four
+// The engine rooms and the rooms round the ship in pictures (DECISIONS D-58): each new room from four
 // angles or more, each engine room from six or more (running, at its big release of steam, and idling
 // in the blackout), the Med Bay and the port engine on Performance as well as Quality, and the five
 // older rooms that were filled out. It writes the pictures and a contact sheet that shows them by room.

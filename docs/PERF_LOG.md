@@ -4,7 +4,7 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
-## 2026-12-23 · Two engines that run and eight rooms more: every view still inside both budgets (DECISIONS D-57)
+## 2026-12-23 · Two engines that run and eight rooms more: every view still inside both budgets (DECISIONS D-58)
 
 An Intel laptop (i5-1035G1 with its built-in Intel UHD graphics, the class of machine the Performance
 setting is for), installed Chrome, headless, vsync on, 1366 × 768, `tools/perf-wake.mjs --one-page
@@ -1197,3 +1197,23 @@ two rounds, in this sandbox with nothing else running:
 
 **Not measured.** Frame time on a real GPU: this machine has none, and a software renderer's frame
 says nothing of one. `node tools/perf-wake.mjs` on the team's laptop would settle it.
+
+## 2026-12-24 · The opening flies the title's ship (D-57)
+
+The opening (`galaxy/IntroScene.ts`) before and after, in this sandbox: no GPU, Chrome's software
+renderer. *Before* is `master` at `adc3dc3`. Counts are the renderer's own, a whole frame with its post
+passes, and are the same on any GPU.
+
+| | Budget (INTRO_DESIGN) | Before | After |
+|---|---|---|---|
+| Draw calls a frame, Performance tier: under way / under the white sky / adrift | 25 | 18 / 19 / 17 | 12 / 13 / 11 |
+| Draw calls a frame, Quality tier | | 28 / 29 / 27 | 22 / 23 / 21 |
+| Triangles a frame | | 5,600 | 43,000 |
+| Shader programs, first frame and last | none compiled on the way | 18 and 18 (Performance), 24 and 24 (Quality) | 16 and 16, 22 and 22 |
+| Building the scene behind the cover, median of three | | 1.17 s | 0.59 s |
+
+The triangles are the title's ship, which every player's machine has just drawn over a planet and a belt
+of rocks. The space scenes' own budget is 150,000 on Performance (`docs/DESIGN.md` §7). The times are of
+this machine, with other work running on it, and are for comparing the two builds only.
+
+**Not measured:** frame times on a real GPU. `node tools/intro-check.mjs` takes them on a laptop.

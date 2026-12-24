@@ -50,7 +50,7 @@ export const SECRETS = [
   ['the starboard engine, before it is seen', /\bstarboard engine\b|\bengine two\b|\bother half\b/i, saw('stbdEngine')],
   ['the engines, before either is seen', /\bengines?\b/i, saw('portEngine', 'stbdEngine')],
   ['the drive core, before it is seen', /\bcore\b|\brail\b|\bcontainment\b/i, saw('driveCore')],
-  // The rooms nobody has to visit (DECISIONS D-57), each its own to show; who is in the Med Bay most of all.
+  // The rooms nobody has to visit (DECISIONS D-58), each its own to show; who is in the Med Bay most of all.
   ['the Med Bay and who is in it, before it is seen', /\bmed(ical)? bay\b|\basleep\b|\bsleepers?\b|\bcapsules?\b|\bpods?\b|\bcarrow\b|\bmbeki\b|\bcrew of\b/i, saw('medBay')],
   ['Security, before it is seen', /\bsecurity\b|\bcameras?\b/i, saw('security')],
   ['the Staff Room, before it is seen', /\bstaff room\b|\bsofa\b|\bkettle\b/i, saw('staffRoom')],

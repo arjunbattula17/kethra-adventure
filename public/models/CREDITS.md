@@ -40,8 +40,9 @@ lossless PNG with no alpha channel in use — several were 4-6MB apiece for no v
 quality-85 JPEG. Re-encoded to `.jpg`; `src/planets/kethra/kit.ts`'s URL modifier redirects the
 glTFs' original bare `.png` filename requests to the `.jpg` siblings.
 
-The Wren's hull is built in code (`src/galaxy/shipHull.ts`). It replaced "Colored Freighter" by
-Jacques Fourie (CC BY 3.0) on 2026-09-27; that model is no longer in the build.
+The Wren from outside is built in code (`src/galaxy/title/titleShip.ts`): there is no model file for it.
+"Colored Freighter" by Jacques Fourie (CC BY 3.0), which stood for it until 2026-09-27, is no longer in
+the build.
 
 The former `planets/` NASA VTAD glbs were replaced by shader planets driven by the prepared
 equirect maps in `public/textures/planets/` — see `public/textures/CREDITS.md` and

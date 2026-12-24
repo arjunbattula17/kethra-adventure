@@ -1,4 +1,4 @@
-// Where a player can and cannot walk aboard the Wren (DECISIONS D-44, D-50, D-57), found by
+// Where a player can and cannot walk aboard the Wren (DECISIONS D-44, D-50, D-58), found by
 // flood-filling the deck from where the player stands with the player's own colliders and capsule, in
 // two states of the ship: every door shut (the three locked ones and the eight that open by
 // themselves), and every door open. It fails if

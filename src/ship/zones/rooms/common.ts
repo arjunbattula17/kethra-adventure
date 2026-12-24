@@ -10,7 +10,7 @@ import type { WallLine } from '../../interior/zoneShell';
 import { deckLight, drumOf, onWall, rod, slab } from '../../interior/furniture';
 
 /**
- * What the eight rooms off the way to the helm share beyond the ship's furniture (DECISIONS D-57):
+ * What the eight rooms off the way to the helm share beyond the ship's furniture (DECISIONS D-58):
  * ceiling lights, wall panelling, pictures that move, and things the player can settle at.
  */
 export const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);

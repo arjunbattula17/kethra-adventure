@@ -134,7 +134,7 @@ const GATES: Partial<Record<StringKey, (k: Known) => boolean>> = {
   'orion.room.portEngine': (k) => k.seen.has('portEngine'),
   'orion.room.stbdEngine': (k) => k.seen.has('stbdEngine'),
   'orion.room.driveCore': (k) => k.seen.has('driveCore'),
-  // The rooms nobody has to visit (DECISIONS D-57): each is its own to show.
+  // The rooms nobody has to visit (DECISIONS D-58): each is its own to show.
   'orion.room.medBay': (k) => k.seen.has('medBay'),
   'orion.room.security': (k) => k.seen.has('security'),
   'orion.room.staffRoom': (k) => k.seen.has('staffRoom'),

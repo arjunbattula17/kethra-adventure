@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EMITTER } from '../../interior/shipLayout';
 import { buildShell, wallLines } from '../../interior/zoneShell';
 import { block } from '../../interior/zoneKit';
+import { traceHullPlan } from '../../../galaxy/title/shipPlan';
 import type { ZoneBuild } from '../../interior/zoneKit';
 import { Fused, bar, cable, chamferBox, fusedMaterial, lettering, paintedLight, piping } from '../../interior/fittings';
 import { cart, drumOf, mount, onDeck, onWall, slab, stand, stripLamp } from '../../interior/furniture';
@@ -11,7 +12,7 @@ import { t } from '../../../content/strings';
 import { LivePicture, V, ceilingLight, deckPaint, plate, solid, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * The Deflectors (DECISIONS D-57), off the fore corridor: a ring twice a person's height, turning slowly
+ * The Deflectors (DECISIONS D-58), off the fore corridor: a ring twice a person's height, turning slowly
  * on nothing, with the field that keeps dust off the hull standing in it like the skin of a bubble. The
  * banks beside it feed it; the board opposite shows the hull it covers, and the one square of it that
  * something got through.
@@ -297,7 +298,14 @@ function fieldShape(z: ZoneBuild, R: number): THREE.BufferGeometry {
   return geo;
 }
 
-/** The hull from above, bow to the left, in squares: all of them holding but one, which says so and goes on saying so. */
+/** Where the Wren's plan (galaxy/title/shipPlan.ts) lies on the board: its bow to the left and its port side down, so many pixels to each metre of it. */
+const BOARD = { x: 147, y: 78, scale: 12.4 } as const;
+const onBoard = (x: number, z: number): [number, number] => [BOARD.x - x * BOARD.scale, BOARD.y - z * BOARD.scale];
+const CELL = 11;
+/** Fore, on the port side: what the sign says. */
+const IMPACT = onBoard(4.35, -0.45);
+
+/** The Wren from above in squares: all of them holding but one, which says so and goes on saying so. */
 function paintHull(g: CanvasRenderingContext2D, seconds: number): void {
   const w = 288;
   const h = 184;
@@ -306,41 +314,38 @@ function paintHull(g: CanvasRenderingContext2D, seconds: number): void {
   g.strokeStyle = '#4f9fe0';
   g.lineWidth = 2;
   g.strokeRect(4, 4, w - 8, h - 8);
-  const cell = 15;
-  const inside = (cx: number, cy: number): boolean => {
-    // A long body with a blunt bow, and an engine out to each side near the stern.
-    const x = (cx - 34) / 220;
-    const y = Math.abs(cy - 82) / 60;
-    if (x < 0 || x > 1) return false;
-    const wide = x < 0.14 ? 0.24 + x * 2.2 : x < 0.62 ? 0.56 : x < 0.94 ? 0.98 : 0.4;
-    return y < wide;
-  };
   // Slow, and never quite off: two swells a second and a half apart, not a flash.
   const pulse = motion.reduced ? 0.8 : 0.55 + 0.45 * Math.sin(seconds * 3.4) * Math.sin(seconds * 1.1);
-  for (let y = 22; y < 146; y += cell) {
-    for (let x = 34; x < 258; x += cell) {
-      if (!inside(x + cell / 2, y + cell / 2)) continue;
-      const hit = x > 60 && x < 70 && y > 90 && y < 100;
-      const soft = 0.16 + 0.1 * Math.sin(x * 0.7 + y * 0.31 + (motion.reduced ? 0 : seconds * 0.8));
-      g.fillStyle = hit ? `rgba(255,96,70,${0.35 + 0.5 * Math.abs(pulse)})` : `rgba(86,170,236,${soft})`;
-      g.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-      g.strokeStyle = hit ? '#ff7a60' : 'rgba(110,190,245,0.7)';
-      g.lineWidth = hit ? 2 : 1;
-      g.strokeRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+  const lit: [x: number, y: number, hit: boolean][] = [];
+  traceHullPlan(g, onBoard);
+  for (let x = CELL * Math.floor(BOARD.x / CELL - 6.3 * BOARD.scale / CELL); x < w; x += CELL) {
+    for (let y = BOARD.y - 6 * CELL; y < BOARD.y + 6 * CELL; y += CELL) {
+      if (g.isPointInPath(x + CELL / 2, y + CELL / 2)) lit.push([x, y, IMPACT[0] >= x && IMPACT[0] < x + CELL && IMPACT[1] >= y && IMPACT[1] < y + CELL]);
     }
+  }
+  g.strokeStyle = 'rgba(110,190,245,0.85)';
+  g.lineWidth = 1.5;
+  g.stroke();
+  for (const [x, y, hit] of lit) {
+    const soft = 0.16 + 0.1 * Math.sin(x * 0.7 + y * 0.31 + (motion.reduced ? 0 : seconds * 0.8));
+    g.fillStyle = hit ? `rgba(255,96,70,${0.35 + 0.5 * Math.abs(pulse)})` : `rgba(86,170,236,${soft})`;
+    g.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    g.strokeStyle = hit ? '#ff7a60' : 'rgba(110,190,245,0.5)';
+    g.lineWidth = hit ? 2 : 1;
+    g.strokeRect(x + 1.5, y + 1.5, CELL - 3, CELL - 3);
   }
   g.strokeStyle = '#ff7a60';
   g.lineWidth = 1.5;
   g.beginPath();
-  g.moveTo(72, 113);
-  g.lineTo(88, 158);
-  g.lineTo(96, 158);
+  g.moveTo(IMPACT[0], IMPACT[1] + CELL * 0.7);
+  g.lineTo(IMPACT[0] + 6, 162);
+  g.lineTo(IMPACT[0] + 14, 162);
   g.stroke();
   g.globalAlpha = 0.55 + 0.45 * Math.abs(pulse);
   g.fillStyle = '#ff8a70';
   g.font = '700 20px Rajdhani, sans-serif';
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillText(t('deflect.hit'), 101, 159);
+  g.fillText(t('deflect.hit'), IMPACT[0] + 19, 163);
   g.globalAlpha = 1;
 }

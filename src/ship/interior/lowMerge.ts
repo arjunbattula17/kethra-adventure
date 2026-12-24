@@ -125,7 +125,7 @@ type Edges = [number, number, number, number] | null;
  * its own light through a power cut (`ownLight`) is left as it is. See-through materials are not
  * merged: their meshes are drawn back to front, zone by zone, and stay that way. What is left as it
  * is, is drawn only while a part of it can be seen: from across the Commons a sliver of the Watch
- * Room shows, and its hundred one-off things, most of them as wide as the room, are 60 draws (D-57).
+ * Room shows, and its hundred one-off things, most of them as wide as the room, are 60 draws (D-58).
  *
  * Nothing drawn changes: the same triangles with the same materials, in the same places.
  */

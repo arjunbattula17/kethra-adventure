@@ -1,4 +1,4 @@
-// The rooms nobody has to visit (DECISIONS D-57), played: that their doors stay shut and silent in the
+// The rooms nobody has to visit (DECISIONS D-58), played: that their doors stay shut and silent in the
 // blackout, open as a player walks up once the ship has power, let them through and close behind; that
 // everything E does something with can be stood at, says what it should and lets go again; that the
 // first look at the two asleep in the Med Bay is remembered and changes the helm's crew status; and

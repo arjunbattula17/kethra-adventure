@@ -1,13 +1,23 @@
 # Intro — "Cold Start"
 
 ## Concept
-The survey freighter *Wren* crosses the dark with its lights on and engines warm. Then the sky
-goes white (light from everywhere at once, exactly as the last travel log describes), and every
-system on the hull dies. The ship drifts, cold. Then it boots: the port beacon blinks, a wave of
-amber emergency light sweeps the viewports bow to stern, the stern panels warm, a glow settles
-into the crew section, and the engines cough three times and die. That failure is the game's
+The *Wren*, the ship the player has just seen on the title, crosses the dark with its lamps lit and
+its engines burning. Then the sky goes white (light from everywhere at once, exactly as the last
+travel log describes), and every system on the hull dies. The ship drifts, cold. Then it boots: the
+port beacon blinks, a wave of amber emergency light sweeps its lamps bow to stern, the engine
+chambers warm, a glow settles into the bridge, and the engines cough three times and die. That failure is the game's
 goal. Four short lines of exposition ride those beats, one at a time, so a first-time player
 finishes knowing where they are, what went wrong, and what to do.
+
+## The ship
+It is the title's (`title/titleShip.ts`), the one the last shot flies too, at the same 0.72 of its
+built size and in the title's own light. Its shader lights itself, so the scene has no lights: the
+star, the white sky's flood, the lamps and the front that brings them on, the light from the bridge
+and the engines are all its uniforms (`HullShade`). Its two beacons (`shipBeacons.ts`) are the last
+shot's as well. The white sky leaves it under another star than it found it: the light changes side
+while the picture is white. Until 2026-12-24 the opening flew a hull of its own, a small freighter
+(DECISIONS D-57). `tools/test-ship.mjs` checks that it is the title's ship and that each beat falls
+where its hull has a lamp, a beacon or an engine.
 
 ## Length: 20.5 s of picture, then the existing 1.2 s fade
 *History: 31.5 s originally, 13.2 s after the first rework, 24.1 s after the second, 20.5 s now
@@ -31,13 +41,13 @@ The clock starts on the scene's first frame (see *Loading* below).
 
 | t | Beat | Picture | Text (one line at a time) |
 |---|------|---------|---------------------------|
-| 0.0 → 1.6 | anticipation | Rim and fill light find the running ship: teal viewports, warm engines, blinking beacons. Camera begins one continuous Catmull-Rom move from the wide stern quarter (easeInOutSine over the whole 20.5 s). | |
+| 0.0 → 1.6 | anticipation | A star's light and a fill from our side find the running ship: blue-white lamps, engines burning, blinking beacons, stars streaming past. Camera begins one continuous Catmull-Rom move from behind the ship and above it, the title's view from its other side (easeInOutSine over the whole 20.5 s). It looks a little under the ship, which stays clear of the caption until the push in. | |
 | 0.6 → 5.1 | background | Slow truck past the running ship; dust parallax | "Day 23 past the Kessic Drift, hunting lost ships." |
-| 6.4 → 8.8 | **the white sky** | Pale shell swells behind the ship (rise 0.5 s easeOut, hold 0.3 s, fall 1.6 s), ambient floods the hull, and every system stutters out under it | |
-| 6.55 → 11.05 | event | The dead hull drifts, lit only by the rim | "Then the sky went white. The Wren went dark." |
+| 6.4 → 8.8 | **the white sky** | Pale shell swells behind the ship (rise 0.5 s easeOut, hold 0.3 s, fall 1.6 s), light from every side floods the hull, and every system stutters out under it | |
+| 6.55 → 11.05 | event | The dead hull drifts, lit only by a star | "Then the sky went white. The Wren went dark." |
 | 11.05 | first sign of life | Port beacon's first blink + low tone | |
-| 11.3 → 16.1 | status | 11.7 amber emergency front sweeps the viewports bow to stern (easeInOutSine, 2.6 s); 13.6 stern panels warm + hum; 14.4 crew glow (easeInOutSine, 1.9 s); **15.35 engines cough three times and die**, just as the reader reaches "No engines" | "Emergency power only. No engines, no charts, no familiar stars." |
-| 16.3 → 20.5 | goal | Camera settles into the push on the lit crew band | "Get the Wren flying. Find the way home." (accent colour) |
+| 11.3 → 16.1 | status | 11.7 amber emergency front sweeps the lamps bow to stern (easeInOutSine, 2.6 s); 13.6 a faint flame gathers at the stern + hum; 14.4 light in the bridge (easeInOutSine, 1.9 s); **15.35 engines cough three times and die**, just as the reader reaches "No engines" | "Emergency power only. No engines, no charts, no familiar stars." |
+| 16.3 → 20.5 | goal | Camera settles into the push on the lit bridge | "Get the Wren flying. Find the way home." (accent colour) |
 | 20.5 | hand-off | `finish()` → GameFlow's fade to black → interior | |
 
 **Text rules, enforced in code:** each line's hide time is computed from its own word count
@@ -51,18 +61,18 @@ picture's entrances and settles. A soft radial scrim in the lower-left guarantee
 anything, including the white-sky beat, without slowing the animation.
 
 ## Color, light, type
-- **Dominant:** cold blue-black. The sky is dimmed to 0.38 so the milky band stops reading as
-  grey haze, the rim light is `#8fb4ff`, and the ambient is low.
-- **Accent:** the game's amber (`--accent #d9a441`). The viewports run teal under normal power,
-  then answer in `#ffb45a` emergency amber after the reboot; the crew glow, the text rule and the
-  goal line are also amber.
+- **Dominant:** cold blue-black: a near-black sky and a dark ship, its edges and deck picked out by a
+  star behind it, in the title's own light, and a low cool fill from our side.
+- **Accent:** the game's amber (`--accent #d9a441`). The lamps run blue-white under normal
+  power, then answer in `#ffb45a` emergency amber after the reboot; the light in the bridge, the text
+  rule and the goal line are also amber.
 - **Event colour:** the white sky is a pale blue-white (`#eef3ff`), the only time the frame goes
   light.
 - **Type:** Rajdhani 600, sentence case, 2.7 vh (clamped 18–48 px), lower-left inside the
   letterbox picture area. Checked at 1280×720, 1024×768 (4:3), 1440×900 (16:10), 1920×1080,
   2560×1080 (21:9) and 3840×2160.
-- **Depth:** four layers. The equirect sky (far), two procedural starfields (mid), a sparse near
-  dust layer the camera trucks through (parallax), then the hull.
+- **Depth:** the sky and its stars (far), the streaks that stream past while the ship runs, a sparse
+  near dust layer the camera trucks through (parallax), then the hull.
 
 ## Loading
 The ship is built behind this scene, in paced pieces (`GameFlow.bootIntro`, `BackgroundPrep`,
@@ -81,14 +91,17 @@ machine (RTX 4060). The low-tier row adds 4x CPU throttling as a stand-in for a 
 integrated-GPU hardware was available, so GPU cost on a UHD 620 class part is an estimate from
 draw/triangle counts, not a measurement.
 
+The frame times are from 2026-09-24, with the ship of that time, and have not been taken again. The
+counts are of the title's ship, 2026-12-24 (`docs/PERF_LOG.md`).
+
 | Item | Budget | Result | Why it fits |
 |------|--------|--------|-------------|
-| Frame time, low, 4x CPU | ≤16.6 ms, no spike >33 ms | p50 16.7, p95 18.2, p99 32.7 ms, no long tasks | 18 draw calls, 47k triangles |
+| Frame time, low, 4x CPU | ≤16.6 ms, no spike >33 ms | p50 16.7, p95 18.2, p99 32.7 ms, no long tasks | 12 draw calls, 43k triangles |
 | Frame time, low, 1x CPU | same | p50 16.7 ms, no long tasks; scattered 34–66 ms frames | These land at different beats run to run with no main-thread work behind them, matching this machine's measured vsync jitter, not intro content |
-| Draw calls | ≤25 on low | 18 (+1 for the white shell during its 2.4 s) | Dust shares the starfield's program; the shell is hidden outside its beat |
-| Programs | no compile mid-sequence | all built in the warm-up frame | Every light exists from frame 0 (intensity 0); only uniforms change after that |
+| Draw calls | ≤25 on low | 12 on low, 22 on high (+1 for the white shell during its 2.4 s, +1 while a beacon is lit) | The ship is three draws; the shell is hidden outside its beat |
+| Programs | no compile mid-sequence | all built in the warm-up frame | There are no lights to add: only uniforms change after that |
 | Full-screen post | ≤1 cheap pass on low | Low: grade + output (bloom/AO off) | Both are single-texture-read ALU passes; output is the required tonemap + sRGB step |
 | Particles | hard cap | Dust: 90 on low, 220 on high, static buffer | No per-frame CPU work; motion comes only from the camera |
-| Sky texture | no 4K on low | 4096×2048 on high, 2048×1024 on low | Loaded in `init()`, so its upload lands in the warm-up frame behind the overlay |
+| Sky texture | no 4K on low | None: the sky is made in code (`spaceSky.ts`) | |
 | Fonts / audio | no first-use hitch | `displayFontsReady()` awaited and `AudioSystem.prepare()` called in `init()` | The lazy AudioContext cost ~30–50 ms on the first tone |
 | Per-frame allocation | 0 | Scratch vectors, a shared matrix uniform, index-pointer beat cues, text elements pre-built in `init()` (the update path only toggles classes) | |

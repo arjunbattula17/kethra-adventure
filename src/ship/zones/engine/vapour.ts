@@ -3,7 +3,7 @@ import { PAINT_CONTEXT } from '../../../core/paintCanvas';
 import { mulberry32 } from '../../../core/rng';
 
 /**
- * Steam, haze and drifting dust as soft sprites that face the camera (DECISIONS D-57): a fixed pool,
+ * Steam, haze and drifting dust as soft sprites that face the camera (DECISIONS D-58): a fixed pool,
  * drawn in one call with the shader the ship's tinted decals already use, moved and turned to the
  * camera here. Nothing is made or thrown away in play, and nothing moves while its room is out of
  * sight (the room's own tick drives it).

@@ -66,7 +66,7 @@ function boxStand(id: (typeof LOCKED_IDS)[number]): { x: number; z: number } {
 const AFT_FLAGS = AFT_CHECKS.map(aftFlag);
 const unchecked = (flag: string): boolean => !gameState.hasFlag(flag);
 
-/** The rooms behind doors that open by themselves (DECISIONS D-57): there to be looked round. */
+/** The rooms behind doors that open by themselves (DECISIONS D-58): there to be looked round. */
 const LOOK_ROUND: ReadonlySet<string> = new Set(AUTO_IDS);
 
 const _eye = new THREE.Vector3();

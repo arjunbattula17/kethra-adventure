@@ -8,7 +8,7 @@ Measured numbers cite their files; the rest is description.
 
 ## Living engines and finished rooms: two working drives, the crew in cold sleep, and a room behind every door (2026-12-23)
 
-Details: DECISIONS D-57. Branch `feat/engines-and-rooms`, from the end of `integration/whole-ship-final`
+Details: DECISIONS D-58. Branch `feat/engines-and-rooms`, from the end of `integration/whole-ship-final`
 (`79c6f02`), pushed; `master`, with the arcade and ORION's walking frame, merged into it. Not merged into
 `master`. Pictures: `docs/screens/engines-and-rooms/index.html`.
 - **What changed for a player:** the two engine rooms have drives that run: four pistons in a wave, a
@@ -36,7 +36,7 @@ Details: DECISIONS D-57. Branch `feat/engines-and-rooms`, from the end of `integ
 - **Rubric line:** environment design and storytelling (the crew are now people whose cabins, mugs and
   letters can be found), sound design (made in code, no recordings), technical skill (every room inside
   the draw budget with no new permanent light).
-- **For the team to check:** twenty choices the brief left open are listed in D-57. The ones most worth a
+- **For the team to check:** twenty choices the brief left open are listed in D-58. The ones most worth a
   look: the crew's cabins and what they say about each person, ORION's new lines in
   `src/content/strings.ts`, and Mbeki's letter, which reuses the archived text word for word.
 - **To a judge, in two sentences:** "Every door on the ship used to be a painting of a door, so we built
@@ -44,6 +44,30 @@ Details: DECISIONS D-57. Branch `feat/engines-and-rooms`, from the end of `integ
   to two people asleep in capsules, not by reading a log. To keep that running on a school laptop, all
   eight rooms share four sheets of lettering and pictures, nothing is drawn until its door opens, and we
   wrote a tool that counts how full each room is so that none was left bare."
+
+## One ship: the one on the title screen is the Wren from first to last (2026-12-24)
+
+Details: DECISIONS D-57. Branch `claude/gifted-knuth-p235ee`, merged into `master` on 2026-12-24 (pull
+request 4), so the production site has it. Pictures: `docs/screens/one-ship/title-opening-ending.jpg`.
+- **What changed for a player:** the ship over the menu is now the ship in the game. After New game it
+  is the one that crosses the dark on blue engines, goes dead under the white sky, and comes back in
+  amber from bow to stern; the small grey freighter that used to do that is gone. The last shot flew
+  this ship already, and now shows it in the same light as the title. Two screens in the Watch Room draw
+  its real outline from above, and a small ship painted outside the Watch Room's window is gone.
+- **What did not change:** how the game plays, the opening's length, its four lines, its sounds and its
+  skip, and the title screen itself.
+- **Why:** the owner asked for the title's ship to be "OUR ship for the entire game". Two different
+  ships also made the first minute hard to follow: the one a player had just been shown was not theirs.
+- **Measured:** the opening draws in 12 calls a frame on the Performance tier, where it took 18, and 22
+  on Quality, where it took 28; 43,000 triangles, where it was 5,600 (both inside its budget)
+  [sourced: docs/PERF_LOG.md, 2026-12-24].
+- **Rubric line:** polish (one ship, one light), storytelling (the ship you wake is the one you saw).
+- **Still open:** frame times of the opening on a real laptop; whether players know the ship for the one
+  on the title (`docs/PLAYTEST_REPORT.md` asks).
+- **To a judge, in two sentences:** "The ship behind the menu, the ship in the opening and the ship in
+  the last shot are one model, built in code and lit by its own shader. When it loses power, the shader
+  puts out its lamps, and brings them back by comparing each lamp's place along the hull with a front
+  that moves from bow to stern."
 
 ## ORION's walking frame: the ship's companion on the deck with you (2026-12-22 and 23)
 
@@ -795,8 +819,8 @@ The full account is docs/REPORT.md; the performance side is in PERF_CHANGELOG_FO
     images): dark gunmetal armour with cyan light strips, one heavy blunt nose, a tall head block with
     the hull number, big armoured pods with a bank of eight glowing tubes on each, thick arms with
     canted fins, and at the stern a door between two clusters of small boosters. Every face is plated,
-    vented or recessed, and the underside is as detailed as the top. It is not the Wren model the
-    intro flies.
+    vented or recessed, and the underside is as detailed as the top. It is the Wren: the
+    opening flies it too since 2026-12-24 (D-57).
   - Kethra up close from the game's own maps plus baked detail: coastlines, lakes and seas with a sun
     glint, greens from forest to pale terraces, clouds with their shadows, and an atmosphere that
     blazes where the sun clears the limb. It turns visibly: the ground runs back under the ship.

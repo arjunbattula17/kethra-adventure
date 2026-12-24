@@ -10,7 +10,7 @@ the next.
 This is the whole ship (DECISIONS D-50 to D-53), on the branch `integration/whole-ship-final`
 (`feat/whole-ship` with the aft check, the readiness pass and master's two-step tutorial merged
 in): the one-cabin game of the ship redesign (D-44) grown into a ship of sixteen zones, and since then of
-twenty-four. The branch `feat/engines-and-rooms` (D-57) adds eight rooms to look round, all optional, and
+twenty-four. The branch `feat/engines-and-rooms` (D-58) adds eight rooms to look round, all optional, and
 two engines that run, on top of the arcade cabinet (D-55) and ORION's walking frame (D-56).
 The three-level planet game before
 that is kept whole at the tag `archive/full-game-2026-12` and the branch `archive/full-game`, and
@@ -87,7 +87,7 @@ frame in pictures: its body, a walk and a turn frame by frame, its card, a wait 
 |---|---|
 | `src/core/` | engine, game flow (boot, intro, ship, outro, end card), save system, quality tiers |
 | `src/content/` | **string table** (`strings.ts`), **tuning file** (`tuning.ts`), **key bindings** (`controls.ts`) |
-| `src/galaxy/` | the title's backdrop and black hole, the intro cinematic, the hull and sky |
+| `src/galaxy/` | the title's backdrop and black hole, the Wren from outside (`title/titleShip.ts`), the intro cinematic, the sky |
 | `src/ship/` | the Wren: `ShipInteriorScene.ts`, the last shot (`WakeOutroScene.ts`) |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
 | `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight optional rooms |

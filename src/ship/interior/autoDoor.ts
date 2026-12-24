@@ -8,7 +8,7 @@ import { Through } from './doorway';
 import type { ShipKit } from './zoneKit';
 
 /**
- * The doors of the rooms nobody has to visit (DECISIONS D-57): two leaves that part into the wall as a
+ * The doors of the rooms nobody has to visit (DECISIONS D-58): two leaves that part into the wall as a
  * player walks up, and close behind them. They run on the ship's power, so in the blackout they stay
  * shut and dark, and no prompt or lamp says otherwise. Until its door moves a room is not drawn at
  * all (zoneSight.ts asks `openness`), which is what lets the ship have eight more of them.

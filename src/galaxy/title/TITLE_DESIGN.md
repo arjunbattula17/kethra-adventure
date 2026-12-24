@@ -1,7 +1,7 @@
 # Title screen — the ship over Kethra (and the astronaut by Isilthe, kept)
 
 ## Which one
-Every player sees **Kethra at sunrise**: the capital ship dashes in over Kethra's day side, Isilthe's
+Every player sees **Kethra at sunrise**: the Wren dashes in over Kethra's day side, Isilthe's
 rings over the horizon (`kethraTitle.ts`, `KethraTitleScene`, with `heroPlanet.ts` and
 `titleShip.ts`), with or without a save. It is the title that was live until 2026-10-22, unchanged;
 its design notes are in git history (this file at overhaul 0bcce10).
@@ -53,7 +53,8 @@ Everything draws with its own shaders: no scene lights, no environment map. Reus
 Isilthe's map, the lichen_rock maps, the post chain and `title` grade, the synthesized audio (title
 music bed, hover and click, `playLaunch`, and a new very quiet `playSignal`). No new asset files.
 `heroPlanet.ts` and `titleShip.ts` serve the Kethra backdrop (`tools/capture-title-ship.mjs` inspects
-its ship; open the title without a save).
+its ship). `titleShip.ts` is also the Wren in the opening (`../IntroScene.ts`) and the last shot
+(`src/ship/WakeOutroScene.ts`), so a change to it shows in all three (`tools/test-ship.mjs`).
 
 ## Composition (TitleScene.ts)
 Authored as screen fractions of a 16:9 frame plus distances, solved into world space at build:

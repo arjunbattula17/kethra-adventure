@@ -7,7 +7,7 @@ import { copyBuffers, readSurfaceAttributes, writeSurfaceAttributes } from './ma
 import { chamferBox } from './props';
 
 /**
- * What the engine rooms and the rooms behind the doors are furnished with (DECISIONS D-57): plain
+ * What the engine rooms and the rooms behind the doors are furnished with (DECISIONS D-58): plain
  * finishes, sheets that every room's lettering, prints, still screens and painted light share, and
  * the shapes more than one of them uses.
  *

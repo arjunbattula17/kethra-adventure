@@ -20,7 +20,7 @@ rooms into working machinery, build a room behind every sealed door plus a staff
 quarters, fill every thin room, all of it original, optional to visit and inside the draw budget, on a
 new branch. The brief told the AI to decide what it left open and write it down, not to stop and ask.
 
-**What the AI did (DECISIONS D-57):** wrote all the code for the two drives, their steam and their
+**What the AI did (DECISIONS D-58):** wrote all the code for the two drives, their steam and their
 sound; the eight rooms and everything in them; the doors that open by themselves; sitting down; the
 Camera shake setting; the additions to five older rooms; a tool that measures how full each room is,
 three test tools and two picture tools. It looked at every room in screenshots from several sides and
@@ -35,13 +35,53 @@ written by the AI in the voice it already had.
 the game's own rooms photographed by a tool. Every sign, map, print and screen is drawn in code, and
 every new sound is synthesised.
 
-**What the AI decided, which the team should check:** the twenty defaults listed in D-57. Most of all the
+**What the AI decided, which the team should check:** the twenty defaults listed in D-58. Most of all the
 writing: ORION's new lines, the signs and notes in the rooms, what each cabin says about its owner, and
 the use of the archived text for Mbeki's letter. These are the team's characters.
 
 **What the team must be able to explain:** why a door that is shut saves drawing the room behind it; how
 four pistons a quarter of a cycle apart make a wave; why steam is one draw call however many puffs there
 are (instancing); why the rooms share sheets of lettering and pictures instead of having one each.
+
+## Session 2026-12-24 (Claude Code): one ship
+
+**What the team asked for:** the ship on the title screen to be the player's ship for the whole game: the
+same model, not a copy; in place of the old one everywhere (a new game, play, cutscenes, menus, a loaded
+save, respawning); the right size, facing the way it moves, with its camera, engines and anything else
+lined up to it; as good-looking as on the title; nothing else about the game changed; and pictures from
+the running game to show it.
+
+**What the AI did (DECISIONS D-57):** found that the title and the ending flew one model and the opening
+another; rebuilt the opening round the title's; deleted the old one; gave the ending the title's light;
+drew the ship's real outline on two screens aboard; took a small freighter out of the view through a
+window; and corrected every document that described the old ship. Three AI readers searched the game for
+any other picture of a ship before the work, and three AI reviewers were set to find fault after it.
+No model, texture, sound or font file was added: the ship is the one already in the
+repository, built in code.
+
+**What the AI decided, which the team should check:** the camera's path and the light in the opening; that
+the emergency light turns the ship's marker lamps amber too; that the ending takes the title's warmer,
+brighter light; that the small vessel outside the window goes.
+
+**Mistakes the AI made and caught**
+- It first left the ending in its own dimmer light, since that already showed the right ship. Set beside
+  the title it did not look like the same ship.
+- Its first camera path had the engines' three coughs at the edge of the frame, and its first light put a
+  glare over the bridge's windows in the last picture. Both showed only in pictures of the running game.
+- Its second camera path let the ship's near fin slide behind the caption, with empty sky above the ship.
+- When the engines coughed, the launch tubes on the ship's side flashed brighter than the engines did.
+- It gave the ending the title's colours, and left the light coming from the wrong side.
+- Its first test for all this could be passed by a ship at half its size, or black, or flying backwards,
+  and by the old ship coming back halfway. A reviewer set to break the game on purpose showed it, in
+  twenty ways, and the test was rewritten until it caught every one.
+
+**What the team must be able to explain**
+- How the light sweeps along the ship: one number moves from bow to stern, and the shader compares each
+  lamp's place along the hull with it.
+- Why the scene has no lights: the ship's shader works out its own, from a few colours and directions the
+  scene hands it.
+- That the point in the 2026-10-16 entry below, "why the title's ship differs from the intro's Wren", no
+  longer applies: there is one ship.
 
 ## Session 2026-12-22 to 23 (Claude Code): ORION's walking frame
 

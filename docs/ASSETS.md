@@ -46,12 +46,12 @@ coding assistant; docs/AI_AND_ASSET_LOG.md is the record of that for the honor s
 - **New in this pass:** Kethra's colonnade, its resting moths and the crystal in the Heart's basin,
   as geometry built in `src/planets/kethra/dressing.ts` (`columnGeometry`, `mothGeometry`,
   `crystalGeometry`).
-- The Wren's hull and the Anchorage's moored ships (`src/galaxy/shipHull.ts`), the space sky, the
-  characters, the Wickmoth, the Cistern Heart, every painted sign, screen and decal, the stepping
+- The Wren from outside (`src/galaxy/title/titleShip.ts`; the hull it replaced left the game on
+  2026-12-24, DECISIONS D-57), the space sky, the characters, the Wickmoth, the Cistern Heart, every painted sign, screen and decal, the stepping
   stones, the water and the mist, all sound, and all writing. The list with file names is in
   docs/ASSET_LICENSE_LOG.md, "Made in this repo".
 
-- **Added 2026-12-23** (DECISIONS D-57): the two drives, eight rooms, and `public/textures/cctv/cctv.jpg`,
+- **Added 2026-12-23** (DECISIONS D-58): the two drives, eight rooms, and `public/textures/cctv/cctv.jpg`,
   which is this game's own rooms photographed by `tools/bake-cctv.mjs`. No third-party file was added.
 
 ## In the repository, not in the build

@@ -39,9 +39,9 @@ intro, that froze it for ~11 s; in small pieces, the work is spread across the i
 text timed to the pictures.
 **Why:** a first-time player needs "where am I, what happened, what do I do" before they
 move. Each line stays up 2.5 s + 0.35 s per word (reading pace).
-- *"How does the light wave move along the ship?"* The windows are one 3D model, so a small
-  shader program compares each pixel's position along the ship to a moving "front" number, and
-  lights the pixels behind it.
+- *"How does the light wave move along the ship?"* The ship is one 3D model with its lamps built in,
+  so its shader program compares each lamp pixel's position along the ship to a moving "front" number,
+  and lights the ones the front has passed.
 - *"Can I skip it?"* Any time: hold Space or Enter, or press and hold the hint, for under a second.
 - *"Where's the text stored?"* In `src/content/strings.ts`, so it can be edited or translated
   without touching code; the timing updates itself from the word count.
@@ -100,8 +100,8 @@ without errors), `test-tutorial-flow.mjs` (36 checks through the opening), `intr
 
 ## Title screen (`src/ui/TitleScreen.ts`, `src/galaxy/title/`)
 **What:** the first screen: Continue / New Game / Chapters / Controls / Settings (the credits roll at the ending). The menu
-is plain HTML and CSS, so it appears instantly; behind it, a live 3D scene drawn by the game's own engine: a
-capital ship over Kethra at sunrise, Isilthe's rings, a moon, drifting rocks (`src/galaxy/title/TITLE_DESIGN.md`).
+is plain HTML and CSS, so it appears instantly; behind it, a live 3D scene drawn by the game's own engine: the
+Wren over Kethra at sunrise, Isilthe's rings, a moon, drifting rocks (`src/galaxy/title/TITLE_DESIGN.md`).
 **Why:** the rules require a controls screen reachable from a menu; the CC BY assets need visible
 credit; browsers won't play sound until the player clicks something; and the title is the first
 thing a judge sees.
@@ -112,9 +112,10 @@ thing a judge sees.
   stand-in night sky. The engine and the 3D scene get ready in the background (about two to three
   seconds on a school laptop, about one on a gaming PC), and the finished scene fades in once.
   Nothing waits on a timer.
-- *"Why is that ship different from the one in the intro?"* The title's ship was designed after
-  reference images the team chose for the title; the intro flies the Wren model. A known difference
-  (DECISIONS D-27).
+- *"Is that the ship you play on?"* Yes. It is the Wren, and it is the same model wherever the game
+  shows it from outside: over the menu, in the opening and in the last shot. It was designed after
+  reference images the team chose. Until December 2026 the opening flew an older, smaller hull, which
+  was taken out so that there is one ship (DECISIONS D-57).
 - *"How was that ship modelled?"* In code, not in a 3D program: cross-sections are joined into the
   big shapes, every face is cut into panels, and each panel becomes a raised plate, a vent, a bay of
   machinery or a black recess. The fine seams and bolts are a texture the graphics card bakes at

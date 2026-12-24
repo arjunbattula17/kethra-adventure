@@ -1,4 +1,4 @@
-// The engines' clock and the sounds made from it (DECISIONS D-57), checked without a browser: that a
+// The engines' clock and the sounds made from it (DECISIONS D-58), checked without a browser: that a
 // cycle is a wave of four strokes fore to aft at the brief's pace, that the two engines run out of
 // step, that the pressure stack opens every fourth cycle and never while idling, that nothing the
 // clock lights flashes faster than the flash guard allows, and that the synthesized sounds are what

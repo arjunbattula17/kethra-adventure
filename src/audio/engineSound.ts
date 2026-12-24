@@ -8,7 +8,7 @@ import type { ZoneId } from '../ship/interior/shipLayout';
 import type { EngineRoom } from '../ship/zones/engines';
 
 /**
- * The two engines heard (DECISIONS D-57): each from where it stands, round a corner or through a
+ * The two engines heard (DECISIONS D-58): each from where it stands, round a corner or through a
  * doorway as well as beside it. Every piston's landing, clank and vent is played as it happens, off
  * the same clock that moves the pistons (ship/zones/engine/clock.ts), over a turbine's low drone and
  * the hum of the containment rings, with a whine of rising pressure that each heavy landing cuts off.

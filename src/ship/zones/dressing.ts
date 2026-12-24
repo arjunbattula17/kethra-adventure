@@ -9,7 +9,7 @@ import { t } from '../../content/strings';
 import { V, handwritten, use } from './rooms/common';
 
 /**
- * What was added to the older rooms when tools/room-density.mjs found them thin (DECISIONS D-57): one more
+ * What was added to the older rooms when tools/room-density.mjs found them thin (DECISIONS D-58): one more
  * thing worth walking over to in each, what would stand round it, and a line from ORION for looking.
  * All of it keeps clear of the ways the levels are walked.
  *
