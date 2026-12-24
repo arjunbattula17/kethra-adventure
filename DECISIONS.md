@@ -2403,7 +2403,9 @@ into this branch on 2026-12-24. What had to change for the two to be one ship:
   thrusters', with the sign over them; the lens on the bench is the star tracker's; the tally on the wall is of
   rocks dodged, and ORION's line about it no longer speaks of a laser. Security's door board, its camera stills
   and the way signs name the Flight Bay.
-- *Kethra is outside the new glass too*: over the capsules in the Med Bay, once the ship is there.
+- *Kethra is outside the new glass too*: over the capsules in the Med Bay, once the ship is there. It is drawn
+  only while a room with glass is in sight that way (`ShipInteriorScene.hung`), so the budget holds as it did on
+  `master`: none of 766 places over, the worst 150 calls and 143,588 triangles (`tools/budget-scan.mjs low`).
 - *Seams.* The dark plates that keep Kethra from showing as a line of light are inside the walls now, as there
   are rooms beyond them, and both spines and the hold have them too; the leaves of the doors that open by
   themselves have a seal along the top. From every standing place in the halls, the hold and Electrical, in eight
