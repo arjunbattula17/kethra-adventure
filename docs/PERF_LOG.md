@@ -4,6 +4,34 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-24 · The guide trail: one draw call, and next to nothing a frame (DECISIONS D-61)
+
+Counted and timed in a cloud container with no graphics card (Chrome's software renderer): the counts are the
+same on any machine, the times are the processor's alone. No frame rate has been measured with it on a real one.
+
+**Draw calls.** `tools/budget-scan.mjs`, the scan of D-58, with the trail followed at every place and drawn as
+in play, and without it in the same run. The trail replaces the floating arrow (two calls) where that was in sight, so a few
+views take one call fewer.
+
+| Performance (150 calls) | Places | Over the calls | Most calls |
+|---|---|---|---|
+| Without the trail | 766 | 0 | 150 |
+| With it | 766 | 1 | 151 |
+
+The one is the starboard fore corner of the Watch Room, looking aft: (3.2, -4.2) at 120 degrees.
+
+**Time.** Its whole update, with the processor at its own speed and slowed six times:
+
+| | Mean, a frame | 99th in 100 | Longest | Building it |
+|---|---|---|---|---|
+| Walking along the trail | 0.01 ms | 0.1 ms | 0.2 ms | 40 to 48 ms |
+| Wandering, a new way every half second | 0.02 ms | 0.4 ms | 0.8 ms | |
+| Walking, six times slower | 0.06 ms | 1.4 ms | 5.1 ms | 147 to 163 ms |
+| Wandering, six times slower | 0.07 ms | 1.7 ms | 4.7 ms | |
+
+Building it is reading the deck for the player's body, once, at the end of the ship's build and behind the same
+cover. It keeps about 3.6 MB. No shader is compiled in play (`tools/test-arcade.mjs` counts them).
+
 ## 2026-12-24 · Both budgets from anywhere in the ship, not only from thirty views (DECISIONS D-58)
 
 The entry below measures thirty views, and all fit. With the arcade cabinet merged in, the place a player

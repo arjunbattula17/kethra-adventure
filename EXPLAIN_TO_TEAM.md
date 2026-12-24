@@ -333,6 +333,24 @@ ship, a planet that grows, and always a way through.
   and one who goes from gap to gap is never touched. A flight lost twice comes a little slower, and slower
   again each time after; the game never says so.
 
+## The guide trail (`src/ship/guide/route.ts`, `src/ui/GuideTrail.ts`)
+**What:** arrows on the floor that lead to the objective. `route.ts` works out where they lie, and
+`GuideTrail.ts` draws them.
+**Why:** players got lost with only a small chevron at the edge of the screen to go by (DECISIONS D-61).
+- *"How does it know the way?"* It asks the path-finder ORION walks by. The rooms and doorways say which
+  rooms to go through, and a grid over the player's own colliders says how to cross each one. It keeps a
+  copy of its own because the player is narrower than ORION and fits where it does not.
+- *"Doesn't that cost a lot?"* It asks only when the objective changes or the player has left the way, at
+  most twice a second. In between, each frame only moves ten arrows a little, and they are the same ten
+  every time: none is made or thrown away while you play.
+- *"Why don't the arrows slide along with you?"* Each one's place is counted from the *end* of the way, not
+  from the player. So walking does not move it: it only drifts slowly toward the objective, to show which way
+  that is.
+- *"Why don't they flicker where they touch the floor?"* Two surfaces at one height fight over which is in
+  front. The arrows are drawn 3 cm up and compared with the floor as if they were a little higher still
+  (over the Watch Room's raised plates, 11 cm), so nothing lying flat on the deck can cut into them, and a
+  wall or a crate still hides them.
+
 ## The seams test (`stress_tests/s15-seams.mjs`)
 **What:** the stress scenario for where the two branches' work met (2026-10-25): no look prompt
 over MG1's win, a held Enter on Chapters not replacing your save, the first jump after a skip,

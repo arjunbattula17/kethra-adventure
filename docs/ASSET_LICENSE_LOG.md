@@ -82,6 +82,9 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
   its own material, and its sounds are synthesized (`src/audio/orionSounds.ts`). The design is
   original. The brief named two reference pictures; neither is in the repository and nothing of
   either is in the game. *(AI-written code)*
+- The guide trail (2026-12-24, DECISIONS D-61): the arrows and the ring on the deck are drawn by a shader
+  (`src/ui/GuideTrail.ts`). No picture or model. The owner named the Assist Mode of a well-known platform
+  game as the idea; nothing of its look is copied, and the arrow is this game's own. *(AI-written code)*
 - `public/favicon.svg`: drawn for this project (it replaced the Vite template logo; D-16).
 - All writing: story, dialogue, logs, the Ship's Library entries, LORE.md.
 

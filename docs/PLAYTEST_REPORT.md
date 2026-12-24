@@ -74,7 +74,8 @@ give the smallest hint that moves them on, and mark that beat **helped**.
 | Title | Do they find **New game** without help? | |
 | The opening | Do they watch it or skip it? Do they find the skip? Do they know the ship for the one on the title? | |
 | The two prompts (look, move) | Seconds from the first prompt to walking freely | |
-| Leaving the Watch Room | Do they follow the yellow chevron and the map, or wander? Seconds to reach Electrical | |
+| Leaving the Watch Room | Do they see the arrows on the floor, and follow them without being told? Or do they wander? Seconds to reach Electrical | |
+| The arrows on the floor | Anywhere they lose the trail, or walk against something following it. Do they know what the ring means? Do they say the arrows are too much? | |
 | Relink (the power board) | Seconds to solve. Do they read the plate? Do they open the hint (?)? Mistakes | |
 | The lights return | Do they understand the power is back and what to do next? | |
 | The locked Flight Bay door | Do they find the box beside the door? | |

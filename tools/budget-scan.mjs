@@ -6,7 +6,9 @@
 //
 // It was written because the thirty views all fitted while 47 other places did not: from the arcade cabinet the
 // Watch Room, Electrical and the Flight Bay show at once through their doorways (DECISIONS D-58). The doors that
-// open by themselves stay shut here, so what shows through one of them is perf-wake's to measure.
+// open by themselves stay shut here, so what shows through one of them is perf-wake's to measure. The guide trail
+// (D-61) is not in these counts: it goes when the player's controls do, and they are taken away here. In a view it
+// is in it adds one call.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/budget-scan.mjs [low | high] [1/3]

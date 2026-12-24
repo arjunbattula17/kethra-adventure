@@ -53,10 +53,18 @@ ${notes}
 Buttons in every menu work with the mouse, or with \`Tab\` and \`Enter\`.
 
 ## How to play
-A yellow arrow floats over whatever there is to do next. When that is in another room, a yellow
-chevron at the edge of the screen points to the doorway that leads to it. The line at the top left
-says what the objective is, and the map at the lower left shows the rooms round you, where you are
-and which way the objective lies. Walk up to it and press \`E\`.
+Glowing yellow arrows on the floor lead to whatever there is to do next. They start just ahead of
+you and go the way you can walk: round the furniture, through the doorways and on through the ship.
+Follow them. If you walk another way they find the way from there, and if you look away from them a
+small yellow arrow at the edge of the screen points back. Close to the thing itself they give way to
+a ring on the floor to stand on, and a yellow arrow bouncing over what to use: press \`E\`.
+
+The line at the top left says what the objective is, and the map at the lower left shows the rooms
+round you, where you are and which way the objective lies.
+
+**The Guide Trail can be turned off** in Settings (\`O\`), for finding your own way. The yellow arrow
+then floats over the objective whenever it is in sight, and the small one at the edge of the screen
+points to the doorway that leads to it.
 
 **The levels.** A card names each level as it starts and again when it is complete. The game saves
 at each. **Levels** on the title screen starts again from any level you have already reached.
@@ -176,8 +184,8 @@ turned back twice, and slower again each time after that.
 
 **Pausing.** \`Esc\` opens the pause menu: resume, settings, controls, restart from the last
 checkpoint, or save and quit to the title. Settings has volume (master, music, effects), graphics
-quality, reduced motion, text size, mouse sensitivity, camera shake, and switches for the controls
-list and the map.
+quality, reduced motion, text size, mouse sensitivity, camera shake, and switches for the Guide
+Trail, the controls list and the map.
 
 **Sound.** The speaker button in the top right corner of every screen (or \`N\`) turns all sound
 off and on. The volume sliders are in Settings.

@@ -13,6 +13,34 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-24 (Claude Code): the guide trail
+
+**What the team asked for:** one written brief: a trail of glowing arrows on the ground that leads to the
+objective, in the spirit of an optional assist mode, because players were getting lost. It set what the trail
+must do (follow a way the player can walk, show only the next stretch, fade, glide, find its way again, give
+way to a marker, fall back to the old indicator, an on and off setting), what it must not (flicker, float,
+block, work out the way every frame, add a dependency, touch other systems), and what to test. The owner then
+asked for it to be checked for bugs, pushed to `master` and live on Vercel.
+
+**What the AI did (DECISIONS D-61):** wrote all the code for the trail, its ring and its setting, and two
+tests. It reused ORION's path-finder instead of writing one. It looked at the trail in screenshots in the dark
+and the lit ship. Its own test, a player who walks at the next arrow and knows nothing else, got stuck at the
+Bridge's lock box, which moved the end of every trail out from the wall. Three AI readers studied the
+design rules, the tests and the deck before the work, and five AI reviewers looked for faults after it. They
+found two bad ones its tests had missed: at every objective the small chevron pointed behind the player, and
+beside a lock's box the arrows led into the door's frame. The test for that had been written so that it
+passed by luck; it fails now if the fault is put back.
+
+**New assets:** none. The arrows and the ring are drawn by a shader.
+
+**What the AI decided, which the team should check:** the seven points under "Decisions to check" in D-61. Most of
+all whether the trail is too strong a hint for players who like to find their own way: it is on by default, as
+the brief asked.
+
+**What the team must be able to explain:** why walking does not move the arrows, though they drift; when
+a new way is looked for, and why not every frame; why nothing on the floor cuts into them. All three are in
+EXPLAIN_TO_TEAM.md.
+
 ## Session 2026-12-24 (Claude Code): the flight to Kethra
 
 **What the team asked for:** the mini game with the gun taken out, and in its place one where the player flies
