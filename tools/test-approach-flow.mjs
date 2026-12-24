@@ -277,7 +277,57 @@ const parts = {
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await page.locator('button', { hasText: STRINGS['title.continue'] }).first().click({ timeout: 60000 });
     await until(page, 'the ship, from the save', ABOARD, 240);
-    check('Continue resumes past the flight', (await page.evaluate(() => window.__DEBUG__.flow.director.beat)) === 'doorB');
+    const resumed = await page.evaluate(() => ({ beat: window.__DEBUG__.flow.director.beat, kethra: window.__DEBUG__.engine.getCurrentScene().sky.group.getObjectByName('kethra-outside').visible }));
+    check('Continue resumes past the flight, with Kethra outside', resumed.beat === 'doorB' && resumed.kethra);
+
+    // Kethra hangs to port of the halls by the Flight Bay, and their walls and doors meet with a hair between them.
+    // From each of these places, none with a way to look out of the dome, looking to port at three heights, the view
+    // is drawn with it and without.
+    const through = await page.evaluate((spots) => {
+      const { engine } = window.__DEBUG__;
+      const s = engine.getCurrentScene();
+      const { renderer } = engine;
+      engine.setPaused(true);
+      const kethra = s.scene.getObjectByName('kethra-outside');
+      const target = engine.postFx.composer.renderTarget1.clone();
+      target.texture.type = 1009;
+      target.samples = 0;
+      target.setSize(512, 512);
+      const draw = (shown) => {
+        kethra.visible = shown;
+        const seen = new Uint8Array(512 * 512 * 4);
+        renderer.setRenderTarget(target);
+        renderer.clear();
+        renderer.render(s.scene, s.camera);
+        renderer.readRenderTargetPixels(target, 0, 0, 512, 512, seen);
+        renderer.setRenderTarget(null);
+        return seen;
+      };
+      s.camera.fov = 95;
+      s.camera.aspect = 1;
+      s.camera.updateProjectionMatrix();
+      const out = [];
+      for (const [x, z] of spots) {
+        for (const eye of [1.1, 1.7, 2.4]) {
+          s.player.rig.position.set(x, 0, z);
+          s.player.rig.rotation.set(0, Math.PI / 2, 0);
+          s.camera.position.set(0, eye, 0);
+          s.camera.rotation.set(0, 0, 0);
+          s.scene.updateMatrixWorld(true);
+          s.cullBySight();
+          s.sky.update(s.camera);
+          s.scene.updateMatrixWorld(true);
+          const [a, b] = [draw(true), draw(false)];
+          let differ = 0;
+          for (let p = 0; p < a.length; p += 4) if (Math.abs(a[p] - b[p]) + Math.abs(a[p + 1] - b[p + 1]) + Math.abs(a[p + 2] - b[p + 2]) > 24) differ++;
+          out.push({ at: `${x}, ${z} from ${eye} m`, differ, sky: s.sky.group.visible });
+        }
+      }
+      target.dispose();
+      return out;
+    }, [[-11.4, 3.5], [-13.6, 3.6], [-16.8, 3.6], [-20, 2], [-21.6, 2], [-26.4, 2], [-28, 2], [-26.4, 14], [-28, 14], [-30, 14]]);
+    const worst = through.reduce((a, b) => (b.differ > a.differ ? b : a));
+    check('Kethra shows through no seam of the halls beside the Flight Bay', through.some((v) => v.sky) && worst.differ <= 4, `${worst.differ} pixels of 262,144 at the most, at ${worst.at}`);
     await page.context().close();
   },
 
