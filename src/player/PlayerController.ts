@@ -175,6 +175,9 @@ export class PlayerController {
     }
     this.velocityY = 0;
     this.jumping = false;
+    // Space pressed just before landing is remembered for it, and the dip of a landing eases out: neither may wait for the player's return.
+    this.jumpBufferedFor = 0;
+    this.landDip = 0;
     this.crouchAmount = 0;
     this.lean = 0;
   }
