@@ -162,11 +162,14 @@ const gradeShader = {
 /**
  * Colour grade plus an optional cheap glow for the Low and Medium tiers: a bright-pass into a
  * quarter-resolution buffer, a horizontal and a vertical blur, then a composite inside the grade.
- * The High tier runs UnrealBloom before this pass and leaves the glow here off.
+ * The High tier runs UnrealBloom before this pass, which hands its result over in `bloom`, and leaves the
+ * glow here off.
  */
 export class GradeGlowPass extends Pass {
   glowEnabled = false;
   glowStrength = 0.9;
+  /** The High tier's bloom (UnrealBloom's result), added here instead of the glow. */
+  bloom: THREE.Texture | null = null;
   private readonly quad = new FullScreenQuad();
   private readonly threshold = new THREE.ShaderMaterial({ ...thresholdShader, uniforms: THREE.UniformsUtils.clone(thresholdShader.uniforms), depthTest: false, depthWrite: false });
   private readonly blur = new THREE.ShaderMaterial({ ...blurShader, uniforms: THREE.UniformsUtils.clone(blurShader.uniforms), depthTest: false, depthWrite: false });
@@ -221,8 +224,8 @@ export class GradeGlowPass extends Pass {
       this.quad.render(renderer);
     }
     this.grade.uniforms.tDiffuse.value = readBuffer.texture;
-    this.grade.uniforms.tGlow.value = this.glowEnabled ? this.rtA.texture : this.black;
-    this.grade.uniforms.uGlow.value = this.glowEnabled ? this.glowStrength : 0;
+    this.grade.uniforms.tGlow.value = this.glowEnabled ? this.rtA.texture : (this.bloom ?? this.black);
+    this.grade.uniforms.uGlow.value = this.glowEnabled ? this.glowStrength : this.bloom ? 1 : 0;
     this.quad.material = this.grade;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);

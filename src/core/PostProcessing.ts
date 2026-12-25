@@ -5,11 +5,61 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GradeGlowPass, GRADES } from './GradeGlowPass';
 import type { GradeProfile } from './GradeGlowPass';
 
 export type QualityTier = 'high' | 'medium' | 'low';
+
+const plainBuffer = (width: number, height: number) => new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: false });
+
+/**
+ * The chain, with the scene drawn into a buffer of its own. Only the scene has edges to smooth, and only it
+ * needs depth, so only its buffer is multisampled (on Quality) and has any: every pass after it is one
+ * triangle over the whole picture. EffectComposer makes both of its buffers alike, so there each of those
+ * passes wrote four equal samples a pixel, and colour and depth were averaged down again behind it: six
+ * full-size resolves a frame aboard, where one does something.
+ *
+ * `renderTarget1` is the scene's buffer. The passes after it take turns with `renderTarget2` and `spare`
+ * while the scene's is multisampled, and with `renderTarget2` and the scene's own when it is not. A buffer
+ * takes no memory until something is drawn into it.
+ */
+class SceneComposer extends EffectComposer {
+  private readonly spare: THREE.WebGLRenderTarget;
+
+  constructor(renderer: THREE.WebGLRenderer, width: number, height: number) {
+    // The depth texture is for the ambient occlusion (SceneDepthGTAOPass).
+    super(renderer, new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(width, height) }));
+    this.renderTarget2 = plainBuffer(width, height);
+    this.spare = plainBuffer(width, height);
+  }
+
+  /** Samples a pixel in the scene's buffer. No program depends on it, so nothing is compiled: one buffer is made again. */
+  setSamples(samples: number): void {
+    if (this.renderTarget1.samples === samples) return;
+    this.renderTarget1.samples = samples;
+    this.renderTarget1.dispose();
+    this.spare.dispose();
+  }
+
+  override render(deltaTime?: number): void {
+    this.readBuffer = this.renderTarget1;
+    this.writeBuffer = this.renderTarget2;
+    super.render(deltaTime);
+  }
+
+  override swapBuffers(): void {
+    const written = this.writeBuffer;
+    this.writeBuffer = this.readBuffer === this.renderTarget1 && this.renderTarget1.samples > 0 ? this.spare : this.readBuffer;
+    this.readBuffer = written;
+  }
+
+  override setSize(width: number, height: number): void {
+    super.setSize(width, height);
+    this.spare.setSize(this.renderTarget1.width, this.renderTarget1.height);
+  }
+}
 
 /**
  * Ambient occlusion worked from the depth the scene pass has already drawn. GTAOPass left to itself
@@ -18,11 +68,21 @@ export type QualityTier = 'high' | 'medium' | 'low';
  * Commons at 721 calls, 361 of them this pass). Here it reads the depth texture of the buffer the
  * scene was just drawn into and works the surface's facing out from that depth, so the scene is
  * drawn once.
- *
- * The composer swaps its two buffers as it goes, so which one the scene went into changes from
- * frame to frame: the depth is taken from the buffer handed to this pass each time.
  */
 class SceneDepthGTAOPass extends GTAOPass {
+  /** The composer sizes every pass to the whole buffer; this one is told its own size (PostProcessing.applyPassSizes). */
+  override setSize(): void {}
+
+  fit(width: number, height: number): void {
+    super.setSize(width, height);
+  }
+
+  /** Gives back the memory of its buffers, which are made again if it draws again. */
+  release(): void {
+    this.gtaoRenderTarget.dispose();
+    this.pdRenderTarget.dispose();
+  }
+
   override render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean): void {
     const depth = readBuffer.depthTexture;
     this.gtaoMaterial.uniforms.tDepth.value = depth;
@@ -31,11 +91,68 @@ class SceneDepthGTAOPass extends GTAOPass {
   }
 }
 
+/**
+ * UnrealBloomPass without its last step, a full-size draw that adds the glow onto the picture: the grade
+ * pass comes next and reads every pixel anyway, so it adds `glow` as it does its own (GradeGlowPass). In
+ * space nothing else stands between the scene and the bloom, and there that draw went into the scene's
+ * multisampled buffer, which was then averaged down a second time.
+ */
+class GlowOnlyBloomPass extends UnrealBloomPass {
+  private static readonly ACROSS = new THREE.Vector2(1, 0);
+  private static readonly DOWN = new THREE.Vector2(0, 1);
+  private readonly quad = new FullScreenQuad();
+
+  /** Gives back the memory of its buffers, which are made again if it draws again. */
+  release(): void {
+    for (const target of [this.renderTargetBright, ...this.renderTargetsHorizontal, ...this.renderTargetsVertical]) target.dispose();
+  }
+
+  get glow(): THREE.Texture {
+    return this.renderTargetsHorizontal[0].texture;
+  }
+
+  /** As in SceneDepthGTAOPass. */
+  override setSize(): void {}
+
+  fit(width: number, height: number): void {
+    super.setSize(width, height);
+  }
+
+  override render(renderer: THREE.WebGLRenderer, _writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget): void {
+    const bright = this.highPassUniforms as Record<string, THREE.IUniform>;
+    bright.tDiffuse.value = readBuffer.texture;
+    bright.luminosityThreshold.value = this.threshold;
+    this.draw(renderer, this.materialHighPassFilter, this.renderTargetBright);
+    let from = this.renderTargetBright;
+    for (let i = 0; i < this.nMips; i++) {
+      const blur = this.separableBlurMaterials[i];
+      blur.uniforms.colorTexture.value = from.texture;
+      blur.uniforms.direction.value = GlowOnlyBloomPass.ACROSS;
+      this.draw(renderer, blur, this.renderTargetsHorizontal[i]);
+      blur.uniforms.colorTexture.value = this.renderTargetsHorizontal[i].texture;
+      blur.uniforms.direction.value = GlowOnlyBloomPass.DOWN;
+      from = this.renderTargetsVertical[i];
+      this.draw(renderer, blur, from);
+    }
+    const mix = this.compositeMaterial.uniforms;
+    mix.bloomStrength.value = this.strength;
+    mix.bloomRadius.value = this.radius;
+    mix.bloomTintColors.value = this.bloomTintColors;
+    this.draw(renderer, this.compositeMaterial, this.renderTargetsHorizontal[0]);
+  }
+
+  private draw(renderer: THREE.WebGLRenderer, material: THREE.Material, target: THREE.WebGLRenderTarget): void {
+    this.quad.material = material;
+    renderer.setRenderTarget(target);
+    this.quad.render(renderer);
+  }
+}
+
 export class PostProcessing {
-  composer: EffectComposer;
+  composer: SceneComposer;
   private renderPass: RenderPass;
-  private aoPass: GTAOPass;
-  private bloomPass: UnrealBloomPass;
+  private aoPass: SceneDepthGTAOPass;
+  private bloomPass: GlowOnlyBloomPass;
   private fxaaPass: FXAAPass;
   private gradePass = new GradeGlowPass();
   /** A scene's own full-screen effect, drawn over the scene before the bloom (setScreenEffect). */
@@ -56,7 +173,7 @@ export class PostProcessing {
   private width = window.innerWidth;
   private height = window.innerHeight;
 
-  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, samples: number) {
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     // Two things the default EffectComposer target gets wrong for this game:
     // - It has no MSAA samples, and the canvas's own `antialias: true` does not apply to
     //   composer rendering, so every edge in the game was aliased.
@@ -64,12 +181,7 @@ export class PostProcessing {
     //   Engine raises the renderer to its tier's pixel ratio *after* building this object, so
     //   without setPixelRatio() below the whole game rendered at 1x and was upscaled to the
     //   canvas — uniformly blurry on any display with devicePixelRatio > 1.
-    this.composer = new EffectComposer(
-      renderer,
-      // The depth texture is for the ambient occlusion (SceneDepthGTAOPass); the composer's second
-      // buffer is a copy of this one and gets one of its own.
-      new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples, depthTexture: new THREE.DepthTexture(window.innerWidth, window.innerHeight) }),
-    );
+    this.composer = new SceneComposer(renderer, window.innerWidth, window.innerHeight);
     this.renderPass = new RenderPass(scene, camera);
     this.composer.addPass(this.renderPass);
 
@@ -122,13 +234,13 @@ export class PostProcessing {
     // the original 0.93-0.95 range — round 6 found 0.85 "barely moved" the under-bright views while
     // measurably worsening airlock, so undoing that trade recovers airlock without the cost. The
     // real remaining lever for the under-bright views is their own fixtures directly (lighting.ts).
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.4, 0.18, 0.94);
+    this.bloomPass = new GlowOnlyBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.4, 0.18, 0.94);
     this.composer.addPass(this.bloomPass);
 
     this.composer.addPass(this.gradePass);
     this.composer.addPass(new OutputPass());
 
-    // Anti-aliasing for the Balanced tier, in place of 4x MSAA (Engine.samplesFor). Multisampling
+    // Anti-aliasing for the Balanced tier, in place of 4x MSAA (setQuality). Multisampling
     // this chain's half-float target was 36% of a Balanced frame in the Wren on Intel UHD graphics
     // (72 -> 46 ms, docs/PERF_LOG.md, 2026-09-27) and ~50 MB of shared memory at 1366x768; FXAA is one
     // full-screen pass. It runs after OutputPass because it expects tone-mapped sRGB input; when it is
@@ -158,12 +270,12 @@ export class PostProcessing {
     this.applyPassSizes();
   }
 
-  // composer.setSize()/setPixelRatio() size every pass to the full effective buffer; AO is
+  // composer.setSize()/setPixelRatio() size every other pass to the full effective buffer; AO is
   // deliberately cheaper than that (half CSS resolution — it's a low-frequency effect, see the
   // constructor note) and bloom stays at CSS resolution (a blur pass gains nothing from DPR).
   private applyPassSizes(): void {
-    this.aoPass.setSize(Math.round(this.width * PostProcessing.AO_SCALE), Math.round(this.height * PostProcessing.AO_SCALE));
-    this.bloomPass.setSize(this.width, this.height);
+    this.aoPass.fit(Math.round(this.width * PostProcessing.AO_SCALE), Math.round(this.height * PostProcessing.AO_SCALE));
+    this.bloomPass.fit(this.width, this.height);
   }
 
   // Toggling pass.enabled is instant and free — EffectComposer just skips a disabled pass's
@@ -175,14 +287,21 @@ export class PostProcessing {
     this.tier = tier;
     this.aoRequested = tier === 'high';
     this.aoPass.enabled = this.aoRequested && this.aoSupported;
+    // Edges: 4x multisampling on Quality, FXAA on Balanced (the constructor's last note), neither on Performance.
+    this.composer.setSamples(tier === 'high' ? 4 : 0);
     this.fxaaPass.enabled = tier === 'medium';
     this.bloomRequested = true;
     this.applyGlow();
+    if (tier !== 'high') {
+      this.aoPass.release();
+      this.bloomPass.release();
+    }
   }
 
   /** Glow on every tier: UnrealBloom on High, the grade pass's cheaper glow below it. */
   private applyGlow(): void {
     this.bloomPass.enabled = this.bloomRequested && this.tier === 'high';
+    this.gradePass.bloom = this.bloomPass.enabled ? this.bloomPass.glow : null;
     this.gradePass.glowEnabled = this.bloomRequested && this.tier !== 'high';
   }
 
@@ -222,13 +341,8 @@ export class PostProcessing {
   }
 
   render(): void {
+    // Nothing but the ambient occlusion reads the depth, and averaging a multisampled one down is a full-size copy.
+    this.composer.renderTarget1.resolveDepthBuffer = this.aoPass.enabled;
     this.composer.render();
-  }
-
-  /** Releases the composer's render targets and every pass's internal buffers. Only called when
-   * the whole pipeline is rebuilt (a manual tier change that crosses the MSAA boundary). */
-  dispose(): void {
-    for (const pass of this.composer.passes) pass.dispose?.();
-    this.composer.dispose();
   }
 }

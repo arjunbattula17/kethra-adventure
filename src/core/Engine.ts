@@ -158,11 +158,6 @@ export class Engine {
   // (see the recordFrameForQuality note), and a manual tier choice resets it to 1.
   private renderScale = 1;
   private static readonly RENDER_SCALE_STEPS = [1, 0.85, 0.7];
-  // The composer's multisample count is baked into its render target at construction, so it can
-  // only follow a tier change by rebuilding the whole PostProcessing pipeline — done exclusively
-  // for MANUAL tier choices (a menu action can absorb a one-off rebuild; the automatic downgrade
-  // path stays instant and just keeps whatever samples it started with).
-  private msaaSamples: number;
   // Frames counted since the governor last judged; it sorts its window every 30 frames instead of
   // copying and sorting it on every frame (a per-frame allocation in the hot loop).
   private framesSinceJudged = 0;
@@ -189,9 +184,9 @@ export class Engine {
   /** Called after each drawn frame while the performance readout is open (debug/PerfOverlay.ts). */
   drawObserver: (() => void) | null = null;
   private contextLost = false;
-  /** Set when the runtime governor stepped the tier down mid-play. Mid-play it leaves shadows and
-   * anti-aliasing as they were (toggling them recompiles every shader, a multi-second freeze), so
-   * the full preset for the new tier is applied at the next scene change, behind the cover. */
+  /** Set when the runtime governor stepped the tier down mid-play. Mid-play it leaves shadows as
+   * they were (toggling them recompiles every shader, a multi-second freeze), so the full preset for
+   * the new tier is applied at the next scene change, behind the cover. */
   private fullPresetPending = false;
   private toldAboutDowngrade = false;
 
@@ -243,10 +238,7 @@ export class Engine {
     InputManager.init(this.renderer.domElement);
 
     this.tier = guessInitialTier(this.renderer);
-    // MSAA resolves per-frame at full buffer resolution, so only Quality pays for it; Balanced uses
-    // FXAA instead (PostProcessing's constructor note) and Performance draws without either.
-    this.msaaSamples = Engine.samplesFor(this.tier);
-    this.postFx = timed('engine:postfx', () => new PostProcessing(this.renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), this.msaaSamples));
+    this.postFx = timed('engine:postfx', () => new PostProcessing(this.renderer, new THREE.Scene(), new THREE.PerspectiveCamera()));
     this.applyTier(this.tier);
 
     window.addEventListener('resize', () => this.handleResize());
@@ -812,32 +804,13 @@ export class Engine {
   }
 
   /**
-   * A tier's whole preset, shadows and anti-aliasing included. Only ever called where a shader
+   * A tier's whole preset, shadows included. Only ever called where a shader
    * recompile can't be seen: a manual choice in the menu, or behind a scene transition's cover.
    */
   private applyFullPreset(tier: QualityTier): void {
     this.fullPresetPending = false;
     this.tier = tier;
-    // Crossing the MSAA boundary (Quality <-> the other tiers) needs the composer rebuilt, or a
-    // machine that guessed a lower tier and was manually raised would silently run High without
-    // anti-aliasing for the rest of the session.
-    const samples = Engine.samplesFor(tier);
-    if (samples !== this.msaaSamples) {
-      this.msaaSamples = samples;
-      this.postFx.dispose();
-      this.postFx = new PostProcessing(this.renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), samples);
-      if (this.current) {
-        this.postFx.setActive(this.current.scene, this.current.camera);
-        this.postFx.setAOSupported(this.current.usesAO !== false);
-        this.postFx.setGrade(this.current.grade);
-      }
-      this.postFx.setSize(window.innerWidth, window.innerHeight);
-    }
     this.applyTier(tier);
-  }
-
-  private static samplesFor(tier: QualityTier): number {
-    return tier === 'high' ? 4 : 0;
   }
 
   /**
