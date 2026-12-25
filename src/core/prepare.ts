@@ -422,7 +422,9 @@ function giveShadowMaps(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
  * Each partial draw is selected by a layer the camera alone looks at, not by hiding the rest: hiding
  * a mesh hides its children too, and three.js gathers lights by the same layer test, so the lights
  * join that layer for the draw and every partial draw uses the programs the real frame will.
- * Hidden meshes are shown for it (the scene may show them later), and nothing is culled. Objects the
+ * Hidden meshes are shown for it (the scene may show them later), and so are the groups they are in: the
+ * ship leaves a room undrawn by its group, and all its rooms but one are out of sight here. A light in
+ * a hidden group stays out, as it is out of the real frame. Nothing is culled. Objects the
  * real camera can't see (raycast-only proxies) are left out. False if the work was called off (`part.turn`).
  */
 export async function drawProgressively(
@@ -436,35 +438,44 @@ export async function drawProgressively(
   part: PartOfScene = {},
 ): Promise<boolean> {
   const { turn, around = (_objects, work) => work() } = part;
-  const objects = (part.objects ?? drawablesOf(scene)).filter((o) => o.layers.test(camera.layers));
+  // One on no layer at all is only out of sight for now (interior/lowMerge.ts).
+  const objects = (part.objects ?? drawablesOf(scene)).filter((o) => o.layers.mask === 0 || o.layers.test(camera.layers));
   const lights: THREE.Object3D[] = [];
   scene.traverse((o) => {
     if ((o as THREE.Light).isLight && o.layers.test(camera.layers)) lights.push(o);
   });
+  const shows = (o: THREE.Object3D | null): boolean => !o || (o.visible && shows(o.parent));
   const cameraMask = camera.layers.mask;
   // What a partial draw changes (its meshes shown and unculled and on the layer, the lights on it, the
   // camera's mask) is set for that draw alone and put back before the browser draws a frame. This also
   // runs on the scene on screen (Engine.upgradeQuickLights), whose frames between batches drew through
   // the warm-up's layer, black, and showed every hidden mesh, while the changes lasted the whole run.
   const partial = (step: Drawable[], draw: () => void) => {
+    const lit = lights.filter(shows).map((l) => ({ l, mask: l.layers.mask }));
     const shown: [boolean, boolean][] = [];
+    const opened: THREE.Object3D[] = [];
     for (const o of step) {
       shown.push([o.visible, o.frustumCulled]);
       o.visible = true;
       o.frustumCulled = false;
       o.layers.enable(WARM_LAYER);
+      for (let up = o.parent; up; up = up.parent) {
+        if (up.visible) continue;
+        up.visible = true;
+        opened.push(up);
+      }
     }
-    const lightMasks = lights.map((l) => l.layers.mask);
-    for (const l of lights) l.layers.enable(WARM_LAYER);
+    for (const { l } of lit) l.layers.enable(WARM_LAYER);
     camera.layers.set(WARM_LAYER);
     try {
       draw();
     } finally {
+      for (const o of opened) o.visible = false;
       step.forEach((o, i) => {
         [o.visible, o.frustumCulled] = shown[i];
         o.layers.disable(WARM_LAYER);
       });
-      lights.forEach((l, i) => (l.layers.mask = lightMasks[i]));
+      for (const { l, mask } of lit) l.layers.mask = mask;
       camera.layers.mask = cameraMask;
     }
   };
