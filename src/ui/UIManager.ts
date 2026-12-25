@@ -13,7 +13,6 @@ import { playKineticTitle } from './KineticTitle';
 /** Seconds of no change before a HUD frame dims to 35% opacity. */
 const HUD_QUIET_AFTER = 6;
 
-/** Where the scan-line wipe's cover lies: over the whole screen, and out of sight above it. */
 const COVER_ON = 'translateY(0)';
 const COVER_OFF = 'translateY(-100%)';
 const MOVING_COVER_OPACITY = 0.996;
@@ -363,8 +362,6 @@ class UIManagerImpl {
     if (show) motion.conductor.hold('letterbox');
     else motion.conductor.release('letterbox');
     this.refreshLookPrompt();
-    // The bars are opaque: once they have finished sliding in, and until they are told to leave, the engine is
-    // told what they leave to be seen, and draws no more than that. At once where they do not slide, or are in already.
     const bars = [this.letterboxTop, this.letterboxBottom];
     const slides = show ? bars.flatMap((bar) => bar.getAnimations().map((slide) => slide.finished)) : [];
     const turn = ++this.letterboxTurn;
@@ -377,20 +374,16 @@ class UIManagerImpl {
     }, () => {});
   }
 
-  /** The bars are up and at rest. */
   private letterboxSet = false;
   private letterboxTurn = 0;
 
-  /** Tells the engine which band of the screen shows between the bars, as they are now: also asked for when the window changes size. */
   tellVisibleBand(): void {
     const engine = getActiveEngine();
     if (!this.letterboxSet) return engine?.setVisibleBand(null);
     const height = window.innerHeight;
     const top = this.letterboxTop.getBoundingClientRect();
     const bottom = this.letterboxBottom.getBoundingClientRect();
-    // (A window's height in whole pixels may be a fraction off the page's.)
     if (top.top > 1 || bottom.bottom < height - 1) return engine?.setVisibleBand(null);
-    // Reduced motion wakes to a blur the browser makes of the canvas (WakeEyes), and that looks past the bars' edges.
     const more = motion.reduced ? 3 * WAKE.BLUR_PX : 0;
     engine?.setVisibleBand({ from: (height - bottom.top - more) / height, to: (height - top.bottom + more) / height });
   }
@@ -410,7 +403,6 @@ class UIManagerImpl {
     let last = motion.clocks.ui.time;
     this.captionTimer = motion.ui.every(0.05, () => {
       const now = motion.clocks.ui.time;
-      // Under a menu it is out of sight (style.css) and its time stands still; the puzzles leave it room.
       if (!PanelManager.isOpen || PanelManager.activeId === 'relink' || PanelManager.activeId === 'bypass') left -= now - last;
       last = now;
       if (left > 0) return;
@@ -547,8 +539,6 @@ class UIManagerImpl {
       return;
     }
     cover.style.opacity = '1';
-    // Only transforms and an opacity: the browser moves both by itself, so a wipe runs on while the page is
-    // busy with a new scene's first frames. One flat colour looks the same moved as clipped.
     const opacity = MOVING_COVER_OPACITY;
     const frames =
       dir === 'out'

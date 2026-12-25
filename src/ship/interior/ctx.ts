@@ -23,10 +23,6 @@ export interface StatusLight {
  */
 export interface InteriorCtx {
   scene: THREE.Scene;
-  /**
-   * Lets a frame through once this one's share of the build is used up (Pacer.pause). The room is built
-   * behind the opening while it plays, so a builder waits on this between its pieces; at once otherwise.
-   */
   pause: () => Promise<void>;
   interaction: InteractionSystem;
   /** Meshes the player's ground raycast may land on. */

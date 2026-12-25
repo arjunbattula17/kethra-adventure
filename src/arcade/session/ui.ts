@@ -109,7 +109,6 @@ export class Buttons {
     this.onMove = onMove;
   }
 
-  /** `repeat`: the key is held from before. It moves on, but presses nothing. */
   key(code: string, down: boolean, repeat = false): boolean {
     if (!down) return false;
     const d = dirOf(code);

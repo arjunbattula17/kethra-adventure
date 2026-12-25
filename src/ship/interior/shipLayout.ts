@@ -235,7 +235,7 @@ export function boxPoint(p: Portal): { x: number; z: number; nx: number; nz: num
 
 const FOOTPRINTS = ZONE_IDS.map((id) => ZONES[id]);
 
-/** Which zone a point on the deck is in, or null in a wall or outside the ship. ORION's way-finding asks for every quarter metre. */
+/** Which zone a point on the deck is in, or null in a wall or outside the ship. */
 export function zoneAt(x: number, z: number): ZoneId | null {
   for (let i = 0; i < FOOTPRINTS.length; i++) {
     const r = FOOTPRINTS[i];

@@ -140,7 +140,6 @@ for (const tier of TIERS) {
       await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().sim?.progress > 0.5, undefined, { timeout: 600000, polling: 250 });
     }
     if (first === 'helm') await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'WakeOutroScene', undefined, { timeout: 40000 });
-    // The lighting upgrade and anything else the engine does on arrival, done first.
     await settled(page);
     await page.waitForTimeout(1500);
     const turns = !first;

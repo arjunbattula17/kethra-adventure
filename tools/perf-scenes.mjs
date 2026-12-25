@@ -1,23 +1,3 @@
-// Every animated scene in real time, frame by frame: how long frames took, on average and at worst, how
-// many were dropped, and what was in the slow ones (shader programs built late, textures and buffers sent
-// to the card, render targets made again, the page's own thread held up, memory being collected).
-//
-// Run it on the computer the game has to run well on, with its own graphics card and its own browser:
-//
-//   npm run build
-//   npx vite preview --port 4180 --strictPort          (leave it running; the rest in another terminal)
-//   node tools/perf-scenes.mjs                          (plug a laptop in, close other programs, don't touch it: ~8 min)
-//
-//   node tools/perf-scenes.mjs [scene ...] [--tier=low|medium|high] [--size=1920x1080] [--dpr=1.5] [--cpu=4]
-//                              [--runs=1] [--out=perf-scenes.json] [--novsync] [--no-draw] [--trace=<folder>]
-//
-// Without --tier the game picks its own quality, as it does for a player. The renderer is printed first: a
-// software one (SwiftShader, llvmpipe) says nothing about a real card, so its frame times are refused
-// unless --no-draw is given. That leaves out every draw call, so the card has nothing to do and what is
-// left is the game's own work on the processor: it finds stalls, late programs, late uploads and memory
-// churn on any machine, and is not a frame rate.
-//
-// PW_CHANNEL=msedge runs it in Edge; BASE_URL points it at another server.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,13 +15,11 @@ const RUNS = Number(opt('runs', '1'));
 const [W, H] = opt('size', NO_DRAW ? '1280x720' : '1920x1080').split('x').map(Number);
 const ABOARD = () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true;
 
-/** The rest of what animates, beside the cutscenes. */
 const SCENES = {
   title: { seconds: 8, query: '', ready: () => !!document.querySelector('.title-screen.backdrop-live'), start: () => {} },
   ...CUTSCENES,
   flight: { ...CUTSCENES.setoff, seconds: 24 },
   turning: {
-    // Standing in the Commons, the biggest room there is, and turning right round.
     seconds: 8, query: 'beat=pilot', settle: 1500, ready: ABOARD,
     start: () => {
       const { director } = window.__DEBUG__.flow;
@@ -52,7 +30,6 @@ const SCENES = {
   },
 };
 
-/** In the page: the page's own thread, frame by frame, beside what installProbe already keeps. */
 function installMore({ noDraw }) {
   const now = performance.now.bind(performance);
   const G = (window.__more = { js: [], heap: [], buffers: [], targets: [], pictures: [], pictureKB: [], at: [] });
@@ -81,7 +58,6 @@ function installMore({ noDraw }) {
   const on = (name, f) => { const was = p[name]; p[name] = function (...a) { f(a); return was.apply(this, a); }; };
   on('bufferData', (a) => { acc.buffers += typeof a[1] === 'number' ? 0 : a[1]?.byteLength ?? 0; });
   on('bufferSubData', (a) => { acc.buffers += a[4] ? a[4] * (a[2]?.BYTES_PER_ELEMENT ?? 1) : a[2]?.byteLength ?? 0; });
-  // A picture sent to the card, whole or a strip of it: its size is in the call, or the picture's own.
   const sent = (a, w, h) => {
     const src = a[a.length - 1];
     if (!src || typeof src === 'number' || a[1] !== 0) return;
@@ -90,7 +66,6 @@ function installMore({ noDraw }) {
   };
   on('texSubImage2D', (a) => sent(a, a.length > 7 ? a[4] : undefined, a.length > 7 ? a[5] : undefined));
   on('texImage2D', (a) => sent(a, a.length > 6 ? a[3] : undefined, a.length > 6 ? a[4] : undefined));
-  // A render target given its storage: texture or renderbuffer, with no picture in it.
   on('texImage2D', (a) => { if (a.length === 9 && a[8] === null) acc.targets++; });
   on('texStorage2D', () => { acc.targets++; });
   on('renderbufferStorageMultisample', () => { acc.targets++; });
@@ -142,7 +117,6 @@ for (const name of names) {
       if (S.before) await page.evaluate(S.before);
       await page.waitForTimeout(S.settle);
     }
-    // The scenes' own starts are written for a clock that can be stepped: here it is the real one.
     const from = await page.evaluate(`(async () => { const t = performance.now(); void (${S.start.toString()})((n) => new Promise((r) => setTimeout(r, n * 1000 / 60))); return t; })()`);
     await page.waitForTimeout(S.seconds * 1000 + (name === 'arrival' ? 3300 : 0));
     const { dump, more, to, tierNow, ratio } = await page.evaluate(() => ({ dump: window.__perf.dump(), more: window.__more, to: performance.now(), tierNow: window.__DEBUG__.engine.getQualityTier(), ratio: window.__DEBUG__.engine.renderer.getPixelRatio() }));

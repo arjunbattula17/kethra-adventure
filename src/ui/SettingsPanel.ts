@@ -306,7 +306,6 @@ class SettingsPanelImpl {
 
     const controls = (p: ParentNode) => [...p.querySelectorAll<HTMLElement>('button, input')];
     if (PanelManager.isOpen && PanelManager.activeId === 'settings') {
-      // Drawn again for a choice made in it: it stays scrolled where it was, with the focus on that choice.
       const before = document.getElementById('settings-panel')!;
       const scrolled = before.scrollTop;
       const at = controls(before).indexOf(document.activeElement as HTMLElement);

@@ -188,7 +188,6 @@ export class CoachTour {
     } else if (e.code !== 'Tab') e.preventDefault();
   };
 
-  /** A key let go of while the tour is up stops here too, so it is let go of by hand: held from before the panel, it would stay down. */
   private swallow = (e: KeyboardEvent): void => {
     if (this.ended) return;
     e.stopImmediatePropagation();

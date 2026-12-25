@@ -169,7 +169,6 @@ export function buildWallPlateSet(variant: PlateVariant, cols = 2, rows = 2): Pl
   return memoTextureSet(`walls:plate:${variant}:${cols}x${rows}`, () => atOnce(wallPlateSteps(variant, cols, rows)), true);
 }
 
-/** Paints a set ahead of the walls that use it, in steps, so a build can let frames through between them. */
 export function* paintWallPlatesAhead(variant: PlateVariant, cols: number, rows: number): Steps<void> {
   const key = `walls:plate:${variant}:${cols}x${rows}`;
   if (!memoHas(key)) memoPut(key, yield* wallPlateSteps(variant, cols, rows), true);

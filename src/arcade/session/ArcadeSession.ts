@@ -204,7 +204,6 @@ export class ArcadeSession {
   }
 
   private async moveOut(): Promise<void> {
-    // E in mid-jump: they come back with their feet on the deck, not up where the jump had got to.
     this.scene.player.endJump();
     const back = this.buildPath();
     const seconds = motion.reduced ? 0 : MOVE_OUT;
@@ -244,7 +243,6 @@ export class ArcadeSession {
       const x = ((e.clientX - r.left) / r.width) * SCREEN_W;
       const y = ((e.clientY - r.top) / r.height) * SCREEN_H;
       if (x >= 0 && y >= 0 && x < SCREEN_W && y < SCREEN_H) return [x, y];
-      // A button let go of off the screen is still let go of: at the screen's edge.
       return e.type === 'pointerup' || e.type === 'pointercancel' ? [Math.max(-1, Math.min(SCREEN_W, x)), Math.max(-1, Math.min(SCREEN_H, y))] : null;
     };
     const send = (kind: PointerKind) => (e: PointerEvent) => {
@@ -378,7 +376,6 @@ export class ArcadeSession {
     this.raf = requestAnimationFrame(this.frame);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    // Switched off, the tube has drawn its last picture: the view backs away from that.
     if (this.power && !this.power.on && this.power.k >= 1) return;
     if (this.phase === 'entering' || this.phase === 'screen') this.machine.update(dt);
     this.machine.draw(this.g);

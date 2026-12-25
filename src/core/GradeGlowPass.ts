@@ -168,7 +168,6 @@ const gradeShader = {
 export class GradeGlowPass extends Pass {
   glowEnabled = false;
   glowStrength = 0.9;
-  /** The High tier's bloom (UnrealBloom's result), added here instead of the glow. */
   bloom: THREE.Texture | null = null;
   private readonly quad = new FullScreenQuad();
   private readonly threshold = new THREE.ShaderMaterial({ ...thresholdShader, uniforms: THREE.UniformsUtils.clone(thresholdShader.uniforms), depthTest: false, depthWrite: false });
@@ -187,7 +186,6 @@ export class GradeGlowPass extends Pass {
     this.setGrade(GRADES.interior);
   }
 
-  /** What the glow is drawn with, for linking it ahead of need (PostProcessing.linkLighter). */
   get glowMaterials(): THREE.Material[] {
     return [this.threshold, this.blur];
   }

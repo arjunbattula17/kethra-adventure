@@ -77,7 +77,6 @@ function rm(rough: number, metal: number, alpha = 1): string {
   return `rgba(0,${g},${b},${alpha})`;
 }
 
-/** In the order the console's kit asks for them (console.ts, createKit). */
 export const PLATE_VARIANTS = ['bone', 'steel', 'dark'] as const;
 export type PlateVariant = (typeof PLATE_VARIANTS)[number];
 
@@ -141,7 +140,6 @@ const plateCache = new Map<PlateVariant, SurfaceMaps>();
  */
 export const buildPlateMaps = (variant: PlateVariant): SurfaceMaps => atOnce(plateMapSteps(variant));
 
-/** The same, in steps for a build that lets frames through. */
 export function* plateMapSteps(variant: PlateVariant): Steps<SurfaceMaps> {
   const cached = plateCache.get(variant);
   if (cached) return cached;
@@ -382,7 +380,6 @@ const microCache = new Map<MicroKind, SurfaceMaps>();
  */
 export const buildMicroMaps = (kind: MicroKind): SurfaceMaps => atOnce(microMapSteps(kind));
 
-/** The same, in steps for a build that lets frames through. */
 export function* microMapSteps(kind: MicroKind): Steps<SurfaceMaps> {
   const cached = microCache.get(kind);
   if (cached) return cached;

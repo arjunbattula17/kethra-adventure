@@ -14,32 +14,17 @@ import { UIManager } from '../ui/UIManager';
 
 export type QualityTier = 'high' | 'medium' | 'low';
 
-/** A band of a picture's height, from the bottom up: as fractions of it, or as rows of pixels. */
 export interface Band {
   from: number;
   to: number;
 }
 
-/** A scene's own full-screen pass (PostProcessing.setScreenEffect). */
 export interface ScreenEffect extends Pass {
-  /** Widens `rows`, which it has to draw, to all the rows of the scene it looks at for them. One that cannot say
-   * has the whole scene drawn for it. */
   reach?(rows: Band, height: number): void;
 }
 
 const plainBuffer = (width: number, height: number) => new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: false });
 
-/**
- * The chain, with the scene drawn into a buffer of its own. Only the scene has edges to smooth, and only it
- * needs depth, so only its buffer is multisampled (on Quality) and has any: every pass after it is one
- * triangle over the whole picture. EffectComposer makes both of its buffers alike, so there each of those
- * passes wrote four equal samples a pixel, and colour and depth were averaged down again behind it: six
- * full-size resolves a frame aboard, where one does something.
- *
- * `renderTarget1` is the scene's buffer. The passes after it take turns with `renderTarget2` and `spare`
- * while the scene's is multisampled, and with `renderTarget2` and the scene's own when it is not. A buffer
- * takes no memory until something is drawn into it.
- */
 class SceneComposer extends EffectComposer {
   private readonly spare: THREE.WebGLRenderTarget;
 
@@ -50,7 +35,6 @@ class SceneComposer extends EffectComposer {
     this.spare = plainBuffer(width, height);
   }
 
-  /** Samples a pixel in the scene's buffer. No program depends on it, so nothing is compiled: one buffer is made again. */
   setSamples(samples: number): void {
     if (this.renderTarget1.samples === samples) return;
     this.renderTarget1.samples = samples;
@@ -58,7 +42,6 @@ class SceneComposer extends EffectComposer {
     this.spare.dispose();
   }
 
-  /** EffectComposer's own loop (without its masks), with each pass held to its rows: `rowsOf` it, null for all of them. */
   draw(rowsOf: (pass: Pass) => Band | null): void {
     const { renderer, passes } = this;
     const before = renderer.getRenderTarget();
@@ -76,11 +59,6 @@ class SceneComposer extends EffectComposer {
     renderer.setRenderTarget(before);
   }
 
-  /**
-   * A pass, drawing only some rows of `target` (null for the canvas). All of it is cleared first, and not by the
-   * pass: clearing a whole buffer costs next to nothing, where clearing a part of it is a draw. So the rows left
-   * out are black.
-   */
   private drawRows(pass: Pass, { from, to }: Band, target: THREE.WebGLRenderTarget | null): void {
     const { renderer } = this;
     const { clear } = pass;
@@ -123,23 +101,19 @@ class SceneComposer extends EffectComposer {
  * drawn once.
  */
 class SceneDepthGTAOPass extends GTAOPass {
-  /** Which way the surface faces at each pixel of the occlusion's own size, worked out once: nine reads of the
-   * depth, and the denoiser asked for it at its own pixel and at sixteen more round it. */
   private readonly facing = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   private readonly facingMaterial = new THREE.ShaderMaterial({
     defines: { ...GTAOShader.defines, NORMAL_VECTOR_TYPE: 0 },
     uniforms: { tDepth: { value: null }, cameraProjectionMatrixInverse: { value: new THREE.Matrix4() } },
     vertexShader: GTAOShader.vertexShader,
-    // three's own, up to where it would go on to the occlusion.
     fragmentShader: GTAOShader.fragmentShader.replace(/void main\(\) \{[^]*$/, 'void main() { gl_FragColor = vec4(getViewNormal(vUv), 1.0); }'),
     depthTest: false,
     depthWrite: false,
   });
-  /** The occlusion onto the picture, in one draw: GTAOPass copies the picture and then multiplies onto the copy. */
   private readonly ontoMaterial = new THREE.ShaderMaterial({
     uniforms: { tDiffuse: { value: null }, tShade: { value: null }, uStrength: { value: 0 } },
     vertexShader: GTAOShader.vertexShader,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `
       uniform sampler2D tDiffuse;
       uniform sampler2D tShade;
       uniform float uStrength;
@@ -159,12 +133,10 @@ class SceneDepthGTAOPass extends GTAOPass {
     // Told after it is built, not through its constructor: given a depth texture there, three r185's
     // GTAOPass reads a buffer it has not made yet and throws.
     this.setGBuffer(depth, this.facing.texture);
-    // Directions as they are, not packed into a colour (three's only other way of taking them).
     for (const material of [this.gtaoMaterial, this.pdMaterial]) material.defines.NORMAL_VECTOR_TYPE = 2;
     this.output = GTAOPass.OUTPUT.Off;
   }
 
-  /** The composer sizes every pass to the whole buffer; this one is told its own size (PostProcessing.applyPassSizes). */
   override setSize(): void {}
 
   fit(width: number, height: number): void {
@@ -172,7 +144,6 @@ class SceneDepthGTAOPass extends GTAOPass {
     this.facing.setSize(width, height);
   }
 
-  /** Gives back the memory of its buffers, which are made again if it draws again. */
   release(): void {
     this.gtaoRenderTarget.dispose();
     this.pdRenderTarget.dispose();
@@ -200,18 +171,11 @@ class SceneDepthGTAOPass extends GTAOPass {
   }
 }
 
-/**
- * UnrealBloomPass without its last step, a full-size draw that adds the glow onto the picture: the grade
- * pass comes next and reads every pixel anyway, so it adds `glow` as it does its own (GradeGlowPass). In
- * space nothing else stands between the scene and the bloom, and there that draw went into the scene's
- * multisampled buffer, which was then averaged down a second time.
- */
 class GlowOnlyBloomPass extends UnrealBloomPass {
   private static readonly ACROSS = new THREE.Vector2(1, 0);
   private static readonly DOWN = new THREE.Vector2(0, 1);
   private readonly quad = new FullScreenQuad();
 
-  /** Gives back the memory of its buffers, which are made again if it draws again. */
   release(): void {
     for (const target of [this.renderTargetBright, ...this.renderTargetsHorizontal, ...this.renderTargetsVertical]) target.dispose();
   }
@@ -220,7 +184,6 @@ class GlowOnlyBloomPass extends UnrealBloomPass {
     return this.renderTargetsHorizontal[0].texture;
   }
 
-  /** As in SceneDepthGTAOPass. */
   override setSize(): void {}
 
   fit(width: number, height: number): void {
@@ -266,16 +229,12 @@ export class PostProcessing {
   private gradePass = new GradeGlowPass();
   /** A scene's own full-screen effect, drawn over the scene before the bloom (setScreenEffect). */
   private effect: ScreenEffect | null = null;
-  /** What can be seen of the picture between a cutscene's bars, null for all of it (setVisibleBand). */
   private visible: Band | null = null;
-  // The rows that leaves to draw on the canvas, in the passes from the grade up to it, in a scene's own, and in the scene.
   private readonly lastRows: Band = { from: 0, to: 0 };
   private readonly gradeRows: Band = { from: 0, to: 0 };
   private readonly effectRows: Band = { from: 0, to: 0 };
   private readonly sceneRows: Band = { from: 0, to: 0 };
-  /** Rows FXAA looks away from a pixel: its search along an edge ends 12.5 out, and reads between two. */
   private static readonly FXAA_REACH = 16;
-  /** The same for the glow of the lower tiers: five rows of its quarter-size buffer, and the two it averages past them. */
   private static readonly GLOW_REACH = 24;
   private tier: QualityTier = 'high';
   private bloomRequested = true;
@@ -366,12 +325,6 @@ export class PostProcessing {
     this.composer.addPass(this.fxaaPass);
   }
 
-  /**
-   * The programs the lower tiers draw with and Quality has no use for, the glow's and FXAA's. The governor may
-   * step down from Quality in the middle of a scene, and the next frame would then wait for all three to be
-   * compiled, on a machine already missing frames. They are linked off the page's thread once a scene is up and
-   * running (render), and drawn once, for the driver's own first-draw work, at the next change of scene, behind its cover.
-   */
   private lighter: 'asleep' | 'linking' | 'linked' | 'ready' = 'asleep';
   private framesUp = 0;
   private static readonly SETTLED_FRAMES = 120;
@@ -394,7 +347,6 @@ export class PostProcessing {
     this.lighter = 'linked';
   }
 
-  /** One pixel with each, over nothing anyone sees: the first real frame after a change of scene covers it. */
   private drawLighter(): void {
     this.lighter = 'ready';
     const { renderer } = this.composer;
@@ -411,7 +363,6 @@ export class PostProcessing {
     renderer.setScissorTest(false);
   }
 
-  /** Each with a target of the kind it draws into, which its program is made for: null is the canvas. */
   private lighterDraws(): { material: THREE.Material; target: THREE.WebGLRenderTarget | null }[] {
     return [...this.gradePass.glowMaterials.map((material) => ({ material, target: plainBuffer(1, 1) })), { material: this.fxaaPass.material, target: null }];
   }
@@ -460,7 +411,6 @@ export class PostProcessing {
     this.tier = tier;
     this.aoRequested = tier === 'high';
     this.aoPass.enabled = this.aoRequested && this.aoSupported;
-    // Edges: 4x multisampling on Quality, FXAA on Balanced (the constructor's last note), neither on Performance.
     this.composer.setSamples(tier === 'high' ? 4 : 0);
     this.fxaaPass.enabled = tier === 'medium';
     this.bloomRequested = true;
@@ -513,18 +463,10 @@ export class PostProcessing {
     this.applyGlow();
   }
 
-  /**
-   * The band of the picture that shows between a cutscene's two bars, which are opaque, or null for all of
-   * it. What is behind them is then left out wherever nothing in the band is made from it, which leaves the
-   * band exactly as it was: on the lower tiers the scene itself, but on Quality only the passes from the
-   * grade on, since the bloom there spreads light over hundreds of rows and the ambient occlusion comes
-   * from all round.
-   */
   setVisibleBand(band: Band | null): void {
     this.visible = band;
   }
 
-  /** Whether the picture on the canvas is short of what is behind the bars. */
   get cropped(): boolean {
     return this.lastCropped;
   }
@@ -532,7 +474,6 @@ export class PostProcessing {
 
   render(): void {
     if (this.lighter === 'asleep' && this.tier === 'high' && ++this.framesUp > PostProcessing.SETTLED_FRAMES) void this.linkLighter().catch(() => {});
-    // Nothing but the ambient occlusion reads the depth, and averaging a multisampled one down is a full-size copy.
     this.composer.renderTarget1.resolveDepthBuffer = this.aoPass.enabled;
     this.lastCropped = this.fitRows();
     this.putOut();
@@ -543,17 +484,11 @@ export class PostProcessing {
     }
   }
 
-  /** The scene's lamps, which light no further than their `distance`, and for one that is put out the strength it goes back to. */
   private lamps: { light: THREE.PointLight | THREE.SpotLight; kept: number }[] = [];
   private readonly view = new THREE.Frustum();
   private readonly viewMatrix = new THREE.Matrix4();
   private readonly glow = new THREE.Sphere();
 
-  /**
-   * Puts out, for this frame, the lamps whose light ends before it comes into view: they add nothing to any pixel,
-   * and the shader passes over a light of no strength (shaderPatches.ts). Aboard, the lamps of the room behind
-   * the player are most of them.
-   */
   private putOut(): void {
     if (!this.lamps.length) return;
     const { camera } = this.renderPass;
@@ -573,7 +508,6 @@ export class PostProcessing {
 
   private static readonly allRows = (): null => null;
 
-  /** The rows `pass` has to draw, once fitRows has worked them out. */
   private readonly rowsOf = (pass: Pass): Band | null => {
     if (pass === this.aoPass || pass === this.bloomPass) return null;
     if (pass !== this.renderPass && pass !== this.effect) return pass.renderToScreen ? this.lastRows : this.gradeRows;
@@ -582,9 +516,7 @@ export class PostProcessing {
     return !this.effect || this.effect.reach ? this.sceneRows : null;
   };
 
-  /** Works out the rows from the last pass back to the first; false when all of the picture is wanted. */
   private fitRows(): boolean {
-    // Under a cover nothing is on show: what is drawn there is drawn to be measured, or to have been drawn once.
     if (!this.visible || UIManager.isCovered()) return false;
     const height = Math.floor(this.composer.renderTarget1.height);
     const set = (rows: Band, of: Band, more: number) => {
@@ -593,7 +525,6 @@ export class PostProcessing {
     };
     this.lastRows.from = this.visible.from * height;
     this.lastRows.to = this.visible.to * height;
-    // Two more: the canvas may be stretched to the window, and a bar's edge may lie between two rows.
     set(this.lastRows, this.lastRows, 2);
     set(this.gradeRows, this.lastRows, this.fxaaPass.enabled ? PostProcessing.FXAA_REACH : 0);
     set(this.effectRows, this.gradeRows, this.gradePass.glowEnabled ? PostProcessing.GLOW_REACH : 0);

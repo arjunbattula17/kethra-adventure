@@ -38,7 +38,6 @@ export const SoundButton = {
     window.addEventListener('keydown', (e) => {
       const target = e.target as HTMLElement | null;
       if (e.code !== BINDINGS.mute.codes[0] || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
-      // Not while something is being typed; a slider, which Settings opens with the focus on, takes no letters.
       if (target && ((target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range') || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       toggle();
     });

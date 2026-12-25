@@ -1,7 +1,3 @@
-// The cutscenes, and how to reach each: shared by tools/capture-cutscenes.mjs (their pictures) and
-// tools/perf-scenes.mjs (their frames in real time). The functions run in the page.
-
-/** In the flight: the seat is taken once the ship is there to take it in. */
 const FLYING = () => {
   const d = window.__DEBUG__;
   if (d?.engine.getCurrentScene()?.kind === 'ApproachScene') return d.flow.state === 'flight';
@@ -11,7 +7,6 @@ const FLYING = () => {
   }
   return false;
 };
-/** Every cutscene: the address it starts from, when to stop the clock, what starts it (and what has to be ready before), and its stills. */
 export const SCENES = {
   blackhole: {
     seconds: 6,
@@ -103,7 +98,6 @@ export const SCENES = {
     query: 'beat=pilot',
     ready: () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(),
     settle: 1500,
-    // The last shot is ready before the seat is taken, as it is for a player who walks there.
     before: async () => void (await (await window.__DEBUG__.flow.prepareOutro()).done),
     start: () => {
       const d = window.__DEBUG__.flow.director;

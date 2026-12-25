@@ -10,7 +10,6 @@ import type { Fixture } from '../../interior/zoneKit';
 import { RELINK_TERMINAL, STATUS_COLUMN, ZONES } from '../../interior/shipLayout';
 import type { ShipStage } from './shipStage';
 
-/** The eye of someone standing. */
 const STANDING = PLAYER.EYE_HEIGHT;
 
 /**
@@ -216,7 +215,6 @@ export class LightsOnScene {
     player.pitch = track(t, this.pitches);
     player.rig.rotation.set(0, player.yaw, 0);
     const push = smooth(range(t, LIGHTS.column - 0.1, LIGHTS.back - 0.1)) * (1 - smooth(u));
-    // From wherever a jump or a crouch had the eye to the height of someone standing.
     camera.position.set(0, STANDING + (this.from.eye - STANDING) * (1 - smooth(t / 0.6)), -0.35 * push);
     camera.rotation.set(player.pitch, 0, 0);
     stage.rig.handheld = t < LIGHTS.back - 0.6 ? 0.45 : 0;

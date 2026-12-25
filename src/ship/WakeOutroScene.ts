@@ -369,7 +369,6 @@ export class WakeOutroScene implements GameScene {
 
   onEnter(): void {
     this.entered = true;
-    // Out of the ship, which is taken down now: its shape is this scene's own sky's.
     this.beyondGlass?.removeFromParent();
     UIManager.setLookPromptEnabled(false);
     UIManager.setCrosshairVisible(false);

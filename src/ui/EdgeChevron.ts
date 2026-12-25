@@ -20,8 +20,6 @@ export class EdgeChevron {
   constructor() {
     this.el.className = 'edge-chevron';
     this.el.setAttribute('aria-hidden', 'true');
-    // It is its own layer (will-change in style.css), painted once and only moved: painted at twice the size
-    // it is shown at, so that its edges stay sharp as it turns and pulses.
     this.el.style.setProperty('--edge-size', `${ARROW.EDGE_SIZE * 2}px`);
     const colour = `#${ARROW.COLOR.toString(16).padStart(6, '0')}`;
     this.el.innerHTML = `<svg viewBox="-12 -12 24 24"><path d="M-9 5 L0 -8 L9 5 L5.5 7.5 L0 0 L-5.5 7.5 Z" fill="${colour}" stroke="#0b0c0f" stroke-width="1.6" stroke-linejoin="round"/></svg>`;

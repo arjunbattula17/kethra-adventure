@@ -34,9 +34,7 @@ import { ZoneBeds } from '../audio/zoneBeds';
 import { EngineSounds } from '../audio/engineSound';
 import { LevelsReached } from './LevelsReached';
 
-/** How long after a lock's box is opened the scene behind its door begins to be made ready: the panel's own entrance comes first. */
 const BOX_UP_MS = 500;
-/** How long before the idle ending the last shot is made ready for it. */
 const IDLE_LEAD_SECONDS = 60;
 
 /** A scene's preparation stages, each with its share of the loading bar and what the bar says. */
@@ -118,15 +116,12 @@ export class GameFlow {
       const counts = this.idleCounts();
       const was = near;
       near = counts && this.idle.seconds - this.idle.elapsed < IDLE_LEAD_SECONDS;
-      // Nobody is at the controls, and the room stands still: the last shot is made ready now, not under the
-      // strike. Asked for once: one that does not arrive is asked for again by the strike itself.
       if (near && !was) this.prepareOutro().catch(() => {});
       return counts;
     });
     bus.on('wake:beat', (beat: Beat) => {
       // The title's level select offers every level reached in any run (LevelsReached).
       LevelsReached.mark(levelOf(beat));
-      // For a save that resumes past the lock, or a lock opened before this was begun (below).
       if (beat === 'flightSeat') this.prepareFlight().catch(() => {});
       if (beat === 'pilot') this.prepareOutro().catch(() => {});
     });
@@ -148,7 +143,6 @@ export class GameFlow {
 
   private prepareOutro(): Promise<BackgroundPrep<WakeOutroScene>> {
     this.outroPrep ??= import('../ship/WakeOutroScene').then(({ WakeOutroScene }) => new BackgroundPrep(this.engine, new WakeOutroScene(), PACE.background));
-    // As prepareFlight: one that could not load is asked for again when it is wanted.
     this.outroPrep.then((prep) => prep.done).catch(() => (this.outroPrep = null));
     return this.outroPrep;
   }
@@ -210,8 +204,8 @@ export class GameFlow {
       return false;
     } finally {
       this.busy = false;
-      // Whoever has switched to another window meanwhile comes back to a menu, as at any other time (boot.ts,
-      // blur): during the change of scene there was none to open. PauseMenu knows where there still is not.
+      // Whoever has switched to another window meanwhile comes back to a menu, as at any other time
+            // (boot.ts, blur): during the change of scene there was none to open.
       if (this.state === to && !document.hasFocus()) PauseMenu.request();
     }
   }
@@ -454,7 +448,6 @@ export class GameFlow {
       void ready.then((made) => (prep = made), () => {});
       await this.director?.strike();
       await UIManager.fadeToBlack();
-      // Struck before the Bridge was open, the last shot may still be in the making: the rest at full pace, behind the loading bar.
       const waiting = !(prep as BackgroundPrep<WakeOutroScene> | null)?.finished;
       if (waiting) UIManager.showLoading();
       await this.cutToOutro(ready, chooseEnding(gameState.data.performance, true, this.smoothMistakes()), waiting);
@@ -475,8 +468,6 @@ export class GameFlow {
     outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
     outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro, ending));
     await this.engine.setScene(() => outro, { prepared: true, quiet: !behindBar, keep: true });
-    // The cut is made in the middle of a move. The ship is taken down over the seconds after it, and what
-    // ran with her once the shot's first frames are drawn: none of that is seen or heard any more.
     void this.engine.dropAsideSlowly();
     setTimeout(() => this.leaveShip(), 100);
     this.shipScene = null;

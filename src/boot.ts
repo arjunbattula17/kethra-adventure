@@ -28,10 +28,6 @@ import { THEME_STATS } from './content/tuning';
 import { LevelsReached } from './core/LevelsReached';
 import type { Level } from './core/LevelsReached';
 
-/**
- * Sound stops with the picture: in a hidden tab, and under a panel opened over a cutscene (Settings or the
- * character sheet), whose sounds are on their way already and would land on a picture standing still.
- */
 function hushWhileStopped(): void {
   AudioSystem.setSuspended(document.hidden || (PanelManager.isOpen && UIManager.isCinematic()));
 }
@@ -59,11 +55,6 @@ function takeVoidMark(): boolean {
   }
 }
 
-/**
- * New game and the level select, with a save loaded: the page reloads clean at `search`. The menu has
- * already left this page for good, and most browsers keep a page they leave and show it again as it was on
- * Back: it makes its title afresh there, by loading again.
- */
 function rebootAt(search: string): void {
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) location.reload();

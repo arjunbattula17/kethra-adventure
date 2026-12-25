@@ -129,8 +129,6 @@ export async function buildNebula(renderer: THREE.WebGLRenderer, o: { seed: numb
   };
   const mesh = unbounded(new THREE.Mesh(new THREE.SphereGeometry(9.5, 32, 16), new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })));
   mesh.name = 'cinema-nebula';
-  // Over the dark dome, under the stars, and like them behind all that is solid (spaceSky.ts). Not marked
-  // transparent: it would then be sorted among the lights and the air of the scene.
   mesh.renderOrder = SKY_ORDER + 1;
   return {
     mesh,

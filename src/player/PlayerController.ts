@@ -158,12 +158,6 @@ export class PlayerController {
     this.jumping = false;
   }
 
-  /**
-   * The view is taken from the player: a scripted scene, a seat. A jump ends here, feet on the deck, and
-   * so do a crouch and the dip of a landing, with the eye left where it was for the move to start from:
-   * carried through it, the scene played as high up as the jump had got and the rest of the jump came
-   * after it.
-   */
   stop(): void {
     this.endJump();
     this.landDip = 0;
@@ -171,7 +165,6 @@ export class PlayerController {
     this.lean = 0;
   }
 
-  /** Feet on the deck, with the eye left where it was. Space pressed just before landing is remembered for it: that goes too. */
   endJump(): void {
     const at = this.rig.position;
     if (this.jumping) {

@@ -39,13 +39,9 @@ const TIERS: Record<QualityTier, { pixelRatio: number; shadows: boolean }> = {
 const TIER_ORDER: QualityTier[] = ['low', 'medium', 'high'];
 const _size = new THREE.Vector2();
 
-/** How long after a panel opens the work kept for it begins (Engine.turn): its own entrance, whose first drawing is dear, comes first. */
 const PANEL_UP_MS = 500;
-/** With no panel opened for this long, that work is done in play after all. The recorded walks between two puzzles take 20 to 50 s (docs/PERF_LOG.md, 2026-12-06). */
 const NO_PANEL_MS = 120_000;
-/** The quick lighting programs draw 6 to 16% slower than the ones that take their place (docs/PERF_LOG.md): a frame drawn with them is judged as this much of itself. */
 const QUICK_LIGHTS_ALLOWANCE = 0.9;
-/** An average frame this long in a cutscene and the quality steps down at once, seen or not: under 20 frames a second there is no motion to spoil. */
 const DREADFUL_MS = 50;
 
 /**
@@ -101,15 +97,11 @@ export interface GameScene {
   onEnter?(): void;
   update(dt: number, elapsed: number): void;
   dispose(): void;
-  /** Its sounds stopped and its ties to the rest of the game cut, for a scene that is taken down only later (Engine.dropAsideSlowly). dispose does the same. */
   leave?(): void;
   onResize?(width: number, height: number): void;
   /** For a scene that draws only what is in sight: what casts its shadows in place all the same (on), or only
    * what is in sight again (off). Asked for around the one frame in which they are painted anew. */
   showCasters?(on: boolean): void;
-  /** For a scene with a version of its own for the bottom tier (the Wren): whether it is that, the lights it
-   * goes without there, and the way down to it, in steps between which it must not be drawn. The programs are
-   * made ready first (Engine.refit). The same way leads back up while it is `raisable` (Engine.raise). */
   readonly lowered?: boolean;
   readonly raisable?: boolean;
   lightsToDrop?(): THREE.Light[];
@@ -191,7 +183,6 @@ export class Engine {
   private scaleTrial: 'off' | 'running' | 'failed' = 'off';
   /** The steady-30 cap as the governor set it. */
   private capVerdict = false;
-  /** A steady 30 while the lighting upgrade is at work in play, on the bottom tier (turn). */
   private steadyForWork = false;
   /**
    * The governor's verdict per kind of scene, kept for the session: a scene that needed the cap or
@@ -205,26 +196,18 @@ export class Engine {
   /** Called after each drawn frame while the performance readout is open (debug/PerfOverlay.ts). */
   drawObserver: (() => void) | null = null;
   private contextLost = false;
-  /** The governor has decided a step: it is taken before the next frame is worked out, not after this one is drawn (the loop). */
   private stepNext = false;
-  /** The canvas was given a new size, which empties it, or a warm-up has drawn on it (drawEverythingOnce), or part of it was left out behind bars that now leave (setVisibleBand): the next pass of the loop draws, under a cap or an open panel too. */
   private emptied = false;
-  /** The scene on screen has not had its first frame, which is what puts everything in it where it belongs. */
   private unplayed = false;
-  /** The start-up check is drawing frames of its own (medianFrameMs): the loop stands still. Apart from `paused`, which is a panel's or the arcade's word alone. */
   private measuring = false;
   /** Set when the runtime governor stepped the tier down mid-play. Mid-play it leaves shadows as
    * they were (toggling them recompiles every shader, a multi-second freeze), so the full preset for
    * the new tier is applied at the next scene change, behind the cover, or aboard while a panel is up (refit). */
   private fullPresetPending = false;
   private toldAboutDowngrade = false;
-  /** A step down has been decided on, in a cutscene, and waits for it to end (recordFrameForQuality). */
   private stepWaiting = false;
-  /** Whether shadows are to be drawn. Aboard, the ship's programs have to be made for it first (refit). */
   private shadowsWanted = false;
-  /** The scene on screen that has work waiting for a moment nothing is drawn (tend). */
   private tending: GameScene | null = null;
-  /** Its room is half way from one version to another: neither moved nor drawn (refit). */
   private changingOver = false;
 
   constructor(container: HTMLElement) {
@@ -262,8 +245,8 @@ export class Engine {
     // 215 times for 520 draws, and every switch re-sends the program's light and camera uniforms.
     // Grouping cut frame time 6.7% and render-call JavaScript 7.6% on Intel UHD graphics
     // (docs/PERF_LOG.md, 2026-09-27). Within a program the order is three.js's own (material, then
-    // plain meshes before instanced ones, then near to far): the two need programs of their own, and
-    // three.js works out which again each time one material goes from one kind to the other. Sorting purely near to far was measured too: 6% slower, from the extra switches.
+    // plain meshes before instanced ones, then near to far). Sorting purely near to far was measured
+    // too: 6% slower, from the extra switches.
     // Transparent objects keep three.js's back-to-front order, which blending depends on.
     const props = this.renderer.properties;
     const programOf = (m: THREE.Material) => (props.get(m) as { currentProgram?: { id: number } }).currentProgram?.id ?? 0;
@@ -326,7 +309,6 @@ export class Engine {
     this.stepNext = false;
     const settings = TIERS[tier];
     const ratio = this.ratioNow();
-    // Set again to what it is, it would empty the canvas all the same, behind the panel the change was made on.
     if (ratio !== this.renderer.getPixelRatio()) {
       this.renderer.setPixelRatio(ratio);
       this.emptied = true;
@@ -342,21 +324,11 @@ export class Engine {
     this.postFx.setQuality(tier);
   }
 
-  /**
-   * Shadows on or off. three.js takes them into account only when it picks a material's program, so on the
-   * ship's own materials this did nothing until something else had it pick again: they are changed over
-   * together, at a moment nothing is drawn (refit). No other scene has a light that casts any.
-   */
   private wantShadows(wanted: boolean): void {
     this.shadowsWanted = wanted;
     if (!this.current?.adaptToTier) this.renderer.shadowMap.enabled = wanted;
   }
 
-  /**
-   * Paints the shadow maps of a scene that has them painted once, with everything that casts one in place
-   * wherever the player stands: painted in the next frame, they would hold only what is in sight in it, and
-   * from another room that is nothing of the Watch Room. Off screen, so that nobody sees what is put in place.
-   */
   private paintShadows(): void {
     const { current: scene, renderer } = this;
     if (!scene || !renderer.shadowMap.enabled || renderer.shadowMap.autoUpdate) return;
@@ -427,16 +399,12 @@ export class Engine {
     // otherwise holding 60fps clears the p95 bar by itself — measured on an RTX 4060, 13 such
     // frames in 15s were enough to walk it to 'low'. Requiring the average to be off 60fps too
     // keeps that jitter out while still catching a machine that is genuinely GPU-bound.
-    // sustained sub-30fps at p95 with a sub-50fps average — a real, felt stutter, not jitter
     const missing = !atFloor && p95 > budget * batteryCap && average > 20 * batteryCap;
     if (!relief && !missing) return;
-    // A step makes the canvas and every buffer again at another size, and the picture changes with it. In the
-    // middle of a cutscene that is seen, so there it waits for the end, or for the cover that ends it.
     if (UIManager.isCinematic() && average < DREADFUL_MS) this.stepWaiting = true;
     else this.stepDown();
   }
 
-  /** One step down from where the graphics are: a tier, and at the bottom one the relief this scene is given. */
   private stepDown(): void {
     this.stepWaiting = false;
     this.lastDowngradeAt = performance.now();
@@ -469,13 +437,11 @@ export class Engine {
     this.noteDowngrade();
   }
 
-  /** Behind a cover at once; in play before the next frame is worked out, since it empties the canvas and one has just been drawn. */
   private takeStep(): void {
     if (UIManager.isCovered()) this.applyTier(this.tier, true);
     else this.stepNext = true;
   }
 
-  /** The step a cutscene kept waiting, behind the cover that ends it. The bottom tier's relief was that scene's own, and goes with it. */
   private stepBehindCover(): void {
     if (this.stepWaiting && this.tier !== 'low' && UIManager.isCovered()) this.stepDown();
     this.stepWaiting = false;
@@ -511,16 +477,10 @@ export class Engine {
 
   /** Kinds of scene whose unrolled lighting programs have been compiled (upgradeQuickLights). */
   private upgradedKinds = new Set<string>();
-  /** The scene on screen is being drawn with its quick lighting programs. */
   private onQuickLights = false;
-  /** When the engine was last paused, and when play last went on (or the scene came on screen). */
   private pausedAt = 0;
   private playingSince = 0;
 
-  /**
-   * The work the scene on screen still needs, done where it does not show: what a lower tier or a choice in
-   * Settings asks of the room itself (refit), and then its full lighting programs (upgradeQuickLights).
-   */
   private async tend(): Promise<void> {
     const scene = this.current;
     if (!scene?.adaptToTier || this.tending === scene) return;
@@ -540,7 +500,6 @@ export class Engine {
     }
   }
 
-  /** Whether the scene is still the one for a higher tier than the engine is on. */
   private mustAdapt(scene: GameScene): boolean {
     return this.tier === 'low' && scene.lowered === false;
   }
@@ -574,18 +533,15 @@ export class Engine {
   private async changeOver(scene: GameScene, steps: Iterable<void>, pacer: Pacer): Promise<boolean> {
     this.changingOver = true;
     try {
-      // With the panel closed in the middle of it, the game waits for the rest, done in one go.
       for (const _step of steps) if (this.paused) await pacer.tick();
     } finally {
       this.changingOver = false;
     }
     if (this.current !== scene) return false;
-    // What the governor had settled on for the room as it was is judged again for this one.
     this.steadyCap = this.capVerdict = false;
     this.scaleTrial = 'off';
     this.verdicts.delete(kindOf(scene));
     this.renderScale = 1;
-    // The resolution alone: with the whole tier, its glow and contact shadows would come back over what has been switched since.
     this.handleResize();
     return true;
   }
@@ -603,13 +559,6 @@ export class Engine {
     return drawProgressively(renderer, scene.scene, scene.camera, compileTarget, pacer, 24, undefined, { turn: () => this.turn(scene, false) });
   }
 
-  /**
-   * Brings the scene on screen to the tier the engine is on, or to shadows switched on or off, while nothing
-   * of it is drawn. Fewer lights, or no shadows, are other programs for everything in the ship, so those are
-   * compiled first, with the scene put as it will be for each compile alone: a panel closed meanwhile goes back
-   * to the room as it was, and the work goes on under the next. Only when all of them are there is the room
-   * changed, in one go, and then drawn once off screen. On the quick lighting programs first, as when it was built.
-   */
   private async refit(scene: GameScene): Promise<void> {
     const { renderer, compileTarget } = this;
     const { shadowMap } = renderer;
@@ -637,7 +586,6 @@ export class Engine {
             shadowMap.enabled = now;
             for (const l of going) l.visible = true;
             for (const m of full) setQuickLights(m, false);
-            // Else three.js would go on with the program it has just been given.
             for (const m of own) m.needsUpdate = true;
           }
         },
@@ -652,29 +600,18 @@ export class Engine {
       if (adapt && !(await this.changeOver(scene, this.lower(scene, { shadows: enabled, restores: this.restores }), pacer))) return;
       if (!(await this.beginAnew(scene, pacer, () => true, shadows && !enabled))) return;
     }
-    // The post-processing chain may be a new one: drawn through once, still behind the panel.
     if (await hidden()) this.postFx.render();
     span(`${kindOf(scene)}:refit`, start);
     this.holdGovernor();
   }
 
-  /**
-   * Waits for a moment when work on the scene on screen shows in nothing: a panel is up, the engine is
-   * paused and no frame of the game is drawn. The first is Relink, soon after the ship is boarded, and it
-   * is up for longer than the lighting upgrade takes. With `orInPlay`, someone who opens none for NO_PANEL_MS
-   * has the work done in play, but never in a cutscene or a change of scene. False once the scene has gone.
-   */
   private async turn(scene: GameScene, orInPlay: boolean): Promise<boolean> {
     for (;;) {
       if (this.current !== scene) return false;
       const now = performance.now();
-      // Paused by the arcade there is no panel, but a game that is being played. And a scene on its way (the
-      // flight, the last shot) will be wanted sooner than this.
       const hidden = this.paused && PanelManager.isOpen && now - this.pausedAt > PANEL_UP_MS;
       const inPlay = orInPlay && !this.paused && now - this.playingSince > NO_PANEL_MS && !UIManager.isCinematic() && !UIManager.isCovered();
       const free = this.inPreparation.size === 0 && (hidden || inPlay);
-      // The frames it shares the processor with are slow and uneven: not evidence for the governor, and on the
-      // bottom tier a steady 30 rather than 24 to 36 (docs/PERF_LOG.md, 2026-09-30).
       this.steadyForWork = free && inPlay && this.tier === 'low';
       if (free && inPlay) this.holdGovernor();
       if (free) return true;
@@ -686,14 +623,12 @@ export class Engine {
    * Moves the scene on screen from its quick lighting programs to the unrolled ones (prepare.ts,
    * upgradeQuickLights), at moments nothing of it is being drawn (turn). On an Intel UHD laptop the
    * Wren's unrolled programs are ~27 s of compiling cold: done this way the room is ready when the intro
-   * ends, and draws 6-16% faster once they are in. At the pace of play all the same: the panel is animated,
-   * and a puzzle is being played on it. Stops if the scene is replaced first; the next scene of its kind
-   * starts on quick programs again and picks up where this left off (every program compiled so far stays
-   * in three.js's cache).
+   * ends, and draws 6-16% faster once they are in. Stops if the scene is replaced first; the next scene of
+   * its kind starts on quick programs again and picks up where this left off (every program compiled so
+   * far stays in three.js's cache).
    */
   private async upgradeQuickLights(scene: GameScene): Promise<void> {
     const start = performance.now();
-    // A refit asked for meanwhile comes first: it changes the programs this would make.
     const turn = async () => (await this.turn(scene, true)) && !this.refitDue(scene);
     if (!(await upgradeQuickLights(this.renderer, scene.scene, scene.camera, this.compileTarget, this.newPacer(PACE.background), turn))) return;
     this.upgradedKinds.add(kindOf(scene));
@@ -849,10 +784,6 @@ export class Engine {
     if (this.current) this.releaseTextures(textures, this.current);
   }
 
-  /**
-   * The same while the scene that took its place plays, for a cut with nothing over it: the ship is some
-   * 970 buffers and 230 textures to free, which in one go fell in the middle of a camera move. A few a frame.
-   */
   async dropAsideSlowly(): Promise<void> {
     const scene = this.aside?.scene;
     if (!scene || !this.current) return;
@@ -875,8 +806,7 @@ export class Engine {
   /**
    * `quiet` skips the loading indicator, for a scene prepared while a cutscene is still on screen. `keep`
    * puts the scene on screen aside instead of taking it down, for a caller that will come back to it: by
-   * setScene again, with that scene as `prepared`, or never (dropAside). `onReady` runs once a scene made
-   * here is ready, before it is shown.
+   * setScene again, with that scene as `prepared`, or never (dropAside).
    */
   async setScene(factory: () => Promise<GameScene> | GameScene, opts: { prepared?: boolean; quiet?: boolean; keep?: boolean; onProgress?: PrepareOptions['onProgress']; onReady?: () => Promise<void> } = {}): Promise<void> {
     // Asset fetch + shader compile below can run several seconds on a cold cache (first load, or
@@ -905,8 +835,7 @@ export class Engine {
       const back = this.aside?.scene === scene ? this.aside : null;
       if (back) this.aside = null;
       // A safe moment when the screen is covered: the new scene's shaders are about to compile anyway. Not
-      // with a scene put aside, or coming back: its own would have to be compiled again. And not at a cut
-      // with nothing over it: the picture goes on as it has been.
+      // with a scene put aside, or coming back: its own would have to be compiled again.
       if (this.fullPresetPending && !this.aside && !back && (loading || UIManager.isCovered())) this.applyFullPreset(this.tier);
       if (!this.aside && !back) this.wantShadows(this.shadowsWanted);
       // Shadows switched on or off in Settings meanwhile, or the graphics context lost: then they must be,
@@ -930,8 +859,6 @@ export class Engine {
         await this.prepareScene(scene, { onProgress: opts.onProgress, onBuilt: () => this.releaseTextures(outgoing, scene) });
         await opts.onReady?.();
       } else this.releaseTextures(outgoing, scene);
-      // Built under an environment map that has been made again since, if the graphics context was lost while the
-      // scene was being prepared, or was ready and waited for its turn.
       if (scene.scene.environment) scene.scene.environment = getSharedEnvironment();
       this.current = scene;
       // Frame pacing is this scene's to earn: the governor judges it afresh after the grace period.
@@ -975,13 +902,9 @@ export class Engine {
       // Measured on the software-rendered harness: ~40s of first-frame stall (93 programs, ~300
       // texture sources) moved from after the overlay to behind it; real GPUs pay the same
       // pattern at smaller scale, on boot and on every ship<->planet transition.
-      // Not at a cut with nothing over it. The scene cut to has been drawn once already, an object at a
-      // time (prepareScene), and the player is looking at the last scene's final picture, which stays on
-      // the canvas until the loop draws this one's first in the next frame.
       if (loading || UIManager.isCovered()) timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
       if (paint) scene.showCasters?.(false);
       scene.onEnter?.();
-      // Stood at its first moment all the same: what eases from frame to frame eases from there.
       if (!loading && !UIManager.isCovered()) scene.update(0, motion.gameTime);
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
       this.playingSince = performance.now();
@@ -999,14 +922,9 @@ export class Engine {
     this.postFx.setScreenEffect(pass);
   }
 
-  /**
-   * The band of the screen that shows between a cutscene's bars once they are in place, or null for all of it
-   * (UIManager.showLetterbox): what is behind them need not be drawn (PostProcessing.setVisibleBand).
-   */
   setVisibleBand(band: Band | null): void {
     this.postFx.setVisibleBand(band);
     if (band || !this.postFx.cropped) return;
-    // The bars are about to move off what was left out: the next pass of the loop draws it, whatever the pace, under a panel too.
     this.emptied = true;
   }
 
@@ -1061,12 +979,10 @@ export class Engine {
     this.governorHoldUntil = performance.now() + Engine.POST_SCENE_GRACE_MS;
   }
 
-  /** Device pixels drawn for each of the page's: the display's, up to the tier's own limit, less what the governor has taken off. */
   private ratioNow(): number {
     return Math.min(window.devicePixelRatio, TIERS[this.tier].pixelRatio) * this.renderScale;
   }
 
-  /** The window can go to a display with another pixel ratio, or the page be zoomed, without a resize. */
   private watchPixelRatio(): void {
     window.matchMedia?.(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => {
       this.handleResize();
@@ -1077,10 +993,8 @@ export class Engine {
   private handleResize(remake = false): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    // Given the size it has already, the canvas and every buffer of the picture would be made again all the same.
     const { x, y } = this.renderer.getSize(_size);
     const ratio = this.ratioNow();
-    // Not for a step the loop is about to take (takeStep): this may be a cut with nothing over it, after the frame was drawn.
     if (ratio !== this.renderer.getPixelRatio() && !this.stepNext) {
       this.renderer.setPixelRatio(ratio);
       this.postFx.setPixelRatio(ratio);
@@ -1132,13 +1046,11 @@ export class Engine {
   // Manual override entry point for the settings menu: applies the tier's preset immediately
   // and permanently disables the automatic downgrade monitor for the rest of the session.
   setManualQualityTier(tier: QualityTier): void {
-    // Chosen already: one effect changed on its own (SettingsPanel.applyGraphics) is no reason to start again.
     if (this.manualOverride && tier === this.tier) return;
     this.manualOverride = true;
     // An explicit choice also clears any render-scale relief the automatic path had applied —
     // the player asked for this tier's real resolution.
     this.renderScale = 1;
-    // And the steady 30 it had put on: nothing would take that off again until the next change of scene.
     this.steadyCap = this.capVerdict = this.stepWaiting = false;
     this.scaleTrial = 'off';
     this.recentFrameMs.length = 0;
@@ -1165,7 +1077,6 @@ export class Engine {
    */
   async benchmarkScene(scene: GameScene): Promise<QualityTier> {
     if (this.manualOverride) return this.tier;
-    // What the scene before it decided comes first, whole: the room is compiled for it from here on.
     this.stepBehindCover();
     if (this.fullPresetPending) this.applyFullPreset(this.tier);
     let median = await this.medianFrameMs(scene);
@@ -1217,7 +1128,6 @@ export class Engine {
     const gl = this.renderer.getContext();
     const times: number[] = [];
     this.measuring = true;
-    // Its shadow maps are painted as often as in play: once, for a scene whose shadows stand still.
     const { shadowMap } = this.renderer;
     const { autoUpdate, needsUpdate } = shadowMap;
     shadowMap.autoUpdate = scene.staticShadows !== true;
@@ -1308,7 +1218,6 @@ export class Engine {
           if (this.current.governed !== false) this.recordFrameForQuality(realDt * 1000);
         }
       } else if (this.emptied && this.paused && this.current && !this.measuring && !this.changingOver && !this.contextLost && !UIManager.isCovered()) {
-        // The frame that stands still behind an open panel: in the new size, or the first of a scene that has come on under it.
         if (this.unplayed) this.current.update(0, motion.gameTime);
         this.unplayed = false;
         this.postFx.render();

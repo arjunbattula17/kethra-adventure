@@ -163,7 +163,6 @@ export function buildDeckNormalTexture(repeatX: number, repeatY: number): THREE.
   return texture(canvasCache.get('deckNormal')!, repeatX, repeatY, false);
 }
 
-/** Its canvas, painted in steps for a build that lets frames through; the first call's repeats seed it. */
 export function* deckNormalSteps(repeatX: number, repeatY: number): Steps<void> {
   if (canvasCache.has('deckNormal')) return;
   const rng = mulberry32(0x8103 ^ hashStr(`${repeatX}x${repeatY}`));

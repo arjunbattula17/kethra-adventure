@@ -8,7 +8,6 @@ import { mulberry32 } from '../core/rng';
  * before everything transparent. (Something solid that writes no depth would be drawn over: nothing is.)
  */
 
-/** Where the sky comes in three.js's order of solid things: after all of the scene's, before what marks the way over them (ObjectiveArrow). */
 export const SKY_ORDER = 500;
 
 /** Approximate linear RGB of a black body at `kelvin` (Tanner Helland's fit, normalised). */

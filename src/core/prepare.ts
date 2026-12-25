@@ -23,7 +23,6 @@ import { hasQuickLights, isLit, setQuickLights } from './shaderPatches';
  */
 export interface Pace {
   sliceMs: number;
-  /** The same for a scene's build (Pacer.pause), which keeps only the processor busy; `sliceMs` if not given. */
   buildMs?: number;
   uploadBytes: number;
   programsInFlight: number;
@@ -99,11 +98,6 @@ export class Pacer {
     await this.breathe();
   }
 
-  /**
-   * Yields once this frame's share of a build is used up: for painting and geometry, which ask nothing
-   * of the GPU. So unlike `tick` it does not wait for the GPU to finish the frame on screen first, which
-   * on graphics that are only just keeping up would let the build work every other frame.
-   */
   pause = async (): Promise<void> => {
     if (performance.now() - this.sliceStart < (this.pace.buildMs ?? this.pace.sliceMs)) return;
     await yieldToBrowser();
@@ -130,10 +124,8 @@ export class Pacer {
   }
 }
 
-/** Painting (or any long work) written as a generator: it yields wherever a frame may be let through. */
 export type Steps<T> = Generator<void, T>;
 
-/** Runs all of it now. */
 export function atOnce<T>(steps: Steps<T>): T {
   for (;;) {
     const { done, value } = steps.next();
@@ -141,7 +133,6 @@ export function atOnce<T>(steps: Steps<T>): T {
   }
 }
 
-/** Runs it with a pause between its steps (Pacer.pause, or a build's own). */
 export async function inSteps<T>(steps: Steps<T>, pause: () => Promise<void>): Promise<T> {
   for (;;) {
     const { done, value } = steps.next();
@@ -150,10 +141,6 @@ export async function inSteps<T>(steps: Steps<T>, pause: () => Promise<void>): P
   }
 }
 
-/**
- * Paints what has been drawn on a canvas so far. The browser only notes drawing down, and paints all of
- * it when the pixels are next wanted: thousands of strokes then cost one long read at the end.
- */
 export function settle(c: CanvasRenderingContext2D): void {
   c.getImageData(0, 0, 1, 1);
 }
@@ -170,25 +157,18 @@ export function drawablesOf(root: THREE.Object3D): Drawable[] {
   return list;
 }
 
-/** Asked before each piece of work on a scene that is on screen: settles when it may go ahead, which can be much later, and is false once the work is not wanted any more (Engine.turn). */
 export type Turn = () => Promise<boolean>;
 
-/** The parts of a scene's preparation that some callers do differently. */
 export interface PartOfScene {
-  /** These objects only. */
   objects?: Drawable[];
   turn?: Turn;
-  /** Goes round each piece of the work, inside one task: puts the scene as the work needs it, and back. */
   around?: (objects: Drawable[], work: () => void) => void;
 }
 
-/** The materials of `o`. */
 export const materialsOf = (o: Drawable): THREE.Material[] => (Array.isArray(o.material) ? o.material : [o.material]);
 
-/** The programs each object was last compiled with, and those that have been drawn with: a program's first draw is work of its own (drawProgressively). */
 const programsOf = new WeakMap<Drawable, ProgramHandle[]>();
 const drawnWith = new WeakSet<ProgramHandle>();
-/** Shapes drawn once already, and so on the card. */
 const sent = new WeakSet<THREE.BufferGeometry>();
 
 function bytesOf(g: THREE.BufferGeometry): number {
@@ -209,8 +189,7 @@ function bytesOf(g: THREE.BufferGeometry): number {
  * the light count, and with it every program, identical to a whole-scene compile.
  *
  * `target` must be bound while compiling: programs are keyed on the render target they draw into
- * (see Engine.compileForComposer). Progress is reported as compiled / total objects. False if the work
- * was called off (`part.turn`).
+ * (see Engine.compileForComposer). Progress is reported as compiled / total objects.
  */
 export async function compileProgressively(
   renderer: THREE.WebGLRenderer,
@@ -225,8 +204,6 @@ export async function compileProgressively(
   const known = new Set<ProgramHandle>(registry ?? []);
   const inFlight: ProgramHandle[] = [];
   const settle = () => {
-    // The graphics context lost, and a new one given, since this was last asked: what was compiling went with the old
-    // one, and would never say it is ready. (Behind another tab the two can come between one frame and the next.)
     const programs = renderer.info.programs as unknown as ProgramHandle[] | null;
     if (programs !== registry) {
       registry = programs;
@@ -338,7 +315,6 @@ export async function upgradeQuickLights(
     },
   });
   if (!drawn) return false;
-  // What nothing here is drawn with (an aim box).
   for (const m of litMaterials(scene)) if (hasQuickLights(m)) setQuickLights(m, false);
   span('upgradeQuickLights:firstDraw', drawing);
   return true;
@@ -432,10 +408,7 @@ function giveShadowMaps(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
 /**
  * Draws a scene a few objects at a time into a small off-screen target, so each object's first draw
  * (geometry upload, the program's first use, the driver's own first-draw work) happens in a slice of
- * its own instead of all inside one frame. A step is over once it sends as much as a slice may. At any pace
- * but the loading screen's it is over, too, as soon as it holds as many programs that have never been drawn
- * with as may be compiling at once: 24 objects can have as many programs between them, and their first uses
- * together stood the game still for 0.8 s.
+ * its own instead of all inside one frame.
  *
  * Each partial draw is selected by a layer the camera alone looks at, not by hiding the rest: hiding
  * a mesh hides its children too, and three.js gathers lights by the same layer test, so the lights
@@ -456,7 +429,6 @@ export async function drawProgressively(
   part: PartOfScene = {},
 ): Promise<boolean> {
   const { turn, around = (_objects, work) => work() } = part;
-  // One on no layer at all is only out of sight for now (interior/lowMerge.ts).
   const objects = (part.objects ?? drawablesOf(scene)).filter((o) => o.layers.mask === 0 || o.layers.test(camera.layers));
   const lights: THREE.Object3D[] = [];
   scene.traverse((o) => {

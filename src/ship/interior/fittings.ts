@@ -480,7 +480,6 @@ export class Loose {
     const { x: px, y: py, z: pz } = pivot;
     const pos = this.mesh.geometry.getAttribute('position').array as Float32Array;
     const nor = this.mesh.geometry.getAttribute('normal').array as Float32Array;
-    // The turn as nine numbers and plain sums: this runs for thousands of corners on every frame in an engine room.
     const [a, b, c, , d, e, f, , g, h, j] = this.turn.makeRotationFromEuler(this.e.set(rx, ry, rz)).elements;
     for (let k = start * 3, end = (start + count) * 3; k < end; k += 3) {
       const x = rest[k] - px;

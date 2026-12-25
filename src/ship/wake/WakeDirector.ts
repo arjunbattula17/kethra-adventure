@@ -152,7 +152,6 @@ export class WakeDirector {
   /** OFF-WATCH, the crew's arcade in the Commons (src/arcade, DECISIONS D-55): optional, never on the way. */
   readonly arcade: ArcadeHost;
 
-  /** @param nav what the trail finds its way with, if it was made ahead (GuideTrail.nav) */
   constructor(scene: ShipInteriorScene, opts: { onHelm: () => void; onFlight: (line: StringKey) => void }, nav?: ReturnType<typeof GuideTrail.nav>) {
     this.scene = scene;
     this.onHelm = opts.onHelm;
@@ -397,7 +396,6 @@ export class WakeDirector {
     UIManager.showLetterbox(false);
     UIManager.setCrosshairVisible(true);
     UIManager.setLookPromptEnabled(true);
-    // Whoever has switched to another window during the scene comes back to a menu, as at any other time (boot.ts, blur).
     if (!document.hasFocus()) PauseMenu.request();
   }
 
@@ -643,7 +641,6 @@ export class WakeDirector {
           fading = true;
           const next = poseIndex[++shown];
           const { eyes } = this;
-          // Skipped in the middle of a cross-fade, the player is on their feet already: this view is not theirs any more.
           void eyes?.dissolve(W.POSE_FADE, () => void (this.eyes === eyes && still(keys[next]))).then(() => (fading = false));
         }
         if (elapsed >= W.CONTROL) finish();

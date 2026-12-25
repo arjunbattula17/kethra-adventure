@@ -75,7 +75,6 @@ export interface ShipKit {
   noMerge: Set<THREE.Object3D>;
   animated: Set<THREE.Material>;
   ownLight: Set<object>;
-  /** Waited on between the pieces of a zone, so a frame gets through (ctx.ts, pause). */
   pause: () => Promise<void>;
   fixtures: Fixture[];
   /** What follows the ship's lamps up and down with its power by itself: called with 0 to 1 of full (power.ts, follow). */

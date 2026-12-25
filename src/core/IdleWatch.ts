@@ -47,7 +47,6 @@ export class IdleWatch {
       // A tab that was hidden, or a machine that slept, comes back with one long gap: it does not count.
       const dt = Math.min(1, (now - last) / 1000);
       last = now;
-      // Nor does time spent in another window with this one still in view: nobody is here to be idle.
       this.tick(dt, !document.hidden && document.hasFocus() && counting());
     }, 250);
   }

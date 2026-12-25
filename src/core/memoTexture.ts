@@ -24,7 +24,6 @@ function cloneTexture<T extends THREE.Texture>(tex: T): T {
   return copy;
 }
 
-/** Whether a set is painted already, and a way to put one there that was painted ahead, in steps (wallsTextures.ts). */
 export const memoHas = (key: string): boolean => painted.has(key);
 export function memoPut(key: string, set: object, keep = false): void {
   painted.set(key, set);

@@ -36,7 +36,6 @@ export class RoomActions {
   private readonly unhook: (() => void)[] = [];
   /** How often each use has been pressed, and each group of them. */
   private readonly pressed = new Map<string, number>();
-  /** `glides`: this move is the camera's, and `update` sees it through, whatever Reduced motion is switched to meanwhile. */
   private at: { use: Use; to: Settle; from: Pose; k: number; phase: 'down' | 'held' | 'up'; glides: boolean } | null = null;
 
   /** @param open whether E answers here at all: the ship has power and no cinematic is playing */
@@ -95,7 +94,6 @@ export class RoomActions {
 
   private settle(use: Use, to: Settle): void {
     const glides = !motion.reduced;
-    // Before the pose is read: E in mid-jump or crouched, the move starts from where the eye really is.
     this.scene.player.stop();
     this.at = { use, to, from: this.pose(), k: 0, phase: 'down', glides };
     this.scene.player.enabled = false;

@@ -320,7 +320,6 @@ export class IntroScene implements GameScene {
   private nextCue = 0;
   private onWhite = false;
 
-  /** Scene clock. The Wren's rooms are built behind the scene meanwhile (GameFlow.bootIntro), in pieces that fit between its frames. */
   private elapsed = 0;
   /** How far the coughs have shoved her so far. */
   private shoved = 0;

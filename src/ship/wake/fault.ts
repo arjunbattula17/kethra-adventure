@@ -66,8 +66,6 @@ export function buildFault(scene: ShipInteriorScene): Fault {
     }
     texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    // On the pane from the start, though nothing shows it yet, so that it goes to the card with the room's
-    // other pictures and not in the frame the view first turns to it.
     pane.material.map = texture;
   }
 

@@ -467,7 +467,6 @@ function buildLiveScreen(ctx: InteriorCtx, bank: THREE.Group): THREE.Mesh<THREE.
 
 /** Nav console housing, its monitor bank, the pilot chair, and the two side wall stations. */
 export async function buildConsole(ctx: InteriorCtx): Promise<void> {
-  // The kit's painted surfaces first, in steps: together they are most of the console's build.
   for (const variant of PLATE_VARIANTS) await inSteps(plateMapSteps(variant), ctx.pause);
   for (const kind of MICRO_KINDS) await inSteps(microMapSteps(kind), ctx.pause);
   const kit = createKit();

@@ -86,7 +86,6 @@ const FRAGMENT = /* glsl */ `
       float upper = mix(-0.32, 1.75, uLids.x) * mix(1.0, bow, 0.75) - q.y;
       float lower = q.y - mix(-0.3, -1.6, uLids.x) * mix(1.0, bow, 0.75);
       lid = smoothstep(0.0, uLids.y, upper) * smoothstep(0.0, uLids.y, lower);
-      // Behind them there is only the dither (the last lines, for a colour of nothing).
       if (lid <= 0.0) {
         gl_FragColor = vec4(vec3(max((dither - 0.5) / 255.0 * 0.004, 0.0)), 1.0);
         return;
@@ -136,8 +135,6 @@ const FRAGMENT = /* glsl */ `
         col = mix(col, smear / n, edge);
       }
       if (uRays > 0.0) {
-        // What a step adds falls off with its distance from the light, and further than this from it is under a
-        // hundred-thousandth: from most of the picture the first steps are, and are not taken.
         float reach = sqrt(12.0 / uRayTight);
         int first = max(int(floor((1.0 - reach / max(away, 1e-3)) / uRayReach * n - dither)), 0);
         vec3 shafts = vec3(0.0);
@@ -150,7 +147,6 @@ const FRAGMENT = /* glsl */ `
           shafts += s * weight;
           weight *= 0.93;
         }
-        // Over the weight of all the steps, those not taken included.
         col += shafts * 0.07 / (1.0 - pow(0.93, n)) * uRayTint * uRays;
       }
     }
@@ -248,15 +244,11 @@ export class CinePass extends Pass {
     return none(u.uShock.value.w) && none(u.uChroma.value) && none(u.uBlur.value) && none(u.uZoom.value) && none(u.uRays.value) && none(u.uFade.value) && none(u.uDouble.value.lengthSq() * 1e4) && u.uLids.value.x >= 1 && none(glow.r + glow.g + glow.b) && none(tint.r - 1) && none(tint.g - 1) && none(tint.b - 1);
   }
 
-  /** Which rows of the scene it looks at (ScreenEffect.reach). */
   reach(rows: Band, height: number): void {
     const u = this.uniforms;
-    // Away from a pixel's own place: the ring's bend (0.43 is the most s * exp(-s * s) comes to), the second
-    // image, the blur's disc and the longest the colours part, and one row for the filter.
     const away = (Math.abs(u.uShock.value.w) * 0.43 + Math.abs(u.uDouble.value.y) + u.uBlur.value + (u.uChroma.value > 0 ? 0.0045 : 0)) * height + 1;
     rows.from -= away;
     rows.to += away;
-    // The zoom blur and the shafts look along the line to their centre, and no further than it.
     if (u.uZoom.value <= 0 && u.uRays.value <= 0) return;
     rows.from = Math.min(rows.from, u.uCentre.value.y * height - 1);
     rows.to = Math.max(rows.to, u.uCentre.value.y * height + 1);

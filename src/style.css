@@ -222,7 +222,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* The optional second line: quieter, and absent when there's nothing optional to say. */
 #objective-note { margin-top: 4px; font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
 #objective-note:empty { display: none; }
-/* A new objective: an amber edge over its own (the chamfered plate below) that fades, by opacity alone. */
 #objective-tracker.updated { position: relative; }
 #objective-tracker.updated::after { content: ''; position: absolute; inset: 0; --edge: var(--accent); opacity: 0; pointer-events: none; animation: objective-updated 1.6s var(--ease-decelerate); }
 @keyframes objective-updated { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
@@ -791,7 +790,6 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
   height: var(--ts-title-h);
   width: calc(var(--ts-title-h) * 7.76);
   max-width: 100%;
-  /* Nothing in it holds the height open: in a low window the column would press the name flat to fit. */
   flex-shrink: 0;
   margin: calc(var(--ts-title-h) * 0.32) 0 calc(var(--ts-title-h) * 0.62);
   font-size: 1px;
@@ -1060,13 +1058,9 @@ body.reduced-motion .ts-hud-place.signal .ts-hud-ping { animation: none; }
   .ts-column { padding: 3vh 0 5vh; }
   .ts-hud-place, .ts-hud-end { display: none; }
 }
-/* Too low for the whole column (a small laptop zoomed in to 200 %, a phone on its side): closer gaps, the
-   space above and below given up as needed, and what still does not fit is scrolled to, over a sky that
-   stays where it is. */
 @media (max-height: 460px) {
   .title-screen.revealed:not(.leaving) { overflow: hidden auto; }
   .ts-fallback, .ts-scrim, .ts-hud { position: fixed; }
-  /* Out of the pointer's way: the wheel over a fixed layer would scroll the page, not the title. */
   .ts-fallback { overflow: hidden; pointer-events: none; }
   .ts-column { justify-content: normal; padding: 0; }
   .ts-column > * { flex-shrink: 0; }

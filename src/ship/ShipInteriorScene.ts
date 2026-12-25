@@ -222,8 +222,6 @@ export class ShipInteriorScene implements GameScene {
     // console/airlock are still crisp from spawn.
     this.scene.fog = new THREE.FogExp2(0x05070c, FOG_WATCH);
 
-    // The room is seconds of painting and geometry, made behind the opening while it plays
-    // (GameFlow.bootIntro): every builder waits on this between its pieces, and a frame gets through.
     const pause = pacer?.pause ?? (async () => {});
     const ctx = this.buildContext(pause);
     const pieces: [string, () => void | Promise<void>][] = [
@@ -386,14 +384,11 @@ export class ShipInteriorScene implements GameScene {
       return;
     }
     this.cabin.visible = true;
-    // On Performance most of the room is in meshes that hold only the parts in view.
     this.lowMerge?.update(null, _eye, 0, _view);
   }
 
-  /** Where the camera was, and how wide it saw, when what is in sight was last worked out. */
   private readonly seenFrom = new THREE.Matrix4();
   private seenFov = 0;
-  /** A cutscene has the camera: what is in sight is worked out after it has placed it, not before (update). */
   private seenLate = false;
 
   /** The Performance tier's merged meshes, once the room has been brought down to that tier. */
@@ -447,12 +442,10 @@ export class ShipInteriorScene implements GameScene {
     return seen;
   }
 
-  /** Built for the Performance tier, or brought down to it since. */
   get lowered(): boolean {
     return this.lowMerge !== null;
   }
 
-  /** The lights adaptToTier takes away: the engine makes the programs without them first (Engine.refit). */
   lightsToDrop(): THREE.Light[] {
     return [...this.lightsOverBudget(POINT_LIGHT_BUDGET_LOW), ...this.pool.lights.slice(POOL_LIGHTS_LOW)];
   }
@@ -564,7 +557,6 @@ export class ShipInteriorScene implements GameScene {
       // The pool's lights serve the rest of the ship, and are not this room's budget to drop.
       if ((o as THREE.PointLight).isPointLight && !this.pool.lights.includes(o as THREE.PointLight)) lights.push(o as THREE.PointLight);
     });
-    // As the room was built (the first time this is asked), whatever the ship's power has made of them since.
     const reach = (l: THREE.PointLight): number => (l.userData.reach ??= l.intensity * l.distance * l.distance);
     lights.sort((a, b) => reach(b) - reach(a));
     return lights.slice(max);
@@ -651,9 +643,7 @@ export class ShipInteriorScene implements GameScene {
     rumble.roll = THREE.MathUtils.degToRad(ENGINE.RUMBLE.ROLL) * force * Math.sin(T * 3.6 + 0.4);
   }
 
-  /** Whether what is out of sight has been told to stand still (restUnseen). */
   private resting = false;
-  /** Status lights that have flipped since the card was last given their colours. */
   private readonly unsent = new Set<number>();
 
   update(dt: number, elapsed: number): void {
@@ -694,8 +684,6 @@ export class ShipInteriorScene implements GameScene {
         colours[k + 2] = blue;
       }
       flipped = true;
-      // Only the corners of the lights that flipped go to the card, when next it draws them: two or so do on most
-      // frames, and all of them together are 160 KB.
       if (this.unsent.has(b.start)) continue;
       this.unsent.add(b.start);
       this.ledColours!.addUpdateRange(b.start * 3, b.count * 3);
@@ -705,7 +693,6 @@ export class ShipInteriorScene implements GameScene {
     for (const id of LOCKED_IDS) this.ship.doors[id].door.update(dt);
     this.ship.autos.update(dt, this.player);
     const late = this.seenLate;
-    // While a cutscene has the camera it is still where the last frame's end found it.
     const seen = late ? this.sight.visible : this.cullBySight();
     for (const z of Object.values(this.ship.zones)) if (z.group.visible) for (const tick of z.ticks) tick(dt, elapsed);
     const eye = this.player.rig.position;
@@ -718,9 +705,6 @@ export class ShipInteriorScene implements GameScene {
     fog.density = THREE.MathUtils.damp(fog.density, this.sight.here === 'watch' ? FOG_WATCH : FOG_SHIP, 2.5, dt);
     if (this.sky.group.visible) this.sky.update(this.camera);
     this.onTick?.(dt, elapsed);
-    // A cutscene places the camera just now. What is in its view, and the sky round it, are found from where it
-    // is: else on a cut, or a quick turn, what comes into view is missing for a frame, and the stars trail
-    // behind the eye.
     this.camera.updateWorldMatrix(true, false);
     this.seenLate = this.camera.fov !== this.seenFov || !this.camera.matrixWorld.equals(this.seenFrom);
     if (!late && !this.seenLate) return;

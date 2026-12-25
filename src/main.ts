@@ -37,10 +37,6 @@ if (hasWebGL2) {
     <li>On a school device, the graphics setting may be locked; a different computer will work.</li></ul></div></div>`;
 }
 
-/**
- * The game's code did not arrive (a connection dropped just after the page). The screen that says so for
- * every later file, UIManager.showLoadFailure, is part of what is missing.
- */
 function couldNotLoad(err: unknown): void {
   console.error('[boot] the game could not be loaded', err);
   document.body.innerHTML = `<div class="no-webgl"><div class="panel"><h2>Something didn’t load</h2>

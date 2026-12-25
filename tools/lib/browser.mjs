@@ -38,11 +38,6 @@ export async function board(context, { beat = 'pilot', tier = 'low', width = 960
   return { page, errors };
 }
 
-/**
- * Has the engine do the work it keeps for a moment nothing is drawn (the ship's full lighting programs,
- * Engine.turn), under the pause menu, and waits until that and anything else it prepares is done: play is
- * measured, and photographed, as it is from the first puzzle on.
- */
 export async function settled(page) {
   const due = await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene()?.quickLights === true && window.__DEBUG__.engine.upgradedKinds.size === 0);
   if (due) {

@@ -36,7 +36,6 @@ export interface Geo {
   gy: number;
   w: number;
   h: number;
-  /** Canvas pixels to a CSS pixel. */
   ratio: number;
 }
 
@@ -61,10 +60,8 @@ export interface Labels {
   rooms: Record<string, string>;
 }
 
-/** A part of the board, in CSS pixels: left, top, right, bottom. */
 export type Box = readonly [number, number, number, number];
 
-/** How far a glow of this blur reaches past the shape it is round, with a pixel or two to spare. A blur is in the canvas's own pixels. */
 export const glowReach = (g: Geo, blur: number): number => (blur * 1.5 + 3) / Math.min(1, g.ratio);
 
 /** What the hardware's lights show this frame. */
@@ -687,7 +684,6 @@ function paintSystemTag(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, te
 
 // ---------------------------------------------------------------------------------- live layer
 
-/** A console's desk on the plan: left, top, width, height. */
 function deskBox(g: Geo, [dx, dz]: readonly [number, number]): [number, number, number, number] {
   const w = (DESK_METRES / PLAN.perCol) * g.c;
   const h = g.c * 0.1;
@@ -697,7 +693,6 @@ function deskBox(g: Geo, [dx, dz]: readonly [number, number]): [number, number, 
 /** The radio's mast: on the hull at Comms. */
 const mast = (g: Geo): [number, number] => [planX(g, ZONES.comms.x0), planY(g, (ZONES.comms.z0 + ZONES.comms.z1) / 2)];
 
-/** The radio's signal going out to port: three arcs, each brightening in turn once it has power. */
 function paintSignal(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, live: Live): void {
   const { c } = g;
   const [x, y] = mast(g);
@@ -776,10 +771,6 @@ export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live)
   }
 }
 
-/**
- * What a joined circuit keeps moving on the plan, over paintShipLive and under the cables: the air
- * along its duct from Life Support, the trace across each console's screens, the radio's signal.
- */
 export function paintShipMoving(ctx: CanvasRenderingContext2D, g: Geo, live: Live): void {
   const { c } = g;
   for (const wire of BOARD.wires) {
@@ -816,7 +807,6 @@ export function paintShipMoving(ctx: CanvasRenderingContext2D, g: Geo, live: Liv
   }
 }
 
-/** The parts of the board paintShipMoving's movement stays inside. None under reduced motion: it stands still. */
 export function shipMovingBoxes(g: Geo, live: Live): Box[] {
   const { c } = g;
   const boxes: Box[] = [];
@@ -835,7 +825,6 @@ export function shipMovingBoxes(g: Geo, live: Live): Box[] {
     } else if (wire.system === 'radio') {
       const [x, y] = mast(g);
       const reach = c * 0.026 + glowReach(g, c * 0.14);
-      // From the widest arc's far side to the narrowest one's ends, a little to port of the mast.
       boxes.push([x - c * 0.32 - reach, y - c * 0.25 - reach, x - c * 0.07 + reach, y + c * 0.25 + reach]);
     }
   }
@@ -866,10 +855,6 @@ function lamp(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.shadowBlur = 0;
 }
 
-/**
- * What draws the eye to a port, under the port itself: a hint's quick ring (`pointed`), or the slower,
- * gentler pulse on the port a dragged wire is heading for (`target`).
- */
 export function paintPulse(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, cell: Cell, kind: 'pointed' | 'target', live: Live): void {
   const { c } = g;
   const [x, y] = cellCentre(g, cell);
@@ -892,7 +877,6 @@ export function paintPulse(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef,
   ctx.restore();
 }
 
-/** The part of the board paintPulse stays inside, whichever kind it is. */
 export function pulseBox(g: Geo, cell: Cell): Box {
   const [x, y] = cellCentre(g, cell);
   const reach = g.c * 0.315 + glowReach(g, g.c * 0.18 * 1.4);

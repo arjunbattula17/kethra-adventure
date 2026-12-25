@@ -208,7 +208,6 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   stand(z, tools, -12.55, 5.35, Math.PI / 2 + 0.12);
 
   let full = 0;
-  /** How far up the banks are, and how far they were as the charge was pressed. */
   let up = 0;
   let was = 0;
   let turn = 0;

@@ -131,7 +131,6 @@ export interface PlateOptions {
  */
 export const buildPlateMaps = (o: PlateOptions): PlateMaps => atOnce(plateMapSteps(o));
 
-/** The same, in steps for a build that lets frames through. */
 export function* plateMapSteps(o: PlateOptions): Steps<PlateMaps> {
   const size = o.res ?? 512;
   const rnd = rng(o.seed);

@@ -1305,7 +1305,6 @@ function scatterFloorGrime(k: Kit, count: number): void {
  * redesigned tile-by-tile. z coordinates tied to the console assembly (which moved by a fixed
  * -1.2, not a multiplicative scale — see console.ts's DESK_Z) instead carry `+ CONSOLE_DZ`.
  */
-/** The surfaces the furniture wears (buildMaterials), painted ahead of it in steps. */
 export function* propPaintSteps(): Steps<void> {
   for (const [kind, repeat] of [['steel', 3], ['galv', 4], ['brushed', 5], ['paint', 3], ['paint', 4], ['rubber', 5], ['composite', 3], ['brushed', 4]] as const) {
     yield* surfaceSetSteps(kind, repeat);

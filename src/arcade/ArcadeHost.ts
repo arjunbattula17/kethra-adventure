@@ -46,7 +46,6 @@ export class ArcadeHost {
   private bootAt = -1;
   private attractTime = 0;
   private lastPaint = -1;
-  /** The slide on the screen if it stands still, painted once already (attract.ts, attractStill), or -1. */
   private still = -1;
   private hum: { stop(): void; gain: GainNode; pan: StereoPannerNode } | null = null;
   private prefetchTimer: number | null = null;
@@ -150,7 +149,6 @@ export class ArcadeHost {
   }
 
   private load(): Promise<SessionModule> {
-    // One that did not arrive is asked for again the next time.
     this.loading ??= import('./session/ArcadeSession').catch((err) => {
       this.loading = null;
       throw err;

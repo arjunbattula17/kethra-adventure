@@ -18,13 +18,7 @@ let unlocked = false;
 let muted = false;
 const volumes = { master: 0.8, music: 0.6, sfx: 0.8 };
 const masterLevel = () => (muted ? 0 : volumes.master * 0.62);
-/** The game's sound stands still (setSuspended): in a hidden tab, or under a panel opened over a cutscene. */
 let held = false;
-/**
- * What the panel itself sounds meanwhile: its clicks are heard as they are pressed. They need a context of their own,
- * because one that stands still books whatever it is asked for at the same moment, and all of it starts together
- * once it goes on. Made with the first click, and closed when the panel has gone and the last has rung out.
- */
 let overScene: { ctx: AudioContext; bus: GainNode; until: number } | null = null;
 const overSceneLevel = () => masterLevel() * volumes.sfx;
 
@@ -87,10 +81,6 @@ function unlockOnGesture(): void {
   unlocked = true;
 }
 
-/**
- * Where a tone sounds now. Null with no Web Audio, before the first click or key of a browser that waits for one, and
- * in a hidden tab: asked for there, they would all start together when the sound comes on.
- */
 function toneOutput(): { ctx: AudioContext; bus: GainNode } | null {
   if (!held) return AudioSystem.eventOutput();
   if (document.hidden) return null;
@@ -556,7 +546,6 @@ export const AudioSystem = {
       if (stopped) return;
       const [lo, hi] = bed.pluckRange;
       const f = A_MINOR_PENT[lo + Math.floor(Math.random() * (hi - lo))];
-      // This timer runs on where the sound stands still (setSuspended): the notes of all that time would start together after it.
       if (c.state === 'running') note(f);
       const [a, b] = bed.pluckEvery;
       timer = window.setTimeout(pluck, (a + Math.random() * (b - a)) * 1000);

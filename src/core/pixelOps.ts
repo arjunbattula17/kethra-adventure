@@ -12,11 +12,9 @@
  * their own way, while a square root is correctly rounded everywhere.) About 3x faster.
  *
  * Every function reads the red channel of `src` as height, samples with wrap-around (the maps
- * tile), and writes opaque RGBA into `out` (same size). `from` and `to` are the rows to do, all of them
- * if not given: a large map is worked out in bands, so a frame can go by between them (bands).
+ * tile), and writes opaque RGBA into `out` (same size).
  */
 
-/** A map's rows in bands of `rows`, first and end. */
 export function* bands(h: number, rows = 160): Generator<[from: number, to: number]> {
   for (let y = 0; y < h; y += rows) yield [y, Math.min(h, y + rows)];
 }

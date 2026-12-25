@@ -7,7 +7,6 @@ export const QUICK_LIGHTS = 'QUICK_LIGHTS';
 
 type LightType = 'POINT' | 'SPOT' | 'DIR';
 
-/** Where a light's own strength is known, and where the working out of what it does at the pixel begins. */
 const INFO_CALL: Partial<Record<LightType, { colour: string; call: string }>> = {
   POINT: { colour: 'pointLight.color', call: 'getPointLightInfo( pointLight, geometryPosition, directLight );' },
   SPOT: { colour: 'spotLight.color', call: 'getSpotLightInfo( spotLight, geometryPosition, directLight );' },
@@ -57,7 +56,7 @@ function realLoop(section: string): string {
 }
 
 /**
- * Three changes to three.js's direct-lighting code, all for integrated graphics.
+ * Changes to three.js's direct-lighting code, for integrated graphics.
  *
  * Point and spot lights skip the lighting maths where they cannot reach the pixel. three.js evaluates
  * every point and spot light at every lit pixel; beyond a light's `distance` its attenuation is exactly
@@ -65,10 +64,6 @@ function realLoop(section: string): string {
  * is three.js's own "this light reaches here" flag, so only zero terms are skipped and the image is
  * unchanged. Without it the Wren's frame took 24% longer on an Intel UHD laptop, and Kethra's 62%
  * (Performance tier).
- *
- * A point or spot light of no strength is passed over whole, before its distance and falloff are worked
- * out: the pool's idle ones (ship/interior/lightPool.ts), and those that PostProcessing puts out for the
- * frame because they light nothing in view. How many there are is compiled in, so none can be left out.
  *
  * A material with the QUICK_LIGHTS define lights each light type in a real loop instead of one unrolled
  * copy of the lighting code per light (where the program has no shadow maps or spot-light maps for that

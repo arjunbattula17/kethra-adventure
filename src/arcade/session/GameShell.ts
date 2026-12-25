@@ -37,7 +37,6 @@ export interface GameCore {
   draw(g: CanvasRenderingContext2D, alpha: number, t: number): void;
   key(code: string, down: boolean, repeat: boolean): void;
   pointer(kind: PointerKind, x: number, y: number): void;
-  /** Lets go of every key and button: the game stops hearing them (paused, or another window in front). */
   release?(): void;
   /** The result card's heading and lines. */
   resultTitle(): string;

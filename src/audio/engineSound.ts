@@ -45,12 +45,6 @@ type Samples = Record<keyof EngineSamples, AudioBuffer>;
 let samples: Samples | null = null;
 let asked = false;
 
-/**
- * Has the one-off sounds worked out, once for the session, off the page's thread: nearly six seconds of
- * sound, sample by sample, is a tenth of a second's work here and several times that on a slow laptop, too
- * much for the frame in which the player first comes near an engine. Until they come, an engine is its
- * drone alone.
- */
 function makeSamples(ctx: AudioContext): void {
   if (asked) return;
   asked = true;
@@ -69,7 +63,6 @@ function makeSamples(ctx: AudioContext): void {
       worker.terminate();
       keep(e.data);
     };
-    // No worker to be had: here, then.
     worker.onerror = () => {
       worker.terminate();
       keep(synthesize(ctx.sampleRate));
@@ -104,7 +97,6 @@ export class EngineSounds {
   private disposed = false;
 
   constructor(engines: { port: EngineRoom; stbd: EngineRoom }) {
-    // With sound already on (New game), while the opening plays: long before the player is near an engine.
     if (AudioSystem.running()) makeSamples(AudioSystem.effectsOutput()!.ctx);
     this.voices = [
       { room: engines.port, steps: doorways('portEngine'), nodes: null },

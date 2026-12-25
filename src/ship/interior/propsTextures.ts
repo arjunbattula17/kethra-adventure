@@ -545,7 +545,6 @@ const surfaceCache = new Map<string, SurfaceSet>();
  */
 export const buildSurfaceSet = (kind: SurfaceKind, repeat = 3): SurfaceSet => atOnce(surfaceSetSteps(kind, repeat));
 
-/** The same, in steps for a build that lets frames through. */
 export function* surfaceSetSteps(kind: SurfaceKind, repeat = 3): Steps<SurfaceSet> {
   const rng = mulberry32(0x6103 ^ hashStr(kind));
   const key = `${kind}|${repeat}`;

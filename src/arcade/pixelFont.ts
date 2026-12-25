@@ -38,7 +38,6 @@ function sheet(): HTMLCanvasElement {
   white = document.createElement('canvas');
   white.width = ORDER.length * ADVANCE;
   white.height = GLYPH_H;
-  // In ordinary memory, as the screen it is drawn on is.
   const g = white.getContext('2d', PAINT_CONTEXT)!;
   g.fillStyle = '#fff';
   ORDER.forEach((ch, i) => {

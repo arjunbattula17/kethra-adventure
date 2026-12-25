@@ -52,7 +52,6 @@ const WIRES = new Map<WireId, WireDef>(BOARD.wires.map((w) => [w.id, w]));
 /** The wiring-standard plate lists the wires by voltage, highest first, as ARK Ltd prints it. */
 const PLATE_ORDER: readonly WireId[] = ['R', 'B', 'Y', 'G', 'V'];
 
-/** A part of the board kept painted on a canvas of its own, and what it shows. */
 interface Layer {
   canvas: HTMLCanvasElement | null;
   key: string;
@@ -65,7 +64,7 @@ interface Stub {
   points: [number, number][];
 }
 
-/** Sparks are decided per twelfth of a second, so they flicker at one rate on any display. */
+// Sparks are decided per twelfth of a second, so they flicker at one rate on any display.
 const sparkSlot = (elapsed: number): number => Math.floor(elapsed * 12);
 
 /** The same tangle every time (seeded): two crooked stubs per wire, long enough to cross their neighbours. */
@@ -143,13 +142,7 @@ export class RelinkPanel {
   /** Everything that never moves, painted once per size. */
   private staticLayer: HTMLCanvasElement | null = null;
   private words: Labels | null = null;
-  /**
-   * The rest of the board in three layers, painted again only when what they show changes (paintLayers):
-   * the plan with what the circuits power, the cables, and the hardware over them. What moves by itself
-   * is drawn between them.
-   */
   private readonly layers: Layer[] = [{ canvas: null, key: '' }, { canvas: null, key: '' }, { canvas: null, key: '' }];
-  /** What the moving parts depended on when the canvas was last drawn, and where they were then. */
   private shown = '';
   private shownBoxes: Box[] = [];
   private ticker: { cancel(): void } | null = null;
@@ -754,10 +747,6 @@ export class RelinkPanel {
     return held && path?.length && !this.game.isConnected(held) ? this.game.otherEnd(held, path[0]) : null;
   }
 
-  /**
-   * Draws the board: its layers, and between them what moves by itself. On a frame where none of the
-   * layers changed only the boxes the moving parts are in, or were in a frame ago, are drawn again.
-   */
   private draw(whole = true): void {
     const canvas = this.canvas;
     const ctx = canvas?.getContext('2d');
@@ -815,7 +804,6 @@ export class RelinkPanel {
     this.drawTangle(ctx, now);
   }
 
-  /** Boxes on whole canvas pixels, any that overlap joined into one, so nothing is laid down twice. */
   private apart(boxes: readonly Box[]): [number, number, number, number][] {
     const { canvas, ratio } = this;
     const parts: [number, number, number, number][] = [];
@@ -836,7 +824,6 @@ export class RelinkPanel {
         right = Math.max(right, x + w);
         bottom = Math.max(bottom, y + h);
         parts.splice(i, 1);
-        // Grown, it may reach one already passed.
         i = 0;
       }
       parts.push([left, top, right - left, bottom - top]);
@@ -844,7 +831,6 @@ export class RelinkPanel {
     return parts;
   }
 
-  /** Paints again whichever of the three layers shows something out of date. Returns whether any did. */
   private paintLayers(live: Live): boolean {
     const { now } = live;
     const g = this.geo;
@@ -899,7 +885,6 @@ export class RelinkPanel {
 
     const cursor = this.cursorShown && !this.isSolved ? `${this.cursor}|${this.carrying}` : '';
     const d = this.repaint(hardware, `${joined}|${cursor}`, (ctx) => {
-      // The systems' ports, the junction's lamps, and the breakers over their cables.
       paintSystemsLive(ctx, g, this.words!.tag, live);
       paintJunctionLamps(ctx, g, live);
       for (const wire of BOARD.wires) paintBreaker(ctx, g, wire, live.on(wire.id));
@@ -941,7 +926,7 @@ export class RelinkPanel {
     return true;
   }
 
-  /** Solved: light runs along every wire at once, from both ends to the middle. Where each light is, and the box its glow fills. */
+  // Solved: light runs along every wire at once, from both ends to the middle.
   private runLights(live: Live): { wire: WireDef; x: number; y: number; box: Box }[] {
     const since = this.solvedAt >= 0 ? live.now - this.solvedAt : -1;
     if (since < 0 || since >= SOLVED_RUN_SECONDS || live.still) return [];
@@ -962,7 +947,6 @@ export class RelinkPanel {
     });
   }
 
-  /** The opening's tangle as it stands this frame: it holds still between two flickers of its sparks, then pulls back on every frame. */
   private stubsNow(now: number): number {
     if (!this.stubs || this.introAt < 0) return -1;
     const elapsed = now - this.introAt;

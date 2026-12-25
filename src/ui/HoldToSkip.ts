@@ -21,7 +21,6 @@ export class HoldToSkip {
 
   private keydown = (e: KeyboardEvent) => {
     if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
-    // With Settings or the character sheet open over the scene those keys press what is in the panel.
     if (PanelManager.isOpen) return;
     e.preventDefault();
     if (!e.repeat) this.press(e.code);

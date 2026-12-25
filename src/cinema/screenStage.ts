@@ -63,7 +63,6 @@ export class ScreenStage {
   frame(camera: THREE.PerspectiveCamera): void {
     if (!this.active) return;
     this.fx.uniforms.uAspect.value = camera.aspect;
-    // Asked for every frame: at rest it is left out of the chain, and is back the moment it has something to do.
     this.engine.setScreenEffect(this.fx.atRest ? null : this.fx);
     this.engine.setGrade(this.grade);
   }

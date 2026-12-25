@@ -145,7 +145,6 @@ export class GuideTrail {
   private led = false;
   private clock = 0;
 
-  /** What it finds its way with: some milliseconds of work, for a build to have in a step of its own. */
   static nav(): OrionNav {
     return new OrionNav({ ...ORION, ...GUIDE.BODY }, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
   }

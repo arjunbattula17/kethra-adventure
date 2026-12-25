@@ -23,7 +23,6 @@ export class Readout {
     this.canvas.width = W;
     this.canvas.height = H;
     this.g = this.canvas.getContext('2d', PAINT_CONTEXT)!;
-    // Once now, with the ship's loading: the first drawing on a canvas is the slowest, and it is needed at the moment of the hit.
     paintDecks(this.g, W, H);
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
