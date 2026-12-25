@@ -87,9 +87,15 @@ function unlockOnGesture(): void {
   unlocked = true;
 }
 
-/** Where a tone sounds now. Null with no Web Audio, and in a hidden tab: asked for there, they would all start together on coming back. */
+/**
+ * Where a tone sounds now. Null with no Web Audio, before the first click or key of a browser that waits for one, and
+ * in a hidden tab: asked for there, they would all start together when the sound comes on.
+ */
 function toneOutput(): { ctx: AudioContext; bus: GainNode } | null {
-  if (!held) return AudioSystem.effectsOutput();
+  if (!held) {
+    const out = AudioSystem.effectsOutput();
+    return unlocked || out?.ctx.state === 'running' ? out : null;
+  }
   if (document.hidden) return null;
   if (!overScene) {
     const c = newContext();
@@ -529,10 +535,7 @@ export const AudioSystem = {
 
     let stopped = false;
     let timer = 0;
-    const pluck = () => {
-      if (stopped) return;
-      const [lo, hi] = bed.pluckRange;
-      const f = A_MINOR_PENT[lo + Math.floor(Math.random() * (hi - lo))];
+    const note = (f: number) => {
       const t0 = c.currentTime;
       const o = c.createOscillator();
       const g = c.createGain();
@@ -546,6 +549,13 @@ export const AudioSystem = {
       g.connect(delay);
       o.start(t0);
       o.stop(t0 + 2.4);
+    };
+    const pluck = () => {
+      if (stopped) return;
+      const [lo, hi] = bed.pluckRange;
+      const f = A_MINOR_PENT[lo + Math.floor(Math.random() * (hi - lo))];
+      // This timer runs on where the sound stands still (setSuspended): the notes of all that time would start together after it.
+      if (c.state === 'running') note(f);
       const [a, b] = bed.pluckEvery;
       timer = window.setTimeout(pluck, (a + Math.random() * (b - a)) * 1000);
     };
