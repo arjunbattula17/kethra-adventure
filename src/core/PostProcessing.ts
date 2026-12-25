@@ -418,6 +418,12 @@ export class PostProcessing {
 
   setActive(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     if (this.lighter === 'linked') this.drawLighter();
+    if (scene !== this.renderPass.scene) {
+      this.lamps = [];
+      scene.traverse((o) => {
+        if ((o as THREE.PointLight).isPointLight || (o as THREE.SpotLight).isSpotLight) this.lamps.push({ light: o as THREE.PointLight, kept: 0 });
+      });
+    }
     this.renderPass.scene = scene;
     this.renderPass.camera = camera;
     this.aoPass.scene = scene;
@@ -529,7 +535,40 @@ export class PostProcessing {
     // Nothing but the ambient occlusion reads the depth, and averaging a multisampled one down is a full-size copy.
     this.composer.renderTarget1.resolveDepthBuffer = this.aoPass.enabled;
     this.lastCropped = this.fitRows();
+    this.putOut();
     this.composer.draw(this.lastCropped ? this.rowsOf : PostProcessing.allRows);
+    for (const lamp of this.lamps) {
+      if (lamp.kept) lamp.light.intensity = lamp.kept;
+      lamp.kept = 0;
+    }
+  }
+
+  /** The scene's lamps, which light no further than their `distance`, and for one that is put out the strength it goes back to. */
+  private lamps: { light: THREE.PointLight | THREE.SpotLight; kept: number }[] = [];
+  private readonly view = new THREE.Frustum();
+  private readonly viewMatrix = new THREE.Matrix4();
+  private readonly glow = new THREE.Sphere();
+
+  /**
+   * Puts out, for this frame, the lamps whose light ends before it comes into view: they add nothing to any pixel,
+   * and the shader passes over a light of no strength (shaderPatches.ts). Aboard, the lamps of the room behind
+   * the player are most of them.
+   */
+  private putOut(): void {
+    if (!this.lamps.length) return;
+    const { camera } = this.renderPass;
+    camera.updateWorldMatrix(true, false);
+    this.view.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+    for (const lamp of this.lamps) {
+      const { light } = lamp;
+      if (light.intensity === 0 || light.distance === 0) continue;
+      light.updateWorldMatrix(true, false);
+      this.glow.center.setFromMatrixPosition(light.matrixWorld);
+      this.glow.radius = light.distance;
+      if (this.view.intersectsSphere(this.glow)) continue;
+      lamp.kept = light.intensity;
+      light.intensity = 0;
+    }
   }
 
   private static readonly allRows = (): null => null;
