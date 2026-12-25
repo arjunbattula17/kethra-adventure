@@ -64,11 +64,18 @@ export function disposeSceneFully(scene: THREE.Scene): void {
  * Halves oversized procedural canvas textures in place, for the low quality tier — the same
  * budget the texture cache applies to the kits' file textures (2048 -> 1024), extended to the
  * generated population, which is the interior's remaining ~170MB. Redrawing the canvas at half
- * size before first upload quarters the GPU footprint; the original canvas is dropped for GC.
- * Call after a scene finishes building, before it first renders.
+ * size quarters the GPU footprint; the original canvas is dropped for GC.
+ * Call after a scene finishes building, before it first renders, or later at a moment it is not drawn.
  */
 export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): Steps<void> {
   const shrunk = new Map<HTMLCanvasElement, HTMLCanvasElement>();
+  const halved = new Set<THREE.Source<unknown>>();
+  // Sent already, it has room on the card for the picture as it was, and three.js would put the smaller one in a
+  // corner of that: the room is given back, and made anew in the new size when it is next wanted.
+  const afresh = (tex: THREE.Texture) => {
+    tex.dispose();
+    tex.needsUpdate = true;
+  };
   const objects: THREE.Object3D[] = [];
   scene.traverse((obj) => void objects.push(obj));
   for (const obj of objects) {
@@ -80,6 +87,8 @@ export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): S
         const tex = (mat as unknown as Record<string, THREE.Texture | undefined>)[slot];
         const image = tex?.image;
         if (!tex || typeof HTMLCanvasElement === 'undefined' || !(image instanceof HTMLCanvasElement)) continue;
+        // A copy of one halved already: it shares the picture, and so the room on the card.
+        if (halved.has(tex.source)) afresh(tex);
         if (image.width <= maxSize && image.height <= maxSize) continue;
         // An atlas page is large only because it packs many small canvases, each already within
         // budget (src/ship/interior/materialMerge.ts): halving it would halve all of them.
@@ -96,7 +105,8 @@ export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): S
           shrunk.set(image, small);
         }
         tex.image = small;
-        tex.needsUpdate = true;
+        halved.add(tex.source);
+        afresh(tex);
       }
     }
   }
