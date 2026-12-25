@@ -108,15 +108,17 @@ export class ApproachHud {
     document.body.classList.add('flying');
   }
 
-  /** What is left to Kethra, and how much of the way is behind (0 to 1). */
+  /**
+   * What is left to Kethra, and how much of the way is behind (0 to 1). The ship's place on the line moves
+   * with the figure, half a pixel at a time, so that the page is laid out once for the two and not at all
+   * on the frames between.
+   */
   setDistance(km: number, progress: number): void {
     const shown = Math.ceil(km / ROUND_KM) * ROUND_KM;
-    if (shown !== this.shownDistance) {
-      this.shownDistance = shown;
-      this.distance.textContent = shown.toLocaleString('en-US');
-    }
+    if (shown === this.shownDistance) return;
+    this.shownDistance = shown;
+    this.distance.textContent = shown.toLocaleString('en-US');
     const thousandth = Math.round(progress * 1000);
-    if (thousandth === this.shownProgress) return;
     if (Math.floor(thousandth / 10) !== Math.floor(this.shownProgress / 10)) this.track.setAttribute('aria-valuenow', String(Math.floor(thousandth / 10)));
     this.shownProgress = thousandth;
     this.ship.style.left = `${thousandth / 10}%`;
@@ -161,6 +163,9 @@ export class ApproachHud {
   hit(strength: number): void {
     this.hurtBy = strength;
     this.hurtLeft = HURT_SECONDS;
+    // While it fades it is a layer of its own, painted once; else the browser paints a gradient the size of
+    // the screen again on every frame. Only then: a layer under the plates costs each of them one too.
+    this.hurt.style.willChange = 'opacity';
   }
 
   /** The ship is lost; once `ready`, the way to begin again is offered. */
@@ -183,6 +188,8 @@ export class ApproachHud {
   arrive(): void {
     this.reached.append(el('div', 'approach-reached-name', t('approach.kethra')), el('div', 'approach-reached-line', t('approach.reached')));
     this.reached.classList.add('visible');
+    // The switch went from sight with the instruments: its pulse would go on unseen.
+    this.guide.classList.remove('offered');
   }
 
   update(dt: number): void {
@@ -191,6 +198,7 @@ export class ApproachHud {
       this.hurtLeft = Math.max(0, this.hurtLeft - dt);
       const k = this.hurtLeft / HURT_SECONDS;
       this.hurt.style.opacity = (this.hurtBy * k * k).toFixed(3);
+      if (this.hurtLeft === 0) this.hurt.style.willChange = '';
     }
   }
 
