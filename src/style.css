@@ -536,7 +536,7 @@ body:has(#cinematic-caption.visible) .look-prompt { padding-bottom: calc(13vh + 
 /* The signature transition: the scan line (STYLE_BIBLE.md, Motion). */
 .scan-wipe { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 .scan-wipe.covered { pointer-events: auto; }
-.scan-cover { position: absolute; inset: 0; background: var(--void); clip-path: inset(100% 0 0 0); }
+.scan-cover { position: absolute; inset: 0; background: var(--void); transform: translateY(-100%); }
 .scan-line {
   position: absolute;
   left: 0;

@@ -11,6 +11,10 @@ import { playKineticTitle } from './KineticTitle';
 /** Seconds of no change before a HUD frame dims to 35% opacity. */
 const HUD_QUIET_AFTER = 6;
 
+/** Where the scan-line wipe's cover lies: over the whole screen, and out of sight above it. */
+const COVER_ON = 'translateY(0)';
+const COVER_OFF = 'translateY(-100%)';
+
 const LOADING_LORE: StringKey[] = ['loading.lore.1', 'loading.lore.2', 'loading.lore.3'];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, html?: string): HTMLElementTagNameMap[K] {
@@ -482,7 +486,7 @@ class UIManagerImpl {
     this.scanAnims = [];
     const cover = this.fadeEl.querySelector('.scan-cover') as HTMLElement;
     cover.style.opacity = '1';
-    cover.style.clipPath = 'inset(0 0 0 0)';
+    cover.style.transform = COVER_ON;
     this.fadeEl.classList.add('covered');
     this.scanCovered = true;
   }
@@ -500,29 +504,29 @@ class UIManagerImpl {
     // Covered only once an 'out' wipe has finished; drawing resumes the moment any wipe starts.
     this.scanCovered = false;
     this.fadeEl.classList.toggle('covered', dir === 'out');
-    const covered = 'inset(0 0 0 0)';
-    const clear = 'inset(100% 0 0 0)';
     if (motion.reduced) {
-      cover.style.clipPath = covered;
+      cover.style.transform = COVER_ON;
       const a = motion.ui.animate(cover, dir === 'out' ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { dur: 'small', exit: dir === 'out', fill: 'forwards' });
       this.scanAnims = [a];
       const finished = await a.finished.then(() => true, () => false);
-      cover.style.clipPath = dir === 'out' ? covered : clear;
+      cover.style.transform = dir === 'out' ? COVER_ON : COVER_OFF;
       if (finished) this.scanCovered = dir === 'out';
       return;
     }
     cover.style.opacity = '1';
+    // Only transforms: the browser moves both by itself, so a wipe runs on while the page is busy with a
+    // new scene's first frames. One flat colour looks the same moved as clipped.
     const frames =
       dir === 'out'
-        ? [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }]
-        : [{ clipPath: 'inset(0% 0 0 0)' }, { clipPath: clear }];
+        ? [{ transform: COVER_OFF }, { transform: COVER_ON }]
+        : [{ transform: COVER_ON }, { transform: 'translateY(100%)' }];
     const opts = { dur: DUR.medium * (dir === 'out' ? EXIT_FACTOR : 1), ease: dir === 'out' ? ('accelerate' as const) : ('decelerate' as const), reduced: 'keep' as const };
     const a = motion.ui.animate(cover, frames, { ...opts, fill: 'forwards' });
-    const b = motion.ui.animate(line, [{ top: '0%', opacity: 1 }, { top: '100%', opacity: 1 }], opts);
+    const b = motion.ui.animate(line, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(100vh)', opacity: 1 }], opts);
     this.scanAnims = [a, b];
     const done = await a.finished.then(() => true, () => false);
     if (!done) return;
-    cover.style.clipPath = dir === 'out' ? covered : clear;
+    cover.style.transform = dir === 'out' ? COVER_ON : COVER_OFF;
     a.cancel();
     this.scanCovered = dir === 'out';
   }
@@ -538,7 +542,7 @@ class UIManagerImpl {
     document.body.classList.remove('from-void');
     document.getElementById('void-style')?.remove();
     if (!done) return;
-    cover.style.clipPath = 'inset(100% 0 0 0)';
+    cover.style.transform = COVER_OFF;
     cover.style.opacity = '1';
     a.cancel();
   }
