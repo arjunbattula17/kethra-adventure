@@ -221,10 +221,17 @@ export async function compileProgressively(
   onProgress?: (fraction: number) => void,
   part: PartOfScene = {},
 ): Promise<boolean> {
-  const registry = renderer.info.programs as unknown as ProgramHandle[] | null;
+  let registry = renderer.info.programs as unknown as ProgramHandle[] | null;
   const known = new Set<ProgramHandle>(registry ?? []);
   const inFlight: ProgramHandle[] = [];
   const settle = () => {
+    // The graphics context lost, and a new one given, since this was last asked: what was compiling went with the old
+    // one, and would never say it is ready. (Behind another tab the two can come between one frame and the next.)
+    const programs = renderer.info.programs as unknown as ProgramHandle[] | null;
+    if (programs !== registry) {
+      registry = programs;
+      inFlight.length = 0;
+    }
     for (let i = inFlight.length - 1; i >= 0; i--) if (inFlight[i].isReady()) inFlight.splice(i, 1);
   };
   const { objects = drawablesOf(scene), turn, around = (_objects, work) => work() } = part;

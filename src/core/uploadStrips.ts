@@ -58,8 +58,8 @@ export async function uploadInStrips(renderer: THREE.WebGLRenderer, t: THREE.Tex
   const g = canvas ? (image as HTMLCanvasElement).getContext('2d')! : null;
   const rows = Math.max(1, Math.floor(STRIP / (width * 4)));
   const bind = (): boolean => {
-    // Taken down with its scene, or lost with the graphics context, while this waited.
-    if (gl.isContextLost() || (properties.get(t) as Props).__webglTexture !== texture) return false;
+    // Taken down with its scene, or lost with the graphics context, while this waited. (Asked of the renderer again: with a new context it has new records.)
+    if (gl.isContextLost() || (renderer.properties.get(t) as Props).__webglTexture !== texture) return false;
     state.activeTexture(gl.TEXTURE0);
     state.bindTexture(gl.TEXTURE_2D, texture);
     return true;
