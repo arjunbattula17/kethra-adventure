@@ -95,6 +95,8 @@ export class RoomActions {
 
   private settle(use: Use, to: Settle): void {
     const glides = !motion.reduced;
+    // Before the pose is read: E in mid-jump or crouched, the move starts from where the eye really is.
+    this.scene.player.stop();
     this.at = { use, to, from: this.pose(), k: 0, phase: 'down', glides };
     this.scene.player.enabled = false;
     this.scene.interaction.release();

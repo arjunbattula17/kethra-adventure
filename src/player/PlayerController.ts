@@ -159,9 +159,9 @@ export class PlayerController {
   }
 
   /**
-   * A scripted scene takes the view. A jump ends here, feet on the deck, and so does a crouch, with the
-   * eye left where it was for the scene to start from: carried through it, the scene played as high up
-   * as the jump had got and the rest of the jump came after it.
+   * The view is taken from the player: a scripted scene, a seat. A jump ends here, feet on the deck, and
+   * so does a crouch, with the eye left where it was for the move to start from: carried through it, the
+   * scene played as high up as the jump had got and the rest of the jump came after it.
    */
   stop(): void {
     const at = this.rig.position;
