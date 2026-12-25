@@ -28,6 +28,7 @@ import type { BuiltZone, Ship } from './interior/shipBuild';
 import { LOCKED_IDS } from './interior/shipLayout';
 import type { ZoneId } from './interior/shipLayout';
 import { REACH, ZoneSight } from './interior/zoneSight';
+import { restUnseen } from './interior/restUnseen';
 import { boxSmallParts } from './interior/lowDetail';
 import { LowMerge } from './interior/lowMerge';
 import type { MergeOwner } from './interior/lowMerge';
@@ -584,7 +585,16 @@ export class ShipInteriorScene implements GameScene {
     rumble.roll = THREE.MathUtils.degToRad(ENGINE.RUMBLE.ROLL) * force * Math.sin(T * 3.6 + 0.4);
   }
 
+  /** Whether what is out of sight has been told to stand still (restUnseen). */
+  private resting = false;
+
   update(dt: number, elapsed: number): void {
+    if (!this.resting) {
+      this.resting = true;
+      this.scene.updateMatrixWorld(true);
+      restUnseen(this.cabin);
+      for (const { group, detail } of Object.values(this.ship.zones)) for (const part of [group, detail]) if (part) restUnseen(part);
+    }
     this.runEngines(dt);
     this.player.update(dt);
     // No interaction prompts while a scripted pose has the player disabled, or while they are settled in a seat.
