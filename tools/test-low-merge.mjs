@@ -97,7 +97,7 @@ for (const [how, tier] of WAYS[process.argv[2]] ? [WAYS[process.argv[2]]] : Obje
   // The room's full lighting programs first: a material whose program is not ready yet is not drawn, and
   // two pictures taken meanwhile differ by what finished compiling in between.
   await settled(page);
-  if (tier !== 'low') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().adaptToTier('low'));
+  if (tier !== 'low') await page.evaluate(() => [...(window.__DEBUG__.engine.getCurrentScene().adaptToTier('low') ?? [])]);
   const merge = await page.evaluate(() => {
     const merge = window.__DEBUG__.engine.getCurrentScene().lowMerge;
     return merge ? { meshes: merge.merged.length, parts: merge.merged.reduce((sum, m) => sum + m.runs.length, 0), loose: merge.loose.length } : null;

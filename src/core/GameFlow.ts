@@ -497,7 +497,7 @@ export class GameFlow {
     // Begun again from the flight: the rooms it left aside go, as new ones are built.
     this.engine.dropAside();
     this.shipScene = this.newShip();
-    await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress });
+    await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress, onReady: () => this.fitShipToMachine(this.shipScene!) });
     this.engine.start();
     await this.director!.warmPanels(beat);
     this.director!.begin(beat);
@@ -511,16 +511,17 @@ export class GameFlow {
   }
 
   /**
-   * The start-up benchmark on the prepared Wren, behind the handover's cover: a few hidden frames
-   * decide whether this machine keeps the guessed tier. If the tier drops, the room's lights (and so
-   * every program) change, and the room is warmed again before it is shown.
+   * The start-up benchmark on the prepared Wren, behind the handover's cover or the loading bar: a few
+   * hidden frames decide whether this machine keeps the guessed tier. If that leaves it on Performance
+   * with a room built for more (the tier can have gone down while the room was built behind the opening,
+   * too), the room's lights, and so every program, change, and it is warmed again before it is shown.
    */
   private async fitShipToMachine(scene: ShipInteriorScene): Promise<void> {
-    const before = this.engine.getQualityTier();
-    const after = await timedAsync('ship:benchmark', () => this.engine.benchmarkScene(scene));
-    if (after !== before) {
-      scene.adaptToTier(after);
+    const tier = await timedAsync('ship:benchmark', () => this.engine.benchmarkScene(scene));
+    if (tier === 'low' && !scene.lowered) {
       UIManager.showLoading();
+      const pacer = this.engine.newPacer(PACE.loading);
+      for (const _step of scene.adaptToTier(tier)) await pacer.tick();
       await this.engine.warmScene(scene, { onProgress: shipLoadingProgress });
     }
     // Still under 30 fps on Performance: a lower render resolution, chosen before the first frame.

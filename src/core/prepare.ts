@@ -161,7 +161,7 @@ export function settle(c: CanvasRenderingContext2D): void {
 type ProgramHandle = { isReady(): boolean };
 type Drawable = THREE.Mesh | THREE.Points | THREE.Line | THREE.Sprite;
 
-function drawablesOf(root: THREE.Object3D): Drawable[] {
+export function drawablesOf(root: THREE.Object3D): Drawable[] {
   const list: Drawable[] = [];
   root.traverse((o) => {
     const d = o as Drawable;

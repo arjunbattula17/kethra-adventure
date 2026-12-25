@@ -50,7 +50,7 @@ import type { Throttle } from './interior/throttle';
 import { timed, timedAsync } from '../core/perfMarks';
 import { ENGINE } from '../content/tuning';
 import { motion } from '../motion';
-import { atOnce, inSteps } from '../core/prepare';
+import { inSteps } from '../core/prepare';
 import type { Pacer, Steps } from '../core/prepare';
 
 const _ledColour = new THREE.Color();
@@ -63,6 +63,7 @@ function hash01(n: number): number {
 
 /** Point lights kept in the Watch Room at the default tiers; see applyLightBudget. */
 const POINT_LIGHT_BUDGET = 16;
+const POINT_LIGHT_BUDGET_LOW = 8;
 /** The lights that move between the lamps of the rest of the ship (lightPool.ts), and on the Performance tier. */
 const POOL_LIGHTS = 6;
 const POOL_LIGHTS_LOW = 4;
@@ -348,7 +349,7 @@ export class ShipInteriorScene implements GameScene {
     }
     await pause();
 
-    this.applyLightBudget(getActiveEngine()?.getQualityTier() === 'low' ? 8 : POINT_LIGHT_BUDGET);
+    this.applyLightBudget(getActiveEngine()?.getQualityTier() === 'low' ? POINT_LIGHT_BUDGET_LOW : POINT_LIGHT_BUDGET);
     // Apply the power stage from save flags (power.ts): emergency until navigation is restored.
     if (this.starfield) this.ownLight.add(this.starfield).add(this.starfield.material as THREE.Material);
     this.power.collect(this.scene, this.ownLight, this.floorLedMats);
@@ -441,18 +442,29 @@ export class ShipInteriorScene implements GameScene {
     return seen;
   }
 
+  /** Built for the Performance tier, or brought down to it since. */
+  get lowered(): boolean {
+    return this.lowMerge !== null;
+  }
+
+  /** The lights adaptToTier takes away: the engine makes the programs without them first (Engine.refit). */
+  lightsToDrop(): THREE.Light[] {
+    return [...this.lightsOverBudget(POINT_LIGHT_BUDGET_LOW), ...this.pool.lights.slice(POOL_LIGHTS_LOW)];
+  }
+
   /**
-   * The start-up benchmark can lower the tier after this room was built for a higher one; this
-   * brings the room down to the Performance tier's own budget (8 lights, halved canvases, small
-   * parts as boxes) too.
+   * The start-up benchmark, the governor in play or the player can lower the tier after this room was
+   * built for a higher one; this brings the room down to the Performance tier's own budget (8 lights,
+   * halved canvases, small parts as boxes) too. In steps, with the room not fit to be drawn between them.
    */
-  adaptToTier(tier: 'low' | 'medium' | 'high'): void {
-    if (tier !== 'low') return;
-    this.applyLightBudget(8);
+  *adaptToTier(tier: 'low' | 'medium' | 'high'): Generator<void, void> {
+    if (tier !== 'low' || this.lowered) return;
+    this.applyLightBudget(POINT_LIGHT_BUDGET_LOW);
     this.pool.shrink(POOL_LIGHTS_LOW);
     this.sight.reach = REACH.low;
-    atOnce(downscaleCanvasTextures(this.scene, 1024));
-    atOnce(this.lowDetail());
+    yield;
+    yield* downscaleCanvasTextures(this.scene, 1024);
+    yield* this.lowDetail();
   }
 
   /**
@@ -498,18 +510,23 @@ export class ShipInteriorScene implements GameScene {
    * reach squared, which is roughly how much of the room each light can touch.
    */
   private applyLightBudget(max: number): void {
+    for (const l of this.lightsOverBudget(max)) {
+      l.removeFromParent();
+      this.consoleGlow = this.consoleGlow.filter((c) => c !== l);
+      if (this.emergencyLight === l) this.emergencyLight = null;
+    }
+  }
+
+  private lightsOverBudget(max: number): THREE.PointLight[] {
     const lights: THREE.PointLight[] = [];
     this.scene.traverse((o) => {
       // The pool's lights serve the rest of the ship, and are not this room's budget to drop.
       if ((o as THREE.PointLight).isPointLight && !this.pool.lights.includes(o as THREE.PointLight)) lights.push(o as THREE.PointLight);
     });
-    const reach = (l: THREE.PointLight) => l.intensity * l.distance * l.distance;
+    // As the room was built (the first time this is asked), whatever the ship's power has made of them since.
+    const reach = (l: THREE.PointLight): number => (l.userData.reach ??= l.intensity * l.distance * l.distance);
     lights.sort((a, b) => reach(b) - reach(a));
-    for (const l of lights.slice(max)) {
-      l.removeFromParent();
-      this.consoleGlow = this.consoleGlow.filter((c) => c !== l);
-      if (this.emergencyLight === l) this.emergencyLight = null;
-    }
+    return lights.slice(max);
   }
 
   /**
