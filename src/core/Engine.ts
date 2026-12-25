@@ -800,10 +800,8 @@ export class Engine {
     return `${this.renderer.shadowMap.enabled} ${this.restores}`;
   }
 
-  /** What each scene's programs were last made ready for (warmScene). */
   private readyFor = new WeakMap<GameScene, string>();
 
-  /** Whether `scene` was made ready for something else than it is wanted for now: shadows switched in Settings meanwhile, or the graphics context lost. */
   outOfDate(scene: GameScene): boolean {
     return this.readyFor.get(scene) !== this.programsFor();
   }

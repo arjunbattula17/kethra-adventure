@@ -70,8 +70,6 @@ export function disposeSceneFully(scene: THREE.Scene): void {
 export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): Steps<void> {
   const shrunk = new Map<HTMLCanvasElement, HTMLCanvasElement>();
   const halved = new Set<THREE.Source<unknown>>();
-  // Sent already, it has room on the card for the picture as it was, and three.js would put the smaller one in a
-  // corner of that: the room is given back, and made anew in the new size when it is next wanted.
   const afresh = (tex: THREE.Texture) => {
     tex.dispose();
     tex.needsUpdate = true;
@@ -87,7 +85,6 @@ export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): S
         const tex = (mat as unknown as Record<string, THREE.Texture | undefined>)[slot];
         const image = tex?.image;
         if (!tex || typeof HTMLCanvasElement === 'undefined' || !(image instanceof HTMLCanvasElement)) continue;
-        // A copy of one halved already: it shares the picture, and so the room on the card.
         if (halved.has(tex.source)) afresh(tex);
         if (image.width <= maxSize && image.height <= maxSize) continue;
         // An atlas page is large only because it packs many small canvases, each already within

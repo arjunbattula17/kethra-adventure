@@ -417,7 +417,6 @@ export class PostProcessing {
   }
 
   setActive(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
-    // Under a cover, and not at a cut with nothing over it: a pixel drawn on the canvas after its frame has been shown empties the rest.
     if (this.lighter === 'linked' && UIManager.isCovered()) this.drawLighter();
     if (scene !== this.renderPass.scene) {
       this.lamps = [];

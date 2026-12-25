@@ -514,8 +514,7 @@ export class GameFlow {
    * The start-up benchmark on the prepared Wren, behind the handover's cover or the loading bar: a few
    * hidden frames decide whether this machine keeps the guessed tier. If that leaves it on Performance
    * with a room built for more (the tier can have gone down while the room was built behind the opening,
-   * too), the room's lights, and so every program, change, and it is warmed again before it is shown. The
-   * same if shadows were switched on or off over the opening, or the graphics reset, once it was ready.
+   * too), the room's lights, and so every program, change, and it is warmed again before it is shown.
    */
   private async fitShipToMachine(scene: ShipInteriorScene): Promise<void> {
     const tier = await timedAsync('ship:benchmark', () => this.engine.benchmarkScene(scene));
