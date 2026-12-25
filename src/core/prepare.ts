@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { span } from './perfMarks';
+import { uploadInStrips } from './uploadStrips';
 import { hasQuickLights, isLit, setQuickLights } from './shaderPatches';
 
 /**
@@ -367,7 +368,7 @@ export async function uploadProgressively(renderer: THREE.WebGLRenderer, texture
     const t = textures[i];
     const image = t.image as { width?: number } | null;
     const ready = (t as THREE.CubeTexture).isCubeTexture || (t as THREE.DataTexture).isDataTexture || (image && (image.width ?? 0) > 0);
-    if (ready && !(t as THREE.VideoTexture).isVideoTexture) {
+    if (ready && !(t as THREE.VideoTexture).isVideoTexture && !(await uploadInStrips(renderer, t, pacer))) {
       const start = performance.now();
       renderer.initTexture(t);
       // Anything slow enough to drop frames gets its own entry on the timeline, named by its source.
