@@ -715,6 +715,7 @@ export class Engine {
    */
   async warmScene(scene: GameScene, opts: PrepareOptions = {}): Promise<void> {
     this.preparing++;
+    this.readyFor.set(scene, this.programsFor());
     const pacer = opts.pacer ?? this.newPacer(PACE.loading);
     const report = opts.onProgress ?? (() => {});
     const kind = kindOf(scene);
@@ -797,6 +798,14 @@ export class Engine {
   /** What a scene's programs depend on that isn't its own: whether shadows are drawn, and the context they were compiled in. */
   private programsFor(): string {
     return `${this.renderer.shadowMap.enabled} ${this.restores}`;
+  }
+
+  /** What each scene's programs were last made ready for (warmScene). */
+  private readyFor = new WeakMap<GameScene, string>();
+
+  /** Whether `scene` was made ready for something else than it is wanted for now: shadows switched in Settings meanwhile, or the graphics context lost. */
+  outOfDate(scene: GameScene): boolean {
+    return this.readyFor.get(scene) !== this.programsFor();
   }
 
   /** Lets go of the scene put aside, which will not be come back to after all. */
