@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DECKS, paintDecks } from '../../zones/dressing';
+import { PAINT_CONTEXT } from '../../../core/paintCanvas';
 
 const W = 240;
 const H = 139;
@@ -11,6 +12,7 @@ const H = 139;
  */
 export class Readout {
   private readonly canvas = document.createElement('canvas');
+  private readonly g: CanvasRenderingContext2D;
   private readonly texture: THREE.CanvasTexture;
   private readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly scene: THREE.Scene;
@@ -20,6 +22,9 @@ export class Readout {
     this.scene = scene;
     this.canvas.width = W;
     this.canvas.height = H;
+    this.g = this.canvas.getContext('2d', PAINT_CONTEXT)!;
+    // Once now, with the ship's loading: the first drawing on a canvas is the slowest, and it is needed at the moment of the hit.
+    paintDecks(this.g, W, H);
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 0.8), new THREE.MeshBasicMaterial({ map: this.texture }));
@@ -37,7 +42,7 @@ export class Readout {
       at.matrixWorld.decompose(this.mesh.position, this.mesh.quaternion, this.mesh.scale);
       this.placed = true;
     }
-    const g = this.canvas.getContext('2d')!;
+    const { g } = this;
     paintDecks(g, W, H, values ?? undefined);
     // Torn: bands of it slid sideways, and some of it gone.
     for (let i = 0; i < torn * 9; i++) {
