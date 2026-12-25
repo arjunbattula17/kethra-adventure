@@ -170,6 +170,25 @@ function drawablesOf(root: THREE.Object3D): Drawable[] {
   return list;
 }
 
+/** Asked before each piece of work on a scene that is on screen: settles when it may go ahead, which can be much later, and is false once the work is not wanted any more (Engine.turn). */
+export type Turn = () => Promise<boolean>;
+
+/** The parts of a scene's preparation that some callers do differently. */
+export interface PartOfScene {
+  /** These objects only. */
+  objects?: Drawable[];
+  turn?: Turn;
+  /** Goes round each piece of the work, inside one task: puts the scene as the work needs it, and back. */
+  around?: (objects: Drawable[], work: () => void) => void;
+}
+
+/** The materials of `o`. */
+const materialsOf = (o: Drawable): THREE.Material[] => (Array.isArray(o.material) ? o.material : [o.material]);
+
+/** The programs each object was last compiled with, and those that have been drawn with: a program's first draw is work of its own (drawProgressively). */
+const programsOf = new WeakMap<Drawable, ProgramHandle[]>();
+const drawnWith = new WeakSet<ProgramHandle>();
+
 /**
  * Compiles every program `scene` will draw with, a few at a time.
  *
@@ -180,7 +199,8 @@ function drawablesOf(root: THREE.Object3D): Drawable[] {
  * the light count, and with it every program, identical to a whole-scene compile.
  *
  * `target` must be bound while compiling: programs are keyed on the render target they draw into
- * (see Engine.compileForComposer). Progress is reported as compiled / total objects.
+ * (see Engine.compileForComposer). Progress is reported as compiled / total objects. False if the work
+ * was called off (`part.turn`).
  */
 export async function compileProgressively(
   renderer: THREE.WebGLRenderer,
@@ -189,14 +209,15 @@ export async function compileProgressively(
   target: THREE.WebGLRenderTarget,
   pacer: Pacer,
   onProgress?: (fraction: number) => void,
-): Promise<void> {
+  part: PartOfScene = {},
+): Promise<boolean> {
   const registry = renderer.info.programs as unknown as ProgramHandle[] | null;
   const known = new Set<ProgramHandle>(registry ?? []);
   const inFlight: ProgramHandle[] = [];
   const settle = () => {
     for (let i = inFlight.length - 1; i >= 0; i--) if (inFlight[i].isReady()) inFlight.splice(i, 1);
   };
-  const objects = drawablesOf(scene);
+  const { objects = drawablesOf(scene), turn, around = (_objects, work) => work() } = part;
   for (let i = 0; i < objects.length; i++) {
     await pacer.tick();
     // Hold the next program until the GPU process has room for it.
@@ -205,12 +226,16 @@ export async function compileProgressively(
       await pacer.breathe();
       settle();
     }
+    if (turn && !(await turn())) return false;
     const object = objects[i];
     const root = { traverse: (visit: (o: THREE.Object3D) => void) => visit(object), traverseVisible: () => {} } as unknown as THREE.Object3D;
     const previous = renderer.getRenderTarget();
     renderer.setRenderTarget(target);
     try {
-      renderer.compile(root, camera, scene);
+      around([object], () => {
+        renderer.compile(root, camera, scene);
+        programsOf.set(object, materialsOf(object).map((m) => (renderer.properties.get(m) as { currentProgram: ProgramHandle }).currentProgram));
+      });
     } finally {
       renderer.setRenderTarget(previous);
     }
@@ -228,6 +253,7 @@ export async function compileProgressively(
     await pacer.breathe();
     settle();
   }
+  return true;
 }
 
 /** The lit materials of `scene`, each once. */
@@ -244,16 +270,16 @@ export function litMaterials(scene: THREE.Scene): THREE.Material[] {
  * Moves a scene that is on screen from its quick lighting programs to the unrolled ones
  * (shaderPatches.ts, QUICK_LIGHTS), without a frame ever waiting on a compile or a first use:
  *
- * 1. Compiles each object's unrolled programs a few at a time, as compileProgressively does. For each
+ * 1. Compiles each object's unrolled programs a few at a time (compileProgressively). For each
  *    object its materials are switched to unrolled, compiled, and switched back, all inside one task,
  *    so no frame draws with a program that isn't ready. three.js keeps every program a material has
  *    used, so switching back costs nothing.
- * 2. Draws the scene off screen a few objects at a time with the unrolled programs (the same switch
- *    around each partial draw), which pays each program's first use away from the screen.
- * 3. Switches the materials for good, a few a frame.
+ * 2. A few objects at a time, switches their materials for good and draws them off screen
+ *    (drawProgressively), which pays each program's first use away from the screen. Objects that share a
+ *    material come one after another, so that all it is drawn with has been before it is seen.
  *
- * Stops, leaving the scene on its quick programs, as soon as `stillCurrent` says it has gone. Returns
- * whether it finished.
+ * Works only when `turn` says it may, and stops, leaving the rest of the scene on its quick programs,
+ * when that says the scene has gone. Returns whether it finished.
  */
 export async function upgradeQuickLights(
   renderer: THREE.WebGLRenderer,
@@ -261,68 +287,43 @@ export async function upgradeQuickLights(
   camera: THREE.Camera,
   target: THREE.WebGLRenderTarget,
   pacer: Pacer,
-  stillCurrent: () => boolean,
+  turn: Turn,
 ): Promise<boolean> {
-  const quick = (o: Drawable) => (Array.isArray(o.material) ? o.material : [o.material]).filter(hasQuickLights);
+  const quick = (o: Drawable) => materialsOf(o).filter(hasQuickLights);
   const objects = drawablesOf(scene).filter((o) => quick(o).length > 0);
-  const unrolled = (mats: THREE.Material[], run: () => void) => {
-    for (const m of mats) setQuickLights(m, false);
-    try {
-      run();
-    } finally {
-      for (const m of mats) setQuickLights(m, true);
-    }
-  };
-  const registry = renderer.info.programs as unknown as ProgramHandle[] | null;
-  const known = new Set<ProgramHandle>(registry ?? []);
-  const inFlight: ProgramHandle[] = [];
-  const settle = () => {
-    for (let i = inFlight.length - 1; i >= 0; i--) if (inFlight[i].isReady()) inFlight.splice(i, 1);
-  };
-  const t = performance.now();
-  for (const object of objects) {
-    await pacer.tick();
-    settle();
-    while (inFlight.length >= pacer.pace.programsInFlight) {
-      await pacer.breathe();
-      settle();
-    }
-    if (!stillCurrent()) return false;
-    const root = { traverse: (visit: (o: THREE.Object3D) => void) => visit(object), traverseVisible: () => {} } as unknown as THREE.Object3D;
-    const previous = renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    try {
-      unrolled(quick(object), () => renderer.compile(root, camera, scene));
-    } finally {
-      renderer.setRenderTarget(previous);
-    }
-    if (registry && registry.length !== known.size) {
-      for (const p of registry) {
-        if (!known.has(p)) {
-          known.add(p);
-          inFlight.push(p);
-        }
+  const compiling = performance.now();
+  const compiled = await compileProgressively(renderer, scene, camera, target, pacer, undefined, {
+    objects,
+    turn,
+    around: ([object], compile) => {
+      const materials = quick(object);
+      for (const m of materials) setQuickLights(m, false);
+      try {
+        compile();
+      } finally {
+        for (const m of materials) setQuickLights(m, true);
       }
-    }
-  }
-  while (inFlight.length) {
-    await pacer.breathe();
-    if (!stillCurrent()) return false;
-    settle();
-  }
-  span('upgradeQuickLights:compile', t);
-  const materials = litMaterials(scene).filter(hasQuickLights);
-  const t2 = performance.now();
-  // First uses, off screen: drawProgressively's partial draws, each with the unrolled programs.
-  await drawProgressively(renderer, scene, camera, target, pacer, 24, undefined, (draw) => unrolled(materials, draw), stillCurrent);
-  if (!stillCurrent()) return false;
-  span('upgradeQuickLights:firstDraw', t2);
-  // For good, eight materials a frame (the Wren has ~200).
-  for (let i = 0; i < materials.length; i++) {
-    if (!stillCurrent()) return false;
-    setQuickLights(materials[i], false);
-    if (i % 8 === 7) await pacer.breathe();
-  }
+    },
+  });
+  if (!compiled) return false;
+  span('upgradeQuickLights:compile', compiling);
+  const first = new Map<THREE.Material, number>();
+  for (const o of objects) for (const m of quick(o)) if (!first.has(m)) first.set(m, first.size);
+  const place = (o: Drawable) => Math.min(...quick(o).map((m) => first.get(m)!));
+  const inOrder = objects.map((o) => ({ o, at: place(o) })).sort((a, b) => a.at - b.at).map(({ o }) => o);
+  const drawing = performance.now();
+  const drawn = await drawProgressively(renderer, scene, camera, target, pacer, 24, undefined, {
+    objects: inOrder,
+    turn,
+    around: (step, draw) => {
+      for (const o of step) for (const m of quick(o)) setQuickLights(m, false);
+      draw();
+    },
+  });
+  if (!drawn) return false;
+  // What nothing here is drawn with (an aim box).
+  for (const m of litMaterials(scene)) if (hasQuickLights(m)) setQuickLights(m, false);
+  span('upgradeQuickLights:firstDraw', drawing);
   return true;
 }
 
@@ -414,13 +415,15 @@ function giveShadowMaps(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
 /**
  * Draws a scene a few objects at a time into a small off-screen target, so each object's first draw
  * (geometry upload, the program's first use, the driver's own first-draw work) happens in a slice of
- * its own instead of all inside one frame.
+ * its own instead of all inside one frame. At any pace but the loading screen's a step is over as soon as
+ * it holds as many programs that have never been drawn with as may be compiling at once: 24 objects can
+ * have as many programs between them, and their first uses together stood the game still for 0.8 s.
  *
  * Each partial draw is selected by a layer the camera alone looks at, not by hiding the rest: hiding
  * a mesh hides its children too, and three.js gathers lights by the same layer test, so the lights
  * join that layer for the draw and every partial draw uses the programs the real frame will.
  * Hidden meshes are shown for it (the scene may show them later), and nothing is culled. Objects the
- * real camera can't see (raycast-only proxies) are left out. `around`, if given, wraps each partial draw.
+ * real camera can't see (raycast-only proxies) are left out. False if the work was called off (`part.turn`).
  */
 export async function drawProgressively(
   renderer: THREE.WebGLRenderer,
@@ -430,10 +433,10 @@ export async function drawProgressively(
   pacer: Pacer,
   batch = 24,
   onProgress?: (fraction: number) => void,
-  around: (draw: () => void) => void = (draw) => draw(),
-  keepGoing: () => boolean = () => true,
-): Promise<void> {
-  const objects = drawablesOf(scene).filter((o) => o.layers.test(camera.layers));
+  part: PartOfScene = {},
+): Promise<boolean> {
+  const { turn, around = (_objects, work) => work() } = part;
+  const objects = (part.objects ?? drawablesOf(scene)).filter((o) => o.layers.test(camera.layers));
   const lights: THREE.Object3D[] = [];
   scene.traverse((o) => {
     if ((o as THREE.Light).isLight && o.layers.test(camera.layers)) lights.push(o);
@@ -443,10 +446,9 @@ export async function drawProgressively(
   // camera's mask) is set for that draw alone and put back before the browser draws a frame. This also
   // runs on the scene on screen (Engine.upgradeQuickLights), whose frames between batches drew through
   // the warm-up's layer, black, and showed every hidden mesh, while the changes lasted the whole run.
-  const partial = (from: number, to: number, draw: () => void) => {
+  const partial = (step: Drawable[], draw: () => void) => {
     const shown: [boolean, boolean][] = [];
-    for (let i = from; i < to; i++) {
-      const o = objects[i];
+    for (const o of step) {
       shown.push([o.visible, o.frustumCulled]);
       o.visible = true;
       o.frustumCulled = false;
@@ -458,23 +460,31 @@ export async function drawProgressively(
     try {
       draw();
     } finally {
-      for (let i = from; i < to; i++) {
-        const o = objects[i];
-        [o.visible, o.frustumCulled] = shown[i - from];
+      step.forEach((o, i) => {
+        [o.visible, o.frustumCulled] = shown[i];
         o.layers.disable(WARM_LAYER);
-      }
+      });
       lights.forEach((l, i) => (l.layers.mask = lightMasks[i]));
       camera.layers.mask = cameraMask;
     }
   };
-  partial(0, 0, () => giveShadowMaps(renderer, scene, camera, target, lights));
-  for (let start = 0; start < objects.length; start += batch) {
+  partial([], () => giveShadowMaps(renderer, scene, camera, target, lights));
+  for (let from = 0; from < objects.length; ) {
     await pacer.breathe();
     // A scene replaced meanwhile has been disposed: drawing it would upload its textures and
     // geometry again, for good.
-    if (!keepGoing()) return;
-    const end = Math.min(objects.length, start + batch);
-    partial(start, end, () => {
+    if (turn && !(await turn())) return false;
+    const firstUses = pacer.pace === PACE.loading ? Infinity : pacer.pace.programsInFlight;
+    let to = from;
+    for (let fresh = 0; to < objects.length && to - from < batch && fresh < firstUses; to++) {
+      for (const p of programsOf.get(objects[to]) ?? []) {
+        if (drawnWith.has(p)) continue;
+        drawnWith.add(p);
+        fresh++;
+      }
+    }
+    const step = objects.slice(from, to);
+    partial(step, () => {
       const previous = renderer.getRenderTarget();
       // Partial frames must not paint (and, for a static-shadow scene, keep) a shadow map of a partial
       // scene. The renderer's shadow settings are shared with the scene on screen, which draws between
@@ -485,13 +495,15 @@ export async function drawProgressively(
       renderer.shadowMap.needsUpdate = false;
       renderer.setRenderTarget(target);
       try {
-        around(() => renderer.render(scene, camera));
+        around(step, () => renderer.render(scene, camera));
       } finally {
         renderer.setRenderTarget(previous);
         renderer.shadowMap.autoUpdate = autoShadow;
         renderer.shadowMap.needsUpdate = needsShadow;
       }
     });
-    onProgress?.(end / objects.length);
+    from = to;
+    onProgress?.(from / objects.length);
   }
+  return true;
 }

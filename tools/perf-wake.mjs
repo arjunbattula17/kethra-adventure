@@ -20,6 +20,7 @@
 // many of the frames took longer than 50 ms, and the longest of them.
 import { chromium } from 'playwright';
 import { SEATS, WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
+import { settled } from './lib/browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
@@ -139,12 +140,8 @@ for (const tier of TIERS) {
       await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene().sim?.progress > 0.5, undefined, { timeout: 600000, polling: 250 });
     }
     if (first === 'helm') await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'WakeOutroScene', undefined, { timeout: 40000 });
-    // The background lighting upgrade and anything else the engine does on arrival, done first. The
-    // upgrade starts 4 s after the scene arrives: a view reached sooner than that (the dark room, which
-    // has no intro to sit through) was being measured while it ran, at the 30 fps the Performance tier
-    // holds meanwhile. So first it has to have begun or finished, or 5 s have to pass without one.
-    await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 5000, polling: 100 }).catch(() => {});
-    await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 600000, polling: 500 }).catch(() => {});
+    // The lighting upgrade and anything else the engine does on arrival, done first.
+    await settled(page);
     await page.waitForTimeout(1500);
     const turns = !first;
     const r = await page.evaluate(async ({ seconds, turns, sweep }) => {

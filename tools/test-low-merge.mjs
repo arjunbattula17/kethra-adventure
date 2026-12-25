@@ -24,6 +24,7 @@
 //   node tools/test-low-merge.mjs [built | brought-down] [1/3]
 import { chromium } from 'playwright';
 import { WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
+import { settled } from './lib/browser.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 /** Where to stand (and how high, if not on the deck): every zone, the doorways the Watch Room is seen through, the middle of the big rooms. */
@@ -93,15 +94,9 @@ for (const [how, tier] of WAYS[process.argv[2]] ? [WAYS[process.argv[2]]] : Obje
   const page = await browser.newPage({ viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1 });
   await page.goto(`${BASE}?beat=pilot&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 240000, polling: 250 });
-  // The engine compiles the room's full lighting programs in the background a few seconds after it
-  // arrives, and a material whose program is not ready yet is not drawn: two pictures taken then
-  // differ by what finished compiling in between.
-  await page.waitForTimeout(6000);
-  // On a slow machine that is minutes, and five with no key pressed play the secret ending (IdleWatch.ts).
-  while (await page.evaluate(() => window.__DEBUG__.engine.preparing !== 0)) {
-    await page.keyboard.press('ShiftLeft');
-    await page.waitForTimeout(2000);
-  }
+  // The room's full lighting programs first: a material whose program is not ready yet is not drawn, and
+  // two pictures taken meanwhile differ by what finished compiling in between.
+  await settled(page);
   if (tier !== 'low') await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().adaptToTier('low'));
   const merge = await page.evaluate(() => {
     const merge = window.__DEBUG__.engine.getCurrentScene().lowMerge;

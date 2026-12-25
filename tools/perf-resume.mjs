@@ -1,5 +1,5 @@
 // Do the first frames after a pause stall? Boots aboard at a beat, lets the room settle (the
-// background lighting upgrade included), then pauses the engine as an open panel does, for each of
+// lighting upgrade included), then pauses the engine as an open panel does, for each of
 // a few lengths, and times the frames after the resume, with what the main thread ran in them.
 //
 //   node tools/perf-resume.mjs [base] [--beat=doorA] [--tier=high] [--pauses=2,10,30] [--size=1920x1080]
@@ -10,6 +10,7 @@
 // followed by three to five frames of 35-70 ms with the main thread idle: the graphics card has idled
 // down. Only a redraw on every display frame prevents it; ten a second does not.
 import { chromium } from 'playwright';
+import { settled } from './lib/browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
@@ -22,7 +23,7 @@ const page = await browser.newPage({ viewport: { width: W, height: H }, deviceSc
 const REDRAW = Number(opt('redraw', 0));
 await page.goto(`${BASE}?beat=${opt('beat', 'doorA')}&tier=${opt('tier', 'high')}&seed=7`);
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 300000, polling: 250 });
-await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 600000, polling: 500 }).catch(() => {});
+await settled(page);
 await page.waitForTimeout(3000);
 
 /** Frame intervals over `ms`, as the browser presents them. */

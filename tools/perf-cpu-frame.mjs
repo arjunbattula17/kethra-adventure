@@ -4,6 +4,7 @@
 //
 //   node tools/perf-cpu-frame.mjs [base] [--beat=console] [--tier=low] [--cpu=4] [--seconds=5] [--x=0 --z=1.5 --yaw=180]
 import { chromium } from 'playwright';
+import { settled } from './lib/browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
@@ -18,8 +19,8 @@ const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, dev
 const cdp = await page.context().newCDPSession(page);
 await page.goto(`${BASE}?beat=${beat}&tier=${tier}&seed=7`);
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 300000, polling: 250 });
-// The background lighting upgrade first, so the profile is of steady play.
-await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 600000, polling: 500 }).catch(() => {});
+// The lighting upgrade first, so the profile is of steady play.
+await settled(page);
 if (opt('x')) await page.evaluate(({ x, z, yaw }) => {
   const p = window.__DEBUG__.engine.getCurrentScene().player;
   p.rig.position.set(x, 0, z);

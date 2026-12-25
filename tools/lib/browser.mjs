@@ -39,13 +39,19 @@ export async function board(context, { beat = 'pilot', tier = 'low', width = 960
 }
 
 /**
- * Waits until the engine has finished the work it does in the background after arriving (its full
- * lighting programs, compiled one at a time): until then a frame can take a second, and anything timed
- * or walked in the meantime comes out wrong.
+ * Has the engine do the work it keeps for a moment nothing is drawn (the ship's full lighting programs,
+ * Engine.turn), under the pause menu, and waits until that and anything else it prepares is done: play is
+ * measured, and photographed, as it is from the first puzzle on.
  */
 export async function settled(page) {
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 6000, polling: 100 }).catch(() => {});
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 300000, polling: 200 });
+  const due = await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene()?.quickLights === true && window.__DEBUG__.engine.upgradedKinds.size === 0);
+  if (due) {
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 900000, polling: 200 });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !window.__DEBUG__.engine.paused, undefined, { timeout: 60000, polling: 100 });
+  }
+  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 600000, polling: 200 });
 }
 
 /** Holds a key until `done` (a function of the player's feet, run in the page) is true, or `ms` have passed. Returns where they are. */

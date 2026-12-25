@@ -17,6 +17,7 @@
 // in a browser with no real GPU they say nothing of one, and with one they are perf-wake's to take.
 import { chromium } from 'playwright';
 import { portal } from '../src/ship/interior/shipLayout.ts';
+import { settled } from './lib/browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=') ?? d;
@@ -82,9 +83,8 @@ async function aboard(base, tier, cpu = 1) {
   // Five minutes with no input is the secret ending, and a slow machine takes longer than that
   // over these views: a mouse that moves nowhere, every few seconds, holds it off.
   await page.evaluate(() => setInterval(() => window.dispatchEvent(new MouseEvent('mousemove')), 5000));
-  // The background lighting upgrade, begun 4 s after the scene arrives, done first (as in perf-wake).
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 5000, polling: 100 }).catch(() => {});
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 900000, polling: 500 }).catch(() => {});
+  // The lighting upgrade done first (as in perf-wake).
+  await settled(page);
   await page.waitForTimeout(1500);
   return { context, page };
 }

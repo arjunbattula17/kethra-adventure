@@ -6,6 +6,7 @@ import type { QualityTier } from './PostProcessing';
 import type { GradeProfile } from './GradeGlowPass';
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UIManager } from '../ui/UIManager';
+import { PanelManager } from '../ui/PanelManager';
 import { setKitTextureMaxSize } from './textureCache';
 import { applyShaderPatches, hasQuickLights, setQuickLights } from './shaderPatches';
 import { motion } from '../motion';
@@ -37,6 +38,13 @@ const TIERS: Record<QualityTier, { pixelRatio: number; shadows: boolean }> = {
 };
 
 const TIER_ORDER: QualityTier[] = ['low', 'medium', 'high'];
+
+/** How long after a panel opens the work kept for it begins (Engine.turn): its own entrance, whose first drawing is dear, comes first. */
+const PANEL_UP_MS = 500;
+/** With no panel opened for this long, that work is done in play after all. The recorded walks between two puzzles take 20 to 50 s (docs/PERF_LOG.md, 2026-12-06). */
+const NO_PANEL_MS = 120_000;
+/** The quick lighting programs draw 6 to 16% slower than the ones that take their place (docs/PERF_LOG.md): a frame drawn with them is judged as this much of itself. */
+const QUICK_LIGHTS_ALLOWANCE = 0.9;
 
 /**
  * One-shot startup guess from two immediately-available signals. Logical core count alone was
@@ -170,8 +178,10 @@ export class Engine {
   /** Set while this scene runs at SMOOTH_SCALE because of the governor's trial (recordFrameForQuality);
    * cleared, with the resolution put back, at the next scene change. */
   private scaleTrial: 'off' | 'running' | 'failed' = 'off';
-  /** The steady-30 cap as the governor set it (not the hold during a lighting upgrade). */
+  /** The steady-30 cap as the governor set it. */
   private capVerdict = false;
+  /** A steady 30 while the lighting upgrade is at work in play, on the bottom tier (turn). */
+  private steadyForWork = false;
   /**
    * The governor's verdict per kind of scene, kept for the session: a scene that needed the cap or
    * 85% resolution gets it again from its first frame on the next visit. Judged afresh each time, the
@@ -318,7 +328,7 @@ export class Engine {
     if (atFloor && this.steadyCap) return;
     const now = performance.now();
     if (this.preparing > 0 || now < this.governorHoldUntil) return;
-    this.recentFrameMs.push(dtMs);
+    this.recentFrameMs.push(this.onQuickLights ? dtMs * QUICK_LIGHTS_ALLOWANCE : dtMs);
     if (this.recentFrameMs.length < 60) return;
     if (this.recentFrameMs.length > 90) this.recentFrameMs.shift();
 
@@ -420,40 +430,58 @@ export class Engine {
 
   /** Kinds of scene whose unrolled lighting programs have been compiled (upgradeQuickLights). */
   private upgradedKinds = new Set<string>();
+  /** The scene on screen is being drawn with its quick lighting programs. */
+  private onQuickLights = false;
+  /** When the engine was last paused, and when play last went on (or the scene came on screen). */
+  private pausedAt = 0;
+  private playingSince = 0;
 
   /**
-   * Moves a scene on screen from its quick lighting programs to the unrolled ones, in the background
-   * at the playing pace (prepare.ts, upgradeQuickLights), once the handover has settled. On an Intel
-   * UHD laptop the Wren's unrolled programs are ~27 s of compiling cold: done this way the room is ready
-   * when the intro ends, and draws 6-16% faster once they are in. Stops if the scene is replaced first;
-   * the next scene of its kind starts on quick programs again and picks up where this left off (every
-   * program compiled so far stays in three.js's cache).
+   * Waits for a moment when work on the scene on screen shows in nothing: a panel is up, the engine is
+   * paused and no frame of the game is drawn. The first is Relink, soon after the ship is boarded, and it
+   * is up for longer than the lighting upgrade takes. Someone who opens none for NO_PANEL_MS has the work
+   * done in play, but never in a cutscene or a change of scene. False once the scene has gone.
+   */
+  private async turn(scene: GameScene): Promise<boolean> {
+    for (;;) {
+      if (this.current !== scene) return false;
+      const now = performance.now();
+      // Paused by the arcade there is no panel, but a game that is being played. And a scene on its way (the
+      // flight, the last shot) will be wanted sooner than this.
+      const hidden = this.paused && PanelManager.isOpen && now - this.pausedAt > PANEL_UP_MS;
+      const inPlay = !this.paused && now - this.playingSince > NO_PANEL_MS && !UIManager.isCinematic() && !UIManager.isCovered();
+      const free = this.inPreparation.size === 0 && (hidden || inPlay);
+      // The frames it shares the processor with are slow and uneven: not evidence for the governor, and on the
+      // bottom tier a steady 30 rather than 24 to 36 (docs/PERF_LOG.md, 2026-09-30).
+      this.steadyForWork = free && inPlay && this.tier === 'low';
+      if (free && inPlay) this.holdGovernor();
+      if (free) return true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
+  /**
+   * Moves the scene on screen from its quick lighting programs to the unrolled ones (prepare.ts,
+   * upgradeQuickLights), at moments nothing of it is being drawn (turn). On an Intel UHD laptop the
+   * Wren's unrolled programs are ~27 s of compiling cold: done this way the room is ready when the intro
+   * ends, and draws 6-16% faster once they are in. At the pace of play all the same: the panel is animated,
+   * and a puzzle is being played on it. Stops if the scene is replaced first; the next scene of its kind
+   * starts on quick programs again and picks up where this left off (every program compiled so far stays
+   * in three.js's cache).
    */
   private async upgradeQuickLights(scene: GameScene): Promise<void> {
-    // Its compiling slows the frames it shares the processor with, so the governor waits for the
-    // quick programs to go before judging the scene (judged meanwhile, it settled the Wren at 70%
-    // resolution and 30 fps). The bottom tier holds a steady 30 in the meantime, rather than the
-    // unsteady 24-36 fps it drew held off for the upgrade's 15-35 s on an Intel UHD laptop; from the
-    // scene's first frame, not after the grace period (the first 5 s: 6-11 frames over 50 ms -> 2-4).
-    const held = this.tier === 'low' && !this.steadyCap;
-    if (held) this.steadyCap = true;
-    await new Promise((resolve) => setTimeout(resolve, Engine.POST_SCENE_GRACE_MS));
-    if (this.current !== scene) return;
     const start = performance.now();
-    this.preparing++;
     try {
-      const done = await upgradeQuickLights(this.renderer, scene.scene, scene.camera, this.compileTarget, this.newPacer(PACE.background), () => this.current === scene);
-      if (done) {
-        this.upgradedKinds.add(kindOf(scene));
-        span(`${kindOf(scene)}:upgradeLights`, start);
-      }
+      const done = await upgradeQuickLights(this.renderer, scene.scene, scene.camera, this.compileTarget, this.newPacer(PACE.background), () => this.turn(scene));
+      if (!done) return;
+      this.upgradedKinds.add(kindOf(scene));
+      this.onQuickLights = false;
+      span(`${kindOf(scene)}:upgradeLights`, start);
+      this.holdGovernor();
     } catch (err) {
       console.warn('[engine] the lighting upgrade stopped', err);
     } finally {
-      this.preparing--;
-      // A scene change meanwhile has already reset the cap for the next scene.
-      if (held && this.current === scene) this.steadyCap = false;
-      this.holdGovernor();
+      this.steadyForWork = false;
     }
   }
 
@@ -693,7 +721,9 @@ export class Engine {
         this.postFx.render();
       }
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
-      if (litMaterials(scene.scene).some(hasQuickLights)) void this.upgradeQuickLights(scene);
+      this.playingSince = performance.now();
+      this.onQuickLights = litMaterials(scene.scene).some(hasQuickLights);
+      if (this.onQuickLights) void this.upgradeQuickLights(scene);
     } finally {
       if (loading) UIManager.hideLoading();
       this.holdGovernor();
@@ -768,6 +798,10 @@ export class Engine {
   }
 
   setPaused(paused: boolean): void {
+    if (paused !== this.paused) {
+      if (paused) this.pausedAt = performance.now();
+      else this.playingSince = performance.now();
+    }
     this.paused = paused;
   }
 
@@ -777,7 +811,7 @@ export class Engine {
 
   /** What the governor has settled on, for the performance readout. */
   getPacingState(): { tier: QualityTier; auto: boolean; renderScale: number; capped: boolean; benchmarkMs: number | null } {
-    return { tier: this.tier, auto: !this.manualOverride, renderScale: this.renderScale, capped: this.steadyCap || this.capTo30, benchmarkMs: this.lastBenchmarkMs ?? null };
+    return { tier: this.tier, auto: !this.manualOverride, renderScale: this.renderScale, capped: this.steadyCap || this.steadyForWork || this.capTo30, benchmarkMs: this.lastBenchmarkMs ?? null };
   }
 
   getQualityTier(): QualityTier {
@@ -935,7 +969,7 @@ export class Engine {
     const loop = (now: number) => {
       this.rafId = requestAnimationFrame(loop);
       // Low-battery or steady-30 cap: skip this display frame if the last drawn one was under ~30 fps ago.
-      if ((this.capTo30 || this.steadyCap) && now - this.lastDrawAt < 31) return;
+      if ((this.capTo30 || this.steadyCap || (this.steadyForWork && !UIManager.isCinematic())) && now - this.lastDrawAt < 31) return;
       this.lastDrawAt = now;
       this.timer.update(now);
       const realDt = Math.min(this.timer.getDelta(), 0.1);

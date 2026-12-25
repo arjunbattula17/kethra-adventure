@@ -35,6 +35,7 @@ import { PAD_PIECE } from '../src/ship/orion/rig.ts';
 import { BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, zoneAt } from '../src/ship/interior/shipLayout.ts';
 import { AFT_CHECKS, aftFlag, reached } from '../src/ship/wake/beats.ts';
 import { leaksOf } from './lib/orion-secrets.mjs';
+import { settled } from './lib/browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? d;
@@ -865,10 +866,9 @@ await section(1, 'the blackout, the power board, the lights, and the frame wakin
         skin: D.engine.renderer.properties.get(mesh.material.map).__webglTexture !== undefined,
       };
     });
-  // A few seconds after boarding the engine goes from its quick lighting programs to the full
-  // ones, in the background, for everything in the ship (Engine.upgradeQuickLights): waited out.
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing > 0 || window.__DEBUG__.engine.upgradedKinds.size > 0, undefined, { timeout: 15000, polling: 100 }).catch(() => {});
-  await page.waitForFunction(() => window.__DEBUG__.engine.preparing === 0, undefined, { timeout: 240000, polling: 250 });
+  // At the first panel the engine goes from its quick lighting programs to the full ones, for
+  // everything in the ship (Engine.upgradeQuickLights): done first.
+  await settled(page);
   const cold = await made();
   check('[S7.7] out of sight in the Commons from where the player wakes, its shader is already compiled with the ship’s, and its skin uploaded', !s.visible && !(await snap(page)).visible && cold.program !== null && cold.skin, JSON.stringify(cold));
   check('[S7.1] its whole body is one mesh of one material: a single draw', cold.drawn === 1 && cold.materials === 1, JSON.stringify(cold));
