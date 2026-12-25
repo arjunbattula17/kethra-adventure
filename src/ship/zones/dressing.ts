@@ -19,7 +19,7 @@ import { V, handwritten, use } from './rooms/common';
  */
 
 /** The Commons: a bed of herbs under a lamp between the mess and the galley, and a small table by it. */
-export function dressCommons(z: ZoneBuild): void {
+export async function dressCommons(z: ZoneBuild): Promise<void> {
   const { kit } = z;
   const { f } = kit;
   // Aft of the line out from the arcade cabinet on the starboard wall (OFF-WATCH, D-55), which keeps its deck clear.
@@ -34,6 +34,7 @@ export function dressCommons(z: ZoneBuild): void {
   for (let i = 0; i < 9; i++) slab(g, 0.012, 0.44, 1.01, f.compositeDark, -W / 2 + ((i + 0.5) * W) / 9 + 0.19, 0.33, 0, 0.002);
   const rng = mulberry32(0x6e2b);
   for (let i = 0; i < 9; i++) {
+    await kit.pause();
     const p = plant(kit, 0.34 + rng() * 0.26, 0x200 + i * 17, f.clothRust);
     p.position.set(-1.45 + (i % 5) * 0.72 + (i > 4 ? 0.36 : 0), 0.62, i > 4 ? 0.22 : -0.24);
     g.add(p);
@@ -56,6 +57,7 @@ export function dressCommons(z: ZoneBuild): void {
   block(can, cable([V(-0.08, 0.04, 0), V(-0.16, 0.12, 0), V(-0.06, 0.2, 0)], 0.01, 5, 3), f.teal, 0, 0, 0);
   stand(z, can, x - 2.1, zz + 0.35, 0.5, { bare: true, ghost: true });
 
+  await kit.pause();
   const round = new THREE.Group();
   drumOf(round, 0.46, 0.035, f.composite, 0, 0.74, 0, 28);
   drumOf(round, 0.04, 0.72, f.steelDark, 0, 0.37, 0, 10);
@@ -186,7 +188,7 @@ export function dressElectrical(z: ZoneBuild): void {
 }
 
 /** The Bridge: rails either side of the way to the helm, a plotting table to port, the ship's gyro to starboard. */
-export function dressBridge(z: ZoneBuild): void {
+export async function dressBridge(z: ZoneBuild): Promise<void> {
   const { kit } = z;
   const { f, s } = kit;
   const L = wallLines(z.zone);
@@ -201,6 +203,7 @@ export function dressBridge(z: ZoneBuild): void {
     stand(z, mirrored(g, side > 0), -15.2 + side * 2.9, -6.6, 0, { bare: true });
   }
 
+  await kit.pause();
   // ---- the plotting table: a lit glass top with the last fix on it.
   const table = new THREE.Group();
   drumOf(table, 0.5, 0.08, f.black, 0, 0.04, 0, 26);
@@ -218,6 +221,7 @@ export function dressBridge(z: ZoneBuild): void {
   stand(z, stool(kit, f.navy, 0.62), -20.8, -3.1, 0);
   stand(z, stool(kit, f.navy, 0.62), -19.3, -2.45, 0);
 
+  await kit.pause();
   // ---- the gyro: three rings in one another, on a pillar, turning.
   const pillar = new THREE.Group();
   drumOf(pillar, 0.36, 0.08, f.black, 0, 0.04, 0, 24);
@@ -236,6 +240,7 @@ export function dressBridge(z: ZoneBuild): void {
   kit.noMerge.add(inner);
   z.ticks.push((_dt, elapsed) => inner.rotation.set(elapsed * 0.23, elapsed * 0.37, 0));
 
+  await kit.pause();
   // ---- along the after wall: suits to starboard of the chest, and two seats that fold down.
   mount(z, L.s, cabinet(kit, 1.8, 2.15, 0.52, f.greyDark, { doors: 3, vents: true, door: f.grey, label: t('sign.bridge.suits') }), -19.6, 0, { out: 0.27 });
   for (const x of [-11.6, -10.5]) {

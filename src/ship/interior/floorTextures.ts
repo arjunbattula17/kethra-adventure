@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import { atOnce, settle } from '../../core/prepare';
+import type { Steps } from '../../core/prepare';
 
 import { mulberry32, hashStr } from '../../core/rng';
 import { centralNormals } from '../../core/pixelOps';
@@ -157,49 +159,60 @@ export function buildPaintedDeckTexture(repeatX: number, repeatY: number): THREE
  * catches a broken grazing highlight instead of a mirror-flat sheet of one value.
  */
 export function buildDeckNormalTexture(repeatX: number, repeatY: number): THREE.CanvasTexture {
+  atOnce(deckNormalSteps(repeatX, repeatY));
+  return texture(canvasCache.get('deckNormal')!, repeatX, repeatY, false);
+}
+
+/** Its canvas, painted in steps for a build that lets frames through; the first call's repeats seed it. */
+export function* deckNormalSteps(repeatX: number, repeatY: number): Steps<void> {
+  if (canvasCache.has('deckNormal')) return;
   const rng = mulberry32(0x8103 ^ hashStr(`${repeatX}x${repeatY}`));
-  const canvas = makeCanvas('deckNormal', 512, (c, s) => {
-    const height = scratchCanvas(s, (h) => {
-      h.fillStyle = '#808080';
-      h.fillRect(0, 0, s, s);
-      // Cast grit.
-      for (let i = 0; i < 9000; i++) {
-        const r = 0.7 + rng() * 1.9;
-        h.fillStyle = rng() < 0.5 ? 'rgba(46,46,46,0.5)' : 'rgba(214,214,214,0.5)';
-        h.beginPath();
-        h.arc(rng() * s, rng() * s, r, 0, Math.PI * 2);
-        h.fill();
-      }
-      // Shallow orange-peel undulation.
-      for (let i = 0; i < 40; i++) {
-        const x = rng() * s;
-        const y = rng() * s;
-        const r = 20 + rng() * 60;
-        wrapped(h, s, () => blob(h, x, y, r, rng() < 0.5 ? '40,40,40' : '210,210,210', 0.16));
-      }
-      // Scratch grooves.
-      for (let i = 0; i < 180; i++) {
-        const x = rng() * s;
-        const y = rng() * s;
-        const axis = rng() < 0.72;
-        const len = 10 + rng() * 100;
-        h.strokeStyle = 'rgba(30,30,30,0.55)';
-        h.lineWidth = rng() < 0.8 ? 1 : 2;
-        h.beginPath();
-        h.moveTo(x, y);
-        h.lineTo(axis ? x + len : x + (rng() - 0.5) * 8, axis ? y + (rng() - 0.5) * 8 : y + len);
-        h.stroke();
-      }
-      // A handful of impact dings.
-      for (let i = 0; i < 14; i++) {
-        const x = rng() * s;
-        const y = rng() * s;
-        wrapped(h, s, () => blob(h, x, y, 4 + rng() * 9, '24,24,24', 0.7));
-      }
-    });
-    c.drawImage(normalFromHeight(height, 5.0), 0, 0);
-  });
-  return texture(canvas, repeatX, repeatY, false);
+  const s = 512;
+  const height = scratchCanvas(s, () => {});
+  const h = height.getContext('2d', PAINT_CONTEXT)!;
+  h.fillStyle = '#808080';
+  h.fillRect(0, 0, s, s);
+  // Cast grit.
+  for (let i = 0; i < 9000; i++) {
+    if (i % 3000 === 2999) {
+      settle(h);
+      yield;
+    }
+    const r = 0.7 + rng() * 1.9;
+    h.fillStyle = rng() < 0.5 ? 'rgba(46,46,46,0.5)' : 'rgba(214,214,214,0.5)';
+    h.beginPath();
+    h.arc(rng() * s, rng() * s, r, 0, Math.PI * 2);
+    h.fill();
+  }
+  // Shallow orange-peel undulation.
+  for (let i = 0; i < 40; i++) {
+    const x = rng() * s;
+    const y = rng() * s;
+    const r = 20 + rng() * 60;
+    wrapped(h, s, () => blob(h, x, y, r, rng() < 0.5 ? '40,40,40' : '210,210,210', 0.16));
+  }
+  // Scratch grooves.
+  for (let i = 0; i < 180; i++) {
+    const x = rng() * s;
+    const y = rng() * s;
+    const axis = rng() < 0.72;
+    const len = 10 + rng() * 100;
+    h.strokeStyle = 'rgba(30,30,30,0.55)';
+    h.lineWidth = rng() < 0.8 ? 1 : 2;
+    h.beginPath();
+    h.moveTo(x, y);
+    h.lineTo(axis ? x + len : x + (rng() - 0.5) * 8, axis ? y + (rng() - 0.5) * 8 : y + len);
+    h.stroke();
+  }
+  // A handful of impact dings.
+  for (let i = 0; i < 14; i++) {
+    const x = rng() * s;
+    const y = rng() * s;
+    wrapped(h, s, () => blob(h, x, y, 4 + rng() * 9, '24,24,24', 0.7));
+  }
+  settle(h);
+  yield;
+  makeCanvas('deckNormal', s, (c) => c.drawImage(normalFromHeight(height, 5.0), 0, 0));
 }
 
 /**

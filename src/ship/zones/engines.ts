@@ -52,7 +52,7 @@ export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<EngineRoo
   z.lod = { size: 1, within: 15.5 };
   await buildShell(z, { lamps: false, seams: false });
   const b = new Bay(z, side);
-  const drive = buildDrive(b);
+  const drive = await buildDrive(b);
   const plant = await buildPlant(b, drive);
 
   const clock = new DriveClock(ENGINE, side < 0 ? 0 : -ENGINE.OFFSET);
@@ -62,6 +62,7 @@ export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<EngineRoo
   kit.animated.add(vapour.mesh.material as THREE.Material);
   kit.ownLight.add(vapour.mesh.material as THREE.Material);
 
+  await z.kit.pause();
   // The core's light on what is round it: one fixture on each side of the drive, kept by the light pool
   // while the player is here, swelling with the wave.
   const coreS = (DRIVE.core + DRIVE.nozzle) / 2;

@@ -73,6 +73,7 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
   const jobs: Promise<unknown>[] = [];
   const lines = wallLines(r);
 
+  await z.kit.pause();
   // The same feature set as the hazard chevrons (a map on a transparent ground), so no new program.
   const net = new THREE.MeshStandardMaterial({ map: netTexture(), roughness: 0.9, metalness: 0, transparent: true });
   const ark = new THREE.MeshBasicMaterial({ map: buildStencilTextTexture(t('sign.ark')), transparent: true, opacity: 0.8, depthWrite: false });
@@ -110,6 +111,7 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
     group.add(sign);
   };
 
+  await z.kit.pause();
   // ---- pallets. West of the fore-and-aft lane and east of it, north of the cross lane and south.
   // The four forward ones are stowed hard into the fore corners; the rest stand clear of the walls,
   // a metre and more, so there is a way round them.
@@ -195,6 +197,7 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
     // A little wider than the pallet, so two side by side leave nothing to step into.
     colliders.push(box3(p.x - p.w / 2 - 0.11, 0, p.z - p.d / 2, p.x + p.w / 2 + 0.11, STACK_TOP, p.z + p.d / 2));
   }
+  await z.kit.pause();
   // The stowed ones are solid back to the walls they stand against.
   for (const s of [-1, 1]) colliders.push(box3(cx + s * (W / 2), 0, r.z0, cx + s * (STOW_B - 1.15), STACK_TOP, north + 1.56));
 
@@ -215,6 +218,7 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
     }
   }
 
+  await z.kit.pause();
   // ---- lockers of loose gear along the aft wall, either side of the door to the Drive Core.
   for (const s of [-1, 1]) {
     for (const off of [3.7, 5.3, 6.9]) jobs.push(place(group, 'Prop_Chest', cx + s * off, 0, r.z1 - 0.52, Math.PI));
@@ -251,6 +255,7 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
   const a1 = on(doorZ + DOOR_W / 2 + 0.32, 0, 0.25);
   colliders.push(box3(a0.x, 0, a0.z, a1.x, DOOR_H + 0.34, a1.z));
 
+  await z.kit.pause();
   // ---- the gantry: a rail down each side wall, a beam across the hold on them, and the hoist on
   // the beam with a case hanging from it on the apron.
   const GANTRY_Y = 4.7;
@@ -276,6 +281,7 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) pipe(group, m.rail, new THREE.Vector3(hook.x, hook.y - 0.2, hook.z), new THREE.Vector3(hoistX + sx * 0.52, 1.13, doorZ + sz * 0.52), 0.012, 5);
   colliders.push(box3(hoistX - 0.62, 0, doorZ - 0.62, hoistX + 0.62, STACK_TOP, doorZ + 0.62));
 
+  await z.kit.pause();
   // ---- signs, and a fire point by the fore door.
   const n = lines.n;
   const hold = wallPoint(n, cx - 4.6, 3.7, 0.012);

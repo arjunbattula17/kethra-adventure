@@ -35,6 +35,7 @@ export async function buildCrewQuarters(z: ZoneBuild): Promise<void> {
   const front = CABINS.front;
   const back = r.z1 - 0.1;
 
+  await z.kit.pause();
   // ---- the corridor: a runner down it, a rail along the wall, low lamps at ankle height.
   const runner = [finish(0x2d3f52, 0.98), finish(0x8c6a3c, 0.98)];
   slab(group, 13.3, 0.012, 1.5, runner[0], -32.2, 0.012, 30.2, 0.004);
@@ -45,6 +46,7 @@ export async function buildCrewQuarters(z: ZoneBuild): Promise<void> {
   wallRun(z, L.n, r.x0 + 0.3, r.x1 - 0.3, 2.86, 0.06, 0.06, f.steelDark);
   const railZ = r.z0 + 0.2;
   block(group, bar(V(r.x0 + 0.5, 1.03, railZ), V(r.x1 - 0.5, 1.03, railZ), 0.022, 10), f.brass, 0, 0, 0);
+  await z.kit.pause();
   for (let x = r.x0 + 0.7; x < r.x1 - 0.4; x += 1.62) rod(group, V(x, 1.03, r.z0 + 0.1), V(x, 1.03, railZ), 0.012, f.steel, 6);
   for (const x of [-27, -30.6, -34.2, -37.8]) {
     slab(group, 0.34, 0.07, 0.03, f.steelDark, x, 0.4, r.z0 + 0.15, 0.008);
@@ -60,6 +62,7 @@ export async function buildCrewQuarters(z: ZoneBuild): Promise<void> {
     { zone: r.id, x: -34.4, y: 2.6, z: 29.8, color: 0xffd9a6, intensity: 3.4, distance: 7 },
     { zone: r.id, x: -37.7, y: 2.4, z: 30.2, color: 0xffcf90, intensity: 4, distance: 5.5, keep: 3 },
   );
+  await z.kit.pause();
   // Along that wall: somewhere to sit and pull boots on, the laundry, a plant doing better than expected.
   const benchSeat = new THREE.Group();
   slab(benchSeat, 1.7, 0.07, 0.38, runner[0], 0, 0.45, 0, 0.025);
@@ -73,6 +76,7 @@ export async function buildCrewQuarters(z: ZoneBuild): Promise<void> {
   stand(z, laundry, -33.0, 28.45, 0);
   stand(z, plant(kit, 1.05, 0x1f, f.teal), -36.1, 28.5, 0.6);
 
+  await z.kit.pause();
   // ---- the end of it: the ship's crest, lit from under and over.
   const crest = new THREE.Group();
   block(crest, new THREE.CylinderGeometry(1.0, 1.0, 0.06, 40).rotateX(Math.PI / 2), f.steelDark, 0, 0, 0.05);
@@ -84,6 +88,7 @@ export async function buildCrewQuarters(z: ZoneBuild): Promise<void> {
   mount(z, L.w, crest, 30.2, 1.95, { ghost: true, bare: true });
   wallPanels(z, L.w, r.z0 + 0.3, front - 0.05, 0.12, 3.5, plate(kit, 0.8, 0.9, 1.0, true), 1.2, 0.04);
   wash(z, L.w, 30.2, 1.95, 3.7, 3.6, 0xffc27a, 0.42, 0.06);
+  await z.kit.pause();
   for (const y of [0.62, 3.28]) {
     slab(group, 0.12, 0.06, 1.5, f.steelDark, r.x0 + 0.18, y, 30.2, 0.014);
     slab(group, 0.07, 0.014, 1.4, f.lensWarm, r.x0 + 0.185, y + (y < 1 ? 0.034 : -0.034), 30.2, 0.003);
@@ -91,11 +96,12 @@ export async function buildCrewQuarters(z: ZoneBuild): Promise<void> {
   const words = lettering(s, t('crew.crest'), 0.09, { opacity: 0.85 });
   onWall(z, L.w, words, 30.2, 0.84, 0.07);
 
+  await z.kit.pause();
   // ---- the three cabins.
   const doors: { pivot: THREE.Vector3; open: number; to: number }[] = [];
   const mid = (front + back) / 2;
   const deep = back - front;
-  OWNERS.forEach((who, i) => {
+  for (const [i, who] of OWNERS.entries()) {
     const cx = CABINS.x[i];
     const half = CABINS.width / 2;
     // The party walls, and the front round the opening.
@@ -131,10 +137,12 @@ export async function buildCrewQuarters(z: ZoneBuild): Promise<void> {
     const curtain = [f.clothRust, f.clothBlue, f.clothSand][i];
     block(group, bar(V(cx - GAP / 2, 2.4, front + 0.13), V(cx + GAP / 2, 2.4, front + 0.13), 0.014, 8), f.steel, 0, 0, 0);
     block(group, hangingCloth(V(cx - GAP / 2 + 0.02, 0, front + 0.15), V(cx - GAP / 2 + 0.4, 0, front + 0.15), 2.38, 0.12, 5, 0.05), curtain, 0, 0, 0);
+    await z.kit.pause();
     cabin(z, who, cx, front + 0.06, back, wall, curtain);
     doors.push({ pivot: V(cx - half + 0.24, 0, front + 0.64), open: 0, to: 0 });
-  });
+  }
 
+  await z.kit.pause();
   // ---- the lockers' doors: one shape, three of them, each on its own hinge.
   const { material } = fusedMaterial();
   const leaf = new THREE.InstancedMesh(lockerDoor(z), material, OWNERS.length);

@@ -60,6 +60,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   const floor = [deckPaint(kit, 0xb4d2f4, 1.05), deckPaint(kit, 0xb4d0f0, 1.13)];
   const teal = finish(0x3f7679, 0.85);
 
+  await z.kit.pause();
   // ---- the room itself: a pale floor as far as the capsules' own dark pad, and pale boards round the walls.
   tiles(z, -27.2, r.z0 + 0.5, r.x1 - 0.5, r.z1 - 0.5, 1.6, floor);
   for (const [w, a0, a1] of [[L.n, r.x0 + 0.3, r.x1 - 0.3], [L.s, r.x0 + 0.3, r.x1 - 0.3], [L.e, r.z0 + 0.3, 42.6], [L.e, 45.4, r.z1 - 0.3]] as const) {
@@ -68,10 +69,12 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     wallRun(z, w, a0, a1, 2.82, 0.05, 0.045, f.amber, 0.004);
     wallPanels(z, w, a0, a1, 0.1, 0.52, skirt, 2.6);
   }
+  await z.kit.pause();
   for (const [x, zz] of [[-19.9, 41.2], [-19.9, 46.8], [-24.4, 41.2], [-24.4, 46.8]] as const) {
     ceilingLight(z, x, zz, 1.7, 0.5, { lens: f.lensCool, color: 0xe4f0ff, intensity: 1.75, distance: 8, pool: [4.4, 0.2] });
   }
 
+  await z.kit.pause();
   // ---- the capsules.
   const beds = CREW.map((who, i) => {
     const { g, bed } = buildCapsule(kit, { name: t(`sign.med.${who}`), number: i + 1, empty: who === 'lead' });
@@ -87,7 +90,9 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     return bed;
   });
   const [zLead, zCarrow, zMbeki] = CAPSULES.z;
+  await z.kit.pause();
   for (const zz of [42.45, 45.55]) kit.fixtures.push({ zone: r.id, x: -28.1, y: 2.9, z: zz, color: 0x8cc2ff, intensity: 2.3, distance: 7, keep: zz < 44 ? 7 : 6 });
+  await z.kit.pause();
   // Each stands in an alcove of its own: dark ribbed plate between deep fins, a line of cold light down
   // each fin, so that the three are what the room is seen to be about from its door.
   const night = plate(kit, 0.8, 0.95, 1.15, true);
@@ -102,6 +107,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     sheen.rotation.y = Math.PI / 2;
     group.add(sheen);
   }
+  await z.kit.pause();
   // A lintel across them all, under the glass, with the name on it.
   slab(group, 0.5, 0.26, 9.6, f.steelDark, -30.85, 3.24, 44, 0.03);
   slab(group, 0.03, 0.03, 9.5, f.amber, -30.595, 3.13, 44, 0.005);
@@ -109,6 +115,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   // The pad they stand on, edged and marked.
   slab(group, 3.6, 0.012, 10.6, f.greyDark, -29.3, 0.006, 44, 0.004);
   slab(group, 0.07, 0.006, 10.6, f.amber, -27.46, 0.014, 44, 0.002);
+  await z.kit.pause();
   for (const [zz, w] of [[(zLead + zCarrow) / 2, 1.3], [(zCarrow + zMbeki) / 2, 1.3]] as const) {
     const mark = lettering(s, t('sign.med.cryo'), 0.085, { color: 0xe0a63a, opacity: 0.85 });
     mark.scale.setScalar(Math.min(1, w / 1.25));
@@ -119,6 +126,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     dash.rotation.y = 0.75;
   }
 
+  await z.kit.pause();
   // The coolant main along the wall behind them, tapped once for each.
   for (const [y, rad, mat] of [[0.34, 0.095, f.enamelDim], [0.62, 0.07, f.steel]] as const) {
     block(group, bar(V(-30.78, y, 38.7), V(-30.78, y, 49.3), rad, 10), mat, 0, 0, 0);
@@ -132,6 +140,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   }
   solid(z, r.x0, r.z0, -30.6, r.z1, 1.2);
   z.props.push({ x0: -30.9, x1: -30.6, y0: 0.2, y1: 0.8, z0: 38.5, z1: 49.5 });
+  await z.kit.pause();
   // The name of the place, a word either side of the middle lamp.
   t('sign.med.sleep').split(' ').forEach((word, i) => {
     const sign = lettering(s, word, 0.12, { opacity: 0.85, px: 60 });
@@ -154,6 +163,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   iceMesh.name = 'frost';
   iceMesh.renderOrder = 4;
   const { material: cloth } = fusedMaterial();
+  await z.kit.pause();
   // Seen by the cold light it lies in.
   cloth.color.setRGB(0.66, 0.84, 1.05);
   const blankets = new THREE.InstancedMesh(blanketShape(kit), cloth, 2);
@@ -164,6 +174,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     iceMesh.setMatrixAt(i, m);
     blankets.setMatrixAt(i, m);
   });
+  await z.kit.pause();
   for (const mesh of [iceMesh, blankets]) {
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -185,6 +196,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     domes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-30.57, 3.27, zz));
     halos.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-30.56, 3.2, zz));
   });
+  await z.kit.pause();
   for (const mesh of [domes, halos]) {
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -192,6 +204,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     kit.animated.add(mesh.material as THREE.Material);
     kit.ownLight.add(mesh.material as THREE.Material);
   }
+  await z.kit.pause();
   // The empty one's is a plain green light: ready.
   drumOf(group, 0.12, 0.05, f.black, -30.6, 3.27, zLead, 14).rotation.z = Math.PI / 2;
   slab(group, 0.03, 0.07, 0.07, f.ledGreen, -30.57, 3.27, zLead, 0.004);
@@ -241,6 +254,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   });
   frost.paint(iceG, 0, false);
 
+  await z.kit.pause();
   // ---- the panels, and the same three pictures large at the workstation.
   const live = new LivePicture(z, SHEET.w, SHEET.h, 4, paintVitals());
   CREW.forEach((_who, i) => {
@@ -263,6 +277,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     z.props.push({ x0: CAPSULES.x - 1, x1: CAPSULES.x - 0.5, y0: 1.1, y1: 2.3, z0: CAPSULES.z[i] - 1.2, z1: CAPSULES.z[i] - 0.6 });
   });
 
+  await z.kit.pause();
   // ---- the medical workstation, against the after wall, where all three can be watched from one chair.
   const desk = new THREE.Group();
   slab(desk, 2.9, 0.05, 0.78, pale, 0, 0.765, 0.39, 0.016);
@@ -288,6 +303,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   });
   slab(desk, 1.36, 0.24, 0.06, f.black, 0, 2.02, 0.09, 0.012);
   live.quad(desk, 1.28, 1.28 * (92 / 1000), 12, 416, 1000, 92).position.set(0, 2.02, 0.123);
+  await z.kit.pause();
   // On it: keys, a mug, a pad of notes, a lamp.
   slab(desk, 0.62, 0.02, 0.2, f.black, -0.02, 0.8, 0.56, 0.006);
   for (let row = 0; row < 4; row++) for (let c = 0; c < 13; c++) block(desk, new THREE.BoxGeometry(0.032, 0.01, 0.032), f.grey, -0.28 + c * 0.043, 0.814, 0.495 + row * 0.042);
@@ -303,6 +319,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   stand(z, stoolSeat, -22.95, 48.5, -2.5);
   live.finish();
 
+  await z.kit.pause();
   // ---- the diagnostic table under its scanner, inside a curtain rail.
   const T = { x: -23.6, z: 40.55 };
   stand(z, table(z, teal, pale), T.x, T.z, 0);
@@ -310,6 +327,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   const railY = 2.55;
   const rail = [V(-26.2, railY, r.z0 + 0.2), V(-26.2, railY, 42.4), V(-21.1, railY, 42.4), V(-21.1, railY, r.z0 + 0.2)];
   block(group, piping(rail, 0.02, 0.3, 8), f.bright, 0, 0, 0);
+  await z.kit.pause();
   for (const [x, zz] of [[-26.2, 40.2], [-26.2, 42.1], [-23.6, 42.4], [-21.1, 42.1], [-21.1, 40.2]] as const) rod(group, V(x, railY, zz), V(x, r.height, zz), 0.009, f.steelDark, 6);
   block(group, hangingCloth(V(-21.1, 0, r.z0 + 0.22), V(-21.1, 0, 39.5), railY - 0.05, 0.34, 7, 0.085), teal, 0, 0, 0);
   block(group, hangingCloth(V(-26.2, 0, r.z0 + 0.22), V(-26.2, 0, 38.9), railY - 0.05, 0.34, 4, 0.08), teal, 0, 0, 0);
@@ -320,10 +338,12 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     drumOf(trolley, 0.03, h, mat, x, 0.82 + h / 2, zz, 10);
     drumOf(trolley, 0.014, 0.03, f.black, x, 0.82 + h + 0.012, zz, 8);
   }
+  await z.kit.pause();
   for (let i = 0; i < 3; i++) slab(trolley, 0.2, 0.028, 0.16, f.pillow, -0.16, 0.25 + i * 0.03, -0.02, 0.008);
   slab(trolley, 0.22, 0.1, 0.13, f.enamel, 0.16, 0.285, 0, 0.01);
   stand(z, trolley, -21.95, 41.7, 0.35);
 
+  await z.kit.pause();
   // ---- the forward wall: the scan on its light box over the table, and somewhere to wash.
   const box = new THREE.Group();
   slab(box, 1.34, 0.86, 0.07, f.steelDark, 0, 0, 0.035, 0.014);
@@ -338,6 +358,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   waste.add(wasteSign);
   stand(z, waste, -17.95, 38.42, 0);
 
+  await z.kit.pause();
   // ---- the after wall: glass-fronted cabinets, then oxygen.
   mount(z, L.s, medicines(z, 1.25, 11, pale), -21.55, 0);
   mount(z, L.s, medicines(z, 1.25, 23, pale), -20.22, 0);
@@ -347,6 +368,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
 
   // ---- standing about: a drip stand by the table, and the ward's own console on its castors.
   const drip = new THREE.Group();
+  await z.kit.pause();
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
     rod(drip, V(0, 0.07, 0), V(Math.cos(a) * 0.27, 0.06, Math.sin(a) * 0.27), 0.013, f.bright, 6);
@@ -359,6 +381,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   slab(drip, 0.08, 0.05, 0.004, f.ledGreen, 0.02, 1.22, 0.097, 0.001);
   block(drip, cable([V(-0.12, 1.68, 0), V(-0.05, 1.42, 0.05), V(0.02, 1.29, 0.05)], 0.005, 5, 3), f.pillow, 0, 0, 0);
   stand(z, drip, -22.15, 39.35, 0.4, { bare: true });
+  await z.kit.pause();
   const ward = new THREE.Group();
   slab(ward, 0.62, 0.84, 0.54, pale, 0, 0.52, 0, 0.04);
   slab(ward, 0.66, 0.05, 0.58, f.steelDark, 0, 0.96, 0, 0.014);
@@ -387,9 +410,11 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   ward.add(pic);
   rod(ward, V(0, 0.96, -0.1), V(0, 1.2, -0.1), 0.03, f.steelDark, 8);
   rod(ward, V(-0.26, 0.86, 0.34), V(0.26, 0.86, 0.34), 0.016, f.bright, 8);
+  await z.kit.pause();
   for (const x of [-0.24, 0.24]) rod(ward, V(x, 0.86, 0.26), V(x, 0.86, 0.34), 0.012, f.bright, 6);
   stand(z, ward, -22.5, 46.4, -0.7);
 
+  await z.kit.pause();
   // ---- by the door: the heart kit, and a stretcher clipped to the wall.
   mount(z, L.e, heartKit(z), 41.75, 1.45, { ghost: true, bare: true });
   const heart = lettering(s, t('sign.med.defib'), 0.06, { opacity: 0.85 });
@@ -397,6 +422,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   mount(z, L.e, stretcher(z), 47.4, 1.25, { ghost: true, bare: true });
   for (const [w, a] of [[L.n, -28.4], [L.n, -26.9], [L.s, -28.4]] as const) wash(z, w, a, 1.9, 2.2, 2.2, 0x7ab8ff, 0.14);
   for (const [w, a, len] of [[L.n, -19.35, 1.4], [L.s, -20.9, 2.4], [L.s, -25, 2.4]] as const) mount(z, w, stripLamp(kit, len, f.lensCool), a, 2.66, { ghost: true, bare: true });
+  await z.kit.pause();
   for (const [w, a, len] of [[L.n, -19.35, 1.9], [L.s, -20.9, 3.0], [L.s, -25, 3.0]] as const) onWall(z, w, paintedLight(s, 'cone', len, 1.7, 0xdcecff, 0.26), a, 1.78, 0.045);
   // Lines on the floor from the door, as a ward has them: teal to the table, blue to the capsules, amber to the desk.
   const line = (mat: THREE.Material, pts: [number, number][]) => {
@@ -409,6 +435,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   line(teal, [[-17.9, 43.72], [-20.6, 43.72], [-20.6, 42.75], [-23.6, 42.75], [-23.6, 41.4]]);
   line(f.wire.B, [[-17.9, 44], [-27.25, 44]]);
   line(f.amber, [[-17.9, 44.28], [-25, 44.28], [-25, 48.2]]);
+  await z.kit.pause();
   // The way in, read as you walk at the capsules.
   onDeck(z, decal(s, 'med:cross', 0.9, 0.9, 96, 96, (g, w, h) => {
     g.fillStyle = 'rgba(255,255,255,0.9)';
@@ -427,6 +454,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     });
   });
   use(z, 'med-table', V(T.x, 0.9, T.z), [2.1, 0.7, 0.9], { prompt: 'prompt.med.table', settle: seat(-24.35, T.z, 1.5, Math.PI / 2, [-25.45, 41.3], { pitch: -0.06 }) });
+  await z.kit.pause();
   // Leaning in until the three of them fill the view.
   use(z, 'med-station', V(-25, 1.35, 49.6), [2.6, 1.3, 0.5], { prompt: 'prompt.med.station', range: 2.4, settle: seat(-25, 48.26, 1.45, Math.PI, [-25, 48.05], { reach: 0.6 }) });
 

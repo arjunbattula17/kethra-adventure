@@ -34,6 +34,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   const sea = finish(0x2f7f78, 0.6);
 
   tiles(z, r.x0 + 0.5, r.z0 + 0.5, r.x1 - 0.5, r.z1 - 0.5, 1.75, [deckPaint(kit, 0x86a5a6, 0.86), deckPaint(kit, 0x86a5a6, 0.78)]);
+  await z.kit.pause();
   for (const [w, a0, a1] of [[L.n, r.x0 + 0.3, r.x1 - 0.3], [L.s, r.x0 + 0.3, r.x1 - 0.3], [L.e, 15.5, r.z1 - 0.3]] as const) {
     wallPanels(z, w, a0, a1, 1.0, 2.86, pale, 1.5);
     wallPanels(z, w, a0, a1, 0.1, 0.9, skirt, 1.5);
@@ -42,6 +43,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   wallPanels(z, L.w, r.z0 + 0.3, r.z1 - 0.3, 0.1, 5.8, plate(kit, 0.6, 0.85, 0.85, true), 1.8, 0.04);
   for (const x of [-36.2, -39.6]) ceilingLight(z, x, 14.6, 1.5, 0.3, { lens: f.lensCool, color: 0xc4f2ea, intensity: 3.2, distance: 8, pool: [4.4, 0.16] });
 
+  await z.kit.pause();
   // ---- the four tanks.
   const T = TANKS;
   const glassTop = 4.3;
@@ -50,6 +52,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   slab(group, 2.2, 0.16, 7.5, f.steelDark, T.x - 0.1, 0.08, 16.05, 0.03);
   slab(group, 0.1, 0.02, 7.4, f.amber, T.x + 0.93, 0.165, 16.05, 0.004);
   slab(group, 0.3, 0.012, 7.4, f.black, T.x + 1.25, 0.008, 16.05, 0.003);
+  await z.kit.pause();
   for (let i = 0; i < 30; i++) slab(group, 0.26, 0.014, 0.03, f.steel, T.x + 1.25, 0.013, 12.5 + i * 0.246, 0.002);
   T.z.forEach((zz, i) => {
     const g = new THREE.Group();
@@ -94,6 +97,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
     { zone: r.id, x: T.x + 1.7, y: 2.6, z: 17.8, color: 0x5ff0cc, intensity: 6, distance: 7.5, keep: 5 },
   );
 
+  await z.kit.pause();
   // The water: one picture of light coming down through it, wrapped round all four, drifting; and the
   // bubbles, which are real enough to go round the back.
   const water = waterPicture();
@@ -121,6 +125,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
     const a = (rng() - 0.5) * 2.5;
     return { tank: Math.floor(i / N), a, y: rng() * inside, up: 0.12 + rng() * 0.26, size: 0.007 + rng() ** 2 * 0.026, wander: rng() * 6, rate: 0.6 + rng() * 1.2 };
   });
+  await z.kit.pause();
   for (const mesh of [column, beads, surface]) {
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -128,6 +133,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   }
   kit.animated.add(waterMat).add(beadMat);
 
+  await z.kit.pause();
   // ---- the fans, in a duct along the forward wall: two of them, big as a door.
   const fans: { at: THREE.Vector3; speed: number }[] = [];
   const RAD = 0.84;
@@ -135,6 +141,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   const trunk = wallPoint(L.n, -38.6, 0, 0);
   slab(group, 5.2, 2.3, 0.62, ductDark, -38.6, cy, trunk.z + 0.31, 0.05);
   for (const x of [-41.1, -38.6, -36.1]) slab(group, 0.12, 2.4, 0.7, f.steelDark, x, cy, trunk.z + 0.34, 0.02);
+  await z.kit.pause();
   for (const x of [-39.85, -37.35]) {
     const face = trunk.z + 0.63;
     block(group, new THREE.TorusGeometry(RAD + 0.06, 0.07, 8, 34), f.steel, x, cy, face);
@@ -152,6 +159,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
     }
     slab(group, 0.9, 0.09, 0.012, f.amber, x, cy - RAD - 0.2, face, 0.003);
   }
+  await z.kit.pause();
   // Its near end, which the door looks at: an intake grille behind a bolted frame, and a name.
   const end = -35.99;
   slab(group, 0.05, 1.5, 0.5, f.steelDark, end, 2.05, trunk.z + 0.33, 0.014);
@@ -165,6 +173,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   group.add(handler);
   // Out of the top of it, up, and away over the tanks and down the room.
   for (const x of [-40.4, -36.8]) block(group, piping([V(x, 3.1, trunk.z + 0.32), V(x, 5.1, trunk.z + 0.32), V(x, 5.1, r.z1 - 0.9)], 0.27, 0.5, 14), duct, 0, 0, 0);
+  await z.kit.pause();
   for (const x of [-40.4, -36.8]) for (let zz = r.z0 + 1.4; zz < r.z1 - 1; zz += 1.7) block(group, new THREE.CylinderGeometry(0.3, 0.3, 0.09, 16).rotateX(Math.PI / 2), f.steelDark, x, 5.1, zz);
   bundle(group, kit, [V(r.x0 + 0.4, 5.45, 18.9), V(-41, 5.45, 18.9), V(-37, 5.45, 18.9), V(r.x1 - 0.4, 5.45, 18.9)], [f.wire.B, f.wire.G, f.wire.Y, f.wire.R], 0.026, 0.12);
 
@@ -175,6 +184,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   kit.noMerge.add(blade);
   kit.animated.add(blade.material as THREE.Material);
 
+  await z.kit.pause();
   // ---- the filter panel, on the after wall: cartridges in a rack, and the button.
   const panel = filterPanel(z, sea);
   mount(z, L.s, panel, -38.2, 0, {});
@@ -212,6 +222,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
     beads.instanceMatrix.needsUpdate = true;
   });
 
+  await z.kit.pause();
   // ---- the rest of that wall: air in bottles, water in drums, spares in crates.
   mount(z, L.s, bottleRack(kit, 5, t('life.oxygen'), f.enamel), -35.2, 0, { out: 0.24 });
   stand(z, barrel(kit, sea, f.enamelDim), -41.05, 19.4, 0);
@@ -230,6 +241,7 @@ export async function buildLifeSupport(z: ZoneBuild): Promise<void> {
   mount(z, L.e, board, 17.3, 1.85, { ghost: true, bare: true });
   mount(z, L.s, gauges(z), -40.7, 2.3, { ghost: true, bare: true });
 
+  await z.kit.pause();
   // ---- the plant, on its own shelf in its own light, with its instructions.
   const shelf = wallShelf(kit, 0.95, 0.34);
   const green = plant(kit, 0.62, 0x6d, f.clothRust);

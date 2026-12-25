@@ -6,6 +6,7 @@ import type { StringKey } from '../../content/strings';
 import { ORION } from '../../content/tuning';
 import { gameState } from '../../core/GameState';
 import { InputManager } from '../../core/InputManager';
+import type { Steps } from '../../core/prepare';
 import { RAYCAST_ONLY_LAYER } from '../../player/InteractionSystem';
 import { coachShowing } from '../../ui/CoachMark';
 import type { LevelCard } from '../../ui/LevelCard';
@@ -76,7 +77,7 @@ export class Orion {
   /** Public, like the director, so the tools in tools/ can read them through __DEBUG__. */
   readonly body = new OrionBody();
   readonly gait = new OrionGait(ORION);
-  readonly nav = new OrionNav(ORION, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
+  readonly nav: OrionNav;
   readonly lines = new OrionLines(Math.random, (key) => gameState.setFlag(SAID + key));
   readonly mind: OrionMind;
   readonly card = new OrionCard();
@@ -117,10 +118,16 @@ export class Orion {
   /** How many of the dialogues the mind has begun have had their two notes. */
   private noted = 0;
 
+  static nav(): OrionNav {
+    return new OrionNav(ORION, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
+  }
+
   /**
    * @param away whether the game is somewhere else: not aboard, or between two scenes
+   * @param nav what it finds its way with: some milliseconds of work, for a build to have in a step of its own
    */
-  constructor(scene: ShipInteriorScene, director: WakeDirector, levelCard: LevelCard, away: () => boolean) {
+  constructor(scene: ShipInteriorScene, director: WakeDirector, levelCard: LevelCard, away: () => boolean, nav = Orion.nav()) {
+    this.nav = nav;
     this.scene = scene;
     this.director = director;
     this.levelCard = levelCard;
@@ -142,7 +149,6 @@ export class Orion {
     this.solids = scene.player.colliders.filter(({ box }) => locked.has(box));
     this.nav.settle(scene.player.colliders.filter(({ box }) => !leaves.has(box) && !locked.has(box)));
     this.nav.build(this.solids, this.keepOff);
-    this.warm();
     this.doors = LOCKED_IDS.map((id) => ({ id, collider: scene.ship.doors[id].door.collider, open: false }));
 
     const sights = sightsIn(STATUS_COLUMN, (id) => portalPoint(portal(id)));
@@ -216,13 +222,14 @@ export class Orion {
   /**
    * Reads the deck again, and finds a way to the middle of every room and back. The first of these
    * are many times slower than those after them, while the browser compiles the code for them: they
-   * are had here, behind the loading cover, and not as a door opens or as it first sets off.
+   * are had here, before the ship is first seen, and not as a door opens or as it first sets off.
    */
-  private warm(): void {
+  *warm(): Steps<void> {
     const { nav } = this;
     const way = navPath();
     nav.build(this.solids, this.keepOff);
     for (const id of ZONE_IDS) {
+      yield;
       const x = (ZONES[id].x0 + ZONES[id].x1) / 2;
       const z = (ZONES[id].z0 + ZONES[id].z1) / 2;
       nav.route(PARK.x, PARK.z, x, z, way);

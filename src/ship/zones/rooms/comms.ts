@@ -27,6 +27,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   const slate = plate(kit, 0.85, 0.88, 1.08);
 
   tiles(z, r.x0 + 0.5, r.z0 + 0.5, r.x1 - 0.5, r.z1 - 0.5, 1.75, [deckPaint(kit, 0x7b7f9c, 0.76), deckPaint(kit, 0x7b7f9c, 0.68)]);
+  await z.kit.pause();
   for (const [w, a0, a1] of [[L.n, r.x0 + 0.3, r.x1 - 0.3], [L.s, r.x0 + 0.3, r.x1 - 0.3], [L.e, r.z0 + 0.3, 0.6]] as const) {
     wallPanels(z, w, a0, a1, 1.0, 2.86, slate, 1.5);
     wallPanels(z, w, a0, a1, 0.1, 0.9, night, 1.5);
@@ -36,6 +37,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   wallPanels(z, L.w, r.z0 + 0.3, r.z1 - 0.3, 0.1, 4.8, night, 1.8, 0.04);
   ceilingLight(z, -35.4, 0.6, 0.9, 0.24, { lens: f.lensCool, color: 0xb8c4f0, intensity: 1.9, distance: 6.5, pool: [3.2, 0.1] });
 
+  await z.kit.pause();
   // ---- the radio: three bays wide and most of the way to the ceiling.
   const R = RADIO_RACK;
   const g = new THREE.Group();
@@ -44,6 +46,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   slab(g, W + 0.1, 0.14, 0.86, f.black, 0, 0.07, 0, 0.02);
   slab(g, W, H - 0.14, 0.66, f.greyDark, 0, H / 2 + 0.07, -0.08, 0.03);
   slab(g, W + 0.12, 0.1, 0.8, f.steelDark, 0, H, -0.04, 0.02);
+  await z.kit.pause();
   for (const x of [-W / 2 + 0.03, -0.92, 0.92, W / 2 - 0.03]) slab(g, 0.08, H - 0.12, 0.76, f.steelDark, x, H / 2 + 0.05, -0.02, 0.014);
   const face = 0.255;
   const rng = mulberry32(0xc0335);
@@ -52,6 +55,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   slab(g, 1.54, 1.12, 0.02, f.steelDark, 0, SCOPE, face + 0.105, 0.012);
   const scope = new LivePicture(z, 320, 224, 4, paintScope);
   scope.quad(g, 1.4, 0.98, 0, 0, 320, 224).position.set(0, SCOPE, face + 0.118);
+  await z.kit.pause();
   for (let i = 0; i < 7; i++) {
     const x = -0.66 + i * 0.22;
     drumOf(g, i % 3 ? 0.035 : 0.052, 0.05, i % 3 ? f.steel : f.bright, x, 1.16, face + 0.09, 16).rotation.x = Math.PI / 2;
@@ -65,6 +69,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   title.add(words);
   title.position.set(0, SCOPE + 0.8, face + 0.05);
   g.add(title);
+  await z.kit.pause();
   // Over the name, the loudspeaker: slots in a plate.
   slab(g, 1.7, 0.42, 0.05, f.steelDark, 0, 3.16, face + 0.02, 0.012);
   for (let i = 0; i < 9; i++) slab(g, 1.3, 0.016, 0.012, f.black, 0, 3.02 + i * 0.035, face + 0.046, 0.002);
@@ -102,6 +107,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
       }
     }
   }
+  await z.kit.pause();
   // Patch leads, looped from socket to socket.
   for (const [ax, ay, bx, by, c] of [[-1.55, 2.0, -1.12, 2.4, f.wire.V], [-1.3, 1.9, -1.05, 2.6, f.wire.V], [1.1, 1.15, 1.62, 1.92, f.wire.B], [1.2, 1.2, 1.3, 2.62, f.wire.V], [-1.6, 2.72, -1.2, 1.3, f.wire.Y]] as const) block(g, cable([V(ax, ay, face + 0.07), V(ax, ay - 0.05, face + 0.17), V((ax + bx) / 2, Math.min(ay, by) - 0.24, face + 0.22), V(bx, by - 0.05, face + 0.17), V(bx, by, face + 0.07)], 0.009, 5, 4), c, 0, 0, 0);
   // On the shelf: a key to send with, a pad, a cold mug, and the hook with the headset on it.
@@ -121,6 +127,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   kit.fixtures.push({ zone: r.id, x: r.x0 + 1.9, y: 2.2, z: R.z, color: 0x74f0c8, intensity: 5, distance: 7, keep: 5 });
   onDeck(z, paintedLight(s, 'pool', 5, 5, 0x58e0b4, 0.26), r.x0 + 2.6, R.z, 0, 0.014);
   wash(z, L.w, R.z, 2.4, 6.4, 4.4, 0x46c8a4, 0.24, 0.05);
+  await z.kit.pause();
   // Its cables, up to the ceiling and away to the mast.
   bundle(group, kit, [V(r.x0 + 0.5, 3.55, R.z), V(r.x0 + 0.5, 4.5, R.z), V(r.x0 + 0.5, 4.5, -2.9), V(-35.2, 4.5, -3.0)], [f.wire.V, f.wire.V, f.wire.B, f.rubber], 0.034, 0.02);
 
@@ -133,6 +140,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   // ---- the forward wall: the patch bay; the mast's foot in the corner.
   const patch = new THREE.Group();
   slab(patch, 2.3, 1.42, 0.09, f.steelDark, 0, 0, 0.045, 0.016);
+  await z.kit.pause();
   for (let row = 0; row < 6; row++) {
     slab(patch, 2.16, 0.19, 0.02, row % 2 ? f.black : f.greyDark, 0, 0.52 - row * 0.21, 0.098, 0.005);
     for (let c = 0; c < 20; c++) block(patch, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 8).rotateX(Math.PI / 2), f.brass, -1.0 + c * 0.105, 0.52 - row * 0.21, 0.112);
@@ -151,6 +159,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   patch.add(bay);
   mount(z, L.n, patch, -36.9, 1.92, { ghost: true, bare: true });
   mount(z, L.n, bench(kit, 2.2, 0.5, 0.82, f.grey, { drawers: true }), -36.9, 0, { out: 0.26 });
+  await z.kit.pause();
   const spool = new THREE.Group();
   drumOf(spool, 0.16, 0.025, f.composite, 0, 0.012, 0, 20);
   drumOf(spool, 0.11, 0.15, f.wire.V, 0, 0.1, 0, 20);
@@ -160,6 +169,7 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   z.props.push({ x0: -37.7, x1: -37.4, y0: 0.82, y1: 1.02, z0: r.z0 + 0.2, z1: r.z0 + 0.5 }, { x0: r.x0 + 0.4, x1: -35.2, y0: 4.4, y1: 4.6, z0: -3, z1: R.z });
   mast(z, -34.0, -3.2);
 
+  await z.kit.pause();
   // ---- the after wall: the dish, and what turns it.
   mount(z, L.s, dishConsole(z), -36.4, 0, { out: 0.42 });
   mount(z, L.s, cabinet(kit, 1.2, 2.1, 0.5, f.greyDark, { doors: 2, vents: true, door: f.grey, ajar: 0.5 }), -38.6, 0, { out: 0.26 });

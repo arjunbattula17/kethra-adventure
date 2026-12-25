@@ -78,13 +78,11 @@ anything, including the white-sky beat, without slowing the animation.
   near dust layer the camera trucks through (parallax), then the hull.
 
 ## Loading
-The ship is built behind this scene, in paced pieces (`GameFlow.bootIntro`, `BackgroundPrep`,
-`core/prepare.ts`). The clock runs through that from the first frame: the opening's first five
-seconds are a slow drift and one line of text, which a stalled frame or two does not hurt. Only if
-the build is still going at 5.0 s (`TIMELINE.buildHold`) does the clock wait there, up to
-`SHIP_BUILD_HOLD_MS`. Until D-52 the clock did not start until the build was done and frames had
-been steady for a third of a second: 9.1 s of the same held shot with nothing said, measured on
-the dev PC. The skip is offered from the first frame; one made while the scene is still being
+The ship is built behind this scene, in pieces of a few milliseconds that fit between its frames
+(`GameFlow.bootIntro`, `BackgroundPrep`, `Pacer.pause` in `core/prepare.ts`). The clock runs through
+that from the first frame to the last. Until D-63 the pieces were up to ~200 ms on a desktop, and the
+clock waited at 5.0 s for the build to be done, for up to 8 s: the camera stopped dead there on a
+slower machine. The skip is offered from the first frame; one made while the scene is still being
 uncovered is carried out as soon as that is done (`GameFlow.introEndedEarly`). Whatever is left
 of the ship's preparation when the opening ends finishes behind the handover's loading bar.
 

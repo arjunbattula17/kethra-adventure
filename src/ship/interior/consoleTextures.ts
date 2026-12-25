@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { PlottedCourse } from '../../core/GameState';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import { atOnce, settle } from '../../core/prepare';
+import type { Steps } from '../../core/prepare';
 import { centralNormals } from '../../core/pixelOps';
 import { traceHullPlan } from '../../galaxy/title/shipPlan';
 
@@ -75,7 +77,9 @@ function rm(rough: number, metal: number, alpha = 1): string {
   return `rgba(0,${g},${b},${alpha})`;
 }
 
-export type PlateVariant = 'bone' | 'steel' | 'dark';
+/** In the order the console's kit asks for them (console.ts, createKit). */
+export const PLATE_VARIANTS = ['bone', 'steel', 'dark'] as const;
+export type PlateVariant = (typeof PLATE_VARIANTS)[number];
 
 export interface SurfaceMaps {
   map: THREE.CanvasTexture;
@@ -135,7 +139,10 @@ const plateCache = new Map<PlateVariant, SurfaceMaps>();
  * corner, chipped paint along the seams (bare metal under the paint) and grime pooling at the lower
  * edge and in the seam channels. One canvas tile reads as roughly a 1 m square of hull.
  */
-export function buildPlateMaps(variant: PlateVariant): SurfaceMaps {
+export const buildPlateMaps = (variant: PlateVariant): SurfaceMaps => atOnce(plateMapSteps(variant));
+
+/** The same, in steps for a build that lets frames through. */
+export function* plateMapSteps(variant: PlateVariant): Steps<SurfaceMaps> {
   const cached = plateCache.get(variant);
   if (cached) return cached;
 
@@ -188,6 +195,10 @@ export function buildPlateMaps(variant: PlateVariant): SurfaceMaps {
     a.fillRect(rand() * S, rand() * S, 20 + rand() * 150, 1);
   }
   a.globalAlpha = 1;
+
+  settle(a);
+  settle(o);
+  yield;
 
   // Panel seams: a milled recess with a lit lower/right shoulder, cut into the height field
   // so the groove genuinely self-shadows, and roughened because dirt collects in a channel.
@@ -323,6 +334,8 @@ export function buildPlateMaps(variant: PlateVariant): SurfaceMaps {
     o.fillRect(x, S / 2, wpx, len);
   }
 
+  settle(hgt);
+  yield;
   const maps: SurfaceMaps = {
     map: finish(albedo),
     normalMap: finishData(heightToNormal(height, 2.6)),
@@ -332,7 +345,8 @@ export function buildPlateMaps(variant: PlateVariant): SurfaceMaps {
   return maps;
 }
 
-export type MicroKind = 'composite' | 'anodised' | 'rubber' | 'fabric' | 'polished';
+export const MICRO_KINDS = ['composite', 'anodised', 'polished', 'rubber', 'fabric'] as const;
+export type MicroKind = (typeof MICRO_KINDS)[number];
 
 interface MicroSpec {
   rough: number;
@@ -366,7 +380,10 @@ const microCache = new Map<MicroKind, SurfaceMaps>();
  * rubber from anodised trim from upholstery when a highlight crosses them. Albedo stays white so
  * the material's own `color` drives the hue.
  */
-export function buildMicroMaps(kind: MicroKind): SurfaceMaps {
+export const buildMicroMaps = (kind: MicroKind): SurfaceMaps => atOnce(microMapSteps(kind));
+
+/** The same, in steps for a build that lets frames through. */
+export function* microMapSteps(kind: MicroKind): Steps<SurfaceMaps> {
   const cached = microCache.get(kind);
   if (cached) return cached;
 
@@ -426,6 +443,10 @@ export function buildMicroMaps(kind: MicroKind): SurfaceMaps {
     // Pebbled moulding / pitted rubber.
     const grains = kind === 'rubber' ? 5200 : 3400;
     for (let i = 0; i < grains; i++) {
+      if (i % 1800 === 1799) {
+        settle(hgt);
+        yield;
+      }
       const x = rand() * S;
       const y = rand() * S;
       const r = 0.8 + rand() * (kind === 'rubber' ? 1.8 : 3.2);
@@ -440,6 +461,8 @@ export function buildMicroMaps(kind: MicroKind): SurfaceMaps {
     }
   }
 
+  settle(hgt);
+  yield;
   const maps: SurfaceMaps = {
     map: finish(albedo),
     normalMap: finishData(heightToNormal(height, spec.strength)),

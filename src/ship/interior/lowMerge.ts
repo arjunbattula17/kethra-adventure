@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Steps } from '../../core/prepare';
 import { ZONES, ZONE_IDS } from './shipLayout';
 import type { ZoneId } from './shipLayout';
 import type { ZoneSight } from './zoneSight';
@@ -141,13 +142,23 @@ export class LowMerge {
    *   against them: a deck is drawn from its merged mesh and stays in the scene, hidden, for the ray
    * @param shadows whether shadows are drawn; without them meshes merge whatever their shadow flags
    */
-  constructor(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean) {
+  static *steps(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean): Steps<LowMerge> {
+    const made = new LowMerge();
+    yield* made.build(owners, noMerge, floors, animated, ownLight, shadows);
+    return made;
+  }
+
+  private constructor() {
     this.group.name = 'low-merge';
+  }
+
+  private *build(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean): Steps<void> {
     // Two textures are one where they show the same image the same way, laid out the same.
     const sameTexture = (tex: THREE.Texture): string => [samplingKey(tex), tex.repeat.x, tex.repeat.y, tex.offset.x, tex.offset.y, tex.rotation, tex.center.x, tex.center.y, tex.channel].join('|');
     const shared = new Map<string, THREE.Material>();
     const groups = new Map<string, { mesh: THREE.Mesh; owner: MergeOwner }[]>();
     for (const owner of owners) {
+      yield;
       owner.root.updateWorldMatrix(true, true);
       owner.root.traverse((o) => {
         const mesh = o as THREE.Mesh;
@@ -175,7 +186,7 @@ export class LowMerge {
 
     for (const sources of groups.values()) {
       if (sources.length < 2 && triangles(sources[0].mesh.geometry) <= SPLIT_ABOVE) continue;
-      this.merge(sources);
+      yield* this.merge(sources);
       for (const { mesh } of sources) {
         if (floors.has(mesh)) {
           mesh.visible = false;
@@ -186,17 +197,25 @@ export class LowMerge {
       }
     }
 
-    for (const owner of owners) this.gatherLoose(owner, noMerge, floors);
+    for (const owner of owners) {
+      yield;
+      this.gatherLoose(owner, noMerge, floors);
+    }
     console.log(`[lowMerge] ${this.merged.length} merged meshes of ${this.merged.reduce((sum, merged) => sum + merged.runs.length, 0)} parts; ${this.loose.length} loose things`);
   }
 
   /** One mesh from every source, each baked where it stands, with its triangles listed part by part. */
-  private merge(sources: { mesh: THREE.Mesh; owner: MergeOwner }[]): void {
+  private *merge(sources: { mesh: THREE.Mesh; owner: MergeOwner }[]): Steps<void> {
     const first = sources[0].mesh;
-    const baked = sources.map(({ mesh }) => new THREE.BufferGeometry().copy(mesh.geometry).applyMatrix4(mesh.matrixWorld));
+    const baked: THREE.BufferGeometry[] = [];
+    for (const { mesh } of sources) {
+      yield;
+      baked.push(new THREE.BufferGeometry().copy(mesh.geometry).applyMatrix4(mesh.matrixWorld));
+    }
     const vertexCount = baked.reduce((sum, geo) => sum + geo.getAttribute('position').count, 0);
     const geometry = new THREE.BufferGeometry();
     for (const name of Object.keys(baked[0].attributes)) {
+      yield;
       const like = baked[0].attributes[name] as THREE.BufferAttribute;
       const Typed = like.array.constructor as new (length: number) => THREE.TypedArray;
       const array = new Typed(vertexCount * like.itemSize);
@@ -215,6 +234,7 @@ export class LowMerge {
     let base = 0;
     let at = 0;
     for (let s = 0; s < sources.length; s++) {
+      yield;
       const geo = baked[s];
       const index = geo.getIndex();
       const count = triangles(geo) * 3;

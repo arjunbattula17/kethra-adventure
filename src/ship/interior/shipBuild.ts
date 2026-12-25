@@ -33,7 +33,6 @@ import { buildLifeSupport } from '../zones/rooms/lifeSupport';
 import { buildComms } from '../zones/rooms/comms';
 import { buildDeflectors } from '../zones/rooms/deflectors';
 import { t } from '../../content/strings';
-import type { Pacer } from '../../core/prepare';
 
 /**
  * The ship beyond the Watch Room, built from the layout table (shipLayout.ts): every zone's shell
@@ -78,7 +77,8 @@ export const SHIP_KIT_PIECES = [
   ...new Set([...SHELL_KIT_PIECES, ...TURRET_KIT_PIECES, ...BRIDGE_KIT_PIECES, ...ELECTRICAL_KIT_PIECES, ...COMMONS_KIT_PIECES, ...CARGO_KIT_PIECES, ...ENGINE_KIT_PIECES, ...CORE_KIT_PIECES, ...HALL_KIT_PIECES, ...MED_KIT_PIECES]),
 ];
 
-export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight'>, floorLedMats: THREE.MeshStandardMaterial[], pacer?: Pacer): Promise<Ship> {
+export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight' | 'pause'>, floorLedMats: THREE.MeshStandardMaterial[]): Promise<Ship> {
+  const { pause } = sets;
   const kit = await buildShipKit(sets, floorLedMats);
   const zones = {} as Record<BuiltZone, ZoneBuild>;
   for (const id of ZONE_IDS) if (id !== 'watch') zones[id] = startZone(ZONES[id], kit);
@@ -123,7 +123,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   for (const id of ids) {
     await builders[id](zones[id]);
     if (things) things[id] = countThings(zones[id]);
-    await pacer?.tick();
+    await pause();
   }
 
   // What stands in each opening. A plain frame goes into the zone on its high side (the Watch
@@ -133,12 +133,14 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   const doorGroups = {} as Record<LockedId, THREE.Group>;
   const boxes = {} as Record<LockedId, HotwireBox>;
   for (const p of PORTALS) {
+    await pause();
     if (p.kind === 'auto') {
       buildAutoFrame(zones[p.low as BuiltZone], p, -1);
       buildAutoFrame(zones[p.high as BuiltZone], p, 1);
     } else if (p.kind === 'open' && p.low !== 'watch') buildFrame(zones[p.high as BuiltZone], p);
   }
   for (const id of LOCKED_IDS) {
+    await pause();
     const p = portal(id);
     const boxZone = zones[(p.box!.side === 'high' ? p.high : p.low) as BuiltZone];
     const bridgeDoor = id === 'bridge';
@@ -148,14 +150,14 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     boxes[id] = built.box;
   }
   const autos = new AutoDoors(kit, colliders);
-  await pacer?.tick();
+  await pause();
 
   // Batched without regard to shadows: the ship's one shadow-casting light covers the Watch Room
   // alone (lighting.ts), so out here a mesh's shadow flags only split what would merge, and on the
   // tiers that draw shadows that doubled every zone's draw calls (docs/PERF_LOG.md, 2026-12-08).
   for (const id of ids) {
     await finishZone(zones[id], false);
-    await pacer?.tick();
+    await pause();
   }
   for (const id of LOCKED_IDS) await batchGroup(doorGroups[id], kit, false);
   forgetStencils();

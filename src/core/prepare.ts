@@ -22,6 +22,8 @@ import { hasQuickLights, isLit, setQuickLights } from './shaderPatches';
  */
 export interface Pace {
   sliceMs: number;
+  /** The same for a scene's build (Pacer.pause), which keeps only the processor busy; `sliceMs` if not given. */
+  buildMs?: number;
   uploadBytes: number;
   programsInFlight: number;
 }
@@ -41,7 +43,7 @@ export const PACE = {
   /** Behind a loading screen: finish soon, but let the loading screen's own animation keep moving. */
   loading: { sliceMs: 40, uploadBytes: 24 * MB, programsInFlight: COMPILE_THREADS },
   /** While a cinematic plays: stay inside a 60 fps frame. */
-  playing: { sliceMs: 5, uploadBytes: 4 * MB, programsInFlight: COMPILE_THREADS },
+  playing: { sliceMs: 5, buildMs: 8, uploadBytes: 4 * MB, programsInFlight: COMPILE_THREADS },
   /** In the background of a room being played (Engine.upgradeQuickLights): one program at a time. On an
    * Intel UHD laptop three at a time made 93-103 frames over 40 ms in the Wren's first 40 s, one at a
    * time 26-44, for an upgrade 2-5 s longer (docs/perf/up-*). */
@@ -96,6 +98,17 @@ export class Pacer {
     await this.breathe();
   }
 
+  /**
+   * Yields once this frame's share of a build is used up: for painting and geometry, which ask nothing
+   * of the GPU. So unlike `tick` it does not wait for the GPU to finish the frame on screen first, which
+   * on graphics that are only just keeping up would let the build work every other frame.
+   */
+  pause = async (): Promise<void> => {
+    if (performance.now() - this.sliceStart < (this.pace.buildMs ?? this.pace.sliceMs)) return;
+    await yieldToBrowser();
+    this.sliceStart = performance.now();
+  };
+
   /** Always yields: for work that is about to be long regardless of what's left of the slice. */
   async breathe(): Promise<void> {
     const gl = this.gl;
@@ -114,6 +127,34 @@ export class Pacer {
     this.queued = 0;
     this.sliceStart = performance.now();
   }
+}
+
+/** Painting (or any long work) written as a generator: it yields wherever a frame may be let through. */
+export type Steps<T> = Generator<void, T>;
+
+/** Runs all of it now. */
+export function atOnce<T>(steps: Steps<T>): T {
+  for (;;) {
+    const { done, value } = steps.next();
+    if (done) return value;
+  }
+}
+
+/** Runs it with a pause between its steps (Pacer.pause, or a build's own). */
+export async function inSteps<T>(steps: Steps<T>, pause: () => Promise<void>): Promise<T> {
+  for (;;) {
+    const { done, value } = steps.next();
+    await pause();
+    if (done) return value;
+  }
+}
+
+/**
+ * Paints what has been drawn on a canvas so far. The browser only notes drawing down, and paints all of
+ * it when the pixels are next wanted: thousands of strokes then cost one long read at the end.
+ */
+export function settle(c: CanvasRenderingContext2D): void {
+  c.getImageData(0, 0, 1, 1);
 }
 
 type ProgramHandle = { isReady(): boolean };

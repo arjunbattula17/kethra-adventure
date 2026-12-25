@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import { atOnce, settle } from '../../core/prepare';
+import type { Steps } from '../../core/prepare';
 import { memoTexture } from '../../core/memoTexture';
 import { centralNormalsFromBytes } from '../../core/pixelOps';
 
@@ -127,7 +129,10 @@ export interface PlateOptions {
  * relief. Wear is placed where use puts it — chipping starts at plate edges and rivets, grime
  * pools in the seams and runs downward out of them, scratches follow the working direction.
  */
-export function buildPlateMaps(o: PlateOptions): PlateMaps {
+export const buildPlateMaps = (o: PlateOptions): PlateMaps => atOnce(plateMapSteps(o));
+
+/** The same, in steps for a build that lets frames through. */
+export function* plateMapSteps(o: PlateOptions): Steps<PlateMaps> {
   const size = o.res ?? 512;
   const rnd = rng(o.seed);
   const alb = surface(size, size);
@@ -197,6 +202,10 @@ export function buildPlateMaps(o: PlateOptions): PlateMaps {
     }
   }
 
+  settle(alb);
+  settle(rgh);
+  yield;
+
   // Seams. Groove in relief, grime line in colour, rough line in specular, with a proud lip on
   // the upper side of every horizontal run where the plate above laps over.
   const seamLine = (x0: number, y0: number, x1: number, y1: number, horizontal: boolean): void => {
@@ -258,6 +267,10 @@ export function buildPlateMaps(o: PlateOptions): PlateMaps {
     }
   }
 
+  settle(alb);
+  settle(hgt);
+  yield;
+
   // Edge chipping. Paint fails at the plate borders and around fasteners first, never in the
   // middle of a panel — so every chip is seeded on a seam or a rivet and eats inward.
   const chipCount = Math.round(chip * 190);
@@ -315,6 +328,9 @@ export function buildPlateMaps(o: PlateOptions): PlateMaps {
     rgh.beginPath(); rgh.moveTo(x, y); rgh.lineTo(ex, ey); rgh.stroke();
   }
 
+  for (const c of [alb, rgh, hgt]) settle(c);
+  yield;
+
   // Grime pooling *in* the seams, and running down out of them — not a uniform tint.
   const poolCount = Math.round(grime * 44);
   for (let i = 0; i < poolCount; i++) {
@@ -361,7 +377,10 @@ export function buildPlateMaps(o: PlateOptions): PlateMaps {
     rgh.fillRect(x, y, wid, len);
   }
 
+  settle(rgh);
+  yield;
   speckle(rgh, rnd, 16);
+  yield;
 
   return {
     map: finishTiled(alb),

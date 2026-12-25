@@ -34,6 +34,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   glazed(z, r.x0, seat.z - DOME.halfMouth, xc, seat.z - DOME.halfCentre, DOME.sill, DOME.top, H);
   glazed(z, xc, seat.z - DOME.halfCentre, xc, seat.z + DOME.halfCentre, DOME.sill, DOME.top, H);
   glazed(z, xc, seat.z + DOME.halfCentre, r.x0, seat.z + DOME.halfMouth, DOME.sill, DOME.top, H);
+  await z.kit.pause();
   // The dome's own deck and roof, outside the room's rectangle.
   block(group, metricBox(DOME.depth + 0.3, 0.2, DOME.halfMouth * 2, [2, 2]), m.recess, r.x0 - (DOME.depth + 0.3) / 2, -0.1, seat.z).castShadow = false;
   block(group, metricBox(DOME.depth + 0.3, 0.15, DOME.halfMouth * 2, [2, 2]), m.recess, r.x0 - (DOME.depth + 0.3) / 2, H + 0.075, seat.z);
@@ -50,6 +51,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   ring.renderOrder = 1;
   group.add(ring);
 
+  await z.kit.pause();
   // The base's own +Z is straight ahead out of the glass: a quarter turn puts that on -X.
   const base = new THREE.Group();
   base.name = 'flight-seat';
@@ -64,6 +66,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   block(base, metricBox(0.62, 0.05, 0.06, [1, 1]), m.rail, 0, 0.86, 0.6);
   for (const side of [-1, 1]) block(base, new THREE.CylinderGeometry(0.024, 0.024, 0.2, 10), dark, side * 0.28, 0.95, 0.6);
 
+  await z.kit.pause();
   // The proximity screen, on a post inboard of the seat, facing the room: red, and pulsing while
   // the ship is still among the rocks.
   const post = new THREE.Group();
@@ -103,6 +106,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
     if (warning) warn.material.emissiveIntensity = 0.75 + 0.35 * Math.sin(elapsed * 4.2);
   });
 
+  await z.kit.pause();
   // Dressing: a wall computer, a chest and a crate, cables on the deck, rails either side of the
   // ring, signs.
   await Promise.all([
@@ -116,6 +120,7 @@ export async function buildTurretBay(z: ZoneBuild): Promise<TurretBay> {
   colliders.push(box3(r.x1 - 0.8, 0, r.z0 + 1.8, r.x1, 1.6, r.z0 + 2.6), box3(r.x1 - 2.4, 0, r.z1 - 0.9, r.x1 - 0.1, 1.1, r.z1));
   extinguisher(z, r.x1, r.z0 + 0.6, -1, 0);
   stencil(group, t('sign.flight.manual'), 1.8, xc + 0.13, DOME.top + 0.45, seat.z, Math.PI / 2);
+  await z.kit.pause();
   // Over the bank the thrusters run on (dressing.ts).
   stencil(group, t('sign.flight.thrusters'), 1.4, r.x1 - 0.112, 3.7, 8.21, -Math.PI / 2);
 

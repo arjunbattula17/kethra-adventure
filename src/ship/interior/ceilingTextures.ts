@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import { settle } from '../../core/prepare';
+import type { Steps } from '../../core/prepare';
 import { sobelNormals } from '../../core/pixelOps';
 
 /**
@@ -243,7 +245,7 @@ export function buildCeilingPlateRoughness(): THREE.CanvasTexture {
 }
 
 /** Height-derived normals for the plate: seam grooves, proud rivets, panel dents and scratches. */
-export function buildCeilingPlateNormal(): THREE.CanvasTexture {
+export function* ceilingPlateNormalSteps(): Steps<THREE.CanvasTexture> {
   if (plateNormal) return plateNormal;
   const S = PLATE_S;
   const { canvas, g } = canvas2d(S, S);
@@ -281,6 +283,8 @@ export function buildCeilingPlateNormal(): THREE.CanvasTexture {
     });
   }
 
+  settle(g);
+  yield;
   plateNormal = heightToNormal(canvas, 2.6);
   return plateNormal;
 }

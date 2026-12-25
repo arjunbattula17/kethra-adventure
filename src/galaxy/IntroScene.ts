@@ -73,12 +73,6 @@ const readSeconds = (key: StringKey) => 2 + 0.28 * wordCount(t(key));
 
 /** Every beat in one place, in seconds on the scene clock. Retune here, not in the logic. */
 const TIMELINE = {
-  /**
-   * The clock goes no further than this while the Wren is still being built behind the scene (see
-   * holdOpening): up to here the shot is the ship under way, a slow drift with one line of text, and
-   * a stalled frame is hard to see. The white sky must not come on stalled frames.
-   */
-  buildHold: 5.0,
   /** The star's light and our side's fill find the running ship. */
   rim: { at: 0, dur: 1.6 },
   beaconPeriod: 2.4,
@@ -326,10 +320,8 @@ export class IntroScene implements GameScene {
   private nextCue = 0;
   private onWhite = false;
 
-  /** Scene clock; held at TIMELINE.buildHold while the interior is still building (see update()). */
+  /** Scene clock. The Wren's rooms are built behind the scene meanwhile (GameFlow.bootIntro), in pieces that fit between its frames. */
   private elapsed = 0;
-  /** The ship's own clock, for its exhaust and its drift: it runs on while the scene's is held. */
-  private flown = 0;
   /** How far the coughs have shoved her so far. */
   private shoved = 0;
   private started = false;
@@ -587,29 +579,7 @@ export class IntroScene implements GameScene {
     this.cues = cues.sort((a, b) => a.at - b.at);
   }
 
-  /**
-   * Keeps the clock from passing TIMELINE.buildHold until `ready` settles, for at most `capMs`.
-   * GameFlow builds the Wren's geometry and paints its textures meanwhile: that work comes in pieces
-   * of up to ~200 ms, which the opening's slow drift hides and its later beats would not.
-   */
-  holdOpening(ready: Promise<unknown>, capMs: number): void {
-    let held = true;
-    const release = () => {
-      held = false;
-    };
-    ready.then(release, release);
-    const until = performance.now() + capMs;
-    this.openingHeld = () => held && performance.now() < until;
-  }
-
-  private openingHeld: () => boolean = () => false;
-
   update(dt: number): void {
-    // The interior builds behind this scene (see holdOpening), in pieces that stall a frame now and
-    // then. The opening plays through that: its first seconds are a slow drift and one line of
-    // text. Only if the build is still going at TIMELINE.buildHold does the clock wait there. It
-    // used to wait on the first frame for the whole build and then for steady frames, 5 to 9 s of
-    // the same shot with nothing said.
     if (!this.musicStarted) {
       this.musicStarted = true;
       Music.play('opening');
@@ -620,10 +590,9 @@ export class IntroScene implements GameScene {
       this.skip.show();
     }
 
-    this.elapsed = this.openingHeld() ? Math.min(this.elapsed + dt, TIMELINE.buildHold) : this.elapsed + dt;
+    this.elapsed += dt;
     const t = this.elapsed;
 
-    this.flown += dt;
     const ship = this.ship.group;
     ship.position.x += DRIFT_PER_SECOND * dt;
     ship.rotation.z += dt * 0.0015;
@@ -698,7 +667,7 @@ export class IntroScene implements GameScene {
       const p = since - offset;
       if (p >= 0 && p < ENGINE_PULSE) thrust = glow = peak * (1 - p / ENGINE_PULSE);
     }
-    this.ship.update(this.flown, thrust, 1 - underWay(t));
+    this.ship.update(t, thrust, 1 - underWay(t));
     // Coughing, the chambers throw what they have on the stern about them.
     u.uPower.value *= glow * (since >= 0 ? 2.5 : 1);
 
@@ -788,7 +757,7 @@ export class IntroScene implements GameScene {
     // It opens until it is lost in its own light, and is gone before the sky changes round it.
     lens.level = this.changed(t) ? 0.62 * smooth(range(t, w.at + 1.6, w.at + 4.2)) : (0.9 + 0.5 * breath) * (1 + 0.5 * smooth(range(t, w.at, w.at + 0.2))) * (1 - smooth(range(t, w.at + 0.2, w.at + 0.5)));
     this.scene.updateMatrixWorld();
-    lens.update(camera, dt, this.flown);
+    lens.update(camera, dt, t);
     lens.setDust(0.5 + 0.7 * dead);
 
     screen.blend(LOOK.running, 1);

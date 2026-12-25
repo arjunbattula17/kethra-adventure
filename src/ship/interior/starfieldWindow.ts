@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { applyPbr } from '../../core/TextureLibrary';
 import { mulberry32 } from '../../core/rng';
 import { buildHazardStripeTexture, buildStencilPlacardTexture } from '../ShipTextures';
+import { inSteps } from '../../core/prepare';
 import type { InteriorCtx } from './ctx';
 import { addGrimeOverlay } from './ctx';
 import {
@@ -14,7 +15,7 @@ import {
   buildLedBankTexture,
   buildNebulaWispTexture,
   buildOpenBayTexture,
-  buildPlateMaps,
+  plateMapSteps,
   buildSillReadoutTexture,
   buildSpaceBackdropTexture,
 } from './starfieldWindowTextures';
@@ -144,7 +145,7 @@ function slab(
   return m;
 }
 
-export function buildStarfieldWindow(ctx: InteriorCtx): void {
+export async function buildStarfieldWindow(ctx: InteriorCtx): Promise<void> {
   // materials
   // Cool grey steel throughout. The bulkhead behind this assembly is the room's warm worn
   // band, so the bay is what carries the brief's wall-steel values into the -Z end of the room.
@@ -155,13 +156,13 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
 
   // Painted hull plate — the largest area of the bay, and the value the p95 measurement is
   // reading. Baked a full stop below the old flat 0x7c858f so the highlights stop clipping.
-  const paintMaps = buildPlateMaps({
+  const paintMaps = await inSteps(plateMapSteps({
     seed: 0x51a3, res: 512,
     base: [0x67, 0x6f, 0x79], under: [0x4b, 0x46, 0x3f],
     cols: 3, rows: 2, rivets: true,
     chip: 0.8, grime: 0.75, scratch: 170, streaks: 14,
     roughBase: 148, roughWorn: 222,
-  });
+  }), ctx.pause);
   for (const t of [paintMaps.map, paintMaps.roughnessMap, paintMaps.normalMap]) t.repeat.set(0.5, 0.5);
   const steelMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 1, metalness: 0.16,
@@ -169,6 +170,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   });
   steelMat.normalScale.set(0.9, 0.9);
 
+  await ctx.pause();
   // Bare machined steel: the proud front noses and end caps, the one family that is genuinely
   // conductive. Downloaded PBR set rather than a second procedural one, so the grain reads as a
   // different fabrication process from the painted plate beside it.
@@ -179,13 +181,13 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   steelNoseMat.normalScale.set(0.7, 0.7);
 
   // Dark structural stock — mullion webs, housings, the shutter body. Brushed along its length.
-  const darkMaps = buildPlateMaps({
+  const darkMaps = await inSteps(plateMapSteps({
     seed: 0x9a17, res: 512,
     base: [0x36, 0x3b, 0x43], under: [0x62, 0x5c, 0x50],
     cols: 2, rows: 2, rivets: false,
     chip: 0.55, grime: 0.6, scratch: 130, streaks: 8,
     roughBase: 118, roughWorn: 196, brushed: true,
-  });
+  }), ctx.pause);
   for (const t of [darkMaps.map, darkMaps.roughnessMap, darkMaps.normalMap]) t.repeat.set(0.7, 0.7);
   const steelDarkMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 1, metalness: 0.66,
@@ -200,16 +202,17 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   });
   steelDarkMat.normalScale.set(0.7, 0.7);
 
+  await ctx.pause();
   // Cast, primered, never top-coated: the recess returns and the vent wells. Uniformly very
   // rough and almost non-metallic, so it stays matte exactly where the polished nose beside it
   // is throwing a highlight. Lifted off near-black — the reference has no dead shadows.
-  const recessMaps = buildPlateMaps({
+  const recessMaps = await inSteps(plateMapSteps({
     seed: 0x27bd, res: 512,
     base: [0x43, 0x48, 0x50], under: [0x52, 0x46, 0x38],
     cols: 2, rows: 3, rivets: false,
     chip: 0.55, grime: 0.72, scratch: 50, streaks: 16,
     roughBase: 224, roughWorn: 248,
-  });
+  }), ctx.pause);
   for (const t of [recessMaps.map, recessMaps.roughnessMap, recessMaps.normalMap]) t.repeat.set(0.8, 0.8);
   const recessMat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 1, metalness: 0.07,
@@ -218,6 +221,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   });
   recessMat.normalScale.set(1.1, 1.1);
 
+  await ctx.pause();
   // Polished fasteners: the only fully conductive, tight-roughness surface in the bay.
   const boltMat = new THREE.MeshStandardMaterial({
     color: 0x8e959e, roughness: 0.29, metalness: 1,
@@ -245,6 +249,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     emissive: 0x0e1013, emissiveIntensity: 0.25,
   });
 
+  await ctx.pause();
   // Round 6: p95 measured a stop under the reference (0.537 vs 0.710) once the pane itself
   // stopped being blown to white — these self-lit accents are what earns that stop back, since
   // exposure isn't ours to touch. ~15-20% over their prior intensity, not a re-blow of anything.
@@ -264,6 +269,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     roughnessMap: paintMaps.roughnessMap,
   });
 
+  await ctx.pause();
   // soft occlusion decals
   // The key light is a single 1024 orthographic map covering the whole 9x12 room, so it cannot
   // resolve the 2-5 cm creases where these forms meet. These decals put the darkening there by
@@ -298,6 +304,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     ctx.scene.add(m);
   }
 
+  await ctx.pause();
   // exterior view stack
   // Every layer is oversized 12% past the aperture: at the off-axis review vantage a
   // plane sized exactly to the opening falls a little short of it in screen space (each layer
@@ -333,6 +340,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     parallax.push({ tex, rate });
   }
 
+  await ctx.pause();
   // Light falling off into the depth of the recess: the view is darkest where the reveal walls
   // shade it, which is what sells the aperture as a metre-thick opening rather than a print.
   ao('frame', 0.7, APER_W, APER_H, 0, APER_CY, WALL_Z + 0.2);
@@ -370,6 +378,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   glassTint.renderOrder = 3;
   ctx.scene.add(glassTint);
 
+  await ctx.pause();
   // bolts (accumulated, then one instanced draw call)
   const boltXforms: THREE.Matrix4[] = [];
   const boltQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
@@ -383,6 +392,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     for (let i = 0; i < n; i++) bolt(x0 + dx * i, y0 + dy * i, z);
   }
 
+  await ctx.pause();
   // The repeated slat groups — shutter ribs, reveal stiffeners, jamb louvres, apron louvres —
   // are all the same rolled steel rib at different scales, so they go through one instanced
   // batch instead of ~60 individual draw calls.
@@ -396,6 +406,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     slatXforms.push(new THREE.Matrix4().compose(slatPos, noRot, slatScale));
   }
 
+  await ctx.pause();
   // aperture reveal
   // The recess walls. From the off-axis review vantage these returns are most of what sells
   // the window as a metre-thick armoured opening rather than a picture hung on the bulkhead.
@@ -425,6 +436,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     ctx.scene.add(cove);
   }
 
+  await ctx.pause();
   // Extruded rubber gasket bedding the pane — matte black against the polished nose, and the
   // dark line that gives the aperture a hard edge instead of a soft fade into the frame.
   slab(ctx, gasketMat, APER_W + 0.1, 0.05, 0.09, 0, APER_T + 0.025, FRONT_Z - 0.06);
@@ -459,6 +471,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   boltRow(-3.0, TRANSOM_Y + 0.055, FRONT_Z - 0.015, 0.5, 0, 13);
   ao('radial', 0.45, APER_W, 0.5, 0, TRANSOM_Y, FRONT_Z - 0.082);
 
+  await ctx.pause();
   // Corner braces cutting each aperture corner, bolted at both ends.
   for (const sx of [-1, 1] as const) {
     for (const sy of [-1, 1] as const) {
@@ -476,6 +489,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // stepped surround
   // Each side is three slabs of decreasing depth so the frame has a chamfered profile rather
   // than one square edge — the front nose reads as a distinct highlight band at grazing angles.
@@ -494,6 +508,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   ao('bottom', 0.62, FRAME_HW * 2, 0.4, 0, APER_T + 0.2, FRONT_Z + 0.006);
   ao('top', 0.4, FRAME_HW * 2 - 0.3, 0.3, 0, LINTEL_T - 0.15, FRONT_Z - 0.005);
 
+  await ctx.pause();
   // Sill: pushed further into the room than the lintel, the way a real sill carries a ledge.
   slab(ctx, steelMat, FRAME_HW * 2, sillH, 0.2, 0, sillCY, WALL_Z + 0.1);
   slab(ctx, steelMat, FRAME_HW * 2 - 0.16, sillH - 0.06, 0.24, 0, sillCY, WALL_Z + 0.32);
@@ -520,6 +535,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
       FRONT_Z + 0.004, s * Math.PI / 2);
   }
 
+  await ctx.pause();
   // retracted blast shutter
   // The big secondary form above the lintel: housing, ribbed body, end caps, an actuator
   // cylinder down each jamb and a hydraulic line feeding it. This is the layer that breaks
@@ -573,6 +589,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     ao('radial', 0.5, 0.42, 1.5, s * ACT_X, 2.4, FRONT_Z + 0.002);
   }
 
+  await ctx.pause();
   // jamb hardware
   const ledGeo = new THREE.PlaneGeometry(0.4, 0.6);
   const placardTex = buildStencilPlacardTexture('V-04', 'FWD VIEWPORT');
@@ -665,6 +682,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // port jamb: access panel left hanging open
   // The reference's own weakness is that it is perfectly mirror-symmetric. This is the loudest
   // break: one plate off its seat, a dark cavity, a colour-coded loom and two breakers.
@@ -707,6 +725,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   loom.castShadow = true;
   ctx.scene.add(loom);
 
+  await ctx.pause();
   // starboard sill: clip-on work lamp
   // The critic's note on the reference was that its light is uniformly ambient with nothing
   // pooling. This is the answer: a practical the crew clamped on, throwing a hard warm pool
@@ -748,6 +767,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   ctx.scene.add(lamp.target);
   ctx.scene.add(lamp);
 
+  await ctx.pause();
   // sill instruments, kick strip, practical
   // Cool inserts angled up out of the ledge, breaking the bottom of the pane with a foreground
   // layer the way the reference stacks readouts in front of its display bank.
@@ -770,6 +790,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     bolt(x + 0.31, APER_B - 0.02, FRONT_Z + 0.102);
   }
 
+  await ctx.pause();
   // Hazard kick strip on the sill nose, and a warm practical tucked underneath it washing the
   // deck — warm and cool stay separated by fixture, meeting only at the edge of their pools.
   const kick = slab(ctx, hazardMat, FRAME_HW * 2 - 0.32, 0.13, 0.04, 0, 1.13 * (5 / 4), FRONT_Z + 0.085);
@@ -790,6 +811,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   }
   ao('radial', 0.6, 0.86, 0.68, patchX, patchY - 0.02, FRONT_Z - 0.088);
 
+  await ctx.pause();
   // apron carrying the bay to the deck
   // Without this, the raw bulkhead below the sill reads as a large warm rust band directly
   // under the room's coolest element. The apron keeps the whole -Z end in grey steel.
@@ -813,6 +835,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   ao('bottom', 0.8, FRAME_HW * 2, 0.34, 0, 0.17, WALL_Z + 0.222);
   ao('top', 0.55, FRAME_HW * 2, 0.5, 0, 0.012, WALL_Z + 0.35, 0, -Math.PI / 2);
 
+  await ctx.pause();
   // localised wear
   // Drips under the sill and under each actuator gland only — corrosion where fluid actually
   // runs, rather than a uniform tint over the frame.
@@ -831,6 +854,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     ctx.scene.add(dripB);
   }
 
+  await ctx.pause();
   // starboard corner service run
   // The bay's own material pass stops dead at the jamb (x = FRAME_HW = 5.6); the side wall it runs
   // into, and the ceiling above it, belong to a different module and
@@ -851,6 +875,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   const CORNER_Z1 = -5.4;                // stops well behind the -5.15 walkway limit
   const CORNER_MIDZ = (CORNER_Z0 + CORNER_Z1) / 2;
 
+  await ctx.pause();
   // Ceiling duct: a short leg off the shutter housing turning to run toward the player, ribbed
   // with real cross-section rings — relief a grazing light can actually catch — rather than a
   // texture standing in for geometry.
@@ -889,6 +914,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   ductPlacard.rotation.y = -Math.PI / 2;
   ctx.scene.add(ductPlacard);
 
+  await ctx.pause();
   // Equipment stack climbing the neighbour wall from the deck to the duct — the round-5 target.
   // The single thin panel that used to sit here measured as one flat plate beside the dense,
   // busy console on the left: the exact "right third comparatively flat" gap the critic named.
@@ -1064,6 +1090,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   cornerDrip.renderOrder = 2;
   ctx.scene.add(cornerDrip);
 
+  await ctx.pause();
   // Grime laid straight onto the neighbour's own wall and ceiling planes. The wall run is kept
   // under the wall body's top edge (y = 3.021) because the shell steps back above it; the ceiling
   // run sits 0.02 below the slab's underside (y = 4.88) — at 4.9 it was inside the 0.12 slab and
@@ -1081,6 +1108,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
     0.32,
   );
 
+  await ctx.pause();
   // instanced batches
   const slats = new THREE.InstancedMesh(UNIT_BOX, slatMat, slatXforms.length);
   for (let i = 0; i < slatXforms.length; i++) slats.setMatrixAt(i, slatXforms[i]);
@@ -1099,6 +1127,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   bolts.castShadow = true;
   ctx.scene.add(bolts);
 
+  await ctx.pause();
   // light
   const paneLight = new THREE.PointLight(0x6fd0ea, 1.2, 7.5, 2);
   paneLight.position.set(0, 2.5 * (5 / 4), -4.9 * (4 / 3));
@@ -1114,6 +1143,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   shutterFill.position.set(0, shutterY - 0.1, FRONT_Z + 0.3);
   ctx.scene.add(shutterFill);
 
+  await ctx.pause();
   // hull-exterior starfield
   // The scene rotates whatever is registered here about Y, so this cloud is a spherical shell
   // centred on the room: rotation stays a no-op on its silhouette and it can never swing
@@ -1137,6 +1167,7 @@ export function buildStarfieldWindow(ctx: InteriorCtx): void {
   ctx.setStarfield(starfield);
   ctx.scene.add(starfield);
 
+  await ctx.pause();
   // animation
   // Each exterior layer drifts at its own rate; the difference between them is the parallax
   // cue that keeps the pane from reading as wallpaper.

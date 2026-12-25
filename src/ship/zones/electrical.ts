@@ -58,6 +58,7 @@ export async function buildElectrical(z: ZoneBuild): Promise<RelinkTerminal> {
   const frontN = r.z0 + SKIN + ROW.depth;
   const frontS = r.z1 - SKIN - ROW.depth;
   colliders.push(box3(west, 0, r.z0, rowEnd, ROW.top + 0.05, frontN + 0.05), box3(west, 0, frontS - 0.05, rowEnd, ROW.top + 0.05, r.z1));
+  await z.kit.pause();
   // The burnt cabinet's door stands open into the room.
   const burntX = rowMid - ROW.length / 2 + BURNT + 0.5;
   colliders.push(box3(burntX - 0.48, 0, frontN, burntX + 0.12, ROW.top, frontN + 0.78));
@@ -82,6 +83,7 @@ export async function buildElectrical(z: ZoneBuild): Promise<RelinkTerminal> {
   stencil(group, t('sign.elec.hazard'), 1.5, tx, 1.25, tz + 0.812, 0);
   colliders.push(box3(rowEnd, 0, r.z0, r.x1, 1.9, tz + 0.9));
 
+  await z.kit.pause();
   // Spares, in the other corner, and the fire point by the doorway.
   await place(group, 'Prop_Chest', tx, 0, r.z1 - SKIN - 0.4, Math.PI);
   colliders.push(box3(rowEnd, 0, r.z1 - SKIN - 0.8, r.x1, 0.75, r.z1));
@@ -107,6 +109,7 @@ export async function buildElectrical(z: ZoneBuild): Promise<RelinkTerminal> {
     for (const zz of [trayN, trayS]) pipe(group, dark, new THREE.Vector3(x, ROW.top, zz), new THREE.Vector3(x, TRAY.y, zz), 0.03);
   }
 
+  await z.kit.pause();
   // Under the deck the same runs lie in channels with tread covers: one before each row, one along the board.
   const chanN = frontN + 0.55;
   const chanS = frontS - 0.55;

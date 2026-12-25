@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import { atOnce, settle } from '../../core/prepare';
+import type { Steps } from '../../core/prepare';
 import { memoTexture } from '../../core/memoTexture';
 import { centralNormals } from '../../core/pixelOps';
 
@@ -541,7 +543,10 @@ const surfaceCache = new Map<string, SurfaceSet>();
  * roughness variation and almost no relief, brushed steel has near-zero albedo variation but
  * strong directional roughness streaks, rubber is uniformly matte with heavy fine relief.
  */
-export function buildSurfaceSet(kind: SurfaceKind, repeat = 3): SurfaceSet {
+export const buildSurfaceSet = (kind: SurfaceKind, repeat = 3): SurfaceSet => atOnce(surfaceSetSteps(kind, repeat));
+
+/** The same, in steps for a build that lets frames through. */
+export function* surfaceSetSteps(kind: SurfaceKind, repeat = 3): Steps<SurfaceSet> {
   const rng = mulberry32(0x6103 ^ hashStr(kind));
   const key = `${kind}|${repeat}`;
   const hit = surfaceCache.get(key);
@@ -725,6 +730,8 @@ export function buildSurfaceSet(kind: SurfaceKind, repeat = 3): SurfaceSet {
     }
   }
 
+  for (const c of [ac, rc, hc]) settle(c);
+  yield;
   const mapTex = finishData(albedo, repeat);
   mapTex.colorSpace = THREE.SRGBColorSpace;
   const set: SurfaceSet = {
@@ -733,6 +740,7 @@ export function buildSurfaceSet(kind: SurfaceKind, repeat = 3): SurfaceSet {
     normalMap: finishData(normalFromHeight(height, normalStrength), repeat),
     normalScale,
   };
+  yield;
   surfaceCache.set(key, set);
   return set;
 }

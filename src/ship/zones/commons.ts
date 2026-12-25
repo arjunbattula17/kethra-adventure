@@ -128,14 +128,22 @@ export async function buildCommons(z: ZoneBuild): Promise<{ column: StatusColumn
     cloth: new THREE.MeshStandardMaterial({ color: 0x2f4a63, roughness: 0.95, metalness: 0 }),
     coffee: new THREE.MeshStandardMaterial({ color: 0x1a0f08, roughness: 0.15, metalness: 0 }),
   };
+  const { pause } = z.kit;
   const column = statusColumn(z);
+  await pause();
   messTables(z, loose);
+  await pause();
   galley(z, loose);
+  await pause();
   await lockers(z, loose);
+  await pause();
   noticeCorner(z, loose);
   signs(z);
+  await pause();
   overhead(z);
-  dressCommons(z);
+  await pause();
+  await dressCommons(z);
+  await pause();
   // In a chunk of its own, fetched here behind the ship's loading cover: not part of the first download.
   const { buildArcadeCabinet } = await import('./arcadeCabinet');
   const arcade = buildArcadeCabinet(z);

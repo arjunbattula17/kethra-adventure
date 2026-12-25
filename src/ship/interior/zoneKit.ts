@@ -75,6 +75,8 @@ export interface ShipKit {
   noMerge: Set<THREE.Object3D>;
   animated: Set<THREE.Material>;
   ownLight: Set<object>;
+  /** Waited on between the pieces of a zone, so a frame gets through (ctx.ts, pause). */
+  pause: () => Promise<void>;
   fixtures: Fixture[];
   /** What follows the ship's lamps up and down with its power by itself: called with 0 to 1 of full (power.ts, follow). */
   withLamps: ((level: number) => void)[];
@@ -203,7 +205,7 @@ export function countThings(z: ZoneBuild): number {
 export const box3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): THREE.Box3 =>
   new THREE.Box3(new THREE.Vector3(Math.min(x0, x1), y0, Math.min(z0, z1)), new THREE.Vector3(Math.max(x0, x1), y1, Math.max(z0, z1)));
 
-export async function buildShipKit(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight'>, floorLedMats: THREE.MeshStandardMaterial[]): Promise<ShipKit> {
+export async function buildShipKit(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ownLight' | 'pause'>, floorLedMats: THREE.MeshStandardMaterial[]): Promise<ShipKit> {
   const m = await shipMaterials();
   const rough = buildGrungeRoughTexture();
   const dark = new THREE.MeshStandardMaterial({ color: 0x22262b, roughness: 0.7, metalness: 0.35, roughnessMap: rough });
@@ -292,7 +294,7 @@ export async function batchGroup(group: THREE.Group, kit: ShipKit, shadows: bool
     if (!mesh.isMesh) return;
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(zoneBolt) : zoneBolt(mesh.material);
   });
-  await batchStaticGeometry({ scene: group, noMerge: kit.noMerge, animatedMaterials: kit.animated }, undefined, { shadows, surfaces: true });
+  await batchStaticGeometry({ scene: group, noMerge: kit.noMerge, animatedMaterials: kit.animated }, kit.pause, { shadows, surfaces: true });
   group.traverse((o) => {
     if (!(o as THREE.Mesh).isMesh || kit.noMerge.has(o)) return;
     o.updateMatrix();

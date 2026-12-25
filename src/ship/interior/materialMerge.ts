@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import { settle } from '../../core/prepare';
+import type { Steps } from '../../core/prepare';
 import { glowRole } from './power';
 
 /**
@@ -215,12 +217,12 @@ const TINT_FIELDS = ['color', 'opacity'] as const;
  * batch sits at the origin, so that order was arbitrary before too): on the Wren's big screens, a
  * faint brightening under the bezel glint.
  */
-export function atlasCanvasMaterials(
+export function* atlasCanvasMaterials(
   meshes: THREE.Mesh[],
   animated: Set<THREE.Material>,
   noMerge: Set<THREE.Object3D>,
   looseFields: (mesh: THREE.Mesh) => readonly string[] = () => [],
-): number {
+): Steps<number> {
   const groups = new Map<string, THREE.Mesh[]>();
   for (const mesh of meshes) {
     if (noMerge.has(mesh) || (mesh as THREE.InstancedMesh).isInstancedMesh || Array.isArray(mesh.material)) continue;
@@ -230,6 +232,7 @@ export function atlasCanvasMaterials(
     if (em && em.image !== mat.map!.image) continue;
     if (OTHER_SLOTS.some((s) => (mat as unknown as Record<string, unknown>)[s])) continue;
     if (!uvsInUnitRange(mesh.geometry)) continue;
+    yield;
     const loose = looseFields(mesh);
     const key = signatureWithout(mat, new Set(['map', 'emissiveMap', ...loose])) + `|cs:${mat.map!.colorSpace}|em:${!!em}|${loose.join(',')}`;
     const list = groups.get(key);
@@ -270,6 +273,8 @@ export function atlasCanvasMaterials(
       tex.colorSpace = first.map!.colorSpace;
       tex.anisotropy = Math.max(...group.map((m) => (m.material as Mat).map!.anisotropy));
       pages.push(tex);
+      settle(g);
+      yield;
     }
     // One material per page and per set of loose-field values, a copy of the first mesh's own.
     const pageMats = new Map<string, Mat>();
@@ -313,7 +318,7 @@ function drawKey(mesh: THREE.Mesh, shadows: boolean): string {
 }
 
 /** Returns how many meshes were moved onto shared tint materials. */
-export function mergeTints(meshes: THREE.Mesh[], animated: Set<THREE.Material>, noMerge: Set<THREE.Object3D>, shadows = true): number {
+export function* mergeTints(meshes: THREE.Mesh[], animated: Set<THREE.Material>, noMerge: Set<THREE.Object3D>, shadows = true): Steps<number> {
   const groups = new Map<string, THREE.Mesh[]>();
   const signature = signatures(new Set(['color', 'opacity']));
   for (const mesh of meshes) {
@@ -337,6 +342,7 @@ export function mergeTints(meshes: THREE.Mesh[], animated: Set<THREE.Material>, 
     shared.vertexColors = true;
     shared.name = `${first.name || 'tinted'}-tints`;
     for (const mesh of group) {
+      yield;
       const mat = mesh.material as Mat;
       const geo = copyBuffers(mesh.geometry);
       const n = geo.getAttribute('position').count;
@@ -431,7 +437,7 @@ export function writeSurfaceAttributes(geo: THREE.BufferGeometry, mat: THREE.Mes
  * patch scales every part's glow by the same factor. An instanced mesh takes the attributes on its
  * base geometry. Returns how many meshes were moved onto shared materials.
  */
-export function mergeSurfaces(meshes: THREE.Mesh[], animated: Set<THREE.Material>, noMerge: Set<THREE.Object3D>, shadows = true): number {
+export function* mergeSurfaces(meshes: THREE.Mesh[], animated: Set<THREE.Material>, noMerge: Set<THREE.Object3D>, shadows = true): Steps<number> {
   const groups = new Map<string, THREE.Mesh[]>();
   const signature = signatures(new Set(SURFACE_FIELDS));
   for (const mesh of meshes) {
@@ -461,6 +467,7 @@ export function mergeSurfaces(meshes: THREE.Mesh[], animated: Set<THREE.Material
     readSurfaceAttributes(shared, glowScale);
     surfaceRoles.set(shared, glowRole(first) ?? 'none');
     for (const mesh of group) {
+      yield;
       const mat = mesh.material as THREE.MeshStandardMaterial;
       const geo = copyBuffers(mesh.geometry);
       writeSurfaceAttributes(geo, mat);

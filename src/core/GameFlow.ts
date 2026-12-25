@@ -5,7 +5,7 @@ import { gameState } from './GameState';
 import { SaveSystem } from './SaveSystem';
 import { mark, timedAsync } from './perfMarks';
 import { BackgroundPrep } from './BackgroundPrep';
-import { PACE } from './prepare';
+import { inSteps, PACE } from './prepare';
 import { beatFromSave, LEVEL_STARTS, levelOf } from '../ship/wake/beats';
 import type { Beat } from '../ship/wake/beats';
 import { WakeDirector } from '../ship/wake/WakeDirector';
@@ -27,21 +27,12 @@ import type { EndingId } from '../ship/wake/performance';
 import { coachShowing } from '../ui/CoachMark';
 import { PanelManager } from '../ui/PanelManager';
 import { PauseMenu } from '../ui/PauseMenu';
+import { GuideTrail } from '../ui/GuideTrail';
 import { LevelCard } from '../ui/LevelCard';
 import type { LevelCardEvent } from '../ui/LevelCard';
 import { ZoneBeds } from '../audio/zoneBeds';
 import { EngineSounds } from '../audio/engineSound';
 import { LevelsReached } from './LevelsReached';
-
-/**
- * Longest the intro's opening shot holds for the Wren's build (IntroScene.holdOpening). The redesigned
- * ship's build takes ~7 s behind the intro on an Intel UHD laptop (~2 s on the team's desktop), and its
- * largest pieces (the star window, the console, the walls, the merge: 0.45-0.75 s each) came after a 4 s
- * hold, on the moving cinematic, as frames of 0.5-1.2 s (docs/PERF_LOG.md, 2026-12-06). A still frame
- * hides them; a slow machine now holds the quiet shot a little longer instead. On a slow connection or a
- * very slow processor the intro still starts at the cap, and the rest shows as the odd dropped frame.
- */
-const SHIP_BUILD_HOLD_MS = 8000;
 
 /** A scene's preparation stages, each with its share of the loading bar and what the bar says. */
 const STAGES = {
@@ -262,25 +253,18 @@ export class GameFlow {
       else void this.go('ship', () => this.wakeAboard());
     };
     // The intro goes up first: one hull, two starfields and a handful of programs, about a second
-    // behind the loading bar. The Wren then prepares itself while the intro plays. Its build (geometry
-    // and painted textures, in pieces of up to ~200 ms) runs under the opening's first, slow seconds
-    // (IntroScene.holdOpening keeps the clock from its later beats until it is done); its GPU work
-    // (programs, uploads, first draws) is paced to stay inside the intro's frames (prepare.ts). The last time this overlapped the intro, all of the Wren's
-    // programs were compiled at once and froze it for ~11 s; that is what the pacing prevents
-    // (docs/PERF_LOG.md, 2026-09-28). Whatever is left when the intro ends finishes behind the
-    // handover's loading bar.
+    // behind the loading bar. The Wren then prepares itself while the intro plays: its build (geometry
+    // and painted textures) in pieces of a few milliseconds that fit between the intro's frames
+    // (Pacer.pause), then its GPU work (programs, uploads, first draws), paced to stay inside them too
+    // (prepare.ts). The first time this overlapped the intro, all of the Wren's programs were compiled at
+    // once and froze it for ~11 s; that is what the pacing prevents (docs/PERF_LOG.md, 2026-09-28).
+    // Whatever is left when the intro ends finishes behind the handover's loading bar.
     void UIManager.fadeToBlack();
     await this.engine.setScene(() => intro, { onProgress: stagedProgress('Starting the engines') });
-    // The hold is in place before the first frame: the build starts only once the reveal below has
-    // finished (its wipe is animated on the page's own thread).
-    let buildDone!: () => void;
-    intro.holdOpening(new Promise<void>((resolve) => (buildDone = resolve)), SHIP_BUILD_HOLD_MS);
     this.engine.start();
     mark('intro:uncovered');
     await UIManager.fadeFromBlack();
-    const prep = new BackgroundPrep(this.engine, this.newShip(), PACE.playing);
-    this.shipPrep = prep;
-    void prep.built.then(buildDone);
+    this.shipPrep = new BackgroundPrep(this.engine, this.newShip(), PACE.playing);
     return true;
   }
 
@@ -326,8 +310,10 @@ export class GameFlow {
    */
   private newShip(): ShipInteriorScene {
     const scene = new ShipInteriorScene();
-    scene.onBuilt = async () => {
+    scene.onBuilt = async (pause) => {
       this.leaveShip();
+      const trailNav = GuideTrail.nav();
+      await pause();
       this.director = new WakeDirector(scene, {
         onHelm: () => void this.go('outro', () => this.pullOut()),
         onFlight: (line) =>
@@ -336,7 +322,7 @@ export class GameFlow {
             // (boot.ts, blur): during the change of scene there was none to open.
             if (flying && !document.hasFocus()) PauseMenu.request();
           }),
-      });
+      }, trailNav);
       this.levelCard = new LevelCard();
       const beds = new ZoneBeds();
       this.beds = beds;
@@ -346,8 +332,14 @@ export class GameFlow {
         beds.update(scene.sight.here, scene.power.stage === 'full', dt);
         engines.update(scene.camera, scene.sight.here);
       });
+      await pause();
       await this.director.prepare();
-      this.orion = new Orion(scene, this.director, this.levelCard, () => this.state !== 'ship' || this.busy);
+      await pause();
+      const orionNav = Orion.nav();
+      await pause();
+      const orion = new Orion(scene, this.director, this.levelCard, () => this.state !== 'ship' || this.busy, orionNav);
+      this.orion = orion;
+      await inSteps(orion.warm(), pause);
     };
     return scene;
   }

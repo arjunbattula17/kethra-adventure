@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import type { Steps } from '../../core/prepare';
 import type { InteriorCtx } from './ctx';
 import { ROOM_W, ROOM_D, addGrimeOverlay } from './ctx';
 import { placeKitPiece, preloadKit, KIT_TILE } from './kit';
 import {
   buildWallPlateSet,
+  paintWallPlatesAhead,
   buildGrungeRoughTexture,
   buildUpperAOTexture,
   buildLowerDirtTexture,
@@ -212,6 +214,18 @@ function addWallDecal(
  */
 /** The kit pieces the walls are assembled from (also fetched early, from the title screen). */
 export const WALL_KIT_PIECES = [WALL_BODY, WALL_TOP, CORNER_BODY, CORNER_TOP, 'Column_Astra'];
+
+/** The two plate sets the wall panels wear (groundKitMaterial): painted ahead of the walls, in steps. */
+export function* wallPaintSteps(): Steps<void> {
+  yield* paintWallPlatesAhead('painted', 4, 3);
+  yield;
+  yield* paintWallPlatesAhead('dark', 2, 2);
+  // The rest of what the walls and the aft wall wear, each painted once and then only copied.
+  for (const paint of [buildGrungeRoughTexture, buildChevronTexture, buildUpperAOTexture, buildLowerDirtTexture, buildScuffTexture, buildDripTexture]) {
+    yield;
+    paint().dispose();
+  }
+}
 
 export async function buildWalls(ctx: InteriorCtx): Promise<void> {
   await preloadKit(WALL_KIT_PIECES);

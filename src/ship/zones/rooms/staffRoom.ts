@@ -28,6 +28,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   const cream = finish(0xb8a98c, 0.82);
   const warm = plate(kit, 2.3, 1.75, 1.25);
 
+  await z.kit.pause();
   // ---- boards underfoot, run toward the window, and a wainscot of the same.
   planks(z, r.x0 + 0.5, r.z0 + 0.5, r.x1 - 0.2, r.z1 - 0.5, wood, 0x57af);
   for (const [w, a0, a1] of [[L.n, r.x0 + 0.3, r.x1 - 0.3], [L.s, r.x0 + 0.3, r.x1 - 0.3], [L.w, r.z0 + 0.3, 15.65], [L.w, 18.35, r.z1 - 0.3]] as const) {
@@ -41,6 +42,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
 
   // ---- the window: two uprights, a wide sill to lean on, and the rail in front of it.
   const inner = r.x1 - 0.11;
+  await z.kit.pause();
   for (const zz of [15.75, 18.25]) slab(group, 0.12, PANE.top - PANE.sill, 0.1, f.steelDark, r.x1 - 0.06, (PANE.top + PANE.sill) / 2, zz, 0.02);
   slab(group, 0.34, 0.06, PANE.z1 - PANE.z0, woodDark, inner - 0.1, PANE.sill + 0.05, 17, 0.016);
   slab(group, 0.08, 0.12, PANE.z1 - PANE.z0, woodDark, inner - 0.02, PANE.top + 0.05, 17, 0.016);
@@ -53,6 +55,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   }
   solid(z, rx - 0.06, PANE.z0, r.x1, PANE.z1, 1.1);
   z.props.push({ x0: rx - 0.05, x1: rx + 0.05, y0: 0, y1: 1, z0: PANE.z0 + 0.2, z1: PANE.z1 - 0.2 });
+  await z.kit.pause();
   // A string of little lamps looped along the head of it.
   const hooks = Array.from({ length: 7 }, (_, i) => V(inner - 0.05, PANE.top - 0.06, PANE.z0 + 0.15 + (i * (PANE.z1 - PANE.z0 - 0.3)) / 6));
   const swag: THREE.Vector3[] = [];
@@ -68,6 +71,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
     }
   });
 
+  await z.kit.pause();
   // ---- the sofa, on a rug, and what is round it.
   const rug = [finish(0x7d3f29, 0.98), finish(0xa88a5c, 0.98), f.navy];
   slab(group, 4.5, 0.014, 5.0, rug[0], 7.1, 0.013, 17, 0.004);
@@ -82,6 +86,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   const low = lowTable(z, woodDark);
   stand(z, low, 7.72, 17, Math.PI / 2);
   stand(z, armchair(z), 7.65, 14.0, 0.95);
+  await z.kit.pause();
   const lamp = new THREE.Group();
   drumOf(lamp, 0.17, 0.03, f.steelDark, 0, 0.015, 0, 18);
   block(lamp, piping([V(0, 0.02, 0), V(0, 1.72, 0), V(0.3, 1.9, 0)], 0.014, 0.3, 8), f.brass, 0, 0, 0);
@@ -90,6 +95,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   stand(z, lamp, 6.62, 13.2, -0.55, { bare: true });
   onDeck(z, paintedLight(s, 'pool', 2.6, 2.6, 0xffb868, 0.4), 7.1, 13.6, 0, 0.024);
 
+  await z.kit.pause();
   // ---- the kitchenette, along the forward wall.
   mount(z, L.n, kitchenette(z, cream, woodDark), 1.05, 0);
   mount(z, L.n, stripLamp(kit, 2.6, f.lensWarm), 1.05, 1.68, { ghost: true, bare: true, out: 0.05 });
@@ -119,6 +125,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
     { zone: r.id, x: 7.0, y: 1.75, z: 13.6, color: 0xffb96e, intensity: 2.6, distance: 5 },
   );
 
+  await z.kit.pause();
   // ---- the after wall: whose turn it is, books, a guitar in its case.
   const turns = new THREE.Group();
   slab(turns, 1.6, 1.12, 0.035, f.steel, 0, 0, 0.018, 0.012);
@@ -126,6 +133,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   board.position.z = 0.0365;
   turns.add(board);
   slab(turns, 1.3, 0.03, 0.07, f.steel, 0, -0.57, 0.04, 0.008);
+  await z.kit.pause();
   for (const [x, mat] of [[-0.3, f.wire.B], [-0.12, f.wire.R], [0.08, f.wire.G]] as const) block(turns, bar(V(x, -0.545, 0.05), V(x + 0.12, -0.545, 0.05), 0.009, 8), mat, 0, 0, 0);
   mount(z, L.s, turns, 0.95, 1.82, { ghost: true, bare: true });
   mount(z, L.s, books(z, woodDark), 4.75, 0);
@@ -134,6 +142,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   stand(z, plant(kit, 0.95, 0x2b, f.teal), 9.35, 21.5, 1.4);
   onWall(z, L.s, paintedLight(s, 'cone', 3, 2, 0xffc27a, 0.26), 4.75, 2.0, 0.06);
 
+  await z.kit.pause();
   // ---- the crew, by the window.
   const crew = new THREE.Group();
   slab(crew, 1.62, 1.16, 0.05, woodDark, 0, 0, 0.025, 0.016);
@@ -147,6 +156,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
   mount(z, L.n, picture, 8.75, 2.54, { ghost: true, bare: true });
   onWall(z, L.n, paintedLight(s, 'cone', 2, 1.5, 0xffc27a, 0.34), 8.75, 1.86, 0.06);
 
+  await z.kit.pause();
   // ---- by the door: coats, boots, a shelf of odds and ends.
   const pegs = new THREE.Group();
   slab(pegs, 1.7, 0.12, 0.04, woodDark, 0, 0, 0.02, 0.01);
@@ -157,6 +167,7 @@ export async function buildStaffRoom(z: ZoneBuild): Promise<void> {
     for (const side of [-1, 1]) slab(pegs, 0.1, len * 0.72, 0.11, mat, x + side * 0.19, -len * 0.42, 0.1, 0.04).rotation.z = side * 0.06;
   }
   mount(z, L.w, pegs, 13.9, 1.86, { ghost: true, bare: true });
+  await z.kit.pause();
   const boots = new THREE.Group();
   for (const [x, mat] of [[-0.5, f.compositeDark], [-0.36, f.compositeDark], [0.05, f.black], [0.19, f.black]] as const) {
     slab(boots, 0.11, 0.26, 0.13, mat, x, 0.15, 0.1, 0.03);

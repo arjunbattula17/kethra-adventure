@@ -33,6 +33,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   const night = plate(kit, 0.6, 0.78, 1.05, true);
 
   tiles(z, r.x0 + 0.5, r.z0 + 0.5, r.x1 - 0.5, r.z1 - 0.5, 1.75, [deckPaint(kit, 0x7892b4, 0.8), deckPaint(kit, 0x7892b4, 0.72)]);
+  await z.kit.pause();
   for (const [w, a0, a1] of [[L.w, r.z0 + 0.3, r.z1 - 0.3], [L.e, r.z0 + 0.3, r.z1 - 0.3], [L.n, -9.8, r.x1 - 0.3]] as const) {
     wallPanels(z, w, a0, a1, 1.0, 2.86, steel, 1.5);
     wallPanels(z, w, a0, a1, 0.1, 0.9, night, 1.5);
@@ -41,6 +42,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   wallPanels(z, L.s, r.x0 + 0.3, r.x1 - 0.3, 0.1, 5.8, night, 1.6, 0.05);
   ceilingLight(z, -10, 6.0, 1.2, 0.28, { lens: f.lensCool, color: 0xb4d0ff, intensity: 2.6, distance: 7, pool: [3.4, 0.12] });
 
+  await z.kit.pause();
   // ---- the emitter: a fixed cradle, and the ring that turns in it.
   const E = { ...EMITTER, y: 2.75 };
   const R = E.radius;
@@ -78,6 +80,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   kit.animated.add(material);
   kit.ownLight.add(material);
 
+  await z.kit.pause();
   // The field: a skin of light across it, rippling; two layers that turn against each other.
   const skin = new THREE.MeshBasicMaterial({ map: s.lightMat.map, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
   const field = new THREE.Mesh(fieldShape(z, R - 0.2), skin);
@@ -99,6 +102,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   name.rotation.y = Math.PI;
   g.add(name);
 
+  await z.kit.pause();
   // Trunks as thick as an arm, out of the plinth and down through the deck.
   for (const side of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
@@ -110,6 +114,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
 
   // ---- the rail in front of it, and the deck painted to say why.
   const rz = 7.55;
+  await z.kit.pause();
   for (const y of [1.02, 0.56]) block(group, bar(V(-12.35, y, rz), V(-8.35, y, rz), y > 1 ? 0.028 : 0.018, 10), y > 1 ? f.amber : f.steel, 0, 0, 0);
   for (let i = 0; i <= 4; i++) {
     const x = -12.35 + i;
@@ -132,6 +137,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   band.renderOrder = 1;
   group.add(band);
 
+  await z.kit.pause();
   // ---- the banks, down the starboard wall: five of them, each with its charge up the front.
   const x0 = r.x1 - 0.1;
   const BANK = { z: [5.15, 6.05, 6.95, 7.85, 8.75], h: 2.6, bar: 1.5 };
@@ -154,6 +160,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   block(group, bar(V(x0 - 0.08, BANK.h + 0.62, 4.6), V(x0 - 0.08, BANK.h + 0.62, 9.9), 0.05, 10), f.copper, 0, 0, 0);
   block(group, piping([V(x0 - 0.08, BANK.h + 0.62, 9.9), V(x0 - 0.08, BANK.h + 1.3, 9.9), V(E.x + 1.4, BANK.h + 1.9, 9.6)], 0.06, 0.2, 10), f.copper, 0, 0, 0);
   mount(z, L.e, titled(z, t('deflect.banks'), 2.3), 6.95, 3.66, { ghost: true, bare: true });
+  await z.kit.pause();
   // The charge itself: one lit column in each, as tall as it is full.
   const column = new Fused().add(new THREE.BoxGeometry(0.02, 1, 0.2).translate(0, 0.5, 0), f.ledBlue).geometry();
   const charge = fusedMaterial();
@@ -166,6 +173,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   kit.animated.add(charge.material);
   kit.ownLight.add(charge.material);
 
+  await z.kit.pause();
   // The panel they answer to, at the end of the row by the door.
   const panel = new THREE.Group();
   slab(panel, 0.62, 0.92, 0.12, f.steelDark, 0, 0, 0.06, 0.02);
@@ -175,11 +183,13 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   const push = lettering(s, t('deflect.push'), 0.036, { opacity: 0.95, plain: true });
   push.position.set(0, -0.17, 0.1225);
   panel.add(push);
+  await z.kit.pause();
   for (let i = 0; i < 5; i++) slab(panel, 0.05, 0.02, 0.012, i < 3 ? f.ledGreen : f.ledAmber, -0.16 + i * 0.08, -0.28, 0.124, 0.003);
   mount(z, L.n, panel, -8.6, 1.42, { ghost: true, bare: true });
   mount(z, L.n, stripLamp(kit, 0.6, f.lensWarm), -8.6, 2.16, { ghost: true, bare: true });
   onWall(z, L.n, paintedLight(s, 'cone', 1.2, 1.4, 0xffd29a, 0.32), -8.6, 1.5, 0.05);
 
+  await z.kit.pause();
   // ---- the hull grid, on the port wall.
   const grid = new THREE.Group();
   slab(grid, 2.5, 1.66, 0.09, f.steelDark, 0, 0, 0.045, 0.02);
@@ -191,6 +201,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   wash(z, L.w, 6.9, 1.9, 3.6, 2.6, 0x4fa0ff, 0.24, 0.1);
   // Work left under it.
   const tools = cart(kit, f.red, 0.74, 0.46);
+  await z.kit.pause();
   for (const [x, zz, len, mat] of [[-0.18, -0.1, 0.26, f.bright], [-0.06, -0.02, 0.22, f.steel], [0.1, 0.06, 0.3, f.bright]] as const) block(tools, bar(V(x, 0.832, zz), V(x + len * 0.8, 0.832, zz + len * 0.3), 0.012, 6), mat, 0, 0, 0);
   slab(tools, 0.2, 0.12, 0.14, f.black, 0.2, 0.88, -0.1, 0.02);
   slab(tools, 0.44, 0.16, 0.26, f.olive, -0.06, 0.32, 0, 0.02);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { InteriorCtx } from './ctx';
 import { atlasCanvasMaterials, copyBuffers, mergeSurfaces, mergeTints, shareTiledTextures, surfaceLooseFields, surfaceRoles } from './materialMerge';
-import type { Pacer } from '../../core/prepare';
+import { inSteps } from '../../core/prepare';
 
 /**
  * Collapses draw calls for the room's static geometry. Six rounds of "increase prop density" left
@@ -35,12 +35,16 @@ import type { Pacer } from '../../core/prepare';
  * way, so anything not present on every member is dropped — a merged batch could not have used it
  * consistently regardless.
  */
-function normalizeForMerge(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry[] {
+async function normalizeForMerge(geometries: THREE.BufferGeometry[], pause: () => Promise<void>): Promise<THREE.BufferGeometry[]> {
   let out = geometries;
 
   const indexed = geometries.filter((g) => g.index !== null).length;
   if (indexed > 0 && indexed < geometries.length) {
-    out = out.map((g) => (g.index !== null ? g.toNonIndexed() : g));
+    out = [];
+    for (const g of geometries) {
+      await pause();
+      out.push(g.index !== null ? g.toNonIndexed() : g);
+    }
   }
 
   let common: string[] = Object.keys(out[0].attributes);
@@ -97,13 +101,15 @@ export type BatchCtx = Pick<InteriorCtx, 'noMerge' | 'animatedMaterials'> & {
 
 function shareIdenticalMaterials(ctx: BatchCtx, meshes: THREE.Mesh[]): number {
   const canonical = new Map<string, THREE.Material>();
+  const signatures = new Map<THREE.Material, string | null>();
   let replaced = 0;
   for (const mesh of meshes) {
     if (Array.isArray(mesh.material)) continue;
     const mat = mesh.material;
     if (mat.transparent && mat.side === THREE.DoubleSide) mat.forceSinglePass = true;
     if (ctx.animatedMaterials.has(mat)) continue;
-    const sig = materialSignature(mat);
+    let sig = signatures.get(mat);
+    if (sig === undefined) signatures.set(mat, (sig = materialSignature(mat)));
     if (sig === null) continue;
     const first = canonical.get(sig);
     if (!first) canonical.set(sig, mat);
@@ -145,17 +151,17 @@ export interface BatchOptions {
 }
 
 /**
- * With a pacer, the merge yields between batches, for a scene built while another is moving on screen
- * (the Anchorage, during the docking cruise): the Wren's merge is 230-300 ms in one piece on an Intel
- * UHD laptop.
+ * `pause` (Pacer.pause) is waited on between meshes, for a scene built while another is moving on screen:
+ * the Watch Room's merge is 230-300 ms in one piece on an Intel UHD laptop, and the opening plays over it.
  */
-export async function batchStaticGeometry(ctx: BatchCtx, pacer?: Pacer, opts: BatchOptions = {}): Promise<void> {
+export async function batchStaticGeometry(ctx: BatchCtx, pause: () => Promise<void> = async () => {}, opts: BatchOptions = {}): Promise<void> {
   const shadows = opts.shadows ?? true;
   // `?nobatch=1` leaves every source mesh as its own scene node, which is what tools/interior-audit
   // .mjs needs: a merged batch's bounding box is the union of every mesh sharing that material, so
   // per-object overlap/containment checks are meaningless against the batched scene.
   if (new URLSearchParams(location.search).has('nobatch')) return;
 
+  await pause();
   const allMeshes: THREE.Mesh[] = [];
   const instanced: THREE.InstancedMesh[] = [];
   ctx.scene.traverse((o) => {
@@ -169,14 +175,14 @@ export async function batchStaticGeometry(ctx: BatchCtx, pacer?: Pacer, opts: Ba
     }
     if ((o as THREE.Mesh).isMesh) allMeshes.push(o as THREE.Mesh);
   });
+  await pause();
   const retiled = shareTiledTextures(allMeshes, ctx.animatedMaterials, ctx.noMerge);
+  await pause();
   const shared = shareIdenticalMaterials(ctx, [...allMeshes, ...instanced]);
-  await pacer?.tick();
-  const atlased = atlasCanvasMaterials(allMeshes, ctx.animatedMaterials, ctx.noMerge, opts.surfaces ? surfaceLooseFields : undefined);
-  await pacer?.tick();
-  const surfaced = opts.surfaces ? mergeSurfaces([...allMeshes, ...instanced], ctx.animatedMaterials, ctx.noMerge, shadows) : 0;
-  const tinted = mergeTints(allMeshes, ctx.animatedMaterials, ctx.noMerge, shadows);
-  await pacer?.tick();
+  await pause();
+  const atlased = await inSteps(atlasCanvasMaterials(allMeshes, ctx.animatedMaterials, ctx.noMerge, opts.surfaces ? surfaceLooseFields : undefined), pause);
+  const surfaced = opts.surfaces ? await inSteps(mergeSurfaces([...allMeshes, ...instanced], ctx.animatedMaterials, ctx.noMerge, shadows), pause) : 0;
+  const tinted = await inSteps(mergeTints(allMeshes, ctx.animatedMaterials, ctx.noMerge, shadows), pause);
 
   // Multiple original meshes can already share one geometry object (a hoisted `const someGeo = new
   // THREE.PlaneGeometry(...)` reused across many `new THREE.Mesh(someGeo, ...)` calls). Track total
@@ -218,10 +224,10 @@ export async function batchStaticGeometry(ctx: BatchCtx, pacer?: Pacer, opts: Ba
   let removed = 0;
   for (const group of groups.values()) {
     if (group.length < 2) continue;
-    await pacer?.tick();
 
     const baked: THREE.BufferGeometry[] = [];
     for (const m of group) {
+      await pause();
       if ((m as THREE.InstancedMesh).isInstancedMesh) {
         baked.push(...expandInstances(m as THREE.InstancedMesh));
         continue;
@@ -232,7 +238,8 @@ export async function batchStaticGeometry(ctx: BatchCtx, pacer?: Pacer, opts: Ba
       baked.push(g);
     }
 
-    const normalized = normalizeForMerge(baked);
+    const normalized = await normalizeForMerge(baked, pause);
+    await pause();
     const result = mergeGeometries(normalized, false);
     for (const g of baked) g.dispose(); // the temporary baked clones, not the originals
     for (const g of normalized) if (!baked.includes(g)) g.dispose(); // toNonIndexed() copies

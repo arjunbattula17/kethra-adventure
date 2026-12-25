@@ -26,6 +26,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   const T = CHART_TABLE;
 
   tiles(z, r.x0 + 0.5, r.z0 + 0.5, r.x1 - 0.5, r.z1 - 0.5, 1.8, [deckPaint(kit, 0x8295ad, 0.86), deckPaint(kit, 0x8295ad, 0.78)]);
+  await z.kit.pause();
   for (const [w, a0, a1] of [[L.n, r.x0 + 0.3, r.x1 - 0.3], [L.s, r.x0 + 0.3, r.x1 - 0.3], [L.e, r.z0 + 0.3, r.z1 - 0.3], [L.w, 27.4, r.z1 - 0.3], [L.w, r.z0 + 0.3, 24.6]] as const) {
     wallPanels(z, w, a0, a1, 1.0, 2.86, slate, 1.5);
     wallRun(z, w, a0, a1, 0.93, 0.08, 0.06, wood);
@@ -33,6 +34,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   }
   for (const [x, zz] of [[1.2, 23.6], [8.6, 30.4]] as const) ceilingLight(z, x, zz, 1.1, 0.26, { lens: f.lensCool, color: 0xb9d2f4, intensity: 2.2, distance: 7, pool: [3.6, 0.12] });
 
+  await z.kit.pause();
   // ---- the chart table, and round it a compass let into the floor.
   const g = new THREE.Group();
   drumOf(g, 1.02, 0.1, f.black, 0, 0.05, 0, 36);
@@ -47,6 +49,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   drumOf(g, 1.12, 0.02, f.black, 0, 0.842, 0, 44);
   block(g, arcSlab(1.05, 1.08, 0, Math.PI * 2 - 0.001, 0.85, 0.858, 44), f.ledCyan, 0, 0, 0);
   block(g, arcSlab(0.5, 0.515, 0, Math.PI * 2 - 0.001, 0.85, 0.856, 36), f.ledCyan, 0, 0, 0);
+  await z.kit.pause();
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
     const mark = slab(g, i % 4 ? 0.04 : 0.09, 0.006, 0.008, i % 4 ? f.grey : f.amber, Math.cos(a) * 1.17, 0.8385, Math.sin(a) * 1.17, 0.001);
@@ -58,6 +61,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
     eye.rotation.set(Math.sin(a) * -0.5, 0, Math.cos(a) * 0.5);
     drumOf(g, 0.03, 0.012, f.ledCyan, Math.cos(a) * 0.915, 0.898, Math.sin(a) * 0.915, 12);
   }
+  await z.kit.pause();
   // Laid down on the rim: dividers, a rule, a pencil.
   for (const lean of [-0.12, 0.12]) block(g, bar(V(-1.14, 0.852, 0.42), V(-1.0 + lean * 0.4, 0.852, 0.62 + lean), 0.006, 6), f.brass, 0, 0, 0);
   slab(g, 0.05, 0.006, 0.34, f.clothSand, -1.12, 0.845, -0.34, 0.001).rotation.y = -0.32;
@@ -70,6 +74,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
     tick.rotation.y = -a;
   }
 
+  await z.kit.pause();
   // ---- the Drift: a few dozen stars and what hangs between them, as one shape that turns.
   const { material, glow } = fusedMaterial();
   const drift = new Fused();
@@ -89,6 +94,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
     // A thread down to the plane it is measured from.
     if (stars.length % 3 === 0) drift.add(bar(V(p.x, p.y, p.z), V(p.x, -0.4, p.z), 0.0012, 3), f.ledBlue);
   }
+  await z.kit.pause();
   // The course: leg by leg from star to star, toward the empty side.
   const leg = [...stars].sort((p, q) => p.x * 0.62 + p.z * 0.78 - (q.x * 0.62 + q.z * 0.78)).filter((_, i) => i % 9 === 4);
   for (let i = 0; i < leg.length - 1; i++) drift.add(bar(leg[i], leg[i + 1], 0.0028, 4), f.lensAmber);
@@ -104,6 +110,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   kit.noMerge.add(chart);
   kit.animated.add(material);
   kit.ownLight.add(material);
+  await z.kit.pause();
   // Light standing over the table, and the haze of the Drift in it.
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI;
@@ -123,6 +130,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   onDeck(z, paintedLight(s, 'pool', 6, 6, 0x4fb8e8, 0.3), T.x, T.z, 0, 0.012);
   kit.fixtures.push({ zone: r.id, x: T.x, y: 1.95, z: T.z, color: 0x86dcff, intensity: 5.5, distance: 7.5, keep: 6 });
 
+  await z.kit.pause();
   // The one that is on no chart: a mark that keeps its face to whoever is looking, and a ring about it.
   const unknown = V(0.62, 0.1, 0.74);
   const mark = new THREE.Group();
@@ -137,6 +145,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   q.renderOrder = 4;
   ring.renderOrder = 3;
   mark.add(q, ring);
+  await z.kit.pause();
   for (const m of [q, ring]) {
     kit.noMerge.add(m);
     kit.animated.add(m.material as THREE.Material);
@@ -176,6 +185,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
     mark.scale.setScalar(1 + heed * (0.35 + (motion.reduced ? 0 : 0.16 * beat)));
   });
 
+  await z.kit.pause();
   // ---- the fragment, under glass on its own stand by the way in.
   const lectern = new THREE.Group();
   slab(lectern, 0.52, 0.04, 0.4, f.black, 0, 0.02, 0, 0.012);
@@ -193,6 +203,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   slab(desk, 0.94, 0.014, 0.02, f.brass, 0, 0.032, -0.262, 0.004);
   slab(desk, 0.84, 0.035, 0.07, f.brass, 0, 0.2, -0.28, 0.01);
   slab(desk, 0.76, 0.008, 0.03, f.lensWarm, 0, 0.179, -0.27, 0.002);
+  await z.kit.pause();
   for (const x of [-0.38, 0.38]) rod(desk, V(x, 0.02, -0.28), V(x, 0.19, -0.3), 0.009, f.brass, 6);
   const lit = paintedLight(s, 'pool', 1.1, 0.7, 0xffd9a0, 0.35);
   lit.rotation.x = -Math.PI / 2;
@@ -200,6 +211,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   desk.add(lit);
   stand(z, lectern, 1.35, 24.35, -0.75);
 
+  await z.kit.pause();
   // ---- the forward wall: the route so far, the contract, a desk.
   const route = new THREE.Group();
   slab(route, 3.3, 1.44, 0.07, f.steelDark, 0, 0, 0.035, 0.018);
@@ -208,6 +220,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   route.add(plan);
   mount(z, L.n, route, 4.8, 1.98, { ghost: true, bare: true });
   wash(z, L.n, 4.8, 1.95, 4.6, 2.6, 0x59b8e0, 0.24, 0.09);
+  await z.kit.pause();
   const contract = new THREE.Group();
   slab(contract, 0.74, 0.96, 0.04, wood, 0, 0, 0.02, 0.012);
   const deed = print(s, 'survey:contract', 0.6, 0.8, 210, paintContract);
@@ -221,6 +234,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   mount(z, L.n, planDesk, 8.1, 0, { out: 0.36 });
   stand(z, swivelChair(kit, f.clothBlue), 7.95, 23.45, 3.0);
 
+  await z.kit.pause();
   // ---- the far wall: photographs, and a string from each to the next.
   mount(z, L.e, pinboard(z, wood), 28.0, 1.88, { ghost: true, bare: true });
   for (const zz of [27.1, 28.9]) mount(z, L.e, stripLamp(kit, 1.2, f.lensWarm), zz, 2.78, { ghost: true, bare: true });
@@ -241,6 +255,7 @@ export async function buildSurvey(z: ZoneBuild): Promise<void> {
   const small = crate(kit, 0.6, 0.36, 0.46, f.clothSand);
   stand(z, small, 1.9, 31.4, Math.PI - 0.2, { y: 0.5, ghost: true, bare: true });
   stand(z, bin(kit, f.greyDark, f.steelDark), 0.75, 31.5, 0);
+  await z.kit.pause();
   // Rolled charts in a tub, by the door.
   const tub = new THREE.Group();
   drumOf(tub, 0.21, 0.5, f.greyDark, 0, 0.25, 0, 16, 0.23);

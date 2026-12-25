@@ -151,12 +151,13 @@ export class WakeDirector {
   /** OFF-WATCH, the crew's arcade in the Commons (src/arcade, DECISIONS D-55): optional, never on the way. */
   readonly arcade: ArcadeHost;
 
-  constructor(scene: ShipInteriorScene, opts: { onHelm: () => void; onFlight: (line: StringKey) => void }) {
+  /** @param nav what the trail finds its way with, if it was made ahead (GuideTrail.nav) */
+  constructor(scene: ShipInteriorScene, opts: { onHelm: () => void; onFlight: (line: StringKey) => void }, nav?: ReturnType<typeof GuideTrail.nav>) {
     this.scene = scene;
     this.onHelm = opts.onHelm;
     this.onFlight = opts.onFlight;
     this.arrow = new ObjectiveArrow(scene.scene);
-    this.trail = new GuideTrail(scene);
+    this.trail = new GuideTrail(scene, nav);
     this.fault = buildFault(scene);
     this.stage = new ShipStage(scene);
     const engineering = () => gameState.data.attributes.engineering;

@@ -53,6 +53,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
     ],
   });
 
+  await z.kit.pause();
   // The canopy: a pane across the bow and one down each cut, over a waist-high sill, leaning out.
   glazed(z, r.x0, r.z0 + cut, r.x0 + cut, r.z0, BOW.sill, BOW.top, H, -0.08);
   glazed(z, r.x0 + cut, r.z0, r.x1 - cut, r.z0, BOW.sill, BOW.top, H, -0.08);
@@ -69,6 +70,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   const jobs: Promise<unknown>[] = lamps.map(([x, zz]) => place(group, 'Prop_Light_Wide', x + 0.66, H - 0.03, zz, 0));
   for (const [x, zz] of lamps) kit.fixtures.push({ zone: r.id, x, y: lampLightY(H), z: zz, color: 0xffe2b8, intensity: 1.5, distance: 9 });
 
+  await z.kit.pause();
   // The helm: a wide low desk under the glass, a raised bank of three screens along its back, and
   // key banks on its sloped top. Built facing +Z as it always was, and turned to face the bow.
   const desk = new THREE.Group();
@@ -94,6 +96,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   }
   colliders.push(box3(cx - 2.9, 0, r.z0, cx + 2.9, 1.3, r.z0 + 1.25));
 
+  await z.kit.pause();
   // The three screens. Locked, they read HELM LOCKED in amber; live, each draws its own readout.
   const live = [false, false, false];
   const screens: Screen[] = [-1.15, 0, 1.15].map((x, i) => {
@@ -147,6 +150,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
     sc.material.emissiveIntensity = 0.7;
     return sc;
   });
+  await z.kit.pause();
   // The recorder, on the desk's port wing: one log, and the time it was made.
   const recorder = screen(
     z,
@@ -172,6 +176,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   recorder.mesh.rotation.set(-0.16, Math.PI, 0);
   recorder.material.emissiveIntensity = 0.9;
 
+  await z.kit.pause();
   // The crew's status, on its starboard wing: three names, and how each of them is.
   let critical = false;
   const crew = screen(
@@ -217,6 +222,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   crew.mesh.rotation.set(-0.16, Math.PI, 0);
   crew.material.emissiveIntensity = 0.9;
 
+  await z.kit.pause();
   // The pilot's chair, facing the bow, with Mbeki's jacket over its back.
   const seatGroup = chair(kit);
   seatGroup.position.set(seat.x, 0, seat.z + 0.1);
@@ -229,6 +235,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   block(group, new THREE.CylinderGeometry(0.42, 0.46, 0.06, 24), dark, seat.x, 0.03, seat.z + 0.1).castShadow = false;
   colliders.push(box3(seat.x - 0.42, 0, seat.z - 0.32, seat.x + 0.42, 1.5, seat.z + 0.55));
 
+  await z.kit.pause();
   // A station against each side wall, aft of the cuts: navigation to port, sensors to starboard.
   for (const side of [-1, 1] as const) {
     const wallX = side < 0 ? r.x0 : r.x1;
@@ -282,6 +289,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
     stencil(group, t(side < 0 ? 'sign.bridge.nav' : 'sign.bridge.sensors'), 1.5, wallX - side * 0.112, 2.55, zc, side < 0 ? Math.PI / 2 : -Math.PI / 2);
   }
 
+  await z.kit.pause();
   // Dressing: a wall computer and a chest by the door, cables, signs.
   jobs.push(
     place(group, 'Prop_Computer', r.x1 - 0.52, 0, r.z1 - 1.6, -Math.PI / 2),
@@ -293,8 +301,9 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   stencil(group, t('sign.pilot.helm'), 2.0, cx, BOW.top + 0.75, r.z0 + 0.13, 0);
   stencil(group, t('sign.pilot.attitude'), 0.9, r.x1 - 0.112, 2.1, r.z1 - 3.2, -Math.PI / 2);
   await Promise.all(jobs);
-  dressBridge(z);
+  await dressBridge(z);
 
+  await z.kit.pause();
   // The helm's own lamp, on the canopy's header under its name: amber while locked, sea-green once live.
   const helmLamp: Lamp = lamp(group, new THREE.BoxGeometry(0.4, 0.06, 0.03), cx, BOW.top + 0.42, r.z0 + 0.13);
   kit.noMerge.add(helmLamp.mesh);

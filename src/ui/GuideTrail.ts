@@ -145,14 +145,19 @@ export class GuideTrail {
   private led = false;
   private clock = 0;
 
-  constructor(scene: ShipInteriorScene) {
+  /** What it finds its way with: some milliseconds of work, for a build to have in a step of its own. */
+  static nav(): OrionNav {
+    return new OrionNav({ ...ORION, ...GUIDE.BODY }, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
+  }
+
+  constructor(scene: ShipInteriorScene, nav = GuideTrail.nav()) {
     this.scene = scene;
     // The player's own colliders, but for the leaves of the doors. The deck is read once, with every door
     // open; a locked one is known to be shut by its flag alone (GuideRoute.setDoor), and no way is found
     // through it, so nothing is read again in play as one opens.
     const leaves = new Set<THREE.Box3>(scene.ship.autos.doors.map((door) => door.collider));
     for (const id of LOCKED_IDS) leaves.add(scene.ship.doors[id].door.collider);
-    this.nav = new OrionNav({ ...ORION, ...GUIDE.BODY }, ZONE_IDS.map((id) => ZONES[id]), PORTALS, zoneAt);
+    this.nav = nav;
     for (const id of LOCKED_IDS) this.nav.setOpen(id, true);
     this.nav.build([...scene.player.colliders.filter(({ box }) => !leaves.has(box)), ...RAILINGS], []);
     this.route = new GuideRoute(GUIDE, this.nav, navPath());

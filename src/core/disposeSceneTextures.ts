@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Steps } from './prepare';
 
 const MAP_SLOTS = [
   'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'lightMap',
@@ -66,9 +67,12 @@ export function disposeSceneFully(scene: THREE.Scene): void {
  * size before first upload quarters the GPU footprint; the original canvas is dropped for GC.
  * Call after a scene finishes building, before it first renders.
  */
-export function downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): void {
+export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): Steps<void> {
   const shrunk = new Map<HTMLCanvasElement, HTMLCanvasElement>();
-  scene.traverse((obj) => {
+  const objects: THREE.Object3D[] = [];
+  scene.traverse((obj) => void objects.push(obj));
+  for (const obj of objects) {
+    yield;
     const material = (obj as THREE.Mesh).material;
     const materials = Array.isArray(material) ? material : material ? [material] : [];
     for (const mat of materials) {
@@ -95,5 +99,5 @@ export function downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): vo
         tex.needsUpdate = true;
       }
     }
-  });
+  }
 }

@@ -114,7 +114,7 @@ export interface Drive {
   moving: THREE.MeshStandardMaterial;
 }
 
-export function buildDrive(b: Bay): Drive {
+export async function buildDrive(b: Bay): Promise<Drive> {
   const { z, side } = b;
   const { kit } = z;
   const { m, f, s: sheets } = kit;
@@ -132,6 +132,7 @@ export function buildDrive(b: Bay): Drive {
     return o;
   };
 
+  await kit.pause();
   // ------------------------------------------------------------------ the intake
   const mouthR = 1.24;
   on(drum(mouthR, 1.6, D.stage - D.mouth - 0.1, 28), m.panel, (D.mouth + D.stage) / 2);
@@ -155,6 +156,7 @@ export function buildDrive(b: Bay): Drive {
   }
   const fanMesh = animate(new THREE.Mesh(fan.geometry(), moving));
   fanMesh.position.copy(b.at(D.u, D.y, D.mouth + 0.3));
+  await kit.pause();
   // The grille over the mouth.
   for (const r of [0.34, 0.66, 0.96]) on(new THREE.TorusGeometry(r, 0.022, 3, 22), f.bright, D.mouth - 0.02);
   on(round(new THREE.BoxGeometry(1.0, 0.045, 0.045), 8, 0.62, Math.PI / 8), f.bright, D.mouth - 0.01);
@@ -170,6 +172,7 @@ export function buildDrive(b: Bay): Drive {
     b.add(new THREE.CylinderGeometry(r + 0.07, r + 0.07, 0.1, 14), m.bolt, D.u + du * 0.8, into + 0.1, s);
   }
 
+  await kit.pause();
   // ------------------------------------------------------------------ the compression stage
   const stageLen = D.core - D.stage;
   const stageMid = (D.core + D.stage) / 2;
@@ -183,6 +186,7 @@ export function buildDrive(b: Bay): Drive {
     const s = (PISTON_AT[k] + PISTON_AT[k + 1]) / 2;
     on(drum(D.r + 0.1, D.r + 0.1, 0.12), m.rail, s);
   }
+  await kit.pause();
   // Stringers along the flanks, and an armoured hatch on each with its warning.
   on(round(metricBox(0.09, 0.13, stageLen - 0.3, [1, 1]), 10, D.r + 0.03, Math.PI / 10), m.rail, stageMid);
   for (const way of ['in', 'out'] as const) {
@@ -214,6 +218,7 @@ export function buildDrive(b: Bay): Drive {
     }
   }
 
+  await kit.pause();
   // ------------------------------------------------------------------ the pistons
   for (const s of PISTON_AT) {
     b.add(metricBox(1.5, 0.5, 0.68, [2, 2]), m.recess, D.u, 4.2, s);
@@ -233,6 +238,7 @@ export function buildDrive(b: Bay): Drive {
       b.add(new THREE.SphereGeometry(0.1, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2), f.red, D.u + du, HEAD.yoke + 0.38, s);
     }
   }
+  await kit.pause();
   // The four hammers: a block on the guide columns, its polished rod down into the sleeve and a
   // striker pin up through the yoke. One shape at four heights.
   const hammer = new Fused();
@@ -249,6 +255,7 @@ export function buildDrive(b: Bay): Drive {
   hammers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   hammers.frustumCulled = false;
 
+  await kit.pause();
   // Hydraulics: a manifold along each shoulder, and from it a hose to each hammer that bows and
   // straightens as the hammer moves. Each hose lies in one plane, so its shape is worked out here.
   const manifoldY = D.y + 1.58;
@@ -274,6 +281,7 @@ export function buildDrive(b: Bay): Drive {
     }
   }
   hoseGeo.setIndex(hoseIndex);
+  await kit.pause();
   // The shared material reads its surface from every mesh it draws, and hoses may show either face.
   const hoses = animate(new THREE.Mesh(hoseGeo, moving));
   hoses.name = 'hoses';
@@ -323,6 +331,7 @@ export function buildDrive(b: Bay): Drive {
     hoseGeo.getAttribute('normal').needsUpdate = true;
   };
 
+  await kit.pause();
   // ------------------------------------------------------------------ gauges
   /** A dial's face; its needle is drawn over it. */
   const face = () =>
@@ -375,6 +384,7 @@ export function buildDrive(b: Bay): Drive {
   };
   for (let k = 0; k < PISTONS; k++) for (const way of ['in', 'out'] as const) dial(b.at(D.u + (way === 'in' ? -0.79 : 0.79), 4.22, PISTON_AT[k] - 0.02), b.facing(way), 0, 0.17, k);
 
+  await kit.pause();
   // ------------------------------------------------------------------ the core
   const coreMid = (D.core + D.nozzle) / 2;
   const coreLen = D.nozzle - D.core;
@@ -394,6 +404,7 @@ export function buildDrive(b: Bay): Drive {
   on(drum(2.12, 2.12, 0.24), m.recess, D.nozzle - 0.06);
   on(drum(2.18, 2.18, 0.07), m.rail, D.nozzle - 0.06);
   on(round(boltHead(-1), 18, 1.98), m.bolt, D.nozzle - 0.2);
+  await kit.pause();
   // Light leaking out through the slits, as a fan of soft sheets standing out from them.
   const leakMat = sheets.lightMat.clone();
   leakMat.name = 'core-leak';
@@ -430,6 +441,7 @@ export function buildDrive(b: Bay): Drive {
   leak.position.copy(b.at(D.u, D.y, coreMid));
   leak.renderOrder = 3;
 
+  await kit.pause();
   // Containment rings: steel ones that stand, with a line of cold blue round each, and copper ones
   // between them that turn, their coils standing out.
   const lugs = new Fused();
@@ -448,6 +460,7 @@ export function buildDrive(b: Bay): Drive {
     on(drum(RING_R + 0.137, RING_R + 0.137, 0.035, 38, true), f.ledBlue, s);
     on(round(chamferBox(0.16, 0.5, 0.2, 0.03).clone(), 6, RING_R + 0.02, Math.PI / 6), f.greyDark, s);
   });
+  await kit.pause();
   // Struts tying the rings to the two flanges either side of the core.
   for (const a of [0.4, 1.17, 1.97, 2.74, 3.7, 5.7]) {
     const at = (r: number, s: number) => new THREE.Vector3(ax + Math.cos(a) * r, D.y + Math.sin(a) * r, b.s(s));
@@ -473,6 +486,7 @@ export function buildDrive(b: Bay): Drive {
     row(0.76, 0.07, reach * 0.56, D.nozzle + 0.36 + reach * 0.72, 1.89, f.heat[2 + (i % 2)]);
   }
   for (const [s, r] of [[D.nozzle + 0.5, 1.6], [D.nozzle + 1.08, 1.86], [D.nozzle + 1.56, 2.13]]) on(new THREE.TorusGeometry(r, 0.06, 5, 28), f.heat[4], s);
+  await kit.pause();
   // Hydraulic rams that trim it, four round.
   for (const a of [0.8, 2.34, 3.94, 5.48]) {
     const p = (r: number, s: number) => new THREE.Vector3(ax + Math.cos(a) * r, D.y + Math.sin(a) * r, b.s(s));
@@ -485,6 +499,7 @@ export function buildDrive(b: Bay): Drive {
   on(new THREE.TorusGeometry(2.62, 0.09, 6, 36), m.rail, D.end - 0.16);
   on(round(boltHead(-1, 0.065, 0.09), 18, 2.52), m.bolt, D.end - 0.2);
 
+  await kit.pause();
   // ------------------------------------------------------------------ cradles
   for (const s of [D.stage + 0.62, D.core - 0.3, D.nozzle + 0.12]) {
     b.add(metricBox(4.9, 0.12, 0.86, [2, 2]), m.rail, D.u, 0.06, s);
@@ -517,6 +532,7 @@ export function buildDrive(b: Bay): Drive {
     }
   }
 
+  await kit.pause();
   // ------------------------------------------------------------------ valves, the stack, and what moves with them
   const valves: Drive['valves'] = [];
   const valve = (out: -1 | 1, s: number, a: number) => {
@@ -545,6 +561,7 @@ export function buildDrive(b: Bay): Drive {
   valve(-1, PISTON_AT[3] + 0.3, 0.36);
   valve(1, PISTON_AT[0] + 0.38, 0.36);
 
+  await kit.pause();
   // The pressure stack, up from the flange between the pistons and the core to just under the ceiling.
   const stackU = D.u + 0.55;
   const stackS = D.core + 0.02;
@@ -560,6 +577,7 @@ export function buildDrive(b: Bay): Drive {
   }
   b.add(new THREE.ConeGeometry(0.36, 0.14, 14), f.steelDark, stackU, cap + 0.48, stackS);
 
+  await kit.pause();
   // Needles on every dial: one shape, turned.
   const needle = new Fused();
   needle.add(new THREE.BoxGeometry(0.055, 0.8, 0.02).translate(0, 0.27, 0), f.red);
@@ -584,6 +602,7 @@ export function buildDrive(b: Bay): Drive {
   const lampMesh = animate(new THREE.Mesh(mergeGeometries(lamps, false)!, lampMat));
   lampMesh.name = 'warning-lamps';
 
+  await kit.pause();
   // ------------------------------------------------------------------ posing it all
   const matrix = new THREE.Matrix4();
   const turnZ = new THREE.Quaternion();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildHazardStripeTexture, buildFloorStencilTexture } from '../ShipTextures';
+import { inSteps } from '../../core/prepare';
 import type { InteriorCtx } from './ctx';
 import { ROOM_W, ROOM_D } from './ctx';
 import { DOOR, portal } from './shipLayout';
@@ -7,6 +8,7 @@ import {
   buildPaintedDeckTexture,
   buildDeckRoughnessTexture,
   buildDeckNormalTexture,
+  deckNormalSteps,
   buildTreadPlateTexture,
   buildTreadNormalTexture,
   buildTreadRoughnessTexture,
@@ -99,7 +101,7 @@ function gridLines(half: number, margin: number, target: number): number[] {
  * other artists' props module; this file owns only the deck surface itself and what is bolted
  * directly into it.
  */
-export function buildFloor(ctx: InteriorCtx): void {
+export async function buildFloor(ctx: InteriorCtx): Promise<void> {
   const add = (o: THREE.Object3D) => ctx.scene.add(o);
 
   // shared materials
@@ -111,10 +113,14 @@ export function buildFloor(ctx: InteriorCtx): void {
   // Nothing here bottoms out at literal black (the darkest base is 0x2b2f36) and nothing tops
   // out near white (the brightest, the deck rib, sits at 0xb2ab9c) — the two ends of this
   // round's measured miss.
+  const deckMap = buildPaintedDeckTexture(ROOM_W / 2.4, ROOM_D / 2.4);
+  await ctx.pause();
+  const deckRoughness = buildDeckRoughnessTexture(ROOM_W / 2.4, ROOM_D / 2.4);
+  await inSteps(deckNormalSteps(ROOM_W / 1.2, ROOM_D / 1.2), ctx.pause);
   const deckMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    map: buildPaintedDeckTexture(ROOM_W / 2.4, ROOM_D / 2.4),
-    roughnessMap: buildDeckRoughnessTexture(ROOM_W / 2.4, ROOM_D / 2.4),
+    map: deckMap,
+    roughnessMap: deckRoughness,
     normalMap: buildDeckNormalTexture(ROOM_W / 1.2, ROOM_D / 1.2),
     normalScale: new THREE.Vector2(0.95, 0.95),
     roughness: 1.0,
@@ -177,6 +183,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   const paintWhiteMat = new THREE.MeshStandardMaterial({ color: 0xbdb8ab, roughness: 0.82, metalness: 0.0, envMapIntensity: 0.3 });
   const grateMat = new THREE.MeshStandardMaterial({ color: 0x8d7238, roughness: 0.52, metalness: 0.5, envMapIntensity: 0.6 });
 
+  await ctx.pause();
   // Hazard yellow stays a saturated accent, tinted down so the stripe tops are never the
   // brightest thing on the deck. The shared stripe texture's black bands are #14120a, which at
   // this room's ambient level would render as literal 0 — a small emissive floor keeps them
@@ -193,6 +200,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   hazardTexPatch.repeat.set(3, 1);
   const hazardMatPatch = new THREE.MeshStandardMaterial({ map: hazardTexPatch, color: hazardTint, roughness: 0.74, metalness: 0.06, envMapIntensity: 0.3, emissive: hazardFloor, emissiveIntensity: 1 });
 
+  await ctx.pause();
   // Bolt heads collected across every sub-assembly and drawn as one instanced batch.
   const bolts: Xform[] = [];
   const boltGeo = new THREE.CylinderGeometry(0.023, 0.026, 0.014, 6);
@@ -225,6 +233,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     add(m);
   };
 
+  await ctx.pause();
   // Contact occlusion. The room's shadow map cannot resolve the centimetre-scale darkening
   // where a grate lip, a hatch or a rail meets the plate, so every ground-resting assembly gets
   // an explicit multiply-blended pool under it — what stops floor hardware reading as decals
@@ -251,6 +260,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     add(m);
   };
 
+  await ctx.pause();
   // 1. deck slab
   const floor = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, 0.2, ROOM_D), deckMat);
   floor.position.y = -0.1;
@@ -282,6 +292,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   polish.renderOrder = 1;
   add(polish);
 
+  await ctx.pause();
   // 2. panel seam ribs + bolts
   // Raised 3 cm ribs on a ~1.5 m grid. Real geometry rather than a seam texture: at deck grazing
   // angles the rib top catches light and drops a hard shadow line, which a map cannot fake.
@@ -312,6 +323,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     for (const z of gridLines(HALF_D, 0.7, 0.9)) bolts.push({ p: [x, 0.017, z] });
   }
 
+  await ctx.pause();
   // 3. wall-base kick strip
   // Coving the deck into the walls, so the floor never just intersects a vertical plane. Sits on
   // the measured room-facing wall surfaces (WALL_X / WALL_Z), not on HALF_W / HALF_D: the old
@@ -367,6 +379,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // 4. recessed tread insert (walkway grate)
   const insetW = INSET_HALF_X * 2;
   const insetD = INSET_Z1 - INSET_Z0;
@@ -410,6 +423,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   add(instance(edgeGeoX, wornEdgeMat, edgeTrimsX));
   add(instance(edgeGeoZ, wornEdgeMat, edgeTrimsZ));
 
+  await ctx.pause();
   // Bevelled frame rails around the insert, with a hazard chevron on the near edge.
   const railZGeo = new THREE.BoxGeometry(0.11, 0.062, insetD + 0.22);
   const railXGeo = new THREE.BoxGeometry(insetW + 0.22, 0.062, 0.11);
@@ -434,6 +448,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   insetChevron.position.set(0, 0.066, INSET_Z1 + 0.055);
   add(insetChevron);
 
+  await ctx.pause();
   // Linear cable trough along the insert's +X edge — dark channel, cross slats, an outboard
   // rail, and the white lane line the reference paints just outboard of it.
   const troughBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.02, insetD), voidMat);
@@ -453,6 +468,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   whiteLine.position.set(TROUGH_X + 0.36, 0.004, INSET_CZ);
   add(whiteLine);
 
+  await ctx.pause();
   // 4b. foreground grate wear
   // Spawn is z=4, inside the insert's 0.6-5.8 span, so the plate row centred near z=3.2 sits
   // right under the player and fills most of the foreground frame — the critic's single biggest
@@ -474,6 +490,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   bolts.push({ p: [0.62, 0.054, rowCenterZ[1] - 0.35], r: [Math.PI / 2, 0.4, 0] });
   bolts.push({ p: [-0.42, 0.054, rowCenterZ[1] + 0.3], r: [Math.PI / 2, 1.15, 0] });
 
+  await ctx.pause();
   // 5. ribbed threshold band
   // The horizontal ribbed step that splits the reference's foreground from the console bay.
   // Left out of ctx.floorMeshes so the ground raycast keeps returning the flat deck.
@@ -502,6 +519,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     bolts.push({ p: [x, 0.032, THRESHOLD_Z + 0.5] });
   }
 
+  await ctx.pause();
   // 6. painted lane markings
   // Two long lines flanking the walkway insert, plus caution cross-hatch where the lane meets
   // the threshold band — hazard yellow stays a narrow accent, never a large surface.
@@ -517,6 +535,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     add(patch);
   }
 
+  await ctx.pause();
   // 7. stencils
   // Every one of these used to run under solid deck hardware, which cut the lettering into pieces:
   // NAV reached z = -2.65 against the band's outer lip face at -2.45; REPAIR (x ∈ [3.65, 4.55],
@@ -540,6 +559,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     add(decal);
   }
 
+  await ctx.pause();
   // 8. deck hatch
   const hatchX = -3.0;
   const hatchZ = -1.8;
@@ -597,6 +617,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   hatchLabel.renderOrder = 2;
   add(hatchLabel);
 
+  await ctx.pause();
   // 9. floor vents
   const ventFrameGeo = new THREE.BoxGeometry(0.66, 0.035, 0.46);
   const ventWellGeo = new THREE.BoxGeometry(0.56, 0.02, 0.36);
@@ -629,6 +650,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // 10. cargo tie-down rings
   const ringPadGeo = new THREE.BoxGeometry(0.17, 0.02, 0.17);
   const ringGeo = new THREE.TorusGeometry(0.05, 0.013, 5, 12);
@@ -643,6 +665,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   })), true));
   for (const [x, z] of ringSpots) addContact('pad', x, z, 0.42, 0.42, 0, 0.0115);
 
+  await ctx.pause();
   // 11. bolted access plates
   const accessSpots: [number, number, number][] = [
     [-4.6, -5.4, 0],
@@ -667,6 +690,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // 12. recessed deck LED strips
   // Cool light on flat geometry (not a point light), seated in a dark channel so it reads as
   // inset hardware rather than a painted line, flanking the walkway insert. ShipInteriorScene
@@ -701,6 +725,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   crossStrip.position.set(0, 0.036, crossZ);
   add(crossStrip);
 
+  await ctx.pause();
   // 13. loose grate panels
   // The signature foreground prop in the reference: removable walkway grilles pulled up and
   // stacked on the deck. One geometry set, three placements, one leaning on another.
@@ -744,6 +769,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   addContact('pad', -0.05, 6.62, 2.1, 1.15, -0.62, 0.0115);
   addContact('pad', -0.4, HALF_D - 2.9, 2.1, 1.15, -1.32, 0.0115);
 
+  await ctx.pause();
   // 14. localised wear
   // Motivated, not a uniform tint: traffic in the walking lane, oil where the deck is worked on,
   // grime pooling at the wall/deck joints and around the recessed trough.
@@ -763,6 +789,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   addWear('grime', 0, -WALL_Z + 0.9, 4.2, 1.5);
   addWear('drip', hatchX + 0.55, hatchZ - 0.6, 1.0, 1.4, 0.3);
 
+  await ctx.pause();
   // 15. floor cable runs + coiled hose
   // The critic's single biggest gap: the open apron between the threshold band (z=-3.0) and the
   // walkway insert (z=0.6) reads as bare repeating tile with nothing breaking it up. Two flex
@@ -813,6 +840,7 @@ export function buildFloor(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // Both glands measured x = ∓[5.7, 5.86] — the whole wall penetration, and the first 0.19 m of
   // each cable run, were behind the 5.565 wall face. They now bolt to the kick strip's room-facing
   // face at ±5.405, with the run starting at the gland's inboard face.
@@ -836,6 +864,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   addContact('pad', GLAND_X - 0.04, 0.45, 0.4, 0.32, 0, 0.0113);
   addWear('grime', 3.7, -0.7, 1.5, 1.1, -0.5);
 
+  await ctx.pause();
   // Coiled hose reel resting on open deck — small saturated copper accent per the palette table,
   // footprint well under a square metre so it stays an accent rather than a large rust surface.
   const coilGroup = new THREE.Group();
@@ -855,6 +884,7 @@ export function buildFloor(ctx: InteriorCtx): void {
   addContact('pad', 4.3, -0.8, 0.9, 0.9, 0, 0.0113);
   addWear('oil', 4.3, -0.55, 0.7, 0.6, 0.4);
 
+  await ctx.pause();
   // bolt batch
   add(instance(boltGeo, boltMat, bolts));
 }

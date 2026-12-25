@@ -76,6 +76,7 @@ export async function buildDriveCore(z: ZoneBuild): Promise<DriveCore> {
   round(RING - 0.1, 0.02, m.recess, 0.01, 40).castShadow = false;
 
   const texture = columnTexture();
+  await z.kit.pause();
   // A screen's feature set (a map that is also its glow), so no program the ship has not compiled.
   const glow = new THREE.MeshStandardMaterial({ color: 0x41606e, map: texture, emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.3, roughness: 0.4, metalness: 0 });
   kit.animated.add(glow);
@@ -94,6 +95,7 @@ export async function buildDriveCore(z: ZoneBuild): Promise<DriveCore> {
     strut.rotation.y = -a;
   }
 
+  await z.kit.pause();
   // ---- the railing, a full ring of the kit's quarter-rounds, and what stops the player at it: a
   // disc of strips, since a collider is a box.
   for (let k = 0; k < 4; k++) jobs.push(place(group, 'Prop_Rail_Round_Big', cx, 0, cz, (k * Math.PI) / 2));
@@ -106,6 +108,7 @@ export async function buildDriveCore(z: ZoneBuild): Promise<DriveCore> {
     colliders.push(box3(cx - half, 0, cz + a, cx + half, 3, cz + b));
   }
 
+  await z.kit.pause();
   // ---- coolant: four mains up beside the column and out to the side walls overhead, then down
   // the walls to the deck.
   const MAIN_Y = 7.4;
@@ -129,6 +132,7 @@ export async function buildDriveCore(z: ZoneBuild): Promise<DriveCore> {
   const coolant = wallPoint(lines.w, cz - 3.6, 2.3, 0.012);
   stencil(group, t('sign.core.coolant'), 1.6, coolant.x, coolant.y, coolant.z, wallFacing(lines.w));
 
+  await z.kit.pause();
   // ---- a console inside the railing facing each doorway, the three showing one picture.
   let online = false;
   const readout = screen(z, group, 0.96, 0.42, (g, w, h) => {
@@ -182,6 +186,7 @@ export async function buildDriveCore(z: ZoneBuild): Promise<DriveCore> {
   block(group, metricBox(1.9, 0.36, 0.03, [1, 1]), dark, cx, 0.56, cz - notice);
   stencil(group, t('sign.core.rail'), 1.8, cx, 0.56, cz - notice - 0.02, Math.PI);
 
+  await z.kit.pause();
   // ---- the kit's tall buttress in each corner, clear of every doorway and of the way round.
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {

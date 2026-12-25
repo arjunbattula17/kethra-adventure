@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { gameState } from '../../core/GameState';
 import { t } from '../../content/strings';
+import { inSteps } from '../../core/prepare';
 import {
   buildConsoleScreenTexture,
   buildStencilPlacardTexture,
@@ -13,6 +14,10 @@ import {
   buildDripDecalTexture,
   buildMicroMaps,
   buildPlateMaps,
+  MICRO_KINDS,
+  microMapSteps,
+  PLATE_VARIANTS,
+  plateMapSteps,
   buildScreenGlassTexture,
   buildScuffDecalTexture,
   buildSeatWearTexture,
@@ -461,18 +466,29 @@ function buildLiveScreen(ctx: InteriorCtx, bank: THREE.Group): THREE.Mesh<THREE.
 }
 
 /** Nav console housing, its monitor bank, the pilot chair, and the two side wall stations. */
-export function buildConsole(ctx: InteriorCtx): void {
+export async function buildConsole(ctx: InteriorCtx): Promise<void> {
+  // The kit's painted surfaces first, in steps: together they are most of the console's build.
+  for (const variant of PLATE_VARIANTS) await inSteps(plateMapSteps(variant), ctx.pause);
+  for (const kind of MICRO_KINDS) await inSteps(microMapSteps(kind), ctx.pause);
   const kit = createKit();
 
   const plinth = buildPlinth(ctx, kit);
+  await ctx.pause();
   const deskGroup = buildDeskBody(ctx, kit);
+  await ctx.pause();
   buildDeckSurface(ctx, kit, deskGroup);
+  await ctx.pause();
   const bank = buildMonitorBank(ctx, kit);
+  await ctx.pause();
   const podL = buildSidePod(ctx, kit, -1);
+  await ctx.pause();
   const podR = buildSidePod(ctx, kit, 1);
+  await ctx.pause();
   const bulkhead = buildRearBulkhead(ctx, kit);
+  await ctx.pause();
   const chair = buildChair(ctx, kit);
   buildConsoleLights(ctx);
+  await ctx.pause();
 
   const groups = [plinth, deskGroup, bank, podL, podR, bulkhead, chair];
 
@@ -492,7 +508,9 @@ export function buildConsole(ctx: InteriorCtx): void {
   ctx.consoleTarget = monitorTarget;
 
   groups.push(buildJournalTerminal(ctx, kit));
+  await ctx.pause();
   groups.push(...buildRepairStation(ctx, kit));
+  await ctx.pause();
 
   buildWear(ctx);
   for (const g of groups) groundGroup(g);

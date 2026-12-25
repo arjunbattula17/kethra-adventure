@@ -31,6 +31,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   const slate = plate(kit, 0.95, 1.05, 1.2);
 
   tiles(z, r.x0 + 0.5, r.z0 + 0.5, r.x1 - 0.5, r.z1 - 0.5, 1.75, [deckPaint(kit, 0x7f93ad, 0.82), deckPaint(kit, 0x7f93ad, 0.74)]);
+  await z.kit.pause();
   for (const [w, a0, a1] of [[L.n, r.x0 + 0.3, r.x1 - 0.3], [L.s, r.x0 + 0.3, r.x1 - 0.3]] as const) {
     wallPanels(z, w, a0, a1, 0.9, 2.7, slate, 1.6);
     wallRun(z, w, a0, a1, 0.8, 0.08, 0.05, f.steelDark);
@@ -39,6 +40,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   }
   for (const x of [-10.6, -6.8]) ceilingLight(z, x, 44, 1.2, 0.28, { lens: f.lensCool, color: 0xa9c6f2, intensity: 1.15, distance: 7.5, pool: [4, 0.13] });
 
+  await z.kit.pause();
   // ---- the wall of monitors.
   const D = SECURITY_DESK;
   const face = r.x1 - 0.1;
@@ -58,6 +60,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   const MW = 1.02;
   const MH = MW * (144 / 256);
   const spots: [number, number][] = [];
+  await z.kit.pause();
   for (const side of [-1, 1]) for (const col of [0, 1]) for (const y of [2.62, 1.82]) spots.push([D.z + side * (1.6 + col * 1.12), y]);
   for (const [zz, y] of spots) {
     slab(group, 0.09, MH + 0.09, MW + 0.07, f.black, face - 0.2, y, zz, 0.014);
@@ -85,6 +88,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   wall.name = 'monitors';
   group.add(wall);
   kit.noMerge.add(wall);
+  await z.kit.pause();
   // One monitor at a time moves on to a camera none of the others is on.
   let since = 0;
   let turn = 0;
@@ -99,6 +103,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
     show(turn, next);
   });
 
+  await z.kit.pause();
   // The board in the middle: every door in the ship, and who shut three of them.
   const boardAt = V(face - 0.26, 2.2, D.z);
   slab(group, 0.12, 1.42, 1.98, f.black, face - 0.2, boardAt.y, D.z, 0.02);
@@ -113,6 +118,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   solid(z, face - 0.35, D.z - 3.2, r.x1, D.z + 3.2, 3.6);
   z.props.push({ x0: face - 0.3, x1: face, y0: 0.95, y1: 3.5, z0: D.z - 3.2, z1: D.z + 3.2 });
 
+  await z.kit.pause();
   // ---- the desk, bent round whoever sits at it.
   const open = 1.06;
   const desk = new THREE.Group();
@@ -124,7 +130,9 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   add(arcSlab(1.96, D.radius - 0.02, -open + 0.02, open - 0.02, 0.775, 0.99, 22), f.steelDark);
   add(arcSlab(1.93, D.radius + 0.02, -open, open, 0.99, 1.02, 22), f.steel);
   add(arcSlab(D.radius - 0.038, D.radius - 0.02, -open + 0.05, open - 0.05, 0.32, 0.345, 22), f.ledBlue);
+  await z.kit.pause();
   for (const a of [-open + 0.05, open - 0.05]) turnedAt(desk, a, 1.6, 0.5, 0.7, 0.05, f.steelDark, 0.38);
+  await z.kit.pause();
   // Three slanted panels of keys and lamps, and between them what the watch left on it.
   const rng = mulberry32(0x5ec);
   for (const a of [-0.62, 0, 0.62]) {
@@ -152,6 +160,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   };
   onDesk(mug(f.clothBlue), 0.34, 1.46, 0.8);
   onDesk(clipboard(kit, 7), -0.31, 1.52, -1.2);
+  await z.kit.pause();
   // A desk microphone on a gooseneck, and the handset nobody has picked up.
   const mic = new THREE.Group();
   drumOf(mic, 0.055, 0.03, f.black, 0, 0.015, 0, 14);
@@ -159,11 +168,13 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   slab(mic, 0.05, 0.03, 0.03, f.black, -0.13, 0.268, 0, 0.01);
   slab(mic, 0.012, 0.008, 0.012, f.ledRed, 0.03, 0.033, 0, 0.002);
   onDesk(mic, 0.92, 1.62, -0.9);
+  await z.kit.pause();
   const phone = new THREE.Group();
   slab(phone, 0.16, 0.05, 0.2, f.black, 0, 0.025, 0, 0.012);
   slab(phone, 0.05, 0.04, 0.2, f.greyDark, -0.04, 0.07, 0, 0.014);
   onDesk(phone, -0.93, 1.62, 1.1);
   stand(z, desk, D.x, D.z, 0, { ghost: true, bare: true });
+  await z.kit.pause();
   // Its curve as boxes: a collider is one.
   for (let i = 0; i < 9; i++) {
     const a = -open + ((i + 0.5) / 9) * open * 2;
@@ -177,6 +188,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   // ---- the forward wall: the lever, the keys, the roster.
   mount(z, L.n, lockdown(z), -4.3, 1.55, { ghost: true, bare: true });
   mount(z, L.n, keyCabinet(z), -6.15, 1.6, { ghost: true, bare: true });
+  await z.kit.pause();
   const roster = new THREE.Group();
   slab(roster, 1.66, 1.12, 0.04, f.steelDark, 0, 0, 0.02, 0.01);
   const sheet = print(s, 'sec:roster', 1.58, 1.04, 300, paintRoster);
@@ -187,6 +199,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   mount(z, L.n, roster, -7.9, 1.72, { ghost: true, bare: true });
   mount(z, L.n, stripLamp(kit, 1.5, f.lensWarm), -7.9, 2.5, { ghost: true, bare: true });
   onWall(z, L.n, paintedLight(s, 'cone', 2, 1.8, 0xffdca8, 0.3), -7.9, 1.6, 0.05);
+  await z.kit.pause();
   // A bench under it with a scanner tray, where a bag would be turned out.
   const search = bench(kit, 1.9, 0.62, 0.86, f.grey, { drawers: true });
   slab(search, 0.56, 0.05, 0.4, f.black, -0.5, 0.885, 0.02, 0.012);
@@ -200,6 +213,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   evidence(z, -12.75, -8.5, r.z1 - 0.1);
   mount(z, L.s, cradles(z), -6.95, 1.62, { ghost: true, bare: true });
   const lampsBench = bench(kit, 2.1, 0.55, 0.8, f.grey, { shelf: true });
+  await z.kit.pause();
   for (const [x, w2, h2, mat] of [[-0.7, 0.42, 0.24, f.olive], [-0.2, 0.36, 0.2, f.greyDark]] as const) {
     const c = crate(kit, w2, h2, 0.36, mat);
     c.position.set(x, 0.195, 0);
@@ -209,6 +223,7 @@ export async function buildSecurity(z: ZoneBuild): Promise<void> {
   mount(z, L.s, lampsBench, -6.95, 0, { out: 0.3 });
   onWall(z, L.s, paintedLight(s, 'cone', 2.4, 1.8, 0xbfd6ff, 0.22), -6.95, 1.75, 0.05);
 
+  await z.kit.pause();
   // ---- what E does here.
   use(z, 'sec-desk', V(D.x - 0.4, 0.85, D.z + 0.35), [0.8, 1.3, 0.8], { prompt: 'prompt.sec.desk', settle: seat(D.x - 0.35, D.z + 0.05, 1.27, -Math.PI / 2, [D.x - 1.35, D.z - 0.5], { pitch: 0.1 }) });
   use(z, 'sec-board', boardAt.clone(), [0.3, 1.45, 2.0], { prompt: 'prompt.sec.board', range: 5, lines: ['orion.sec.board'] });

@@ -15,7 +15,9 @@ import {
   buildStreakTexture,
   buildFloorGrimeTexture,
   applySurface,
+  surfaceSetSteps,
 } from './propsTextures';
+import type { Steps } from '../../core/prepare';
 import type { InteriorCtx } from './ctx';
 import { ROOM_D, ROOM_H } from './ctx';
 
@@ -1303,6 +1305,14 @@ function scatterFloorGrime(k: Kit, count: number): void {
  * redesigned tile-by-tile. z coordinates tied to the console assembly (which moved by a fixed
  * -1.2, not a multiplicative scale — see console.ts's DESK_Z) instead carry `+ CONSOLE_DZ`.
  */
+/** The surfaces the furniture wears (buildMaterials), painted ahead of it in steps. */
+export function* propPaintSteps(): Steps<void> {
+  for (const [kind, repeat] of [['steel', 3], ['galv', 4], ['brushed', 5], ['paint', 3], ['paint', 4], ['rubber', 5], ['composite', 3], ['brushed', 4]] as const) {
+    yield* surfaceSetSteps(kind, repeat);
+    yield;
+  }
+}
+
 export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   const m = buildMaterials();
   const CONSOLE_DZ = -1.2;
@@ -1325,6 +1335,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
     floorGrime: [0, 1, 2].map((v) => new Batch(plane(1, 1), decalMaterial(buildFloorGrimeTexture(v)), false, 1)),
   };
 
+  await ctx.pause();
   // console face controls
   const buttonMats = [m.ledRed, m.ledAmber, m.ledCyan, m.ledAmber];
   const buttonGeo = cyl(0.045, 0.045, 0.03, 10);
@@ -1346,6 +1357,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
     place(k, cyl(0.011, 0.014, 0.07, 6), m.steelLight, x, y + 0.035, -3.4 - Math.floor(i / 3) * 0.08 + CONSOLE_DZ, 0.5, 0, i % 2 === 0 ? 0.4 : -0.4);
   }
 
+  await ctx.pause();
   // wall services
   for (const sign of [1, -1] as const) {
     // Both runs live in the y 3.0-3.5 band, above the shell's step, so they hang off WALL_X_UPPER.
@@ -1365,6 +1377,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   buildFloorDuct(k, WALL_X, 1, -1.05, 1.35);
   buildFloorDuct(k, WALL_X, 1, 4.95, 5.7);
 
+  await ctx.pause();
   // Junction boxes at staggered heights: the wall reads as a serviced surface, not a flat plate.
   const boxPlan: [1 | -1, number, number, boolean][] = [
     [-1, -4.6, 2.55, true],
@@ -1394,6 +1407,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   buildWallShelf(k, -WALL_X, 1.55, 3.45, -1);
   buildWallShelf(k, WALL_X, 1.5, -3.05, 1);
 
+  await ctx.pause();
   // left wall floor line
   buildRiser(k, -WALL_X + 0.24, -5.4, -1);
   buildWorkbench(k, ctx, -WALL_X, -2.4, -1);
@@ -1406,6 +1420,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   buildCrate(k, crateBone, m.paintBone, -WALL_X + 0.4, 0, 3.68, faceRy(-1) + 0.22, 0.5, 0.38, 0.44);
   buildCableSpool(k, -WALL_X + 0.52, 4.4, -1);
   buildExtinguisher(k, -WALL_X, 5.15, -1);
+  await ctx.pause();
   // Warm pool grounding the crate/canister cluster in the foreground — the round-5 critique
   // wants strong hero pooling under the set-dressed props, not just base fill.
   heroPool(ctx, -WALL_X + 0.55, 1.1, 1.3, 0xffd9a0, 0.9, 2.8, 3.0);
@@ -1422,6 +1437,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   buildWasteBin(k, WALL_X - 0.42, 5.35);
   buildFirstAidCabinet(k, WALL_X, 5.0, 1);
   buildRiser(k, WALL_X - 0.24, -5.72, 1);
+  await ctx.pause();
   // Warm work-light pool over the tool chest / first-aid cluster.
   heroPool(ctx, WALL_X - 0.55, 1.0, 4.85, 0xffd9a0, 1.0, 2.4, 1.8);
 
@@ -1431,6 +1447,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   buildCrate(k, crateOlive, m.paintOlive, 1.4, 0, FRONT_Z - 0.55, Math.PI, 0.7, 0.5, 0.55);
   buildCrate(k, crateSteel, m.paintGrey, 0.65, 0, FRONT_Z - 0.5, Math.PI + 0.3, 0.55, 0.42, 0.48);
 
+  await ctx.pause();
   // console wall corners: breaker cabinets adding background depth behind the console
   for (const sx of [-1, 1] as const) {
     const x = sx * 3.55;
@@ -1448,6 +1465,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
     grimeDecal(k, x, 1.0, BACK_Z + 0.26, 0, 0.86, 1.0, 0);
   }
 
+  await ctx.pause();
   // status light clusters
   const dotColors = [0xe0552f, 0x4fd8f0, 0xffd9a0];
   const clusters: [1 | -1, number][] = [[-1, 0.35], [-1, 4.6], [1, -0.6]];
@@ -1467,6 +1485,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
     }
   }
 
+  await ctx.pause();
   // stencilled ID placards
   const placards: [string, string | undefined, number, number, number, number][] = [
     ['KB-215', 'MAINT BAY', -WALL_X + 0.02, 2.0, -4.5, Math.PI / 2],
@@ -1491,6 +1510,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
     }
   }
 
+  await ctx.pause();
   // loose deck clutter along the wall bases
   const clutterSpots: [number, number, number][] = [
     [-3.5, 1.4, 0],
@@ -1506,6 +1526,7 @@ export async function buildDetailProps(ctx: InteriorCtx): Promise<void> {
   ];
   for (const [x, z, variant] of clutterSpots) buildDeckClutter(k, x, z, variant);
 
+  await ctx.pause();
   // scattered floor grime: the other half of this round's critique, alongside the ceiling
   // volume work above — breaks up the plasticky-uniform floor read with localised stains instead
   // of a flat material colour.

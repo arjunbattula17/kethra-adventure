@@ -318,7 +318,6 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
     const { seen, sides, hidden, put, light, falls, lie, glow, others } = window.__ship;
     const s = engine.getCurrentScene();
     s.onDone = null;
-    s.openingHeld = () => false;
     s.elapsed = 0;
     const update = s.update.bind(s);
     s.update = () => {};
@@ -371,14 +370,6 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
       const before = heads.getX(0);
       update(0.05);
       if (at === 3) out.streamed = heads.getX(0) - before;
-      if (at === 5) {
-        // Where the clock waits if the Wren is still being built behind the scene.
-        const was = [s.elapsed, burn.value];
-        s.openingHeld = () => true;
-        for (let i = 0; i < 10; i++) update(0.05);
-        s.openingHeld = () => false;
-        out.held = [s.elapsed - was[0], burn.value - was[1]];
-      }
       s.scene.updateMatrixWorld(true);
       s.camera.updateMatrixWorld(true);
       s.camera.matrixWorldInverse.copy(s.camera.matrixWorld).invert();
@@ -439,7 +430,6 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   const cruise = between(0.05, 6.3);
   check('under way its two beacons blink turn about', cruise.some((s) => s.port) && cruise.some((s) => s.starboard) && !cruise.some((s) => s.port && s.starboard));
   check('under way its lamps are lit and its engines burn', look[3].glow > 1000 && look[3].lamps > 150 && look[3].plumes.aft > 600 && look[3].plumes.ahead === 0 && between(0.1, 6).every((s) => s.lamp > 0.9 && s.power > 0.9 && s.plume > 0.9), `${look[3].lamps} pixels of lamps; ${look[3].plumes.aft} of plumes aft of its middle, ${look[3].plumes.ahead} ahead`);
-  check('while the story waits for the ship to be built behind it, its engines burn on', Math.abs(r.held[0]) < 0.01 && Math.abs(r.held[1] - 0.5) < 0.01, `the story ${r.held[0].toFixed(2)} s on, the exhaust ${r.held[1].toFixed(2)}`);
   check('the white sky lights it from every side, and puts out every light of its own', look[7].flood > 5000 && look[10].glow === 0 && between(7.4, 11).every((s) => s.lamp === 0 && s.power === 0 && s.plume === 0 && !s.port && !s.starboard), `${look[7].flood} pixels flooded; it lights ${look[3].glow} by itself at 3 s, ${look[10].glow} at 10 s`);
   const first = r.steps.find((s) => s.t > 7.4 && (s.port || s.starboard || s.lamp > 0));
   check('the first sign of life is the port beacon, alone, and red', first.port && !first.starboard && first.lamp === 0 && look[11.1].port > 2 && look[11.1].colours[0][0] > 4 * look[11.1].colours[0][2] && look[11.1].colours[1][2] > 4 * look[11.1].colours[1][0], `at ${first.t} s, ${look[11.1].port} pixels`);

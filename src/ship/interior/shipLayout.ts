@@ -233,11 +233,13 @@ export function boxPoint(p: Portal): { x: number; z: number; nx: number; nz: num
   return p.axis === 'z' ? { x: along, z: p.at, nx: 0, nz: side } : { x: p.at, z: along, nx: side, nz: 0 };
 }
 
-/** Which zone a point on the deck is in, or null in a wall or outside the ship. */
+const FOOTPRINTS = ZONE_IDS.map((id) => ZONES[id]);
+
+/** Which zone a point on the deck is in, or null in a wall or outside the ship. ORION's way-finding asks for every quarter metre. */
 export function zoneAt(x: number, z: number): ZoneId | null {
-  for (const id of ZONE_IDS) {
-    const r = ZONES[id];
-    if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return id;
+  for (let i = 0; i < FOOTPRINTS.length; i++) {
+    const r = FOOTPRINTS[i];
+    if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return ZONE_IDS[i];
   }
   // The Watch Room's doorway runs through its thick aft wall, which neither footprint covers.
   if (z > AFT_WALL.face && z < AFT_WALL.back && Math.abs(x - PORTALS[0].centre) <= PORTALS[0].width / 2) return 'watch';

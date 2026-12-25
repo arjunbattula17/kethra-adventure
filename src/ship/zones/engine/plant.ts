@@ -47,6 +47,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   const U = (u: number) => b.x(u);
   const solid = (u0: number, u1: number, y0: number, y1: number, s0: number, s1: number) => colliders.push(box3(U(u0), y0, S(s0), U(u1), y1, S(s1)));
 
+  await b.z.kit.pause();
   // ------------------------------------------------------------------ the deck
   const flat = (w: number, d: number, mat: THREE.Material, u: number, s: number, y: number) => {
     b.add(metricBox(w, 0.012, d, [4, 4]), mat, u, y, s).castShadow = false;
@@ -60,6 +61,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   for (const u of [RAIL.in - 0.16, RAIL.out + 0.16]) for (let s = RAIL.fore + 0.6; s < 11.8; s += 1.2) deckStripe(z, U(u), S(s), 1.2, 0.18, Math.PI / 2, 0.016);
   for (let u = RAIL.in + 0.45; u < RAIL.out; u += 1.2) deckStripe(z, U(u), S(RAIL.fore - 0.16), 1.2, 0.18, 0, 0.017);
 
+  await b.z.kit.pause();
   // Cable ducts let into the deck under grated covers, along the inboard walk; two covers are off,
   // and what they carried spills out beside the railing.
   const ductU = RAIL.in - 0.62;
@@ -80,6 +82,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     lid.rotation.z = side * 0.3;
   }
 
+  await b.z.kit.pause();
   // ------------------------------------------------------------------ the railings
   /** A run of safety railing at height `y`: posts, a mid bar, a kick plate, and an amber top rail. */
   const fence = (into: Fused, u0: number, s0: number, u1: number, s1: number, y: number) => {
@@ -100,6 +103,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     const across = Math.abs(p1.x - p0.x) > Math.abs(p1.z - p0.z);
     into.add(new THREE.BoxGeometry(across ? len : 0.012, 0.12, across ? 0.012 : len), f.steelDark, mid.x, mid.y + 0.08, mid.z);
   };
+  await b.z.kit.pause();
   // Every railing in the room is one piece, because it shivers with the drive.
   const handrail = new Fused();
   fence(handrail, RAIL.in, RAIL.fore, RAIL.in, 11.86, 0);
@@ -117,6 +121,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   notice.rotation.y = inYaw;
   group.add(notice);
 
+  await b.z.kit.pause();
   // ------------------------------------------------------------------ the catwalk
   const C = CATWALK;
   const deckOf = (u0: number, u1: number, s0: number, s1: number) => {
@@ -135,6 +140,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   };
   deckOf(C.in, C.out, C.fore, C.aft);
   deckOf(C.end, C.in, C.cross, C.aft);
+  await b.z.kit.pause();
   // Cross members, and the brackets and hangers that hold it off the outboard wall and the ceiling.
   for (let s = C.fore + 1.2; s < C.aft; s += 1.5) {
     b.add(chamferBox(C.out - C.in, 0.09, 0.06, 0.01), f.steel, (C.in + C.out) / 2, C.y - 0.13, s);
@@ -200,6 +206,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   ladder(C.out, LADDER_A.s0, LADDER_A.s1, 1);
   ladder(C.end, LADDER_B.s0, LADDER_B.s1, -1);
 
+  await b.z.kit.pause();
   // ------------------------------------------------------------------ breaker banks, and the power they send
   // A bank of six against the outboard wall, and two more on the fore wall by the intake.
   const bankAt: THREE.Vector3[] = [];
@@ -246,6 +253,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     for (let at = 0.9; at < len - 0.5; at += 1.05) band(at / len, 0.05, f.steelDark, 1.35);
   };
   const standard = [f.wire.R, f.wire.B, f.wire.Y, f.wire.G, f.wire.V];
+  await b.z.kit.pause();
   // From the outboard bank up the wall, out under the catwalk and into the drive's shoulder.
   standard.forEach((c, i) => {
     const from = bankAt[i];
@@ -268,6 +276,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     for (const du of [-0.5, 0.5]) b.raw(bar(b.at(u + du, y + 0.12, s), b.at(u + du, H - 0.1, s), 0.014, 6), f.steelDark);
   }
 
+  await b.z.kit.pause();
   // Trays under the ceiling, fore and aft either side of the drive and across at both ends, with
   // bundles slung between hangers beneath them and drops into the top of the drive.
   const TRAY = 6.9;
@@ -284,6 +293,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     });
   }
 
+  await b.z.kit.pause();
   // Conduits along the inboard wall either side of the door, dropping to junction boxes; two boxes
   // are open on their wiring.
   const wallRun = (s0: number, s1: number, y: number, rad: number, mat: THREE.Material) => {
@@ -319,6 +329,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   }
   for (const [y, rad, mat] of [[4.2, 0.05, f.steelDark], [4.34, 0.05, f.copper], [4.48, 0.035, f.steel]] as const) pipe(group, mat, wallPoint(L.n, U(6.4), y, 0.1), wallPoint(L.n, U(15.6), y, 0.1), rad);
 
+  await b.z.kit.pause();
   // ------------------------------------------------------------------ signs, heat and soot
   const big = lettering(sheets, t(port ? 'sign.engine.port' : 'sign.engine.stbd'), 0.34, { px: 56, opacity: 0.72 });
   onWall(z, outboard, big, S(6.4), 6.35);
@@ -334,6 +345,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     plate.rotation.z = a + Math.PI / 2;
   }
 
+  await b.z.kit.pause();
   // ------------------------------------------------------------------ what stands about
   // The drive's control desk, at the railing a few steps from the door.
   const desk = new THREE.Group();
@@ -380,6 +392,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   stand(z, bottleRack(kit, 4, 'COOLANT', f.teal), U(0.4), S(3.45), outYaw);
   const worktop = stand(z, bench(kit, 1.8, 0.62, 0.92, f.compositeDark, { drawers: true }), U(0.44), S(9.35), outYaw);
   void worktop;
+  await b.z.kit.pause();
   // On the bench: a vise, a part half stripped down, a page of figures.
   const vise = new THREE.Group();
   slab(vise, 0.16, 0.08, 0.2, f.steelDark, 0, 0.04, 0, 0.012);
@@ -405,6 +418,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   stand(z, barrel(kit, f.greyDark, f.red), U(14.7), S(11.5), 1);
   extinguisher(z, wallPoint(inboard, S(7.9), 0, 0).x, S(7.9), side, 0);
   onWall(z, inboard, lettering(sheets, t('sign.fire'), 0.08, { opacity: 0.9 }), S(7.9), 1.22);
+  await b.z.kit.pause();
   // A spare piston rod in its cradle along the outboard walk, and a coil of hose.
   const spare = new THREE.Group();
   slab(spare, 2.0, 0.1, 0.5, f.compositeDark, 0, 0.05, 0, 0.02);
@@ -427,6 +441,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     mount(z, outboard, stripLamp(kit, 0.9), S(s), 7.0, { ghost: true, bare: true });
     wallLight(z, outboard, S(s), 6.95, 3.2, 3.6, 0xffe2bd, 0.26);
   }
+  await b.z.kit.pause();
   // A broad soft wash along the top of that wall, behind the pistons.
   for (const s of [3.4, 7.4]) onWall(z, outboard, paintedLight(sheets, 'pool', 7.5, 4.6, 0xffdfb8, 0.26), S(s), 5.9, 0.024);
   for (const s of [4.2, 6.6, 9.0]) {
@@ -440,6 +455,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     mount(z, inboard, stripLamp(kit, 1.1), S(s), 2.6, { ghost: true, bare: true });
     wallLight(z, inboard, S(s), 2.55, 2.4, 2.4, 0xffe2bd, 0.24);
   }
+  await b.z.kit.pause();
   // The core's own light on the deck and the far railing (the light itself is the room's: engines.ts).
   const spill = paintedLight(sheets, 'pool', 6.4, 7.5, 0xff9040, 0.2);
   onDeck(z, spill, U(DRIVE.u), S(8.9), 0, 0.02);
@@ -473,6 +489,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     g.add(new THREE.TorusGeometry(0.026, 0.007, 5, 10), f.bone, 0.05, 0.05, 0);
     g.add(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 10), f.soil, 0, 0.092, 0);
   }, b.at(RAIL.in - 0.72, 0.912, 2.96), 0.6, 'sit');
+  await b.z.kit.pause();
   // Maintenance tags on loops of wire: on the railing, on the valves, on a breaker.
   const tag = (at: THREE.Vector3, turn: number, mat: THREE.MeshStandardMaterial) => loose((g) => {
     g.add(new THREE.TorusGeometry(0.028, 0.0035, 4, 10), f.steelDark, 0, -0.026, 0);
@@ -486,6 +503,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   tag(b.at(RAIL.in - 0.03, 0.84, 10.1), inYaw, f.red);
   tag(b.at(RAIL.out + 0.03, 0.84, 5.6), outYaw, f.amber);
   drive.valves.forEach((v, i) => tag(v.at.clone().add(V(0, -0.16, -0.12)), i % 2 ? outYaw : inYaw, i % 3 ? f.amber : f.red));
+  await b.z.kit.pause();
   // The hoist: a beam under the ceiling, its trolley, and a chain down to a hook over the inboard walk.
   const hoistU = 4.3;
   b.add(metricBox(7.4, 0.26, 0.16, [1, 1]), m.rail, 6.6, H - 0.42, 7.05);
@@ -498,6 +516,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
     g.add(chamferBox(0.14, 0.18, 0.09, 0.02), f.amber, 0, -drop - 0.08, 0);
     g.add(new THREE.TorusGeometry(0.075, 0.022, 6, 14, Math.PI * 1.5), f.steelDark, 0, -drop - 0.26, 0, 0, 0, Math.PI * 0.8);
   }, chainTop, 0, 'chain');
+  await b.z.kit.pause();
   // Lengths of light chain across the ladders' tops.
   const across = (a: THREE.Vector3, c: THREE.Vector3) => loose((g) => {
     const pts = hanging(a.clone().sub(a), c.clone().sub(a), 0.14, 6);
@@ -510,6 +529,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   group.add(jumble.mesh);
   kit.noMerge.add(jumble.mesh);
 
+  await b.z.kit.pause();
   // A stool by the desk.
   stand(z, stool(kit, f.rubber, 0.6), U(RAIL.in - 1.35), S(2.95), 0.4);
   const cup = mug(f.ceramic);

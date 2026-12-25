@@ -153,7 +153,7 @@ function scuffDecal(
   parent.add(mesh);
 }
 
-export function buildSuspendedDisplay(ctx: InteriorCtx): void {
+export async function buildSuspendedDisplay(ctx: InteriorCtx): Promise<void> {
   // --- shared materials -------------------------------------------------------------------------
   // Round 1 shipped seven materials that were the same tinted-plastic response with a different
   // base colour: every one of them sat at roughness 0.4-0.8 and metalness 0.2-0.9 with no maps.
@@ -161,9 +161,13 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   // ~0.78 rough, bare machined steel is a conductor at ~0.32, rubber is a dielectric at ~0.95 --
   // and each class carries its own albedo / normal / roughness maps so a single light source
   // produces three visibly different falloffs across the same silhouette.
+  await ctx.pause();
   const painted = buildPaintedPlateMaps();
+  await ctx.pause();
   const bare = buildBareSteelMaps();
+  await ctx.pause();
   const cableMaps = buildCableMaps();
+  await ctx.pause();
   const glassWear = buildGlassSmudgeMaps();
 
   /** Ship paint over plate: matte, dielectric, seams and chips carried in the maps. */
@@ -298,6 +302,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   const flickerPaneMat = makeScreenMat();
   ctx.animatedMaterials.add(flickerPaneMat);
 
+  await ctx.pause();
   // --- chassis ----------------------------------------------------------------------------------
   const rig = new THREE.Group();
   rig.position.set(0, CENTER_Y, ANCHOR_Z);
@@ -316,6 +321,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   box(rig, recessMat, FRAME_HX * 2 + 0.02, FRAME_HY * 2 + 0.02, 0.055, 0, 0, -0.178);
   box(rig, bodyMat, FRAME_HX * 2 - 0.02, FRAME_HY * 2 - 0.02, 0.2, 0, 0, -0.1);
 
+  await ctx.pause();
   // --- glass --------------------------------------------------------------------------------------
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
@@ -331,6 +337,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // Animated scan sweep over the reticle. Sits in front of the screen content but behind the
   // physical glass and mullion bars, so both occlude it exactly as they occlude the baked art
   // underneath.
@@ -347,6 +354,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   rig.add(sweep);
   ctx.noMerge.add(sweep); // its own rotation.z is animated per frame, below
 
+  await ctx.pause();
   // --- physical glass ---------------------------------------------------------------------------
   // One continuous sheet spanning the whole array, floating a few millimetres in front of the six
   // phosphor panes above. This is the direct fix for the round-5 critique -- "the console's screen
@@ -386,6 +394,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   glare.renderOrder = 4;
   rig.add(glare);
 
+  await ctx.pause();
   // --- mullions -------------------------------------------------------------------------------------
   // The reference's mullions are DARK bars silhouetted against the holo, and ours were polished
   // metal strips standing in front of a 1.4-intensity emissive rim: each junction fired a specular
@@ -413,6 +422,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     box(rig, gasketMat, 0.02, GLASS_H + 0.02, 0.04, sx * (GLASS_W / 2), 0, mullionZ - 0.01);
   }
 
+  await ctx.pause();
   // --- bezel ------------------------------------------------------------------------------------------
   const bezelD = 0.09;
   box(rig, bezelMat, FRAME_HX * 2, BEZEL, bezelD, 0, FRAME_HY - BEZEL / 2, BEZEL_Z);
@@ -429,6 +439,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     box(rig, trimMat, 0.02, FRAME_HY * 2 - 0.02, 0.022, sx * (FRAME_HX - 0.006), 0, BEZEL_Z + 0.034);
   }
 
+  await ctx.pause();
   // Cool rim strips washing the glass -- the array lighting its own frame. They now sit a couple
   // of millimetres proud of the bezel face; buried at BEZEL_Z + 0.012 they were inside the bezel
   // box and contributing nothing but light leak.
@@ -449,6 +460,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // --- instanced bolt heads around the bezel ---------------------------------------------------------
   const boltPositions: [number, number][] = [];
   for (let i = 0; i < 9; i++) {
@@ -473,6 +485,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   bolts.receiveShadow = true;
   rig.add(bolts);
 
+  await ctx.pause();
   // --- underside louvre bank ---------------------------------------------------------------------------
   // The underside is what a player at the console looks straight up into, so it gets a real
   // two-row louvre bank rather than the bare face it used to present.
@@ -490,6 +503,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   rig.add(slats);
   box(rig, recessMat, GLASS_W, 0.035, 0.05, 0, -(FRAME_HY + 0.06), -0.02);
 
+  await ctx.pause();
   // --- localised wear ----------------------------------------------------------------------------------
   // Wear where use puts it, not as a tint. Heat staining climbs the lower bezel out of the louvre
   // mouths, and grime runs down the top rail from under the two pod conduits -- the two places on
@@ -537,6 +551,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     box(rig, handhold, 0.34, 0.018, 0.03, sx * 0.62, -(FRAME_HY - 0.018), BEZEL_Z + 0.05);
   }
 
+  await ctx.pause();
   // --- top rail hardware -------------------------------------------------------------------------------
   // Painted stencil plate: a dielectric sign, matte, nothing like the bracket steel beside it.
   const placardMat = new THREE.MeshStandardMaterial({
@@ -567,6 +582,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     rig.add(conduit);
   }
 
+  await ctx.pause();
   // Cable bundles draped across the top rail and down into the chassis.
   for (const [x0, x1, sag] of [[-1.15, 0.4, 0.08], [-0.25, 1.2, 0.12]] as const) {
     const curve = new THREE.CatmullRomCurve3([
@@ -580,6 +596,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     rig.add(loom);
   }
 
+  await ctx.pause();
   // --- blinking indicator strips on the lower bezel -------------------------------------------------------
   const dotGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.016, 8);
   dotGeo.rotateX(Math.PI / 2);
@@ -602,6 +619,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     });
   }
 
+  await ctx.pause();
   // --- flanking auxiliary monitors --------------------------------------------------------------------------
   // Depth layering: smaller screens standing off the main array's plane on articulated arms, so
   // the assembly has a foreground element instead of reading as one flat slab.
@@ -669,6 +687,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     }
   }
 
+  await ctx.pause();
   // --- ceiling gantry (world space -- deliberately not tilted with the array) -----------------------------------
   const gantry = new THREE.Group();
   gantry.position.set(0, 0, ANCHOR_Z);
@@ -715,6 +734,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   headerBolts.receiveShadow = true;
   gantry.add(headerBolts);
 
+  await ctx.pause();
   // Conduit run strapped under the header, with a copper flex section spliced in.
   const conduitRun = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.6, 8), recessMat);
   conduitRun.rotation.z = Math.PI / 2;
@@ -732,6 +752,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     box(gantry, recessMat, 0.085, 0.12, 0.12, cx, 3.556 + headerY, headerZ);
   }
 
+  await ctx.pause();
   // Cantilever bracket arms carrying the array forward off the beam.
   const topY = CENTER_Y + FRAME_HY * Math.cos(TILT);
   const topZ = FRAME_HY * Math.sin(TILT);
@@ -758,6 +779,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     gantry.add(brace);
   }
 
+  await ctx.pause();
   // Service loom feeding the array from the header.
   for (const [x, sag] of [[-0.68, 0.1], [0.68, 0.14]] as const) {
     const curve = new THREE.CatmullRomCurve3([
@@ -771,6 +793,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     gantry.add(loom);
   }
 
+  await ctx.pause();
   // --- gantry fill lighting -----------------------------------------------------------------------------------
   // The header, risers and knee braces sit above and behind the console's cool wash and outside
   // every dedicated wall fixture's reach (the nearest lit sconce is two bays off), so at the
@@ -800,6 +823,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
   backSpill.position.set(0, 3.3, headerZ + 0.3);
   gantry.add(backSpill);
 
+  await ctx.pause();
   // --- lighting ---------------------------------------------------------------------------------------------
   // ShipInteriorScene forces every consoleGlow light to intensity 1.5 each frame, so position and
   // falloff are the only handles here. Last round these sat 1.25 m in front of the glass at eye
@@ -814,6 +838,7 @@ export function buildSuspendedDisplay(ctx: InteriorCtx): void {
     ctx.consoleGlow.push(light);
   }
 
+  await ctx.pause();
   // --- animation --------------------------------------------------------------------------------------------
   let flickerT = 0;
   // Seeded so the panel's dropout pattern is the same run to run. It still reads as random; it just

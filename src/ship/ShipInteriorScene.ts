@@ -18,7 +18,7 @@ import { ShipSounds } from '../audio/shipSounds';
 import type { InteriorCtx, StatusLight } from './interior/ctx';
 import { ROOM_W, ROOM_D } from './interior/ctx';
 import { buildFloor } from './interior/floor';
-import { buildWalls, WALL_KIT_PIECES } from './interior/walls';
+import { buildWalls, WALL_KIT_PIECES, wallPaintSteps } from './interior/walls';
 import { buildCeiling } from './interior/ceiling';
 import { buildStarfieldWindow } from './interior/starfieldWindow';
 import { buildAftWall } from './interior/aftWall';
@@ -36,7 +36,7 @@ import { buildSpaceSky } from '../galaxy/spaceSky';
 import type { SpaceSky } from '../galaxy/spaceSky';
 import { buildConsole } from './interior/console';
 import { buildSuspendedDisplay } from './interior/suspendedDisplay';
-import { buildDetailProps } from './interior/props';
+import { buildDetailProps, propPaintSteps } from './interior/props';
 import { buildLighting } from './interior/lighting';
 import { batchStaticGeometry } from './interior/batchStaticGeometry';
 import { preloadKit } from './interior/kit';
@@ -49,7 +49,8 @@ import type { Throttle } from './interior/throttle';
 import { timed, timedAsync } from '../core/perfMarks';
 import { ENGINE } from '../content/tuning';
 import { motion } from '../motion';
-import type { Pacer } from '../core/prepare';
+import { atOnce, inSteps } from '../core/prepare';
+import type { Pacer, Steps } from '../core/prepare';
 
 const _ledColour = new THREE.Color();
 
@@ -158,7 +159,7 @@ export class ShipInteriorScene implements GameScene {
    * Runs once the room is built, before the engine compiles and warms it: the director (ship/wake)
    * adds what it draws here, so that is compiled behind the same cover and not in play.
    */
-  onBuilt: (() => Promise<void> | void) | null = null;
+  onBuilt: ((pause: () => Promise<void>) => Promise<void> | void) | null = null;
   private statusLights: StatusLight[] = [];
   private animated: ((elapsed: number, dt: number) => void)[] = [];
   private noMerge = new Set<THREE.Object3D>();
@@ -183,9 +184,10 @@ export class ShipInteriorScene implements GameScene {
     return Promise.all([preloadKit([...WALL_KIT_PIECES, ...SHIP_KIT_PIECES]), pbrTexturesReady(), import('./zones/arcadeCabinet')]);
   }
 
-  private buildContext(): InteriorCtx {
+  private buildContext(pause: () => Promise<void>): InteriorCtx {
     return {
       scene: this.scene,
+      pause,
       interaction: this.interaction,
       floorMeshes: this.floorMeshes,
       consoleGlow: this.consoleGlow,
@@ -218,17 +220,18 @@ export class ShipInteriorScene implements GameScene {
     // console/airlock are still crisp from spawn.
     this.scene.fog = new THREE.FogExp2(0x05070c, FOG_WATCH);
 
-    const ctx = this.buildContext();
-    // Each builder is 80-220 ms of painting and geometry on an Intel UHD laptop; a frame gets through
-    // between them when this runs behind the intro (GameFlow.bootIntro).
-    const pieces: [string, () => void][] = [
+    // The room is seconds of painting and geometry, made behind the opening while it plays
+    // (GameFlow.bootIntro): every builder waits on this between its pieces, and a frame gets through.
+    const pause = pacer?.pause ?? (async () => {});
+    const ctx = this.buildContext(pause);
+    const pieces: [string, () => void | Promise<void>][] = [
       ['ship:floor', () => buildFloor(ctx)],
       ['ship:ceiling', () => buildCeiling(ctx)],
       ['ship:starfieldWindow', () => buildStarfieldWindow(ctx)],
       [
         'ship:console',
-        () => {
-          buildConsole(ctx);
+        async () => {
+          await buildConsole(ctx);
           this.deskChart = ctx.deskChart;
           this.navScreen = ctx.navScreen;
           this.consoleTarget = ctx.consoleTarget;
@@ -239,13 +242,16 @@ export class ShipInteriorScene implements GameScene {
       ['ship:lighting', () => buildLighting(ctx)],
     ];
     for (const [name, build] of pieces) {
-      timed(name, build);
-      await pacer?.tick();
+      await timedAsync(name, async () => build());
+      await pause();
     }
-    // buildWalls/buildAftWall/buildDetailProps each load real glTF kit pieces asynchronously and
-    // add their own independent geometry — nothing else here reads what they produce, so they run
-    // concurrently. batchStaticGeometry's merge pass below is documented (see its own header
-    // comment) to require every builder's geometry to already be in the scene; these three used to
+    await timedAsync('ship:paintAhead', async () => {
+      await inSteps(wallPaintSteps(), pause);
+      await inSteps(propPaintSteps(), pause);
+    });
+    // buildWalls/buildAftWall load real glTF kit pieces asynchronously and add their own independent
+    // geometry — nothing else here reads what they produce, so they run concurrently.
+    // batchStaticGeometry's merge pass below is documented (see its own header comment) to require every builder's geometry to already be in the scene; these three used to
     // be fired without an await, so the merge ran against whatever had already loaded by then
     // (next to nothing, since GLTFLoader fetches are async) and left the rest of the room's
     // geometry — the whole aft wall, both side walls, and every detail prop — streaming in afterward
@@ -253,25 +259,26 @@ export class ShipInteriorScene implements GameScene {
     // as a hitch on whatever frame happened to be running when it resolved.
     // pbrTexturesReady: the window frame's metal maps (applyPbr in starfieldWindow.ts), in hand before
     // the engine's warm-up frame rather than landing mid-play.
+    const pbrReady = timedAsync('ship:pbrTextures', () => pbrTexturesReady());
+    await timedAsync('ship:props', () => buildDetailProps(ctx));
+    await pause();
     await Promise.all([
       timedAsync('ship:walls', () => buildWalls(ctx)),
       timedAsync('ship:aftWall', async () => {
         this.aft = await buildAftWall(ctx);
       }),
-      timedAsync('ship:props', () => buildDetailProps(ctx)),
-      timedAsync('ship:pbrTextures', () => pbrTexturesReady()),
+      pbrReady,
     ]);
     for (const light of this.consoleGlow) light.intensity = 1.5;
     for (const mat of this.floorLedMats) mat.emissiveIntensity = 0.9;
-    await pacer?.tick();
+    await pause();
     // Read colliders off the props *before* batching: the merge pass collapses every mesh sharing a
     // material into one geometry, so afterwards a per-mesh bounding box would span the whole room.
     const propColliders = timed('ship:colliders', () => buildInteriorColliders(ctx));
+    await pause();
     this.instanceStatusLights();
-    // In one piece (~230 ms on an Intel UHD laptop): the room builds while the intro's opening shot
-    // holds still, or behind the loading screen, and yielding here cost those waits ~300 ms more.
-    await timedAsync('ship:batch', () => batchStaticGeometry(ctx, undefined, { shadows: getActiveEngine()?.willDrawShadows() !== false, surfaces: true }));
-    await pacer?.tick();
+    await timedAsync('ship:batch', () => batchStaticGeometry(ctx, pause, { shadows: getActiveEngine()?.willDrawShadows() !== false, surfaces: true }));
+    await pause();
     // Every mesh outside ctx.noMerge is static by that set's own contract (ctx.ts): nothing moves it
     // after the build. Compose each one's local matrix once instead of on every frame; three.js
     // otherwise rebuilds all of them per frame, 3% of the main thread in a profile of this room
@@ -289,7 +296,7 @@ export class ShipInteriorScene implements GameScene {
     this.scene.add(this.cabin);
 
     // The rest of the ship, built after the Watch Room's batching so each zone stays its own group.
-    this.ship = await timedAsync('ship:zones', () => buildShip({ noMerge: this.noMerge, animated: ctx.animatedMaterials, ownLight: this.ownLight }, this.floorLedMats, pacer));
+    this.ship = await timedAsync('ship:zones', () => buildShip({ noMerge: this.noMerge, animated: ctx.animatedMaterials, ownLight: this.ownLight, pause }, this.floorLedMats));
     for (const z of Object.values(this.ship.zones)) {
       this.scene.add(z.group);
       if (z.detail) this.scene.add(z.detail);
@@ -304,7 +311,7 @@ export class ShipInteriorScene implements GameScene {
     const low = getActiveEngine()?.getQualityTier() === 'low';
     this.pool = new LightPool(this.scene, this.ship.kit.fixtures, low ? POOL_LIGHTS_LOW : POOL_LIGHTS, this.ownLight);
     if (low) this.sight.reach = REACH.low;
-    await pacer?.tick();
+    await pause();
 
     this.scene.add(this.player.rig);
     this.player.setFloorTargets(this.floorMeshes);
@@ -335,9 +342,10 @@ export class ShipInteriorScene implements GameScene {
     // are never uploaded. (Module-cached canvases stay halved for the rest of the session if the
     // player later switches tiers by hand — same trade the kit cache makes, minus its refetch.)
     if (getActiveEngine()?.getQualityTier() === 'low') {
-      timed('ship:downscaleCanvases', () => downscaleCanvasTextures(this.scene, 1024));
-      timed('ship:lowDetail', () => this.lowDetail());
+      await timedAsync('ship:downscaleCanvases', () => inSteps(downscaleCanvasTextures(this.scene, 1024), pause));
+      await timedAsync('ship:lowDetail', () => inSteps(this.lowDetail(), pause));
     }
+    await pause();
 
     this.applyLightBudget(getActiveEngine()?.getQualityTier() === 'low' ? 8 : POINT_LIGHT_BUDGET);
     // Apply the power stage from save flags (power.ts): emergency until navigation is restored.
@@ -347,7 +355,8 @@ export class ShipInteriorScene implements GameScene {
     this.power.apply(powerStageFor((f) => gameState.hasFlag(f)));
     this.gradeByPower();
     this.cullBySight();
-    await this.onBuilt?.();
+    await pause();
+    await this.onBuilt?.(pause);
     bus.emit('scene:ship_interior:ready');
   }
 
@@ -433,8 +442,8 @@ export class ShipInteriorScene implements GameScene {
     this.applyLightBudget(8);
     this.pool.shrink(POOL_LIGHTS_LOW);
     this.sight.reach = REACH.low;
-    downscaleCanvasTextures(this.scene, 1024);
-    this.lowDetail();
+    atOnce(downscaleCanvasTextures(this.scene, 1024));
+    atOnce(this.lowDetail());
   }
 
   /**
@@ -442,16 +451,20 @@ export class ShipInteriorScene implements GameScene {
    * box (lowDetail.ts), then the whole ship's static meshes merged by material, each drawn only
    * where it is in view (lowMerge.ts).
    */
-  private lowDetail(): void {
+  private *lowDetail(): Steps<void> {
     if (this.lowMerge) return;
+    const meshes: THREE.Mesh[] = [];
     this.cabin.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || this.noMerge.has(mesh) || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+      if (mesh.isMesh && !this.noMerge.has(mesh) && !(mesh as THREE.InstancedMesh).isInstancedMesh) meshes.push(mesh);
+    });
+    for (const mesh of meshes) {
+      yield;
       const simpler = boxSmallParts(mesh.geometry, LOW_PART_SIZE);
-      if (!simpler) return;
+      if (!simpler) continue;
       mesh.geometry.dispose();
       mesh.geometry = simpler;
-    });
+    }
     const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin }];
     for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
       const { group, detail, lod } = this.ship.zones[id];
@@ -462,7 +475,7 @@ export class ShipInteriorScene implements GameScene {
       const { low, high } = this.ship.doors[id].portal;
       owners.push({ zones: [low!, high!], root: this.ship.doorGroups[id] });
     }
-    this.lowMerge = new LowMerge(owners, this.noMerge, new Set(this.floorMeshes), this.animatedMaterials, this.ownLight, getActiveEngine()?.willDrawShadows() !== false);
+    this.lowMerge = yield* LowMerge.steps(owners, this.noMerge, new Set(this.floorMeshes), this.animatedMaterials, this.ownLight, getActiveEngine()?.willDrawShadows() !== false);
     this.scene.add(this.lowMerge.group);
   }
 

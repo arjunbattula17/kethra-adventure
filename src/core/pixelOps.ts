@@ -12,8 +12,14 @@
  * their own way, while a square root is correctly rounded everywhere.) About 3x faster.
  *
  * Every function reads the red channel of `src` as height, samples with wrap-around (the maps
- * tile), and writes opaque RGBA into `out` (same size).
+ * tile), and writes opaque RGBA into `out` (same size). `from` and `to` are the rows to do, all of them
+ * if not given: a large map is worked out in bands, so a frame can go by between them (bands).
  */
+
+/** A map's rows in bands of `rows`, first and end. */
+export function* bands(h: number, rows = 160): Generator<[from: number, to: number]> {
+  for (let y = 0; y < h; y += rows) yield [y, Math.min(h, y + rows)];
+}
 
 const BYTE_TO_UNIT = new Float64Array(256);
 for (let i = 0; i < 256; i++) BYTE_TO_UNIT[i] = i / 255;
@@ -22,9 +28,9 @@ for (let i = 0; i < 256; i++) BYTE_TO_UNIT[i] = i / 255;
  * Central differences, the form the walls, floor, console and props painters use:
  * n = normalize(-dx, dy, 1), with dx and dy the height differences times `strength`.
  */
-export function centralNormals(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray): void {
+export function centralNormals(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray, from = 0, to = h): void {
   const H = BYTE_TO_UNIT;
-  for (let y = 0; y < h; y++) {
+  for (let y = from; y < to; y++) {
     const row = y * w;
     const up = (y === 0 ? h - 1 : y - 1) * w;
     const down = (y === h - 1 ? 0 : y + 1) * w;
@@ -44,9 +50,9 @@ export function centralNormals(src: Uint8ClampedArray, w: number, h: number, str
 }
 
 /** The displays painter's form: the same differences, scaled by 1 / length. */
-export function centralNormalsInv(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray): void {
+export function centralNormalsInv(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray, from = 0, to = h): void {
   const H = BYTE_TO_UNIT;
-  for (let y = 0; y < h; y++) {
+  for (let y = from; y < to; y++) {
     const row = y * w;
     const up = (y === 0 ? h - 1 : y - 1) * w;
     const down = (y === h - 1 ? 0 : y + 1) * w;
@@ -66,8 +72,8 @@ export function centralNormalsInv(src: Uint8ClampedArray, w: number, h: number, 
 }
 
 /** The starfield window's form: differences taken on the raw bytes, then divided by 255. */
-export function centralNormalsFromBytes(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray): void {
-  for (let y = 0; y < h; y++) {
+export function centralNormalsFromBytes(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray, from = 0, to = h): void {
+  for (let y = from; y < to; y++) {
     const row = y * w;
     const up = (y === 0 ? h - 1 : y - 1) * w;
     const down = (y === h - 1 ? 0 : y + 1) * w;
@@ -89,9 +95,9 @@ export function centralNormalsFromBytes(src: Uint8ClampedArray, w: number, h: nu
 }
 
 /** The ceiling painter's form: a 3x3 Sobel kernel, rounded to the nearest byte (it always used sqrt). */
-export function sobelNormals(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray): void {
+export function sobelNormals(src: Uint8ClampedArray, w: number, h: number, strength: number, out: Uint8ClampedArray, from = 0, to = h): void {
   const H = BYTE_TO_UNIT;
-  for (let y = 0; y < h; y++) {
+  for (let y = from; y < to; y++) {
     const row = y * w;
     const up = (y === 0 ? h - 1 : y - 1) * w;
     const down = (y === h - 1 ? 0 : y + 1) * w;

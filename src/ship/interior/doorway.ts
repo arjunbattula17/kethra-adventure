@@ -11,6 +11,7 @@ import type { ShipKit, ZoneBuild } from './zoneKit';
 import { buildStencilTextTexture } from './wallsTextures';
 import { mergeSurfaces } from './materialMerge';
 import { buildFloorStainTexture } from '../ShipTextures';
+import { atOnce } from '../../core/prepare';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
 
@@ -213,7 +214,7 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
     join(bands[0], bands[1]);
   }
   parent.add(leaf);
-  mergeSurfaces(leaf.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && !o.userData.keepApart), kit.animated, kit.noMerge, false);
+  atOnce(mergeSurfaces(leaf.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && !o.userData.keepApart), kit.animated, kit.noMerge, false));
   strip.dispose();
   fuse(leaf);
   leaf.traverse((o) => {

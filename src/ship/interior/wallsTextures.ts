@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
+import { atOnce, settle } from '../../core/prepare';
+import type { Steps } from '../../core/prepare';
 
 import { mulberry32, hashStr } from '../../core/rng';
-import { memoTexture, memoTextureSet } from '../../core/memoTexture';
-import { centralNormals } from '../../core/pixelOps';
+import { memoHas, memoPut, memoTexture, memoTextureSet } from '../../core/memoTexture';
+import { bands, centralNormals } from '../../core/pixelOps';
 
 
 /**
@@ -108,7 +110,7 @@ function drawBolt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
  * normal perturbation, not just an albedo shade, or every surface keeps the single flat
  * untextured response the critic called out.
  */
-function heightToNormal(hgt: HTMLCanvasElement, strength: number): HTMLCanvasElement {
+function* heightToNormal(hgt: HTMLCanvasElement, strength: number): Steps<HTMLCanvasElement> {
   const size = hgt.width;
   const src = hgt.getContext('2d', PAINT_CONTEXT)!.getImageData(0, 0, size, size).data;
   const [el, ctx] = canvas2d(size, size);
@@ -116,16 +118,21 @@ function heightToNormal(hgt: HTMLCanvasElement, strength: number): HTMLCanvasEle
   // Wrapped sampling: the plate map tiles, so its normal map has to tile with it. Canvas rows run
   // downward while V runs upward, so the V derivative flips sign twice and green ends up as +dy in
   // canvas space.
-  centralNormals(src, size, size, strength, out.data);
+  for (const [from, to] of bands(size)) {
+    yield;
+    centralNormals(src, size, size, strength, out.data, from, to);
+  }
   ctx.putImageData(out, 0, 0);
   return el;
 }
 
 /** Packs two grayscale canvases into one ORM texture: G = roughness, B = metalness. */
-function packOrm(rough: HTMLCanvasElement, metal: HTMLCanvasElement): THREE.CanvasTexture {
+function* packOrm(rough: HTMLCanvasElement, metal: HTMLCanvasElement): Steps<THREE.CanvasTexture> {
   const size = rough.width;
   const r = rough.getContext('2d', PAINT_CONTEXT)!.getImageData(0, 0, size, size).data;
+  yield;
   const m = metal.getContext('2d', PAINT_CONTEXT)!.getImageData(0, 0, size, size).data;
+  yield;
   const [el, ctx] = canvas2d(size, size);
   const out = ctx.createImageData(size, size);
   for (let i = 0; i < out.data.length; i += 4) {
@@ -159,10 +166,16 @@ export function buildWallPlateSet(variant: PlateVariant, cols = 2, rows = 2): Pl
   // Kept across scenes: the Anchorage's kit pieces use the same sets as the Wren's, and after the Wren
   // cleared its memo the Anchorage repainted both (~100 ms each on an Intel UHD laptop) while the
   // docking cruise played.
-  return memoTextureSet(`walls:plate:${variant}:${cols}x${rows}`, () => paintWallPlateSet(variant, cols, rows), true);
+  return memoTextureSet(`walls:plate:${variant}:${cols}x${rows}`, () => atOnce(wallPlateSteps(variant, cols, rows)), true);
 }
 
-function paintWallPlateSet(variant: PlateVariant, cols = 2, rows = 2): PlateMaps {
+/** Paints a set ahead of the walls that use it, in steps, so a build can let frames through between them. */
+export function* paintWallPlatesAhead(variant: PlateVariant, cols: number, rows: number): Steps<void> {
+  const key = `walls:plate:${variant}:${cols}x${rows}`;
+  if (!memoHas(key)) memoPut(key, yield* wallPlateSteps(variant, cols, rows), true);
+}
+
+function* wallPlateSteps(variant: PlateVariant, cols: number, rows: number): Steps<PlateMaps> {
   const rng = mulberry32(0x7101 ^ hashStr(`${variant}:${cols}x${rows}`));
   // Drawn in 512-unit design space and rasterized at 2x. The wall panels are the largest
   // surfaces in the first scene; tools/texture-audit.mjs measured them at 109-134 texels/m at 512,
@@ -229,6 +242,11 @@ function paintWallPlateSet(variant: PlateVariant, cols = 2, rows = 2): PlateMaps
     h.moveTo(x, y);
     h.lineTo(x + len, y);
     h.stroke();
+  }
+
+  for (const c of [ctx, h, r]) {
+    settle(c);
+    yield;
   }
 
   // Seam grooves on every plate boundary: dark slot, lit lower lip, recessed in height, and
@@ -377,12 +395,12 @@ function paintWallPlateSet(variant: PlateVariant, cols = 2, rows = 2): PlateMaps
     soft(m, 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0)');
   }
 
-  return {
-    map: finish(el),
-    // heightToNormal differentiates per texel, so the same relief needs strength x res.
-    normalMap: finish(heightToNormal(hEl, 5.5 * res), true, false),
-    ormMap: packOrm(rEl, mEl),
-  };
+  for (const c of [ctx, h, r, m]) settle(c);
+  yield;
+  // heightToNormal differentiates per texel, so the same relief needs strength x res.
+  const normalMap = finish(yield* heightToNormal(hEl, 5.5 * res), true, false);
+  yield;
+  return { map: finish(el), normalMap, ormMap: yield* packOrm(rEl, mEl) };
 }
 
 /**

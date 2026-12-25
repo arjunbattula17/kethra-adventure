@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { inSteps } from '../../core/prepare';
 import type { InteriorCtx } from './ctx';
 import { ROOM_W, ROOM_D, ROOM_H } from './ctx';
 import {
   mulberry32,
   buildCeilingPlateTexture,
   buildCeilingPlateRoughness,
-  buildCeilingPlateNormal,
+  ceilingPlateNormalSteps,
   buildCorrugatedDeckTexture,
   buildCorrugatedDeckNormal,
   buildCorrugatedDeckRoughness,
@@ -75,7 +76,7 @@ interface SeamSeg { x: number; z: number; length: number; alongX: boolean }
  * the dense four-joist lattice while the airlock-side bays read structurally sparser rather than
  * a clockwork-repeating truss.
  */
-export function buildCeiling(ctx: InteriorCtx): void {
+export async function buildCeiling(ctx: InteriorCtx): Promise<void> {
   // Room-facing wall surfaces from docs/interior-room-contract.md: x = +-5.565, z = +-7.565.
   // Every beam, joist and seam run below terminates 5 mm inside those planes. They were all
   // previously sized off ROOM_W/ROOM_D (the 12x16 shell footprint, i.e. +-6 / +-8), which buried
@@ -86,7 +87,8 @@ export function buildCeiling(ctx: InteriorCtx): void {
 
   const plateMap = buildCeilingPlateTexture();
   const plateRough = buildCeilingPlateRoughness();
-  const plateNormal = buildCeilingPlateNormal();
+  await ctx.pause();
+  const plateNormal = await inSteps(ceilingPlateNormalSteps(), ctx.pause);
   // Repeat is now just grain/oxidation frequency, decoupled from the real panel grid below —
   // the texture no longer draws any seam or rivet lines, so there is nothing here that can
   // re-introduce a visibly tiling lattice.
@@ -94,6 +96,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   plateRough.repeat.set(9, 12);
   plateNormal.repeat.set(9, 12);
 
+  await ctx.pause();
   // Painted composite panel: mid metalness, wide roughness spread from the map. Metalness was
   // dropped from 0.28 — a painted panel has diffuse response everywhere, and the old value was
   // starving the parts of the ceiling that only ever see the room's dim hemisphere/ambient term,
@@ -113,6 +116,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   slab.receiveShadow = true;
   ctx.scene.add(slab);
 
+  await ctx.pause();
   // Shallow transverse beams for a little structural rhythm, echoing the wall bay spacing so the
   // ceiling doesn't read as a bare painted lid. Round 6: textured with the painted-trim map
   // instead of a flat colour — the beam grid was named directly as reading like uniform
@@ -142,6 +146,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
     ctx.scene.add(beam);
   }
 
+  await ctx.pause();
   // Hand-placed panel seams + rivets — round 4's fix for the biggest critique against this piece:
   // the previous pass baked its seam lines and rivet rows straight into the tiling plate texture,
   // so a perfectly uniform lattice repeated across the whole slab and read as a stamped decal
@@ -178,6 +183,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   seamMesh.receiveShadow = true;
   ctx.scene.add(seamMesh);
 
+  await ctx.pause();
   // Bolt heads cluster at panel corners (per the brief) plus a scatter of extra field rivets
   // along each seam at irregular, non-periodic spacing — never a fixed pixel step.
   const rivetPos: [number, number][] = [];
@@ -209,6 +215,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   rivetMesh.receiveShadow = true;
   ctx.scene.add(rivetMesh);
 
+  await ctx.pause();
   // Round 5: secondary joists + bolted gusset plates — the direct fix for the single named gap in
   // this round's brief: "the main ceiling grid itself stays fairly repetitive and under-detailed
   // (plain girders and panels)". The transverse beams above run one direction only, so from below
@@ -222,6 +229,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   const JOINT_Y = BEAM_BOTTOM - 0.08;
   const GUSSET_Y = BEAM_BOTTOM - 0.015;
 
+  await ctx.pause();
   // Round 6: bare oxidised steel, deliberately different from the beams' painted trim above —
   // a joist and the beam it hangs from should not read as the same material with a different
   // metalness slider. Cloned off the same singleton the pipe run uses further down, with its own
@@ -239,6 +247,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
     metalness: 0.72,
   });
 
+  await ctx.pause();
   // Round 6: the inner pair of joists still runs the full room depth as the structural spine, but
   // the outer pair now stops short of the airlock half instead of matching it — the console-side
   // bays (where the hatch, corrugated patch and pipe run already concentrate detail) keep the
@@ -303,6 +312,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   gussetBolts.castShadow = true;
   ctx.scene.add(gussetBolts);
 
+  await ctx.pause();
   // Corrugated deck accent — one patch of ribbed panelling breaking up the bolted-plate slab.
   //
   // Was a 3.4 x 2.6 quad at (2.7, 4.865, -6.5), which was wrong three ways: it ran to z = -7.8,
@@ -333,6 +343,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   corrPanel.receiveShadow = true;
   ctx.scene.add(corrPanel);
 
+  await ctx.pause();
   // Painted-trim material shared by junction boxes, pipe brackets and vent housings — genuinely
   // distinct from both the bare pipe steel and the bolted plate: low metalness, semi-matte paint.
   const trimMap = buildPaintedTrimTexture();
@@ -354,6 +365,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
     return m;
   };
 
+  await ctx.pause();
   // Overhead conduit run — bare steel, high metalness, tight roughness: a deliberately different
   // material response from the painted slab and trim. Runs the depth of the room at x = -4.6,
   // clear of the x = -3.667 troffer housings (0.23 clearance) and below beam height.
@@ -377,6 +389,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   pipe.receiveShadow = true;
   ctx.scene.add(pipe);
 
+  await ctx.pause();
   // Clamp brackets tying the run back up to the slab. The end pair was at z = +-6, exactly on the
   // z = +-6 transverse beams: each hanger rod runs y 4.55..4.94 and so passed straight through the
   // beam's y 4.68..4.88 body. Moved out to z = +-6.9, which is 0.76 clear of the beams' z +-6.14
@@ -413,6 +426,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   valveWheel.castShadow = true;
   ctx.scene.add(valveWheel);
 
+  await ctx.pause();
   // A second, thinner cable slung between the same brackets with real sag rather than pulled
   // drum-tight — a catenary droop is what reads as a cable where a straight cylinder reads as
   // another pipe.
@@ -431,6 +445,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
     ctx.scene.add(cable);
   }
 
+  await ctx.pause();
   // Junction boxes: base flange + smaller body for a chamfered silhouette rather than one sharp
   // box, mounted to the beam undersides away from every lighting.ts fixture.
   const addJunctionBox = (x: number, z: number) => {
@@ -456,6 +471,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   addJunctionLed(2.2, -6, 0x4fd8f0);
   addJunctionLed(-2.6, 6, 0xff4a2c);
 
+  await ctx.pause();
   // Recessed vent grilles — dark louvred housing let into the slab. A third, genuinely different
   // material story (matte composite/mesh) alongside painted trim and bare pipe steel.
   const grilleMat = new THREE.MeshStandardMaterial({ map: buildGrilleTexture(), roughness: 0.72, metalness: 0.4 });
@@ -473,6 +489,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   // clear of the left-wall LED strip planes at x = -5.550.
   addVent(-5.09, 2.6);
 
+  await ctx.pause();
   // Round 5: a recessed maintenance hatch with a real hinge-and-wheel-lock mechanism. A flat panel
   // decal reads as paint; hardware you could actually turn reads as "assembled" the way the
   // console's dials and switches do — this is the single richest hero prop this piece adds. Set at
@@ -508,6 +525,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   box(1.1, 0.03, 1.1, HATCH_X, HATCH_Y, HATCH_Z, hatchDarkMat);
   box(1.0, 0.025, 1.0, HATCH_X, HATCH_Y - 0.01, HATCH_Z, hatchMat);
 
+  await ctx.pause();
   // Hinge knuckles along the -X edge.
   for (const dz of [-0.42, 0, 0.42]) {
     const knuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 8), hatchMat);
@@ -546,6 +564,7 @@ export function buildCeiling(ctx: InteriorCtx): void {
   hatchPlacard.receiveShadow = true;
   ctx.scene.add(hatchPlacard);
 
+  await ctx.pause();
   // Wear decals, motivated by the new geometry above rather than a uniform tint: a drip stain at
   // a pipe joint, a streak trail running off another bracket, and a soot bloom by the junction
   // box. Round 4 rebuilt the drip/soot textures themselves (ceilingTextures.ts) to run in one
