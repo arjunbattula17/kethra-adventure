@@ -496,6 +496,11 @@ export const TitleScreen = {
     });
     const open = picks.filter((b) => !b.disabled);
     panel.addEventListener('keydown', (e) => {
+      // The key that opened the panel, still held, picks nothing in it: a level is a fresh game.
+      if (e.repeat && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) {
+        e.preventDefault();
+        return;
+      }
       const step = e.code === 'ArrowDown' || e.code === 'KeyS' ? 1 : e.code === 'ArrowUp' || e.code === 'KeyW' ? -1 : 0;
       if (!step || !open.length) return;
       e.preventDefault();
