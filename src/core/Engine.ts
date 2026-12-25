@@ -887,6 +887,9 @@ export class Engine {
         await this.prepareScene(scene, { onProgress: opts.onProgress, onBuilt: () => this.releaseTextures(outgoing, scene) });
         await opts.onReady?.();
       } else this.releaseTextures(outgoing, scene);
+      // Built under an environment map that has been made again since, if the graphics context was lost while the
+      // scene was being prepared, or was ready and waited for its turn.
+      if (scene.scene.environment) scene.scene.environment = getSharedEnvironment();
       this.current = scene;
       // Frame pacing is this scene's to earn: the governor judges it afresh after the grace period.
       // ...unless this kind of scene has been judged before this session (verdicts).
