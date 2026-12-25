@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SKY_ORDER } from '../galaxy/spaceSky';
 import { bakeInto } from '../galaxy/title/bake';
 import { unbounded } from './unbounded';
 
@@ -55,6 +56,7 @@ const VERTEX = /* glsl */ `
   void main() {
     vDir = position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position.z = gl_Position.w;
   }
 `;
 const FRAGMENT = /* glsl */ `
@@ -125,11 +127,11 @@ export async function buildNebula(renderer: THREE.WebGLRenderer, o: { seed: numb
     uStarDir: { value: starLocal },
     uGain: { value: 1 },
   };
-  const mesh = unbounded(new THREE.Mesh(new THREE.SphereGeometry(9.5, 32, 16), new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending })));
+  const mesh = unbounded(new THREE.Mesh(new THREE.SphereGeometry(9.5, 32, 16), new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })));
   mesh.name = 'cinema-nebula';
-  // Over the dark dome, under the stars (spaceSky.ts: -1000 and -999). Not marked transparent: three.js would
-  // draw it after the worlds then, and it would show through them.
-  mesh.renderOrder = -999.5;
+  // Over the dark dome, under the stars, and like them behind all that is solid (spaceSky.ts). Not marked
+  // transparent: it would then be sorted among the lights and the air of the scene.
+  mesh.renderOrder = SKY_ORDER + 1;
   return {
     mesh,
     star,

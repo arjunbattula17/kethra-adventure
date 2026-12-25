@@ -3,9 +3,13 @@ import { mulberry32 } from '../core/rng';
 
 /**
  * The procedural sky shared by the space scenes: a dark dome with a faint galactic band, and a
- * sparse star field. Both follow the camera, so they sit at infinity, and draw first with no depth
- * test, so everything in the scene draws over them.
+ * sparse star field. Both follow the camera, so they sit at infinity, and draw at the far plane after
+ * everything solid, so that none of it is worked out where a hull, a world or a wall is in front, and
+ * before everything transparent. (Something solid that writes no depth would be drawn over: nothing is.)
  */
+
+/** Where the sky comes in three.js's order of solid things: after all of the scene's, before what marks the way over them (ObjectiveArrow). */
+export const SKY_ORDER = 500;
 
 /** Approximate linear RGB of a black body at `kelvin` (Tanner Helland's fit, normalised). */
 export function blackbody(kelvin: number, out: THREE.Color): THREE.Color {
@@ -34,6 +38,7 @@ const domeVertex = /* glsl */ `
   void main() {
     vDir = normalize(position);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position.z = gl_Position.w;
   }
 `;
 const domeFragment = /* glsl */ `
@@ -75,6 +80,7 @@ const starVertex = /* glsl */ `
     vSize = aSize * uPixelRatio;
     gl_PointSize = vSize + 2.0;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position.z = gl_Position.w;
   }
 `;
 const starFragment = /* glsl */ `
@@ -118,10 +124,9 @@ export function buildSpaceSky(opts: { seed?: number; stars?: number } = {}): Spa
       fragmentShader: domeFragment,
       side: THREE.BackSide,
       depthWrite: false,
-      depthTest: false,
     }),
   );
-  dome.renderOrder = -1000;
+  dome.renderOrder = SKY_ORDER;
   dome.frustumCulled = false;
   group.add(dome);
 
@@ -168,10 +173,9 @@ export function buildSpaceSky(opts: { seed?: number; stars?: number } = {}): Spa
       fragmentShader: starFragment,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      depthTest: false,
     }),
   );
-  stars.renderOrder = -999;
+  stars.renderOrder = SKY_ORDER + 2;
   stars.frustumCulled = false;
   // Keep the render target's pixel ratio current, so star size is in screen pixels on any display.
   stars.onBeforeRender = (renderer) => {
