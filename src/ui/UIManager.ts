@@ -16,6 +16,7 @@ const HUD_QUIET_AFTER = 6;
 /** Where the scan-line wipe's cover lies: over the whole screen, and out of sight above it. */
 const COVER_ON = 'translateY(0)';
 const COVER_OFF = 'translateY(-100%)';
+const MOVING_COVER_OPACITY = 0.996;
 
 const LOADING_LORE: StringKey[] = ['loading.lore.1', 'loading.lore.2', 'loading.lore.3'];
 
@@ -546,12 +547,13 @@ class UIManagerImpl {
       return;
     }
     cover.style.opacity = '1';
-    // Only transforms: the browser moves both by itself, so a wipe runs on while the page is busy with a
-    // new scene's first frames. One flat colour looks the same moved as clipped.
+    // Only transforms and an opacity: the browser moves both by itself, so a wipe runs on while the page is
+    // busy with a new scene's first frames. One flat colour looks the same moved as clipped.
+    const opacity = MOVING_COVER_OPACITY;
     const frames =
       dir === 'out'
-        ? [{ transform: COVER_OFF }, { transform: COVER_ON }]
-        : [{ transform: COVER_ON }, { transform: 'translateY(100%)' }];
+        ? [{ transform: COVER_OFF, opacity }, { transform: COVER_ON, opacity }]
+        : [{ transform: COVER_ON, opacity }, { transform: 'translateY(100%)', opacity }];
     const opts = { dur: DUR.medium * (dir === 'out' ? EXIT_FACTOR : 1), ease: dir === 'out' ? ('accelerate' as const) : ('decelerate' as const), reduced: 'keep' as const };
     const a = motion.ui.animate(cover, frames, { ...opts, fill: 'forwards' });
     const b = motion.ui.animate(line, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(100vh)', opacity: 1 }], opts);
