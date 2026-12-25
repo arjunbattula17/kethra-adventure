@@ -281,7 +281,7 @@ const TESTS = {
   /** A graphics quality picked by hand while the automatic 30 a second is on. */
   async cap() {
     const page = await open('beat=doorA&coach=off');
-    const r = await page.evaluate(() => { const { engine } = window.__DEBUG__; engine.steadyCap = true; engine.capVerdict = true; engine.setManualQualityTier('low'); return engine.steadyCap; });
+    const r = await page.evaluate(() => { const { engine } = window.__DEBUG__; engine.manualOverride = false; engine.steadyCap = true; engine.capVerdict = true; engine.setManualQualityTier('low'); return engine.steadyCap; });
     check('choosing a quality by hand lifts the automatic 30 frames a second', r === false);
     await page.done();
   },
@@ -322,21 +322,25 @@ const TESTS = {
   async shadows() {
     const context = 'beat=doorA&coach=off&tier=high';
     const page = await open(context, { noTier: true });
+    await page.keyboard.press('Escape');
+    await wait(page, () => !!document.querySelector('.panel-overlay.visible'));
     const r = await page.evaluate(async () => {
       const { engine } = window.__DEBUG__;
       const scene = engine.getCurrentScene();
       const map = engine.renderer.shadowMap;
       const was = map.render;
-      let seen = null;
-      map.render = function (lights, s, c) { if (map.needsUpdate && lights.length && s === scene.scene) seen = scene.cabin.visible; return was.call(map, lights, s, c); };
+      const seen = [];
+      map.render = function (lights, s, c) { if (map.enabled && map.needsUpdate && lights.length && s === scene.scene) seen.push(scene.cabin.visible); return was.call(map, lights, s, c); };
       const away = scene.cabin.visible === false;
+      const until = async (f) => { for (let i = 0; i < 300 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); };
       engine.setShadowsEnabled(false);
+      const off = await until(() => map.enabled === false);
       engine.setShadowsEnabled(true);
-      await new Promise((r) => { let n = 6; const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); });
+      const on = await until(() => map.enabled === true && seen.length > 0);
       map.render = was;
-      return { away, seen, after: scene.cabin.visible };
+      return { away, off, on, seen, after: scene.cabin.visible };
     });
-    check('shadows painted again from another room are painted with the Watch Room in place', r.away && r.seen === true && r.after === false, JSON.stringify(r));
+    check('shadows switched off and on again from another room are painted with the Watch Room in place', r.away && r.off && r.on && r.seen.every((there) => there) && r.after === false, JSON.stringify(r));
     await page.done();
   },
 
