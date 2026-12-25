@@ -132,18 +132,21 @@ const SURFACE_FRAGMENT = /* glsl */ `
     vec3 ground = albedo * uSunColor * lambert * day * twilight * (1.0 - cloud * 0.4);
     // Cloud shadows: the deck sampled where the ray toward the sun crosses it, so shadows fall beside
     // their clouds and stretch toward the terminator. The world-space offset becomes a uv offset through
-    // the screen-space derivatives (a least-squares solve; no tangent frame needed).
-    vec3 toward = (uSunDir - nGeo * ndlGeo) * (uCloudHeight / max(ndlGeo, 0.12));
-    float a11 = dot(dpx, dpx);
-    float a12 = dot(dpx, dpy);
-    float a22 = dot(dpy, dpy);
-    float b1 = dot(dpx, toward);
-    float b2 = dot(dpy, toward);
-    vec2 sd = vec2(a22 * b1 - a12 * b2, a11 * b2 - a12 * b1) / max(a11 * a22 - a12 * a12, 1e-12);
-    vec2 shift = gx * sd.x + gy * sd.y;
-    float shadowBase = sampleWrapped(uClouds, cuv + shift + (cd.rg - 0.5) * 0.007, gx, gy).r;
-    float shade = smoothstep(0.5, 0.7, shadowBase * 0.75 + (cd.b - 0.5) * 1.0 + (cd2.b - 0.5) * 0.5 + 0.11);
-    ground *= 1.0 - shade * (1.0 - cloud) * 0.6;
+    // the screen-space derivatives (a least-squares solve; no tangent frame needed). Not under full cloud,
+    // nor in the dark, where there is nothing for them to fall on.
+    if (day > 0.0 && cloud < 1.0) {
+      vec3 toward = (uSunDir - nGeo * ndlGeo) * (uCloudHeight / max(ndlGeo, 0.12));
+      float a11 = dot(dpx, dpx);
+      float a12 = dot(dpx, dpy);
+      float a22 = dot(dpy, dpy);
+      float b1 = dot(dpx, toward);
+      float b2 = dot(dpy, toward);
+      vec2 sd = vec2(a22 * b1 - a12 * b2, a11 * b2 - a12 * b1) / max(a11 * a22 - a12 * a12, 1e-12);
+      vec2 shift = gx * sd.x + gy * sd.y;
+      float shadowBase = sampleWrapped(uClouds, cuv + shift + (cd.rg - 0.5) * 0.007, gx, gy).r;
+      float shade = smoothstep(0.5, 0.7, shadowBase * 0.75 + (cd.b - 0.5) * 1.0 + (cd2.b - 0.5) * 0.5 + 0.11);
+      ground *= 1.0 - shade * (1.0 - cloud) * 0.6;
+    }
     // Sun glint on open water.
     vec3 H = normalize(uSunDir + V);
     float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(nGeo, V), 0.0, 1.0), 5.0);
@@ -156,10 +159,12 @@ const SURFACE_FRAGMENT = /* glsl */ `
     vec3 col = mix(ground, cloudColour, cloud * 0.93);
 
     // Night side: the canopy's glow, broken by cloud.
-    vec3 glowMap = sampleWrapped(uNight, uv, gx, gy).rgb;
-    float sparkle = smoothstep(0.6, 0.95, d2.a);
-    vec3 glow = glowMap * (0.55 + 0.9 * d1.r + sparkle * 0.8) * uNightGlow;
-    col += glow * (1.0 - day) * (1.0 - cloud * 0.8);
+    if (day < 1.0) {
+      vec3 glowMap = sampleWrapped(uNight, uv, gx, gy).rgb;
+      float sparkle = smoothstep(0.6, 0.95, d2.a);
+      vec3 glow = glowMap * (0.55 + 0.9 * d1.r + sparkle * 0.8) * uNightGlow;
+      col += glow * (1.0 - day) * (1.0 - cloud * 0.8);
+    }
     col += albedo * 0.0035 * (1.0 - day);
 
     gl_FragColor = vec4(col * uFade, 1.0);
