@@ -18,8 +18,9 @@ import { mulberry32 } from '../../core/rng';
  * system's port are identical, so the two read as a pair.
  *
  * Everything that lies under the cables and never changes while the panel is open is painted once
- * into a cached layer (paintStatic); the panel paints the rest over it every frame. Sizes are in cells (`g.c`), so the
- * board scales as one piece.
+ * into a cached layer (paintStatic). The rest is painted into layers of its own when the board changes,
+ * and between changes only what moves by itself is painted again (paintShipMoving, paintPulse), each in
+ * the small part of the board it moves in. Sizes are in cells (`g.c`), so the board scales as one piece.
  */
 
 /** Room round the grid, in cells: the ship's bow and stern, and the radio's signal, run just past it. */
@@ -35,10 +36,12 @@ export interface Geo {
   gy: number;
   w: number;
   h: number;
+  /** Canvas pixels to a CSS pixel. */
+  ratio: number;
 }
 
-export function geometry(cell: number): Geo {
-  return { c: cell, gx: MARGIN.left * cell, gy: MARGIN.top * cell, w: ACROSS * cell, h: DOWN * cell };
+export function geometry(cell: number, ratio = 1): Geo {
+  return { c: cell, gx: MARGIN.left * cell, gy: MARGIN.top * cell, w: ACROSS * cell, h: DOWN * cell, ratio };
 }
 
 /** How often the port a dragged wire is heading for pulses (tuning.ts RELINK.TARGET_PULSE_HZ, passed in by the panel). */
@@ -57,6 +60,12 @@ export interface Labels {
   /** The rooms' names on the plan, by zone. */
   rooms: Record<string, string>;
 }
+
+/** A part of the board, in CSS pixels: left, top, right, bottom. */
+export type Box = readonly [number, number, number, number];
+
+/** How far a glow of this blur reaches past the shape it is round, with a pixel or two to spare. A blur is in the canvas's own pixels. */
+export const glowReach = (g: Geo, blur: number): number => (blur * 1.5 + 3) / Math.min(1, g.ratio);
 
 /** What the hardware's lights show this frame. */
 export interface Live {
@@ -678,18 +687,39 @@ function paintSystemTag(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, te
 
 // ---------------------------------------------------------------------------------- live layer
 
-/** Which ports are drawing the eye this frame: a hint's wire (both its ports), and the port a dragged wire is heading for. */
-export interface PortMarks {
-  pointed: WireId | null;
-  target: Cell | null;
+/** A console's desk on the plan: left, top, width, height. */
+function deskBox(g: Geo, [dx, dz]: readonly [number, number]): [number, number, number, number] {
+  const w = (DESK_METRES / PLAN.perCol) * g.c;
+  const h = g.c * 0.1;
+  return [planX(g, dx) - w / 2, planY(g, dz) - h / 2, w, h];
 }
 
-const isCell = (a: Cell | null, b: Cell) => a !== null && a[0] === b[0] && a[1] === b[1];
+/** The radio's mast: on the hull at Comms. */
+const mast = (g: Geo): [number, number] => [planX(g, ZONES.comms.x0), planY(g, (ZONES.comms.z0 + ZONES.comms.z1) / 2)];
+
+/** The radio's signal going out to port: three arcs, each brightening in turn once it has power. */
+function paintSignal(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, live: Live): void {
+  const { c } = g;
+  const [x, y] = mast(g);
+  const on = live.on(wire.id);
+  ctx.lineWidth = Math.max(1.5, c * 0.026);
+  for (let k = 0; k < 3; k++) {
+    const beat = live.still ? 1 : 0.5 + 0.5 * Math.sin(live.now * 5 - k * 1.1);
+    ctx.strokeStyle = on ? rgba(wire.color, 0.35 + 0.6 * beat) : `rgba(${BLUE}, 0.22)`;
+    if (on) {
+      ctx.shadowColor = wire.color;
+      ctx.shadowBlur = c * 0.14;
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, c * (0.12 + 0.1 * k), Math.PI * 0.72, Math.PI * 1.28);
+    ctx.stroke();
+  }
+}
 
 /**
  * What each circuit powers, shown on the plan where it is in the ship, under the wires: the Commons
- * lit, a lamp at every door, air moving along the duct from Life Support, the Watch Room's and the
- * Bridge's consoles, the radio's signal off the hull at Comms.
+ * lit, a lamp at every door, the Watch Room's and the Bridge's consoles, the radio at Comms. What
+ * moves in them once they have power goes over this (paintShipMoving).
  */
 export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live): void {
   const { c } = g;
@@ -716,26 +746,9 @@ export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live)
         const [ax, ay, bx, by] = doorLine(g, p);
         lamp(ctx, (ax + bx) / 2, (ay + by) / 2, c * 0.042, on ? wire.color : null);
       }
-    } else if (wire.system === 'air') {
-      if (on) {
-        ctx.strokeStyle = wire.color;
-        ctx.shadowColor = wire.color;
-        ctx.shadowBlur = c * 0.16;
-        ctx.lineWidth = Math.max(1.5, c * 0.034);
-        ctx.lineCap = 'butt';
-        ctx.setLineDash([c * 0.06, c * 0.06]);
-        ctx.lineDashOffset = live.still ? 0 : -live.now * c * 0.5;
-        ctx.beginPath();
-        ctx.moveTo(planX(g, AIR_DUCT.x0), planY(g, AIR_DUCT.z));
-        ctx.lineTo(planX(g, AIR_DUCT.x1), planY(g, AIR_DUCT.z));
-        ctx.stroke();
-      }
     } else if (wire.system === 'consoles') {
-      const w = (DESK_METRES / PLAN.perCol) * c;
-      const h = c * 0.1;
-      for (const [dx, dz] of CONSOLE_DESKS) {
-        const x = planX(g, dx) - w / 2;
-        const y = planY(g, dz) - h / 2;
+      for (const desk of CONSOLE_DESKS) {
+        const [x, y, w, h] = deskBox(g, desk);
         ctx.fillStyle = '#05080a';
         ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
         if (on) {
@@ -747,17 +760,6 @@ export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live)
           ctx.shadowBlur = c * 0.25;
           ctx.fillRect(x, y, w, h);
           ctx.shadowBlur = 0;
-          // A trace across the desk's screens.
-          ctx.strokeStyle = 'rgba(170, 255, 214, 0.85)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          for (let k = 0; k <= 10; k++) {
-            const tx = x + (w * k) / 10;
-            const ty = y + h * (0.5 + 0.3 * Math.sin(k * 1.3 + (live.still ? 0 : live.now * 3)));
-            if (k === 0) ctx.moveTo(tx, ty);
-            else ctx.lineTo(tx, ty);
-          }
-          ctx.stroke();
         } else {
           ctx.fillStyle = '#0b1419';
           ctx.fillRect(x, y, w, h);
@@ -765,36 +767,88 @@ export function paintShipLive(ctx: CanvasRenderingContext2D, g: Geo, live: Live)
           ctx.fillRect(x + w * 0.06, y + h * 0.25, h * 0.5, h * 0.5);
         }
       }
-    } else {
-      // The radio: its mast on the hull at Comms, and its signal going out to port.
-      const comms = ZONES.comms;
-      const x = planX(g, comms.x0);
-      const y = planY(g, (comms.z0 + comms.z1) / 2);
+    } else if (wire.system === 'radio') {
+      const [x, y] = mast(g);
       rivet(ctx, x, y, Math.max(1.5, c * 0.04));
-      ctx.lineWidth = Math.max(1.5, c * 0.026);
-      for (let k = 0; k < 3; k++) {
-        const beat = live.still ? 1 : 0.5 + 0.5 * Math.sin(live.now * 5 - k * 1.1);
-        ctx.strokeStyle = on ? rgba(wire.color, 0.35 + 0.6 * beat) : `rgba(${BLUE}, 0.22)`;
-        if (on) {
-          ctx.shadowColor = wire.color;
-          ctx.shadowBlur = c * 0.14;
-        }
-        ctx.beginPath();
-        ctx.arc(x, y, c * (0.12 + 0.1 * k), Math.PI * 0.72, Math.PI * 1.28);
-        ctx.stroke();
-      }
+      if (!on) paintSignal(ctx, g, wire, live);
     }
     ctx.restore();
   }
 }
 
 /**
+ * What a joined circuit keeps moving on the plan, over paintShipLive and under the cables: the air
+ * along its duct from Life Support, the trace across each console's screens, the radio's signal.
+ */
+export function paintShipMoving(ctx: CanvasRenderingContext2D, g: Geo, live: Live): void {
+  const { c } = g;
+  for (const wire of BOARD.wires) {
+    if (!live.on(wire.id)) continue;
+    ctx.save();
+    if (wire.system === 'air') {
+      ctx.strokeStyle = wire.color;
+      ctx.shadowColor = wire.color;
+      ctx.shadowBlur = c * 0.16;
+      ctx.lineWidth = Math.max(1.5, c * 0.034);
+      ctx.lineCap = 'butt';
+      ctx.setLineDash([c * 0.06, c * 0.06]);
+      ctx.lineDashOffset = live.still ? 0 : -live.now * c * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(planX(g, AIR_DUCT.x0), planY(g, AIR_DUCT.z));
+      ctx.lineTo(planX(g, AIR_DUCT.x1), planY(g, AIR_DUCT.z));
+      ctx.stroke();
+    } else if (wire.system === 'consoles') {
+      ctx.strokeStyle = 'rgba(170, 255, 214, 0.85)';
+      ctx.lineWidth = 1;
+      for (const desk of CONSOLE_DESKS) {
+        const [x, y, w, h] = deskBox(g, desk);
+        ctx.beginPath();
+        for (let k = 0; k <= 10; k++) {
+          const tx = x + (w * k) / 10;
+          const ty = y + h * (0.5 + 0.3 * Math.sin(k * 1.3 + (live.still ? 0 : live.now * 3)));
+          if (k === 0) ctx.moveTo(tx, ty);
+          else ctx.lineTo(tx, ty);
+        }
+        ctx.stroke();
+      }
+    } else if (wire.system === 'radio') paintSignal(ctx, g, wire, live);
+    ctx.restore();
+  }
+}
+
+/** The parts of the board paintShipMoving's movement stays inside. None under reduced motion: it stands still. */
+export function shipMovingBoxes(g: Geo, live: Live): Box[] {
+  const { c } = g;
+  const boxes: Box[] = [];
+  if (live.still) return boxes;
+  for (const wire of BOARD.wires) {
+    if (!live.on(wire.id)) continue;
+    if (wire.system === 'air') {
+      const reach = c * 0.034 + glowReach(g, c * 0.16);
+      const y = planY(g, AIR_DUCT.z);
+      boxes.push([planX(g, AIR_DUCT.x0) - reach, y - reach, planX(g, AIR_DUCT.x1) + reach, y + reach]);
+    } else if (wire.system === 'consoles') {
+      for (const desk of CONSOLE_DESKS) {
+        const [x, y, w, h] = deskBox(g, desk);
+        boxes.push([x - 2, y - 2, x + w + 2, y + h + 2]);
+      }
+    } else if (wire.system === 'radio') {
+      const [x, y] = mast(g);
+      const reach = c * 0.026 + glowReach(g, c * 0.14);
+      // From the widest arc's far side to the narrowest one's ends, a little to port of the mast.
+      boxes.push([x - c * 0.32 - reach, y - c * 0.25 - reach, x - c * 0.07 + reach, y + c * 0.25 + reach]);
+    }
+  }
+  return boxes;
+}
+
+/**
  * Each system in its cell, over the cables: its port, the same connector as its breaker's and lit
  * when its wire is joined, and its name plate.
  */
-export function paintSystemsLive(ctx: CanvasRenderingContext2D, g: Geo, tags: Record<SystemKind, string>, live: Live, marks: PortMarks): void {
+export function paintSystemsLive(ctx: CanvasRenderingContext2D, g: Geo, tags: Record<SystemKind, string>, live: Live): void {
   for (const wire of BOARD.wires) {
-    port(ctx, g, wire, wire.ends[1], live.on(wire.id), marks.pointed === wire.id, isCell(marks.target, wire.ends[1]), live);
+    port(ctx, g, wire, wire.ends[1], live.on(wire.id));
     paintSystemTag(ctx, g, wire, tags[wire.system].toUpperCase());
   }
 }
@@ -813,35 +867,45 @@ function lamp(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 }
 
 /**
- * A port: the one round connector every wire starts and ends at, a dark steel body with a ring in the
- * wire's colour and its symbol inside, glowing once joined. `pointed` is a hint's quick pulse;
- * `target` is the slower, gentler pulse on the port a dragged wire is heading for.
+ * What draws the eye to a port, under the port itself: a hint's quick ring (`pointed`), or the slower,
+ * gentler pulse on the port a dragged wire is heading for (`target`).
  */
-function port(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, cell: Cell, joined: boolean, pointed: boolean, target: boolean, live: Live): void {
+export function paintPulse(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, cell: Cell, kind: 'pointed' | 'target', live: Live): void {
   const { c } = g;
   const [x, y] = cellCentre(g, cell);
-  if (target && !joined) {
+  ctx.save();
+  ctx.strokeStyle = wire.color;
+  ctx.beginPath();
+  if (kind === 'target') {
     const k = live.still ? 0.5 : 0.5 + 0.5 * Math.sin(live.now * targetHz * Math.PI * 2);
-    ctx.save();
-    ctx.strokeStyle = wire.color;
     ctx.shadowColor = wire.color;
     ctx.shadowBlur = c * 0.18 * (0.4 + k);
     ctx.lineWidth = Math.max(1.5, c * 0.03);
     ctx.globalAlpha = 0.35 + 0.45 * k;
-    ctx.beginPath();
     ctx.arc(x, y, c * (0.25 + 0.025 * k), 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-  if (pointed) {
-    ctx.strokeStyle = wire.color;
+  } else {
     ctx.lineWidth = 2;
     ctx.globalAlpha = live.still ? 0.85 : 0.45 + 0.4 * Math.sin(live.now * 6);
-    ctx.beginPath();
     ctx.arc(x, y, c * (live.still ? 0.235 : 0.23 + 0.02 * Math.sin(live.now * 6)), 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
   }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** The part of the board paintPulse stays inside, whichever kind it is. */
+export function pulseBox(g: Geo, cell: Cell): Box {
+  const [x, y] = cellCentre(g, cell);
+  const reach = g.c * 0.315 + glowReach(g, g.c * 0.18 * 1.4);
+  return [x - reach, y - reach, x + reach, y + reach];
+}
+
+/**
+ * A port: the one round connector every wire starts and ends at, a dark steel body with a ring in the
+ * wire's colour and its symbol inside, glowing once joined.
+ */
+function port(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, cell: Cell, joined: boolean): void {
+  const { c } = g;
+  const [x, y] = cellCentre(g, cell);
   const knob = ctx.createRadialGradient(x - c * 0.05, y - c * 0.06, c * 0.02, x, y, c * 0.2);
   knob.addColorStop(0, '#5f676e');
   knob.addColorStop(0.7, '#262b30');
@@ -887,16 +951,9 @@ export function paintJunctionLamps(ctx: CanvasRenderingContext2D, g: Geo, live: 
   }
 }
 
-export interface BreakerState {
-  joined: boolean;
-  pointed: boolean;
-  /** A dragged wire is heading for this breaker's port. */
-  target: boolean;
-}
-
 /** A breaker in its tap cell: its port, the same connector as its system's. */
-export function paintBreaker(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, state: BreakerState, live: Live): void {
-  port(ctx, g, wire, wire.ends[0], state.joined, state.pointed, state.target, live);
+export function paintBreaker(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, joined: boolean): void {
+  port(ctx, g, wire, wire.ends[0], joined);
 }
 
 /** A cable: a dark sheath, the colour, a braid, a highlight; glowing once it is joined. */

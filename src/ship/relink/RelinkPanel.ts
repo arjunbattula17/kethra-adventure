@@ -3,8 +3,8 @@ import { BOARD } from './board';
 import type { Cell, SystemKind, WireDef, WireId } from './board';
 import { HintLadder, RelinkGame, hintTimes } from './rules';
 import type { MoveResult } from './rules';
-import { ACROSS, DOWN, cellCentre, geometry, paintBreaker, paintJunctionLamps, paintShipLive, paintStatic, paintSystemsLive, paintWire, rgba, setTargetPulse, traceSymbol } from './art';
-import type { Geo, Labels, Live } from './art';
+import { ACROSS, DOWN, cellCentre, geometry, glowReach, paintBreaker, paintJunctionLamps, paintPulse, paintShipLive, paintShipMoving, paintStatic, paintSystemsLive, paintWire, pulseBox, rgba, setTargetPulse, shipMovingBoxes, traceSymbol } from './art';
+import type { Box, Geo, Labels, Live } from './art';
 import { ShipLive } from './shipLive';
 import { ZONES, ZONE_IDS } from '../interior/shipLayout';
 import { HUD, RELINK, THEME_STATS } from '../../content/tuning';
@@ -52,12 +52,21 @@ const WIRES = new Map<WireId, WireDef>(BOARD.wires.map((w) => [w.id, w]));
 /** The wiring-standard plate lists the wires by voltage, highest first, as ARK Ltd prints it. */
 const PLATE_ORDER: readonly WireId[] = ['R', 'B', 'Y', 'G', 'V'];
 
+/** A part of the board kept painted on a canvas of its own, and what it shows. */
+interface Layer {
+  canvas: HTMLCanvasElement | null;
+  key: string;
+}
+
 /** A tangled stub for the opening: a short broken wire from a terminal, in cell units from it. */
 interface Stub {
   wire: WireDef;
   from: Cell;
   points: [number, number][];
 }
+
+/** Sparks are decided per twelfth of a second, so they flicker at one rate on any display. */
+const sparkSlot = (elapsed: number): number => Math.floor(elapsed * 12);
 
 /** The same tangle every time (seeded): two crooked stubs per wire, long enough to cross their neighbours. */
 function tangle(): Stub[] {
@@ -134,6 +143,15 @@ export class RelinkPanel {
   /** Everything that never moves, painted once per size. */
   private staticLayer: HTMLCanvasElement | null = null;
   private words: Labels | null = null;
+  /**
+   * The rest of the board in three layers, painted again only when what they show changes (paintLayers):
+   * the plan with what the circuits power, the cables, and the hardware over them. What moves by itself
+   * is drawn between them.
+   */
+  private readonly layers: Layer[] = [{ canvas: null, key: '' }, { canvas: null, key: '' }, { canvas: null, key: '' }];
+  /** What the moving parts depended on when the canvas was last drawn, and where they were then. */
+  private shown = '';
+  private shownBoxes: Box[] = [];
   private ticker: { cancel(): void } | null = null;
   private closeTimer: { cancel(): void } | null = null;
   private lastFrame = 0;
@@ -342,8 +360,8 @@ export class RelinkPanel {
     const roomW = (window.innerWidth - (stacked ? RELINK.SIDE_PX : RELINK.SIDE_PX + RELINK.PLATE_PX)) / ACROSS;
     const roomH = (window.innerHeight - RELINK.CHROME_PX - (stacked ? RELINK.PLATE_STACKED_PX : 0)) / DOWN;
     const cell = Math.max(24, Math.floor(Math.min(roomW, roomH, Math.max(ideal, RELINK.MIN_CELL))));
-    this.geo = geometry(cell);
     this.ratio = Math.min(2, window.devicePixelRatio || 1);
+    this.geo = geometry(cell, this.ratio);
     const w = Math.round(this.geo.w);
     const h = Math.round(this.geo.h);
     canvas.style.width = `${w}px`;
@@ -367,6 +385,7 @@ export class RelinkPanel {
     ctx.lineJoin = 'round';
     paintStatic(ctx, this.geo, this.words);
     this.staticLayer = layer;
+    for (const other of this.layers) other.key = '';
   }
 
   /**
@@ -434,6 +453,7 @@ export class RelinkPanel {
     this.refused.clear();
     this.root = this.canvas = null;
     this.staticLayer = null;
+    for (const layer of this.layers) layer.canvas = null;
     this.titleEl = this.statusEl = this.showOne = null;
     if (this.isSolved && !this.reported) {
       this.reported = true;
@@ -724,102 +744,167 @@ export class RelinkPanel {
     // Only time spent at the open, unsolved board counts toward a hint, and none while a coach mark is up.
     if (!this.isSolved && !coachShowing()) this.ladder?.tick(dt);
     if (this.pointed && now >= this.pointed.until) this.pointed = null;
-    this.draw();
+    this.draw(false);
   }
 
-  private draw(): void {
+  /** The port the held wire is heading for, while it has not got there: the one that looks the same as its start. */
+  private target(): Cell | null {
+    const held = this.drag?.id ?? this.carrying;
+    const path = held ? this.game.path(held) : null;
+    return held && path?.length && !this.game.isConnected(held) ? this.game.otherEnd(held, path[0]) : null;
+  }
+
+  /**
+   * Draws the board: its layers, and between them what moves by itself. On a frame where none of the
+   * layers changed only the boxes the moving parts are in, or were in a frame ago, are drawn again.
+   */
+  private draw(whole = true): void {
     const canvas = this.canvas;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || !this.words) return;
     const now = this.now();
     const g = this.geo;
-    const c = g.c;
-    const still = motion.reduced;
-    const live: Live = { now, still, on: (id) => this.isSolved || this.game.isConnected(id) };
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (this.staticLayer) ctx.drawImage(this.staticLayer, 0, 0);
-    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    const live: Live = { now, still: motion.reduced, on: (id) => this.isSolved || this.game.isConnected(id) };
+    const target = this.target();
+    const pointed = this.pointed?.id ?? null;
+    const lights = this.runLights(live);
+    const stubs = this.stubsNow(now);
+
+    const shown = `${live.still}|${target}|${pointed}|${stubs}`;
+    const changed = this.paintLayers(live);
+    const all = whole || changed || shown !== this.shown;
+    this.shown = shown;
+    const boxes = shipMovingBoxes(g, live);
+    if (target && !live.still) boxes.push(pulseBox(g, target));
+    if (pointed && !live.still) for (const end of WIRES.get(pointed)!.ends) boxes.push(pulseBox(g, end));
+    for (const { box } of lights) boxes.push(box);
+    const parts = this.apart(all ? [[0, 0, canvas.width / this.ratio, canvas.height / this.ratio]] : [...boxes, ...this.shownBoxes]);
+    this.shownBoxes = boxes;
+    if (!parts.length) return;
+
+    const [plan, cables, hardware] = this.layers;
+    const board = () => ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    const lay = (layer: Layer) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const [x, y, w, h] of parts) ctx.drawImage(layer.canvas!, x, y, w, h, x, y, w, h);
+      board();
+    };
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-
-    // Refused cells flash red.
-    const pad = Math.max(2, c * 0.04);
-    for (const [key, until] of this.refused) {
-      if (now >= until) {
-        this.refused.delete(key);
-        continue;
-      }
-      const r = Math.floor(key / BOARD.cols);
-      const col = key % BOARD.cols;
-      ctx.fillStyle = 'rgba(208, 106, 92, 0.6)';
-      ctx.fillRect(g.gx + col * c + pad, g.gy + r * c + pad, c - 2 * pad, c - 2 * pad);
-    }
-
-    paintShipLive(ctx, g, live);
-
-    // A hint's ghost: the stored path of one wire, faint and dotted, under whatever is drawn.
-    if (this.ghost) {
-      const wire = WIRES.get(this.ghost)!;
-      ctx.strokeStyle = rgba(wire.color, 0.6);
-      ctx.lineWidth = c * 0.1;
-      ctx.setLineDash([c * 0.02, c * 0.2]);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [x, y, w, h] of parts) ctx.clearRect(x, y, w, h);
+    lay(plan);
+    paintShipMoving(ctx, g, live);
+    lay(cables);
+    for (const { wire, x, y } of lights) {
+      ctx.fillStyle = '#f4f1e8';
+      ctx.shadowColor = wire.color;
+      ctx.shadowBlur = g.c * 0.3;
       ctx.beginPath();
-      wire.solution.forEach((cell, i) => (i ? ctx.lineTo(...cellCentre(g, cell)) : ctx.moveTo(...cellCentre(g, cell))));
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.arc(x, y, g.c * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
     }
-
-    // Wires: braided cable, the wire's symbol stamped on every cell it crosses.
-    const sinceSolved = this.solvedAt >= 0 ? now - this.solvedAt : -1;
     for (const wire of BOARD.wires) {
-      const path = this.game.path(wire.id);
-      if (path.length < 2) continue;
-      const joined = this.game.isConnected(wire.id);
-      const points = path.map((cell) => cellCentre(g, cell));
-      paintWire(ctx, g, wire, points, joined);
-      ctx.fillStyle = 'rgba(7, 9, 11, 0.85)';
-      for (const cell of path.slice(1, joined ? -1 : undefined)) {
-        const [x, y] = cellCentre(g, cell);
-        traceSymbol(ctx, wire.symbol, x, y, c * 0.06);
-        ctx.fill();
+      for (const end of wire.ends) {
+        if (target && same(target, end)) paintPulse(ctx, g, wire, end, 'target', live);
+        if (pointed === wire.id) paintPulse(ctx, g, wire, end, 'pointed', live);
       }
-      // Solved: light runs along every wire at once, from both ends to the middle.
-      if (sinceSolved >= 0 && sinceSolved < SOLVED_RUN_SECONDS && !still) {
-        const k = sinceSolved / SOLVED_RUN_SECONDS;
-        const along = (k * (path.length - 1)) / 2;
-        ctx.fillStyle = '#f4f1e8';
-        ctx.shadowColor = wire.color;
-        ctx.shadowBlur = c * 0.3;
-        for (const at of [along, path.length - 1 - along]) {
-          const i = Math.min(path.length - 2, Math.floor(at));
-          const [ax, ay] = points[i];
-          const [bx, by] = points[i + 1];
-          ctx.beginPath();
-          ctx.arc(ax + (bx - ax) * (at - i), ay + (by - ay) * (at - i), c * 0.12, 0, Math.PI * 2);
+    }
+    lay(hardware);
+    this.drawTangle(ctx, now);
+  }
+
+  /** Boxes on whole canvas pixels, any that overlap joined into one, so nothing is laid down twice. */
+  private apart(boxes: readonly Box[]): [number, number, number, number][] {
+    const { canvas, ratio } = this;
+    const parts: [number, number, number, number][] = [];
+    for (const [x0, y0, x1, y1] of boxes) {
+      let left = Math.max(0, Math.floor(x0 * ratio));
+      let top = Math.max(0, Math.floor(y0 * ratio));
+      let right = Math.min(canvas!.width, Math.ceil(x1 * ratio));
+      let bottom = Math.min(canvas!.height, Math.ceil(y1 * ratio));
+      if (right <= left || bottom <= top) continue;
+      for (let i = 0; i < parts.length; ) {
+        const [x, y, w, h] = parts[i];
+        if (x >= right || y >= bottom || x + w <= left || y + h <= top) {
+          i++;
+          continue;
+        }
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x + w);
+        bottom = Math.max(bottom, y + h);
+        parts.splice(i, 1);
+        // Grown, it may reach one already passed.
+        i = 0;
+      }
+      parts.push([left, top, right - left, bottom - top]);
+    }
+    return parts;
+  }
+
+  /** Paints again whichever of the three layers shows something out of date. Returns whether any did. */
+  private paintLayers(live: Live): boolean {
+    const { now } = live;
+    const g = this.geo;
+    const c = g.c;
+    const joined = BOARD.wires.map((wire) => (live.on(wire.id) ? wire.id : '')).join();
+    for (const [key, until] of this.refused) if (now >= until) this.refused.delete(key);
+    const [plan, cables, hardware] = this.layers;
+
+    const a = this.repaint(plan, `${joined}|${[...this.refused.keys()]}`, (ctx) => {
+      if (this.staticLayer) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(this.staticLayer, 0, 0);
+        ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+      }
+      // Refused cells flash red.
+      const pad = Math.max(2, c * 0.04);
+      for (const key of this.refused.keys()) {
+        const r = Math.floor(key / BOARD.cols);
+        const col = key % BOARD.cols;
+        ctx.fillStyle = 'rgba(208, 106, 92, 0.6)';
+        ctx.fillRect(g.gx + col * c + pad, g.gy + r * c + pad, c - 2 * pad, c - 2 * pad);
+      }
+      paintShipLive(ctx, g, live);
+    });
+
+    const b = this.repaint(cables, `${this.ghost}|${BOARD.wires.map((wire) => this.game.path(wire.id).join(' ')).join('|')}`, (ctx) => {
+      // A hint's ghost: the stored path of one wire, faint and dotted, under whatever is drawn.
+      if (this.ghost) {
+        const wire = WIRES.get(this.ghost)!;
+        ctx.strokeStyle = rgba(wire.color, 0.6);
+        ctx.lineWidth = c * 0.1;
+        ctx.setLineDash([c * 0.02, c * 0.2]);
+        ctx.beginPath();
+        wire.solution.forEach((cell, i) => (i ? ctx.lineTo(...cellCentre(g, cell)) : ctx.moveTo(...cellCentre(g, cell))));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // Wires: braided cable, the wire's symbol stamped on every cell it crosses.
+      for (const wire of BOARD.wires) {
+        const path = this.game.path(wire.id);
+        if (path.length < 2) continue;
+        const done = this.game.isConnected(wire.id);
+        paintWire(ctx, g, wire, path.map((cell) => cellCentre(g, cell)), done);
+        ctx.fillStyle = 'rgba(7, 9, 11, 0.85)';
+        for (const cell of path.slice(1, done ? -1 : undefined)) {
+          const [x, y] = cellCentre(g, cell);
+          traceSymbol(ctx, wire.symbol, x, y, c * 0.06);
           ctx.fill();
         }
-        ctx.shadowBlur = 0;
       }
-    }
+    });
 
-    // The systems' ports, the junction's lamps, and the breakers over their cables.
-    // The port the held wire is heading for pulses gently: the one that looks the same as its start.
-    const pointed = this.pointed?.id ?? null;
-    const held = this.drag?.id ?? this.carrying;
-    const heldPath = held ? this.game.path(held) : null;
-    const target = held && heldPath?.length && !this.game.isConnected(held) ? this.game.otherEnd(held, heldPath[0]) : null;
-    paintSystemsLive(ctx, g, this.words.tag, live, { pointed, target });
-    paintJunctionLamps(ctx, g, live);
-    for (const wire of BOARD.wires) {
-      const isTarget = target !== null && same(target, wire.ends[0]);
-      paintBreaker(ctx, g, wire, { joined: live.on(wire.id), pointed: pointed === wire.id, target: isTarget }, live);
-    }
-
-    this.drawTangle(ctx, now);
-
-    // The keyboard's cursor: corner ticks round a cell, in the colour of the wire it carries.
-    if (this.cursorShown && !this.isSolved) {
+    const cursor = this.cursorShown && !this.isSolved ? `${this.cursor}|${this.carrying}` : '';
+    const d = this.repaint(hardware, `${joined}|${cursor}`, (ctx) => {
+      // The systems' ports, the junction's lamps, and the breakers over their cables.
+      paintSystemsLive(ctx, g, this.words!.tag, live);
+      paintJunctionLamps(ctx, g, live);
+      for (const wire of BOARD.wires) paintBreaker(ctx, g, wire, live.on(wire.id));
+      // The keyboard's cursor: corner ticks round a cell, in the colour of the wire it carries.
+      if (!cursor) return;
       const x = g.gx + this.cursor[1] * c;
       const y = g.gy + this.cursor[0] * c;
       const tick = c * 0.22;
@@ -832,7 +917,56 @@ export class RelinkPanel {
         ctx.lineTo(cx, cy + sy * tick);
       }
       ctx.stroke();
+    });
+    return a || b || d;
+  }
+
+  private repaint(layer: Layer, key: string, paint: (ctx: CanvasRenderingContext2D) => void): boolean {
+    const { width, height } = this.canvas!;
+    if (layer.canvas && layer.key === key) return false;
+    const canvas = (layer.canvas ??= document.createElement('canvas'));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    layer.key = key;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    paint(ctx);
+    return true;
+  }
+
+  /** Solved: light runs along every wire at once, from both ends to the middle. Where each light is, and the box its glow fills. */
+  private runLights(live: Live): { wire: WireDef; x: number; y: number; box: Box }[] {
+    const since = this.solvedAt >= 0 ? live.now - this.solvedAt : -1;
+    if (since < 0 || since >= SOLVED_RUN_SECONDS || live.still) return [];
+    const g = this.geo;
+    const reach = g.c * 0.12 + glowReach(g, g.c * 0.3);
+    return BOARD.wires.flatMap((wire) => {
+      const path = this.game.path(wire.id);
+      if (path.length < 2) return [];
+      const along = ((since / SOLVED_RUN_SECONDS) * (path.length - 1)) / 2;
+      return [along, path.length - 1 - along].map((at) => {
+        const i = Math.min(path.length - 2, Math.floor(at));
+        const [ax, ay] = cellCentre(g, path[i]);
+        const [bx, by] = cellCentre(g, path[i + 1]);
+        const x = ax + (bx - ax) * (at - i);
+        const y = ay + (by - ay) * (at - i);
+        return { wire, x, y, box: [x - reach, y - reach, x + reach, y + reach] as const };
+      });
+    });
+  }
+
+  /** The opening's tangle as it stands this frame: it holds still between two flickers of its sparks, then pulls back on every frame. */
+  private stubsNow(now: number): number {
+    if (!this.stubs || this.introAt < 0) return -1;
+    const elapsed = now - this.introAt;
+    return elapsed < RELINK.SCRAMBLE_SECONDS ? sparkSlot(elapsed) : elapsed;
   }
 
   /** The opening's tangled stubs: held, sparking, then drawn back into their terminals. */
@@ -847,8 +981,7 @@ export class RelinkPanel {
     }
     // 1 while tangled, falling to 0 as the stubs pull back.
     const out = elapsed < RELINK.SCRAMBLE_SECONDS ? 1 : 1 - (elapsed - RELINK.SCRAMBLE_SECONDS) / RETRACT_SECONDS;
-    // Sparks are decided per twelfth of a second, so they flicker at one rate on any display.
-    const slot = Math.floor(elapsed * 12);
+    const slot = sparkSlot(elapsed);
     this.stubs.forEach((stub, n) => {
       const [x0, y0] = cellCentre(this.geo, stub.from);
       ctx.strokeStyle = stub.wire.color;
