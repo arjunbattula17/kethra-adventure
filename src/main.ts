@@ -26,7 +26,7 @@ try {
   // diagnostics only
 }
 if (hasWebGL2) {
-  void game.then((m) => m.startGame());
+  void game.then((m) => m.startGame(), couldNotLoad);
 } else {
   game.catch(() => {});
   document.body.innerHTML = `<div class="no-webgl"><div class="panel"><div class="eyebrow">Graphics unavailable</div>
@@ -35,4 +35,18 @@ if (hasWebGL2) {
     <ul><li>Try another browser: Chrome, Edge, Firefox or Safari (version 15 or newer).</li>
     <li>In Chrome or Edge, check that <b>Use graphics acceleration when available</b> is on in Settings, System.</li>
     <li>On a school device, the graphics setting may be locked; a different computer will work.</li></ul></div></div>`;
+}
+
+/**
+ * The game's code did not arrive (a connection dropped just after the page). The screen that says so for
+ * every later file, UIManager.showLoadFailure, is part of what is missing.
+ */
+function couldNotLoad(err: unknown): void {
+  console.error('[boot] the game could not be loaded', err);
+  document.body.innerHTML = `<div class="no-webgl"><div class="panel"><h2>Something didn’t load</h2>
+    <p>Part of the game couldn’t be loaded. Check the connection, then reload.</p>
+    <button type="button" class="btn primary">Reload</button></div></div>`;
+  const reload = document.querySelector('button')!;
+  reload.onclick = () => location.reload();
+  reload.focus();
 }
