@@ -45,10 +45,11 @@ async function shadowsTo(page, on) {
   return wait(page, (on) => window.__DEBUG__.engine.renderer.shadowMap.enabled === on && !window.__DEBUG__.engine.changingOver, on, 30000);
 }
 /** A graphics quality chosen in Settings, and the panel closed again. */
-async function choose(page, quality) {
+async function choose(page, quality, meanwhile = () => {}) {
   await page.keyboard.press('KeyO');
   await wait(page, () => !!document.querySelector('.panel-overlay.visible #settings-panel'));
   await page.evaluate((quality) => [...document.querySelectorAll('#settings-panel button')].find((b) => b.textContent.includes(quality)).click(), quality);
+  await meanwhile();
   await page.keyboard.press('Escape');
   await wait(page, () => !document.querySelector('.panel-overlay.visible'));
 }
@@ -473,6 +474,87 @@ const TESTS = {
     await page.done();
   },
 
+  async pictures() {
+    const page = await open('beat=doorA&tier=medium&coach=off', { noTier: true, before: (page) => page.addInitScript(() => {
+      const p = WebGL2RenderingContext.prototype;
+      const { bindTexture, texStorage2D } = p;
+      let bound = null;
+      window.__room = new WeakMap();
+      p.bindTexture = function (target, texture) { if (target === this.TEXTURE_2D) bound = texture; return bindTexture.call(this, target, texture); };
+      p.texStorage2D = function (target, levels, format, w, h) { if (target === this.TEXTURE_2D && bound) window.__room.set(bound, `${w}x${h}`); return texStorage2D.call(this, target, levels, format, w, h); };
+    }) });
+    const pictures = () => page.evaluate(() => {
+      const { engine } = window.__DEBUG__;
+      const sent = new Set();
+      const wrong = new Set();
+      engine.getCurrentScene().scene.traverse((o) => {
+        for (const m of [o.material].flat().filter(Boolean)) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap']) {
+          const { image } = m[k] ?? {};
+          const room = image instanceof HTMLCanvasElement && window.__room.get(engine.renderer.properties.get(m[k]).__webglTexture);
+          if (!room) continue;
+          sent.add(m[k]);
+          if (room !== `${image.width}x${image.height}`) wrong.add(`${image.width}x${image.height} in ${room}`);
+        }
+      });
+      return { sent: sent.size, wrong: [...wrong] };
+    });
+    const before = await pictures();
+    await page.keyboard.press('KeyO');
+    await wait(page, () => !!document.querySelector('.panel-overlay.visible #settings-panel'));
+    await page.evaluate(() => [...document.querySelectorAll('#settings-panel button')].find((b) => b.textContent.includes('Performance')).click());
+    const changed = await wait(page, () => { const { engine } = window.__DEBUG__; return engine.getCurrentScene().lowered && !engine.changingOver && !engine.tending; }, undefined, 60000);
+    const after = await pictures();
+    check('brought down to Performance, every picture aboard fills the room it has on the graphics card', before.sent > 50 && !before.wrong.length && changed && after.sent > 50 && !after.wrong.length, JSON.stringify({ changed, before, after }));
+    await page.done();
+  },
+
+  async ready() {
+    const page = await open('newGame=1&coach=off', { noTier: true, ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning(), before: (page) => page.addInitScript(() => localStorage.setItem('kethra_settings_v2', JSON.stringify({ tier: 'low', shadows: false, ao: false, bloom: true }))) });
+    const made = await wait(page, () => window.__DEBUG__.flow.shipPrep?.finished, undefined, 60000);
+    await choose(page, 'Balanced');
+    await page.keyboard.down('Space');
+    await wait(page, () => window.__DEBUG__.flow.isTransitioning(), undefined, 8000);
+    await page.keyboard.up('Space');
+    const aboard = await wait(page, () => window.__DEBUG__.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(), undefined, 60000);
+    const r = await page.evaluate(() => {
+      const { engine } = window.__DEBUG__;
+      const lit = new Set();
+      engine.getCurrentScene().scene.traverse((o) => { if (o.receiveShadow) for (const m of [o.material].flat()) if (m.isMeshStandardMaterial && engine.renderer.properties.get(m).currentProgram) lit.add(m); });
+      const reads = [...lit].filter((m) => { const { map } = engine.renderer.properties.get(m).currentProgram.getUniforms(); return map.spotShadowMap || map.directionalShadowMap || map.pointShadowMap; });
+      return { shadows: engine.renderer.shadowMap.enabled, lit: lit.size, reads: reads.length };
+    });
+    check('Balanced chosen over the opening: the ship is boarded with its shadows', made && aboard && r.shadows && r.lit > 50 && r.reads === r.lit, JSON.stringify({ made, aboard, ...r }));
+    await page.done();
+  },
+
+  async again() {
+    const page = await open('beat=doorA&tier=high&coach=off', { noTier: true });
+    const room = () => page.evaluate(() => {
+      const { engine } = window.__DEBUG__;
+      const { scene } = engine.getCurrentScene();
+      const things = [];
+      const pictures = [];
+      let lights = 0;
+      scene.traverse((o) => {
+        if (o.isLight) lights++;
+        const materials = [o.material].flat().filter(Boolean);
+        things.push([o.uuid, o.parent?.uuid, o.geometry?.uuid, o.layers.mask, ...materials.map((m) => m.uuid)].join(' '));
+        for (const m of materials) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[k]?.image) pictures.push(`${m[k].uuid} ${m[k].image.width}x${m[k].image.height}`);
+      });
+      return { lights, shadows: engine.renderer.shadowMap.enabled, things: things.sort(), pictures: [...new Set(pictures)].sort() };
+    });
+    const settled = () => wait(page, () => { const { engine } = window.__DEBUG__; return !engine.changingOver && !engine.refitDue(engine.getCurrentScene()); }, undefined, 40000);
+    const before = await room();
+    await choose(page, 'Performance', settled);
+    const down = await room();
+    await choose(page, 'Quality', settled);
+    const after = await room();
+    const other = (k) => after[k].filter((x) => !before[k].includes(x)).length + before[k].filter((x) => !after[k].includes(x)).length;
+    const r = { lights: [before.lights, down.lights, after.lights], shadows: [before.shadows, down.shadows, after.shadows], things: other('things'), pictures: other('pictures') };
+    check('Performance tried aboard and Quality chosen again: the ship is as it was, every lamp and picture of it', down.lights < before.lights && after.lights === before.lights && after.shadows && !r.things && !r.pictures, JSON.stringify(r));
+    await page.done();
+  },
+
   /** A setting changed away from the Watch Room, whose lamps cast the ship's only shadows. */
   async shadows() {
     const context = 'beat=doorA&coach=off&tier=high';
@@ -658,6 +740,36 @@ const TESTS = {
     await page.done();
   },
 
+  async late() {
+    const page = await open('beat=pilot&coach=off&tier=high', { noTier: true, before: (page) => page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      let inFrame = false;
+      window.requestAnimationFrame = (f) => raf((now) => { inFrame = true; try { f(now); } finally { inFrame = false; } });
+      const p = WebGL2RenderingContext.prototype;
+      const { bindFramebuffer } = p;
+      let onto = null;
+      p.bindFramebuffer = function (target, buffer) { if (target !== this.READ_FRAMEBUFFER) onto = buffer; return bindFramebuffer.call(this, target, buffer); };
+      window.__between = null;
+      for (const n of ['clear', 'drawElements', 'drawArrays']) { const was = p[n]; p[n] = function (...a) { if (!onto && !inFrame) window.__between?.push(n); return was.apply(this, a); }; }
+    }) });
+    const linked = await wait(page, () => window.__DEBUG__.engine.postFx.lighter === 'linked', undefined, 30000);
+    const r = await page.evaluate(async () => {
+      const { engine, flow } = window.__DEBUG__;
+      const prep = await flow.prepareOutro();
+      const shot = await prep.done;
+      let arrives;
+      Object.defineProperty(prep, 'done', { value: new Promise((r) => (arrives = () => r(shot))) });
+      flow.jumpToEnding('smooth');
+      await new Promise((r) => setTimeout(r, 6500));
+      const waited = engine.getCurrentScene() !== shot;
+      window.__between = [];
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(() => { arrives(); setTimeout(r, 50); }, 0)));
+      return { waited, cut: engine.getCurrentScene() === shot, between: window.__between };
+    });
+    check('and made late, nothing is drawn on the picture that stands until the last shot has its own', linked && r.waited && r.cut && !r.between.length, JSON.stringify({ linked, ...r }));
+    await page.done();
+  },
+
   /** Settings opened while the screen is black on the way to the flight. */
   async arriving() {
     const page = await open('beat=flightSeat&coach=off');
@@ -701,6 +813,67 @@ const TESTS = {
     await page.keyboard.press('KeyO');
     check('and the sound the panel had for itself goes with it', await wait(page, () => window.__notes[0]?.ctx.state === 'closed' && window.__DEBUG__.audio.running(), undefined, 5000));
     await page.done();
+  },
+
+  async over() {
+    const page = await open('newGame=1&coach=off', {
+      before: (p) => p.addInitScript(() => {
+        window.__cut = 0;
+        const { disconnect } = AudioNode.prototype;
+        AudioNode.prototype.disconnect = function (...to) { if (this.context.state === 'suspended') window.__cut++; return disconnect.apply(this, to); };
+      }),
+      ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning(),
+    });
+    await page.mouse.click(300, 100);
+    const white = await wait(page, () => window.__DEBUG__.engine.getCurrentScene().onWhite === true, undefined, 60000);
+    await page.keyboard.press('KeyO');
+    const held = await wait(page, () => window.__DEBUG__.audio.effectsOutput().ctx.state === 'suspended');
+    await page.evaluate(() => (window.__cut = 0));
+    await page.waitForTimeout(9000);
+    const cut = await page.evaluate(() => window.__cut);
+    check('Settings left open over the opening: the sounds waiting under it are all still there after it', white && held && cut === 0, `${cut} taken away`);
+    await page.done();
+  },
+
+  async away() {
+    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() });
+    const [before, hidden, after] = await page.evaluate(async () => {
+      const { ctx } = window.__DEBUG__.audio.effectsOutput();
+      await ctx.resume();
+      const states = [ctx.state];
+      for (const away of [true, false]) {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => away });
+        document.dispatchEvent(new Event('visibilitychange'));
+        await new Promise((r) => setTimeout(r, 500));
+        states.push(ctx.state);
+      }
+      return states;
+    });
+    check('another tab in front before anything was pressed in the opening: its sound stops, and goes on again after', before === 'running' && hidden === 'suspended' && after === 'running', `${before}, ${hidden}, ${after}`);
+    await page.done();
+  },
+
+  async unheard() {
+    const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
+    const page = await context.newPage();
+    const there = page.waitForEvent('console', { predicate: (m) => m.text().startsWith('there '), timeout: 90000 });
+    await page.addInitScript(() => {
+      const p = WebGL2RenderingContext.prototype;
+      for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'generateMipmap', 'blitFramebuffer']) p[n] = () => {};
+      let waiting = 0;
+      const { stop } = AudioScheduledSourceNode.prototype;
+      AudioScheduledSourceNode.prototype.stop = function (at) { if (this.context.state !== 'running') waiting++; return stop.call(this, at); };
+      const timer = setInterval(() => {
+        const D = window.__DEBUG__;
+        if (D?.flow.state !== 'intro' || !(D.engine.getCurrentScene()?.elapsed > 7.5)) return;
+        clearInterval(timer);
+        console.log(`there ${waiting}`);
+      }, 50);
+    });
+    await page.goto(`${BASE}?newGame=1&coach=off&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
+    const waiting = Number((await there).text().slice(6));
+    check('the opening watched before the first click: what was not heard is not all heard at that click', waiting === 0, `${waiting} sounds waiting`);
+    await context.close();
   },
 
   /** The mouse taken up and down the title's menu before the first click, which is what turns the sound on. */
@@ -886,6 +1059,64 @@ const TESTS = {
     await page.keyboard.press('End');
     const end = await last();
     check('which the keyboard brings into view too', end.bottom <= end.window + 1 && end.top >= 0, JSON.stringify(end));
+    await page.done();
+  },
+
+  async wipe() {
+    const page = await open('beat=doorA&coach=off');
+    await page.addStyleTag({ content: 'body * { visibility: hidden } #app > canvas, .scan-wipe, .scan-cover { visibility: visible }' });
+    await page.evaluate(() => {
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (...given) {
+        const made = animate.apply(this, given);
+        if (this.classList.contains('scan-cover')) {
+          made.pause();
+          window.__cover = made;
+        }
+        return made;
+      };
+      void window.__DEBUG__.flow.restartCheckpoint();
+    });
+    const colours = async () => {
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+        const { engine } = window.__DEBUG__;
+        engine.stop();
+        const gl = engine.renderer.getContext();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.clearColor(1, 0, 1, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        done();
+      })));
+      await page.waitForTimeout(300);
+      const shot = (await page.screenshot()).toString('base64');
+      return page.evaluate(async (shot) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${shot}`;
+        await image.decode();
+        const g = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+        g.drawImage(image, 0, 0);
+        return [...Array(image.height).keys()].map((y) => g.getImageData(image.width / 2, y, 1, 1).data.slice(0, 3).join());
+      }, shot);
+    };
+    for (const [dir, at, rest] of [['out', 0.7, '7,8,10'], ['in', 0.2, '255,0,255']]) {
+      const caught = await wait(page, () => !!window.__cover, undefined, 60000);
+      const edge = await page.evaluate(([dir, at]) => {
+        window.__cover.currentTime = window.__cover.effect.getComputedTiming().duration * at;
+        const box = document.querySelector('.scan-cover').getBoundingClientRect();
+        return dir === 'out' ? box.bottom : box.top;
+      }, [dir, at]);
+      const seen = await colours();
+      const wrong = seen.flatMap((c, y) => (Math.abs(y - edge) > 4 && (c === '255,0,255') !== (dir === 'out' ? y > edge : y < edge) ? [y] : []));
+      check(dir === 'out' ? 'the wipe to black hides what it has passed, and nothing below it' : 'the wipe from black shows what it has passed, and nothing below it', caught && edge > 60 && edge < 300 && !wrong.length, `its edge at ${Math.round(edge)} of ${seen.length}, wrong on ${wrong.length ? `${wrong[0]} to ${wrong.at(-1)}` : 'no row'}`);
+      await page.evaluate(() => {
+        window.__cover.finish();
+        window.__cover = null;
+      });
+      const after = [...new Set(await colours())];
+      check(dir === 'out' ? 'and ends on one flat black' : 'and ends on the whole picture', after.join(' ') === rest, after.slice(0, 4).join(' '));
+      await page.evaluate(() => window.__DEBUG__.engine.start());
+    }
     await page.done();
   },
 };
