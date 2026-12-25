@@ -444,8 +444,11 @@ export class GameFlow {
     const outro = await prep.done;
     outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
     outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro, ending));
-    await this.engine.setScene(() => outro, { prepared: true, quiet: true });
-    this.leaveShip();
+    await this.engine.setScene(() => outro, { prepared: true, quiet: true, keep: true });
+    // The cut is made in the middle of a move. The ship is taken down over the seconds after it, and what
+    // ran with her once the shot's first frames are drawn: none of that is seen or heard any more.
+    void this.engine.dropAsideSlowly();
+    setTimeout(() => this.leaveShip(), 100);
     this.shipScene = null;
   }
 

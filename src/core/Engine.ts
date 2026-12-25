@@ -38,6 +38,7 @@ const TIERS: Record<QualityTier, { pixelRatio: number; shadows: boolean }> = {
 };
 
 const TIER_ORDER: QualityTier[] = ['low', 'medium', 'high'];
+const _size = new THREE.Vector2();
 
 /** How long after a panel opens the work kept for it begins (Engine.turn): its own entrance, whose first drawing is dear, comes first. */
 const PANEL_UP_MS = 500;
@@ -99,6 +100,8 @@ export interface GameScene {
   onEnter?(): void;
   update(dt: number, elapsed: number): void;
   dispose(): void;
+  /** Its sounds stopped and its ties to the rest of the game cut, for a scene that is taken down only later (Engine.dropAsideSlowly). dispose does the same. */
+  leave?(): void;
   onResize?(width: number, height: number): void;
   /** For a scene that draws only what is in sight: what casts its shadows in place all the same (on), or only
    * what is in sight again (off). Asked for around the one frame in which they are painted anew. */
@@ -270,7 +273,7 @@ export class Engine {
         for (const s of [this.current, this.aside?.scene]) if (s?.scene.environment) s.scene.environment = env;
       }
       this.renderer.shadowMap.needsUpdate = true;
-      this.handleResize();
+      this.handleResize(true);
       // The skies, planets and hulls drawn once on the card itself (the title's, the flight's, the ending's).
       void import('../galaxy/title/bake').then(({ rebake }) => rebake()).catch(() => {});
       UIManager.toast('Graphics restored.', 'learn');
@@ -497,13 +500,17 @@ export class Engine {
    * alone: they have no image to upload again.
    */
   private releaseTextures(outgoing: THREE.Texture[], next: GameScene): void {
-    if (!outgoing.length) return;
+    for (const t of this.unusedTextures(outgoing, next)) t.dispose();
+  }
+
+  private unusedTextures(outgoing: THREE.Texture[], next: GameScene): THREE.Texture[] {
+    if (!outgoing.length) return [];
     const keep = new Set(texturesOf(next.scene));
     for (const s of this.inPreparation) for (const t of texturesOf(s.scene)) keep.add(t);
     if (this.aside) for (const t of texturesOf(this.aside.scene.scene)) keep.add(t);
     // Copies of one image share its upload (three.js counts their users), so freeing one copy leaves
     // the image on the GPU for as long as a kept copy uses it.
-    for (const t of outgoing) if (!keep.has(t) && !(t as { isRenderTargetTexture?: boolean }).isRenderTargetTexture) t.dispose();
+    return outgoing.filter((t) => !keep.has(t) && !(t as { isRenderTargetTexture?: boolean }).isRenderTargetTexture);
   }
 
   /** Asks the level caches to free what neither the current scene nor one being prepared or put aside uses. */
@@ -622,6 +629,29 @@ export class Engine {
   }
 
   /**
+   * The same while the scene that took its place plays, for a cut with nothing over it: the ship is some
+   * 970 buffers and 230 textures to free, which in one go fell in the middle of a camera move. A few a frame.
+   */
+  async dropAsideSlowly(): Promise<void> {
+    const scene = this.aside?.scene;
+    if (!scene || !this.current) return;
+    this.aside = null;
+    scene.leave?.();
+    const pieces = new Set<{ dispose(): void }>();
+    scene.scene.traverse((o) => {
+      const { geometry } = o as THREE.Mesh;
+      if (geometry) pieces.add(geometry);
+    });
+    for (const t of this.unusedTextures(texturesOf(scene.scene), this.current)) pieces.add(t);
+    let n = 0;
+    for (const piece of pieces) {
+      if (n++ % 4 === 0) await yieldToBrowser();
+      piece.dispose();
+    }
+    scene.dispose();
+  }
+
+  /**
    * `quiet` skips the loading indicator, for a scene prepared while a cutscene is still on screen. `keep`
    * puts the scene on screen aside instead of taking it down, for a caller that will come back to it: by
    * setScene again, with that scene as `prepared`, or never (dropAside).
@@ -651,9 +681,10 @@ export class Engine {
       const scene = await factory();
       const back = this.aside?.scene === scene ? this.aside : null;
       if (back) this.aside = null;
-      // A safe moment: the screen is covered and the new scene's shaders are about to compile anyway. Not
-      // with a scene put aside, or coming back: its own would have to be compiled again.
-      if (this.fullPresetPending && !this.aside && !back) this.applyFullPreset(this.tier);
+      // A safe moment when the screen is covered: the new scene's shaders are about to compile anyway. Not
+      // with a scene put aside, or coming back: its own would have to be compiled again. And not at a cut
+      // with nothing over it: the picture goes on as it has been.
+      if (this.fullPresetPending && !this.aside && !back && (loading || UIManager.isCovered())) this.applyFullPreset(this.tier);
       // Shadows switched on or off in Settings meanwhile, or the graphics context lost: then they must be,
       // behind the loading bar as they first were.
       const remade = back !== null && back.compiledFor !== this.programsFor();
@@ -711,15 +742,12 @@ export class Engine {
       // Measured on the software-rendered harness: ~40s of first-frame stall (93 programs, ~300
       // texture sources) moved from after the overlay to behind it; real GPUs pay the same
       // pattern at smaller scale, on boot and on every ship<->planet transition.
-      timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
+      // Not at a cut with nothing over it. The scene cut to has been drawn once already, an object at a
+      // time (prepareScene), and the player is looking at the last scene's final picture, which stays on
+      // the canvas until the loop draws this one's first in the next frame.
+      if (loading || UIManager.isCovered()) timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
       if (remade) scene.showCasters?.(false);
       scene.onEnter?.();
-      // A cut with nothing over it: what is on the canvas now is the warm-up's picture, and the player is
-      // looking at it. Draw the shot's own first frame over it, in this same task.
-      if (!loading && !UIManager.isCovered()) {
-        scene.update(0, motion.gameTime);
-        this.postFx.render();
-      }
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
       this.playingSince = performance.now();
       this.onQuickLights = litMaterials(scene.scene).some(hasQuickLights);
@@ -785,11 +813,15 @@ export class Engine {
     this.governorHoldUntil = performance.now() + Engine.POST_SCENE_GRACE_MS;
   }
 
-  private handleResize(): void {
+  private handleResize(remake = false): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    this.renderer.setSize(w, h);
-    this.postFx.setSize(w, h);
+    // Given the size it has already, the canvas and every buffer of the picture would be made again all the same.
+    const { x, y } = this.renderer.getSize(_size);
+    if (remake || x !== w || y !== h) {
+      this.renderer.setSize(w, h);
+      this.postFx.setSize(w, h);
+    }
     if (this.current) {
       this.current.camera.aspect = w / h;
       this.current.camera.updateProjectionMatrix();

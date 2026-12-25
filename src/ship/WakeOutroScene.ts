@@ -356,7 +356,7 @@ export class WakeOutroScene implements GameScene {
     if (this.entered) return { mesh: new THREE.Object3D(), show: () => {} };
     this.nebula.update(this.camera);
     this.nebula.setGain(0);
-    const mesh = new THREE.Mesh(this.nebula.mesh.geometry, this.nebula.mesh.material);
+    const mesh = (this.beyondGlass ??= new THREE.Mesh(this.nebula.mesh.geometry, this.nebula.mesh.material));
     mesh.renderOrder = this.nebula.mesh.renderOrder;
     mesh.frustumCulled = false;
     // Her bow is +X out here and -Z aboard.
@@ -365,9 +365,12 @@ export class WakeOutroScene implements GameScene {
   }
 
   private entered = false;
+  private beyondGlass: THREE.Mesh | null = null;
 
   onEnter(): void {
     this.entered = true;
+    // Out of the ship, which is taken down now: its shape is this scene's own sky's.
+    this.beyondGlass?.removeFromParent();
     UIManager.setLookPromptEnabled(false);
     UIManager.setCrosshairVisible(false);
     UIManager.showLetterbox(true);

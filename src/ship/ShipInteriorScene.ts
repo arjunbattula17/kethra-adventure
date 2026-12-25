@@ -629,11 +629,15 @@ export class ShipInteriorScene implements GameScene {
     this.camera.updateProjectionMatrix();
   }
 
-  dispose(): void {
+  leave(): void {
     this.unsubShake?.();
     this.stopAmbient?.();
     this.interaction.clear();
     this.animated.length = 0;
+  }
+
+  dispose(): void {
+    this.leave();
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();
