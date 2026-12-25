@@ -18,6 +18,12 @@ const ABOARD = () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG_
 const SCENES = {
   title: { seconds: 8, query: '', ready: () => !!document.querySelector('.title-screen.backdrop-live'), start: () => {} },
   ...CUTSCENES,
+  blackhole: { ...CUTSCENES.blackhole, settle: 2000, press: true },
+  strike: {
+    ...CUTSCENES.strike, query: 'beat=doorA', settle: 1500, ready: ABOARD,
+    before: async () => { await (await window.__DEBUG__.flow.prepareOutro()).done; },
+    start: () => window.__DEBUG__.flow.jumpToEnding('stranded'),
+  },
   flight: { ...CUTSCENES.setoff, seconds: 24 },
   turning: {
     seconds: 8, query: 'beat=pilot', settle: 1500, ready: ABOARD,
@@ -114,6 +120,7 @@ for (const name of names) {
       }
     }
     if (S.settle) {
+      if (S.press) await page.mouse.click(W * 0.7, H * 0.3);
       if (S.before) await page.evaluate(S.before);
       await page.waitForTimeout(S.settle);
     }

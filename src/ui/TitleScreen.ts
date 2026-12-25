@@ -581,5 +581,5 @@ function startTitleMusic(): void {
   if (stopMusic || leaving || !root) return;
   stopMusic = AudioSystem.startMusic('title');
   // Sound is on: the black hole's noise and reverb are made while the title waits, not at the click.
-  if (!isilthe()) prepareSingularitySound();
+  if (!isilthe()) prepareSingularitySound(true);
 }

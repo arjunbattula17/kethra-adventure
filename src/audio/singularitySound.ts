@@ -70,14 +70,26 @@ export function buffers(c: AudioContext) {
   return made;
 }
 
+let echo: ConvolverNode | null = null;
+function takeEcho(c: AudioContext): ConvolverNode {
+  const ready = echo;
+  echo = null;
+  if (ready?.context === c) return ready;
+  const verb = c.createConvolver();
+  verb.buffer = buffers(c).hall;
+  return verb;
+}
+
 /**
  * Makes the noise and the reverb ahead, when the browser is idle, once sound is on (the title's first
  * gesture): made at the click they were ~60 ms of the click's frame on an Intel UHD laptop.
  */
-export function prepareSingularitySound(): void {
+export function prepareSingularitySound(ahead = false): void {
   const run = () => {
     const out = AudioSystem.effectsOutput();
-    if (out) buffers(out.ctx);
+    if (!out) return;
+    buffers(out.ctx);
+    if (ahead) echo = takeEcho(out.ctx);
   };
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 4000 });
   else setTimeout(run, 500);
@@ -100,9 +112,8 @@ export function startSingularitySound(): SingularitySound {
   glue.connect(master);
   const dry = c.createGain();
   dry.connect(glue);
-  const { white, brown, hall } = buffers(c);
-  const verb = c.createConvolver();
-  verb.buffer = hall;
+  const { white, brown } = buffers(c);
+  const verb = takeEcho(c);
   const verbOut = c.createGain();
   verbOut.gain.value = 0.6;
   verb.connect(verbOut);
