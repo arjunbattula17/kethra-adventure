@@ -208,6 +208,9 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
   stand(z, tools, -12.55, 5.35, Math.PI / 2 + 0.12);
 
   let full = 0;
+  /** How far up the banks are, and how far they were as the charge was pressed. */
+  let up = 0;
+  let was = 0;
   let turn = 0;
   let power = 1;
   kit.withLamps.push((level) => (power = level));
@@ -216,7 +219,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
     full = Math.max(0, full - dt);
     // Up over FILL, held a moment, then down to where each of them likes to stand.
     const since = FILL + SETTLE - full;
-    const up = full > 0 ? (since < FILL ? THREE.MathUtils.smoothstep(since / FILL, 0, 1) : 1 - THREE.MathUtils.smoothstep((since - FILL - 2.5) / (SETTLE - 2.5), 0, 1)) : 0;
+    up = full > 0 ? (since < FILL ? THREE.MathUtils.lerp(was, 1, THREE.MathUtils.smoothstep(since / FILL, 0, 1)) : 1 - THREE.MathUtils.smoothstep((since - FILL - 2.5) / (SETTLE - 2.5), 0, 1)) : 0;
     BANK.z.forEach((zz, i) => {
       // One after another, not all together.
       const k = THREE.MathUtils.clamp(up * 1.5 - i * 0.12, 0, 1);
@@ -241,6 +244,7 @@ export async function buildDeflectors(z: ZoneBuild): Promise<void> {
     press: () => {
       if (full > SETTLE) return;
       full = FILL + SETTLE;
+      was = up;
       ShipSounds.charge(FILL);
     },
   });

@@ -3,11 +3,15 @@ import { CINE } from '../../../cinema/grades';
 import { clamp01, decay, drift, mix, range, smooth, track } from '../../../cinema/timing';
 import { lerpGrade } from '../../../core/GradeGlowPass';
 import { CinemaSounds } from '../../../audio/cinemaSounds';
+import { PLAYER } from '../../../content/tuning';
 import { motion } from '../../../motion';
 import type { ShipInteriorScene } from '../../ShipInteriorScene';
 import type { Fixture } from '../../interior/zoneKit';
 import { RELINK_TERMINAL, STATUS_COLUMN, ZONES } from '../../interior/shipLayout';
 import type { ShipStage } from './shipStage';
+
+/** The eye of someone standing. */
+const STANDING = PLAYER.EYE_HEIGHT;
 
 /**
  * "All lights on", the end of Level 1 (DECISIONS D-50, D-62). Seconds on the scene's own clock.
@@ -212,7 +216,8 @@ export class LightsOnScene {
     player.pitch = track(t, this.pitches);
     player.rig.rotation.set(0, player.yaw, 0);
     const push = smooth(range(t, LIGHTS.column - 0.1, LIGHTS.back - 0.1)) * (1 - smooth(u));
-    camera.position.set(0, this.from.eye, -0.35 * push);
+    // From wherever a jump or a crouch had the eye to the height of someone standing.
+    camera.position.set(0, STANDING + (this.from.eye - STANDING) * (1 - smooth(t / 0.6)), -0.35 * push);
     camera.rotation.set(player.pitch, 0, 0);
     stage.rig.handheld = t < LIGHTS.back - 0.6 ? 0.45 : 0;
     if (!lit) stage.rig.rumble(0.34 * range(t, LIGHTS.row, LIGHTS.surge));
@@ -240,7 +245,7 @@ export class LightsOnScene {
     player.yaw = -Math.PI / 2;
     player.pitch = 0;
     player.rig.rotation.set(0, player.yaw, 0);
-    camera.position.set(0, this.from.eye, 0);
+    camera.position.set(0, STANDING, 0);
     camera.rotation.set(0, 0, 0);
     this.stage.release(1.1);
   }

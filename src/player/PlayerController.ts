@@ -159,6 +159,27 @@ export class PlayerController {
   }
 
   /**
+   * A scripted scene takes the view. A jump ends here, feet on the deck, and so does a crouch, with the
+   * eye left where it was for the scene to start from: carried through it, the scene played as high up
+   * as the jump had got and the rest of the jump came after it.
+   */
+  stop(): void {
+    const at = this.rig.position;
+    if (this.jumping) {
+      this.floorSample.valid = false;
+      const floor = this.sampleFloorHeight(at.x, at.z);
+      if (floor !== null && floor < at.y) {
+        this.camera.position.y += at.y - floor;
+        at.y = floor;
+      }
+    }
+    this.velocityY = 0;
+    this.jumping = false;
+    this.crouchAmount = 0;
+    this.lean = 0;
+  }
+
+  /**
    * Whether the floor at (x, z) is too far above the player's feet to step onto. Without this the
    * player can scale any wall that has a walkable surface on top: update() snaps a grounded player
    * to whatever floor the downward ray finds, and since velocityY is zeroed on every grounded frame

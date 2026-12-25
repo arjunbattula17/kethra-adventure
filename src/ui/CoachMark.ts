@@ -1,3 +1,4 @@
+import { InputManager } from '../core/InputManager';
 import './coach.css';
 import { t } from '../content/strings';
 import type { StringKey } from '../content/strings';
@@ -187,8 +188,11 @@ export class CoachTour {
     } else if (e.code !== 'Tab') e.preventDefault();
   };
 
+  /** A key let go of while the tour is up stops here too, so it is let go of by hand: held from before the panel, it would stay down. */
   private swallow = (e: KeyboardEvent): void => {
-    if (!this.ended) e.stopImmediatePropagation();
+    if (this.ended) return;
+    e.stopImmediatePropagation();
+    InputManager.release(e.code);
   };
 
   private render(): void {

@@ -32,6 +32,7 @@ import { coachSeen } from '../../ui/CoachMark';
 import { rate, totalMistakes } from './performance';
 import type { EndingId, PuzzleId } from './performance';
 import { PanelManager } from '../../ui/PanelManager';
+import { PauseMenu } from '../../ui/PauseMenu';
 import { SettingsPanel } from '../../ui/SettingsPanel';
 import { ArcadeHost } from '../../arcade/ArcadeHost';
 import { getActiveEngine } from '../../core/EngineRegistry';
@@ -395,12 +396,15 @@ export class WakeDirector {
     UIManager.showLetterbox(false);
     UIManager.setCrosshairVisible(true);
     UIManager.setLookPromptEnabled(true);
+    // Whoever has switched to another window during the scene comes back to a menu, as at any other time (boot.ts, blur).
+    if (!document.hasFocus()) PauseMenu.request();
   }
 
   /** The camera to a scripted move: no control, no prompts, no HUD. */
   private takeControl(): void {
     this.directing = true;
     this.rooms.release();
+    this.scene.player.stop();
     this.scene.player.enabled = false;
     this.scene.interaction.release();
     if (PanelManager.isOpen) PanelManager.close();
@@ -637,7 +641,9 @@ export class WakeDirector {
         if (!fading && shown < poses.length - 1 && elapsed >= poses[shown]) {
           fading = true;
           const next = poseIndex[++shown];
-          void this.eyes?.dissolve(W.POSE_FADE, () => still(keys[next])).then(() => (fading = false));
+          const { eyes } = this;
+          // Skipped in the middle of a cross-fade, the player is on their feet already: this view is not theirs any more.
+          void eyes?.dissolve(W.POSE_FADE, () => void (this.eyes === eyes && still(keys[next]))).then(() => (fading = false));
         }
         if (elapsed >= W.CONTROL) finish();
       };
@@ -762,10 +768,12 @@ export class WakeDirector {
 
   // A locked door, tried ----------------------------------------------------------------------
 
-  /** The door's lamp blinks red, off and on again, on the game clock. */
-  private blink(setLamp: (color: number | null) => void, times: number): void {
+  /** The door's lamp blinks red, off and on again, on the game clock; not past the moment the door opens. */
+  private blink(id: LockedId, times: number): void {
+    const { setLamp } = this.scene.ship.doors[id];
     let elapsed = 0;
     const off = this.scene.addFrameHook((_e, dt) => {
+      if (this.opened.has(id)) return off();
       elapsed += dt;
       const phase = Math.floor(elapsed / 0.12);
       setLamp(phase % 2 === 0 ? null : LAMP_RED);
@@ -777,14 +785,14 @@ export class WakeDirector {
   }
 
   private tryDoor(id: LockedId): void {
-    const { door, setLamp } = this.scene.ship.doors[id];
+    const { door } = this.scene.ship.doors[id];
     const board = boardOf(id);
     // The Bridge, before Kethra is reached: it only says so.
     const early = board === 'B' && !reached(this.beat, 'doorB');
     const again = this.doorTried[id] || early;
     door.shudder();
     ShipSounds.doorClunk(again && !early);
-    this.blink(setLamp, again ? 2 : 4);
+    this.blink(id, again ? 2 : 4);
     if (early) {
       this.sayOnce('orion.bridge.early');
       return;

@@ -1,6 +1,7 @@
 import { motion, DUR } from '../motion';
 import { t } from '../content/strings';
 import { InputManager } from '../core/InputManager';
+import { PanelManager } from './PanelManager';
 
 /**
  * Hold-to-skip hint for cinematics: holding Space, Enter or the hint itself fills a bar, and
@@ -20,6 +21,8 @@ export class HoldToSkip {
 
   private keydown = (e: KeyboardEvent) => {
     if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+    // With Settings or the character sheet open over the scene those keys press what is in the panel.
+    if (PanelManager.isOpen) return;
     e.preventDefault();
     if (!e.repeat) this.press(e.code);
   };
@@ -66,6 +69,7 @@ export class HoldToSkip {
     const dt = now - this.last;
     this.last = now;
     if (this.done) return;
+    if (PanelManager.isOpen) this.holding.clear();
     // Filling is linear (it's a measure of time held); draining is quicker than filling.
     this.progress += this.holding.size ? dt / this.seconds : -dt / (this.seconds * 0.5);
     this.progress = Math.max(0, Math.min(1, this.progress));

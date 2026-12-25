@@ -36,7 +36,8 @@ export class RoomActions {
   private readonly unhook: (() => void)[] = [];
   /** How often each use has been pressed, and each group of them. */
   private readonly pressed = new Map<string, number>();
-  private at: { use: Use; to: Settle; from: Pose; k: number; phase: 'down' | 'held' | 'up' } | null = null;
+  /** `glides`: this move is the camera's, and `update` sees it through, whatever Reduced motion is switched to meanwhile. */
+  private at: { use: Use; to: Settle; from: Pose; k: number; phase: 'down' | 'held' | 'up'; glides: boolean } | null = null;
 
   /** @param open whether E answers here at all: the ship has power and no cinematic is playing */
   constructor(scene: ShipInteriorScene, open: () => boolean) {
@@ -93,10 +94,11 @@ export class RoomActions {
   }
 
   private settle(use: Use, to: Settle): void {
-    this.at = { use, to, from: this.pose(), k: 0, phase: 'down' };
+    const glides = !motion.reduced;
+    this.at = { use, to, from: this.pose(), k: 0, phase: 'down', glides };
     this.scene.player.enabled = false;
     this.scene.interaction.release();
-    if (motion.reduced) this.cut({ ...to }, () => this.arrived());
+    if (!glides) this.cut({ ...to }, () => this.arrived());
   }
 
   /** Reduced motion: there behind a short dissolve, in place of the move. */
@@ -133,11 +135,12 @@ export class RoomActions {
       player.enabled = false;
       UIManager.setPrompt(null);
       const now = this.pose();
-      this.at = { ...at, from: now, k: 0, phase: 'up' };
-      if (motion.reduced) this.cut({ ...at.to.stand, eye: EYE, yaw: now.yaw, pitch: 0 }, () => this.risen());
+      const glides = !motion.reduced;
+      this.at = { ...at, from: now, k: 0, phase: 'up', glides };
+      if (!glides) this.cut({ ...at.to.stand, eye: EYE, yaw: now.yaw, pitch: 0 }, () => this.risen());
       return;
     }
-    if (motion.reduced) return;
+    if (!at.glides) return;
     at.k = Math.min(1, at.k + dt / (at.phase === 'down' ? DOWN : UP));
     const e = ease.standard(at.k);
     const { from, to } = at;

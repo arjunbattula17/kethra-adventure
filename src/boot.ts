@@ -29,6 +29,14 @@ import { LevelsReached } from './core/LevelsReached';
 import type { Level } from './core/LevelsReached';
 
 /**
+ * Sound stops with the picture: in a hidden tab, and under a panel opened over a cutscene (Settings or the
+ * character sheet), whose sounds are on their way already and would land on a picture standing still.
+ */
+function hushWhileStopped(): void {
+  AudioSystem.setSuspended(document.hidden || (PanelManager.isOpen && UIManager.isCinematic()));
+}
+
+/**
  * New game's black hole ends on black; with a save loaded the page then reloads clean (onNewGame). This
  * mark carries that dark across the reload: index.html paints the empty page black, boot keeps the screen
  * covered. Session storage, so it can't outlive the tab.
@@ -165,6 +173,7 @@ export function startGame(): void {
     PanelManager.onOpenChange = (open) => {
       uiOnOpenChange(open);
       engine.setPaused(open);
+      hushWhileStopped();
     };
     SettingsPanel.engineReady();
     if (tierParam === 'low' || tierParam === 'medium' || tierParam === 'high') {
@@ -274,7 +283,7 @@ export function startGame(): void {
   if (savedJourney === 'unreadable') UIManager.toast(t('toast.saveUnreadable'));
 
   // A hidden tab stops drawing (browsers already pause requestAnimationFrame) and stops making sound.
-  document.addEventListener('visibilitychange', () => AudioSystem.setSuspended(document.hidden));
+  document.addEventListener('visibilitychange', hushWhileStopped);
   // Switching away mid-play pauses, so the player comes back to a menu rather than a moving game.
   window.addEventListener('blur', () => PauseMenu.request());
 }

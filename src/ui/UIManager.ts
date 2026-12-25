@@ -369,7 +369,17 @@ class UIManagerImpl {
     this.captionEl.appendChild(span);
     this.captionEl.classList.add('visible');
     this.captionTimer?.cancel();
-    this.captionTimer = motion.ui.after(duration / 1000, () => this.captionEl.classList.remove('visible'));
+    let left = duration / 1000;
+    let last = motion.clocks.ui.time;
+    this.captionTimer = motion.ui.every(0.05, () => {
+      const now = motion.clocks.ui.time;
+      // Under a menu it is out of sight (style.css) and its time stands still; the puzzles leave it room.
+      if (!PanelManager.isOpen || PanelManager.activeId === 'relink' || PanelManager.activeId === 'bypass') left -= now - last;
+      last = now;
+      if (left > 0) return;
+      this.captionTimer?.cancel();
+      this.captionEl.classList.remove('visible');
+    });
   }
 
   clearCaption(): void {
