@@ -34,6 +34,11 @@ import { ZoneBeds } from '../audio/zoneBeds';
 import { EngineSounds } from '../audio/engineSound';
 import { LevelsReached } from './LevelsReached';
 
+/** How long after a lock's box is opened the scene behind its door begins to be made ready: the panel's own entrance comes first. */
+const BOX_UP_MS = 500;
+/** How long before the idle ending the last shot is made ready for it. */
+const IDLE_LEAD_SECONDS = 60;
+
 /** A scene's preparation stages, each with its share of the loading bar and what the bar says. */
 const STAGES = {
   build: { from: 0, to: 0.35, what: '' },
@@ -108,15 +113,29 @@ export class GameFlow {
 
   constructor(engine: Engine) {
     this.engine = engine;
-    this.idle.watch(() => this.idleCounts());
+    let near = false;
+    this.idle.watch(() => {
+      const counts = this.idleCounts();
+      const was = near;
+      near = counts && this.idle.seconds - this.idle.elapsed < IDLE_LEAD_SECONDS;
+      // Nobody is at the controls, and the room stands still: the last shot is made ready now, not under the
+      // strike. Asked for once: one that does not arrive is asked for again by the strike itself.
+      if (near && !was) this.prepareOutro().catch(() => {});
+      return counts;
+    });
     bus.on('wake:beat', (beat: Beat) => {
       // The title's level select offers every level reached in any run (LevelsReached).
       LevelsReached.mark(levelOf(beat));
-      // The flight is made ready while its door's lock is worked on (the panel is up and nothing is drawn, so
-      // it costs no frames), or from its door for a save that resumes there; and the last shot from the
-      // pilot room, one seat away from the end. So the cut to either has nothing to wait for.
-      if (beat === 'bypassA' || beat === 'flightSeat') this.prepareFlight().catch(() => {});
+      // For a save that resumes past the lock, or a lock opened before this was begun (below).
+      if (beat === 'flightSeat') this.prepareFlight().catch(() => {});
       if (beat === 'pilot') this.prepareOutro().catch(() => {});
+    });
+    // The flight is made ready while its door's lock is worked on, and the last shot while the Bridge's is:
+    // the panel is up and no frame of the game is drawn, so it costs none. The cut to either then has
+    // nothing to wait for, and the doors open and the seats are taken with nothing else going on.
+    bus.on('wake:box', (board: 'A' | 'B') => {
+      const prepare = () => (board === 'A' ? this.prepareFlight() : this.prepareOutro());
+      setTimeout(() => void prepare().catch(() => {}), BOX_UP_MS);
     });
   }
 

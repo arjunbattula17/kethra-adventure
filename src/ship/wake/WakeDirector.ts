@@ -225,6 +225,7 @@ export class WakeDirector {
             // The branching line, the first time the box is opened: how the puzzle before this one went.
             this.sayOnce(board === 'A' ? this.lineFor('bypassA', 'relink') : this.lineFor('bypassB', 'approach'));
             this.bypass[board].open();
+            bus.emit('wake:box', board);
           },
         }),
       );
