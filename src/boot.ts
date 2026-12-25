@@ -59,6 +59,18 @@ function takeVoidMark(): boolean {
   }
 }
 
+/**
+ * New game and the level select, with a save loaded: the page reloads clean at `search`. The menu has
+ * already left this page for good, and most browsers keep a page they leave and show it again as it was on
+ * Back: it makes its title afresh there, by loading again.
+ */
+function rebootAt(search: string): void {
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) location.reload();
+  });
+  location.search = search;
+}
+
 /** The state a save holds on reaching `beat`: every checkpoint before it, with what each awarded. */
 function reachBeat(beat: Beat): void {
   for (const c of CHECKPOINTS) {
@@ -236,7 +248,7 @@ export function startGame(): void {
           // Only after the black hole, which ends in UIManager.enterVoid: a New game that left the usual
           // way (Isilthe's backdrop, or the ship's not up yet) reloads to the usual loading screen.
           if (document.body.classList.contains('from-void')) markVoid();
-          location.search = '?newGame=1';
+          rebootAt('?newGame=1');
         }
       },
       reached: LevelsReached.highest(),
@@ -249,7 +261,7 @@ export function startGame(): void {
           const beat = enterLevel(level);
           ensureEngine();
           void flow.start(beat);
-        } else location.search = `?level=${level}`;
+        } else rebootAt(`?level=${level}`);
       },
     });
     mark('title:shown');
