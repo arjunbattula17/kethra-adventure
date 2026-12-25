@@ -908,7 +908,7 @@ export class Engine {
       }
       if (scale !== this.renderScale) {
         this.renderScale = scale;
-        this.applyTier(this.tier, true);
+        this.takeStep();
       }
       // Whatever the last scene had over its picture was its own: a cutscene may be cut away from in the middle of one.
       this.postFx.setScreenEffect(null);
@@ -1036,7 +1036,8 @@ export class Engine {
     // Given the size it has already, the canvas and every buffer of the picture would be made again all the same.
     const { x, y } = this.renderer.getSize(_size);
     const ratio = this.ratioNow();
-    if (ratio !== this.renderer.getPixelRatio()) {
+    // Not for a step the loop is about to take (takeStep): this may be a cut with nothing over it, after the frame was drawn.
+    if (ratio !== this.renderer.getPixelRatio() && !this.stepNext) {
       this.renderer.setPixelRatio(ratio);
       this.postFx.setPixelRatio(ratio);
       this.emptied = true;
