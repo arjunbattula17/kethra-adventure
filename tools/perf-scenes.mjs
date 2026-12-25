@@ -55,8 +55,8 @@ const SCENES = {
 /** In the page: the page's own thread, frame by frame, beside what installProbe already keeps. */
 function installMore({ noDraw }) {
   const now = performance.now.bind(performance);
-  const G = (window.__more = { js: [], heap: [], buffers: [], targets: [], at: [] });
-  const acc = { js: 0, buffers: 0, targets: 0 };
+  const G = (window.__more = { js: [], heap: [], buffers: [], targets: [], pictures: [], pictureKB: [], at: [] });
+  const acc = { js: 0, buffers: 0, targets: 0, pictures: 0, pictureKB: 0 };
   const frame = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (f) => frame((t) => {
     const a = now();
@@ -71,14 +71,25 @@ function installMore({ noDraw }) {
     G.heap.push(used - heap);
     G.buffers.push(acc.buffers);
     G.targets.push(acc.targets);
+    G.pictures.push(acc.pictures);
+    G.pictureKB.push(acc.pictureKB);
     heap = used;
-    acc.js = acc.buffers = acc.targets = 0;
+    acc.js = acc.buffers = acc.targets = acc.pictures = acc.pictureKB = 0;
   };
   frame(tick);
   const p = WebGL2RenderingContext.prototype;
   const on = (name, f) => { const was = p[name]; p[name] = function (...a) { f(a); return was.apply(this, a); }; };
   on('bufferData', (a) => { acc.buffers += typeof a[1] === 'number' ? 0 : a[1]?.byteLength ?? 0; });
   on('bufferSubData', (a) => { acc.buffers += a[4] ? a[4] * (a[2]?.BYTES_PER_ELEMENT ?? 1) : a[2]?.byteLength ?? 0; });
+  // A picture sent to the card, whole or a strip of it: its size is in the call, or the picture's own.
+  const sent = (a, w, h) => {
+    const src = a[a.length - 1];
+    if (!src || typeof src === 'number' || a[1] !== 0) return;
+    acc.pictures++;
+    acc.pictureKB += ((w ?? src.width ?? 0) * (h ?? src.height ?? 0) * 4) / 1024;
+  };
+  on('texSubImage2D', (a) => sent(a, a.length > 7 ? a[4] : undefined, a.length > 7 ? a[5] : undefined));
+  on('texImage2D', (a) => sent(a, a.length > 6 ? a[3] : undefined, a.length > 6 ? a[4] : undefined));
   // A render target given its storage: texture or renderbuffer, with no picture in it.
   on('texImage2D', (a) => { if (a.length === 9 && a[8] === null) acc.targets++; });
   on('texStorage2D', () => { acc.targets++; });
@@ -152,7 +163,8 @@ for (const name of names) {
       js: { average: mean(js), p95: pick(js, 0.95), worst: Math.max(0, ...js) },
       longTasks: dump.longTasks.filter((l) => inside(l.start)).map((l) => Math.round(l.ms)),
       programs: dump.programs.filter((p) => inside(p.t)).map((p) => ({ at: +((p.t - from) / 1000).toFixed(2), name: p.name, owners: p.owners })),
-      uploads: dump.uploads.filter((u) => inside(u.t)).map((u) => ({ at: +((u.t - from) / 1000).toFixed(2), n: u.n, list: u.list })),
+      pictures: m.reduce((a, i) => a + more.pictures[i], 0),
+      pictureMB: m.reduce((a, i) => a + more.pictureKB[i], 0) / 1024,
       targets: m.reduce((a, i) => a + more.targets[i], 0),
       targetsAt: m.filter((i) => more.targets[i]).map((i) => `${((more.at[i] - from) / 1000).toFixed(2)} s: ${more.targets[i]}`),
       bufferKBperFrame: mean(m.map((i) => more.buffers[i])) / 1024,
@@ -164,7 +176,7 @@ for (const name of names) {
     };
     all.push(row);
     const f = (x, n = 1) => x.toFixed(n);
-    console.log(`${name.padEnd(10)} ${row.tier}@${f(ratio, 2)}  frame ${f(row.frame.average)} avg ${f(row.frame.p95)} p95 ${f(row.frame.worst, 0)} worst ms, ${row.frame.over20}/${row.frames} late, ${row.frame.over50} over 50 | script ${f(row.js.average)} avg ${f(row.js.p95)} p95 ${f(row.js.worst, 0)} worst ms | ${row.longTasks.length} long tasks${row.longTasks.length ? ` (${Math.max(...row.longTasks)} ms)` : ''} | late programs ${row.programs.length}, uploads ${row.uploads.reduce((a, u) => a + u.n, 0)}, targets made ${row.targets} | ${f(row.heapKBperFrame, 0)} KB memory, ${f(row.bufferKBperFrame, 0)} KB sent a frame | ${row.calls} calls${errors.length ? ` | ERRORS ${row.errors.join(' ; ').slice(0, 200)}` : ''}`);
+    console.log(`${name.padEnd(10)} ${row.tier}@${f(ratio, 2)}  frame ${f(row.frame.average)} avg ${f(row.frame.p95)} p95 ${f(row.frame.worst, 0)} worst ms, ${row.frame.over20}/${row.frames} late, ${row.frame.over50} over 50 | script ${f(row.js.average)} avg ${f(row.js.p95)} p95 ${f(row.js.worst, 0)} worst ms | ${row.longTasks.length} long tasks${row.longTasks.length ? ` (${Math.max(...row.longTasks)} ms)` : ''} | late programs ${row.programs.length}, pictures sent ${row.pictures} (${f(row.pictureMB)} MB), targets made ${row.targets} | ${f(row.heapKBperFrame, 0)} KB memory, ${f(row.bufferKBperFrame, 0)} KB sent a frame | ${row.calls} calls${errors.length ? ` | ERRORS ${row.errors.join(' ; ').slice(0, 200)}` : ''}`);
     for (const h of row.hitches.slice(0, 6)) console.log(`             ${h.at} s: ${h.ms} ms, ${h.causes.join(', ')}`);
     await context.close();
   }
