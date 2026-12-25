@@ -325,6 +325,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
       if (lit === shown) return;
       shown = lit;
       screens.forEach((sc, i) => {
+        if (live[i] === i < lit) return;
         live[i] = i < lit;
         sc.material.emissiveIntensity = live[i] ? 1.25 : 0.7;
         sc.repaint();
