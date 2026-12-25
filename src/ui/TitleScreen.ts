@@ -263,7 +263,7 @@ export const TitleScreen = {
       } else if (e.code === 'Home' || e.code === 'End') {
         e.preventDefault();
         const enabled = buttons.filter((b) => !b.disabled);
-        (e.code === 'Home' ? enabled[0] : enabled[enabled.length - 1])?.focus({ preventScroll: true });
+        (e.code === 'Home' ? enabled[0] : enabled[enabled.length - 1])?.focus();
       } else if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && document.activeElement === document.body) {
         // A click on the sky, or a panel opened with its key, takes the browser's focus off the menu and
         // leaves nothing for the browser to press: the lit button is still the one picked.
@@ -557,7 +557,8 @@ function moveSelection(step: number): void {
   const enabled = buttons.filter((b) => !b.disabled);
   if (!enabled.length) return;
   const at = selected ? enabled.indexOf(selected) : -1;
-  enabled[(at + step + enabled.length) % enabled.length].focus({ preventScroll: true });
+  // Scrolls to it where the window is too low for the whole menu (style.css).
+  enabled[(at + step + enabled.length) % enabled.length].focus();
 }
 
 function restoreFocus(b: HTMLButtonElement): void {

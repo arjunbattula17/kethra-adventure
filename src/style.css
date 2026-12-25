@@ -791,6 +791,8 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
   height: var(--ts-title-h);
   width: calc(var(--ts-title-h) * 7.76);
   max-width: 100%;
+  /* Nothing in it holds the height open: in a low window the column would press the name flat to fit. */
+  flex-shrink: 0;
   margin: calc(var(--ts-title-h) * 0.32) 0 calc(var(--ts-title-h) * 0.62);
   font-size: 1px;
   line-height: 0;
@@ -1057,6 +1059,22 @@ body.reduced-motion .ts-hud-place.signal .ts-hud-ping { animation: none; }
 @media (max-height: 620px) {
   .ts-column { padding: 3vh 0 5vh; }
   .ts-hud-place, .ts-hud-end { display: none; }
+}
+/* Too low for the whole column (a small laptop zoomed in to 200 %, a phone on its side): closer gaps, the
+   space above and below given up as needed, and what still does not fit is scrolled to, over a sky that
+   stays where it is. */
+@media (max-height: 460px) {
+  .title-screen.revealed:not(.leaving) { overflow: hidden auto; }
+  .ts-fallback, .ts-scrim, .ts-hud { position: fixed; }
+  /* Out of the pointer's way: the wheel over a fixed layer would scroll the page, not the title. */
+  .ts-fallback { overflow: hidden; pointer-events: none; }
+  .ts-column { justify-content: normal; padding: 0; }
+  .ts-column > * { flex-shrink: 0; }
+  .ts-column::before { content: ''; flex: 1 1 3vh; }
+  .ts-column::after { content: ''; flex: 1 1 5vh; }
+  .ts-title { margin: calc(var(--ts-title-h) * 0.2) 0 calc(var(--ts-title-h) * 0.4); }
+  .ts-tagline { width: max-content; max-width: calc(100vw - 2 * var(--ts-pad)); margin-bottom: calc(var(--ts-title-h) * 0.4); }
+  .ts-menu { gap: 7px; }
 }
 
 @keyframes ts-in { from { opacity: 0; translate: 0 10px; } }
