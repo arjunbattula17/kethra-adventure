@@ -45,6 +45,8 @@ const PANEL_UP_MS = 500;
 const NO_PANEL_MS = 120_000;
 /** The quick lighting programs draw 6 to 16% slower than the ones that take their place (docs/PERF_LOG.md): a frame drawn with them is judged as this much of itself. */
 const QUICK_LIGHTS_ALLOWANCE = 0.9;
+/** An average frame this long in a cutscene and the quality steps down at once, seen or not: under 20 frames a second there is no motion to spoil. */
+const DREADFUL_MS = 50;
 
 /**
  * One-shot startup guess from two immediately-available signals. Logical core count alone was
@@ -203,7 +205,7 @@ export class Engine {
   drawObserver: (() => void) | null = null;
   private contextLost = false;
   /** The governor has decided a step: it is taken before the next frame is worked out, not after this one is drawn (the loop). */
-  private stepWaits = false;
+  private stepNext = false;
   /** The canvas was given a new size, which empties it: the next pass of the loop draws, under a cap or an open panel too. */
   private emptied = false;
   /** The start-up check is drawing frames of its own (medianFrameMs): the loop stands still. Apart from `paused`, which is a panel's or the arcade's word alone. */
@@ -213,6 +215,8 @@ export class Engine {
    * the new tier is applied at the next scene change, behind the cover. */
   private fullPresetPending = false;
   private toldAboutDowngrade = false;
+  /** A step down has been decided on, in a cutscene, and waits for it to end (recordFrameForQuality). */
+  private stepWaiting = false;
   /** Whether shadows are to be drawn. Aboard, the ship's programs have to be made for it first (refit). */
   private shadowsWanted = false;
   /** The scene on screen that has work waiting for a moment nothing is drawn (tend). */
@@ -316,7 +320,7 @@ export class Engine {
   // every shadow-receiving material, and the recompile froze the ship interior for ~7s — worse than
   // the frame time it was meant to save. Startup guesses and manual choices apply the full preset.
   private applyTier(tier: QualityTier, automatic = false): void {
-    this.stepWaits = false;
+    this.stepNext = false;
     const settings = TIERS[tier];
     const ratio = this.ratioNow();
     // Set again to what it is, it would empty the canvas all the same, behind the panel the change was made on.
@@ -379,6 +383,7 @@ export class Engine {
     // once those run out too.
     const atFloor = this.tier === 'low' && this.renderScale <= Engine.RENDER_SCALE_STEPS[Engine.RENDER_SCALE_STEPS.length - 1];
     if (atFloor && this.steadyCap) return;
+    if (this.stepWaiting && !UIManager.isCinematic()) return this.stepDown();
     const now = performance.now();
     if (this.preparing > 0 || now < this.governorHoldUntil) return;
     this.recentFrameMs.push(this.onQuickLights ? dtMs * QUICK_LIGHTS_ALLOWANCE : dtMs);
@@ -411,7 +416,29 @@ export class Engine {
     // The steady-30 cap's own budget below already allows for 30 fps; the two caps are one cap.
     const batteryCap = this.capTo30 && !this.steadyCap ? 2 : 1;
     const struggling = average > 22 * batteryCap || (p95 > 33.3 * batteryCap && average > 20 * batteryCap);
-    if (this.tier === 'low' && !this.steadyCap && struggling) {
+    const relief = this.tier === 'low' && !this.steadyCap && struggling;
+    // Capped frames last two refreshes (33.3 ms) by design, so under the cap a frame only counts as
+    // missed once it takes a third.
+    const budget = this.steadyCap ? 40 : 33.3;
+    // A frame that misses one vsync lasts ~33.4ms, so a burst of isolated misses on a machine
+    // otherwise holding 60fps clears the p95 bar by itself — measured on an RTX 4060, 13 such
+    // frames in 15s were enough to walk it to 'low'. Requiring the average to be off 60fps too
+    // keeps that jitter out while still catching a machine that is genuinely GPU-bound.
+    // sustained sub-30fps at p95 with a sub-50fps average — a real, felt stutter, not jitter
+    const missing = !atFloor && p95 > budget * batteryCap && average > 20 * batteryCap;
+    if (!relief && !missing) return;
+    // A step makes the canvas and every buffer again at another size, and the picture changes with it. In the
+    // middle of a cutscene that is seen, so there it waits for the end, or for the cover that ends it.
+    if (UIManager.isCinematic() && average < DREADFUL_MS) this.stepWaiting = true;
+    else this.stepDown();
+  }
+
+  /** One step down from where the graphics are: a tier, and at the bottom one the relief this scene is given. */
+  private stepDown(): void {
+    this.stepWaiting = false;
+    this.lastDowngradeAt = performance.now();
+    this.recentFrameMs.length = 0;
+    if (this.tier === 'low' && !this.steadyCap) {
       const scale = this.renderScale;
       if (this.scaleTrial === 'off' && this.renderScale === 1) {
         this.scaleTrial = 'running';
@@ -424,34 +451,31 @@ export class Engine {
         this.steadyCap = true;
         this.capVerdict = true;
       }
-      if (this.renderScale !== scale) this.stepWaits = true;
-      this.lastDowngradeAt = now;
-      this.recentFrameMs.length = 0;
+      if (this.renderScale !== scale) this.takeStep();
       return;
     }
-    if (atFloor) return;
-    // Capped frames last two refreshes (33.3 ms) by design, so under the cap a frame only counts as
-    // missed once it takes a third.
-    const budget = this.steadyCap ? 40 : 33.3;
-    // A frame that misses one vsync lasts ~33.4ms, so a burst of isolated misses on a machine
-    // otherwise holding 60fps clears the p95 bar by itself — measured on an RTX 4060, 13 such
-    // frames in 15s were enough to walk it to 'low'. Requiring the average to be off 60fps too
-    // keeps that jitter out while still catching a machine that is genuinely GPU-bound.
-    if (p95 > budget * batteryCap && average > 20 * batteryCap) {
-      // sustained sub-30fps at p95 with a sub-50fps average — a real, felt stutter, not jitter
-      if (this.tier !== 'low') {
-        this.tier = this.tier === 'high' ? 'medium' : 'low';
-      } else {
-        const steps = Engine.RENDER_SCALE_STEPS;
-        this.renderScale = steps[Math.min(steps.indexOf(this.renderScale) + 1, steps.length - 1)];
-      }
-      this.stepWaits = true;
-      this.fullPresetPending = true;
-      void this.tend();
-      this.noteDowngrade();
-      this.lastDowngradeAt = now;
-      this.recentFrameMs.length = 0;
+    if (this.tier !== 'low') {
+      this.tier = this.tier === 'high' ? 'medium' : 'low';
+    } else {
+      const steps = Engine.RENDER_SCALE_STEPS;
+      this.renderScale = steps[Math.min(steps.indexOf(this.renderScale) + 1, steps.length - 1)];
     }
+    this.takeStep();
+    this.fullPresetPending = true;
+    void this.tend();
+    this.noteDowngrade();
+  }
+
+  /** Behind a cover at once; in play before the next frame is worked out, since it empties the canvas and one has just been drawn. */
+  private takeStep(): void {
+    if (UIManager.isCovered()) this.applyTier(this.tier, true);
+    else this.stepNext = true;
+  }
+
+  /** The step a cutscene kept waiting, behind the cover that ends it. The bottom tier's relief was that scene's own, and goes with it. */
+  private stepBehindCover(): void {
+    if (this.stepWaiting && this.tier !== 'low' && UIManager.isCovered()) this.stepDown();
+    this.stepWaiting = false;
   }
 
   /**
@@ -820,6 +844,7 @@ export class Engine {
     if (loading) UIManager.showLoading();
     // Mouse movement made during the last scene (a cinematic) must not turn the next one's camera.
     InputManager.consumeMouseDelta();
+    this.stepBehindCover();
     try {
       // Freed once the next scene is built (releaseTextures): after this one's build for a scene
       // built here, so the two sets are never on the GPU together.
@@ -1061,7 +1086,7 @@ export class Engine {
     // the player asked for this tier's real resolution.
     this.renderScale = 1;
     // And the steady 30 it had put on: nothing would take that off again until the next change of scene.
-    this.steadyCap = this.capVerdict = false;
+    this.steadyCap = this.capVerdict = this.stepWaiting = false;
     this.scaleTrial = 'off';
     this.recentFrameMs.length = 0;
     this.applyFullPreset(tier);
@@ -1087,6 +1112,9 @@ export class Engine {
    */
   async benchmarkScene(scene: GameScene): Promise<QualityTier> {
     if (this.manualOverride) return this.tier;
+    // What the scene before it decided comes first, whole: the room is compiled for it from here on.
+    this.stepBehindCover();
+    if (this.fullPresetPending) this.applyFullPreset(this.tier);
     let median = await this.medianFrameMs(scene);
     // Step down only for a machine that clearly can't hold the tier: under ~45 fps from Quality goes
     // to Balanced, under ~30 fps goes to Performance. Balanced is measured again before it is kept:
@@ -1206,7 +1234,7 @@ export class Engine {
       this.rafId = requestAnimationFrame(loop);
       // Low-battery or steady-30 cap: skip this display frame if the last drawn one was under ~30 fps ago.
       if ((this.capTo30 || this.steadyCap || (this.steadyForWork && !UIManager.isCinematic())) && now - this.lastDrawAt < 31 && !this.emptied) return;
-      if (this.stepWaits) this.applyTier(this.tier, true);
+      if (this.stepNext) this.applyTier(this.tier, true);
       this.lastDrawAt = now;
       this.timer.update(now);
       const realDt = Math.min(this.timer.getDelta(), 0.1);
