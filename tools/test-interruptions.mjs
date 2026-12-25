@@ -20,17 +20,15 @@ const check = (what, ok, detail = '') => {
 };
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
-async function open(query, { ready = null, keepDrawing = false, scale = 1, before = null, noTier = false, reducedMotion = 'no-preference' } = {}) {
+async function open(query, { ready = null, scale = 1, before = null, noTier = false, reducedMotion = 'no-preference' } = {}) {
   const context = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: scale, reducedMotion });
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
-  if (!keepDrawing) {
-    await page.addInitScript(() => {
-      const p = WebGL2RenderingContext.prototype;
-      for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'generateMipmap', 'blitFramebuffer']) p[n] = () => {};
-    });
-  }
+  await page.addInitScript(() => {
+    const p = WebGL2RenderingContext.prototype;
+    for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'generateMipmap', 'blitFramebuffer']) p[n] = () => {};
+  });
   if (before) await before(page);
   await page.goto(`${BASE}?${query}${noTier ? '' : `&tier=${tier}`}&seed=7`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(ready ?? (() => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true), undefined, { timeout: 90000, polling: 50 });
@@ -290,33 +288,29 @@ const TESTS = {
 
   /** The window resized, and the quality changed, with a menu open; and the picture after an automatic step. */
   async blank() {
-    const page = await open('beat=doorA&coach=off', { keepDrawing: true, scale: 1.5, noTier: true });
-    const lit = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => {
-      const c = document.createElement('canvas'); c.width = 64; c.height = 36;
-      const g = c.getContext('2d', { willReadFrequently: true });
-      g.drawImage(window.__DEBUG__.engine.renderer.domElement, 0, 0, 64, 36);
-      resolve(g.getImageData(0, 0, 64, 36).data.reduce((a, v, i) => a + (i % 4 === 3 ? 0 : v), 0));
-    })));
+    const page = await open('beat=doorA&coach=off', { scale: 1.5, noTier: true });
     await page.keyboard.press('Escape');
     await wait(page, () => !!document.querySelector('.panel-overlay.visible'));
     await page.waitForTimeout(600);
+    await page.evaluate(() => { const { engine } = window.__DEBUG__; const was = engine.postFx.render.bind(engine.postFx); window.__drawn = 0; engine.postFx.render = () => { window.__drawn++; was(); }; });
     await page.setViewportSize({ width: 600, height: 340 });
-    await page.waitForTimeout(2500);
-    // Read in the task that draws, if anything does: the canvas is empty for anyone who looks later.
-    const drawn = await page.evaluate(() => new Promise((resolve) => { const { engine } = window.__DEBUG__; const was = engine.postFx.render.bind(engine.postFx); let n = 0; engine.postFx.render = () => { n++; was(); }; window.dispatchEvent(new Event('resize')); setTimeout(() => { engine.postFx.render = was; resolve(n); }, 1500); }));
-    check('the window resized under the pause menu: the picture behind it is drawn again', drawn >= 1 || (await lit()) > 0, `${drawn} drawn`);
+    await page.waitForTimeout(1500);
+    const drawn = await page.evaluate(() => { delete window.__DEBUG__.engine.postFx.render; return window.__drawn; });
+    check('the window resized under the pause menu: the picture behind it is drawn again', drawn >= 1 && drawn < 5, `${drawn} drawn`);
     await page.keyboard.press('Escape');
     await wait(page, () => !document.querySelector('.panel-overlay.visible'));
     const order = await page.evaluate(() => new Promise((resolve) => {
       const { engine } = window.__DEBUG__;
       engine.manualOverride = false;
+      engine.tier = 'medium';
+      engine.applyTier('medium', true);
       const log = [];
       const draw = engine.postFx.render.bind(engine.postFx);
       const size = engine.renderer.setPixelRatio.bind(engine.renderer);
       engine.postFx.render = () => { log.push('draw'); draw(); };
       engine.renderer.setPixelRatio = (r) => { if (r !== engine.renderer.getPixelRatio()) log.push('size'); size(r); };
       const frame = () => { log.push('|'); if (log.filter((x) => x === '|').length < 8) requestAnimationFrame(frame); else { engine.postFx.render = draw; engine.renderer.setPixelRatio = size; resolve(log.join(' ')); } };
-      Object.assign(engine, { tier: 'medium', framesSinceJudged: 29, lastDowngradeAt: -1e9, governorHoldUntil: 0, preparing: 0, steadyCap: false });
+      Object.assign(engine, { framesSinceJudged: 29, lastDowngradeAt: -1e9, governorHoldUntil: 0, preparing: 0, steadyCap: false });
       engine.recentFrameMs = Array(90).fill(50);
       requestAnimationFrame(frame);
     }));
