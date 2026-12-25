@@ -55,6 +55,7 @@ function stagedProgress(building: string, from = 0.05, to = 0.97): (fraction: nu
 }
 const shipLoadingProgress = stagedProgress('Waking the Wren');
 const flightLoadingProgress = stagedProgress('Warming the engines');
+const outroLoadingProgress = stagedProgress('Waking the Wren');
 
 /**
  * Scene-level states of a playthrough (DECISIONS D-44): the cinematic after the title's black hole,
@@ -115,7 +116,7 @@ export class GameFlow {
       // it costs no frames), or from its door for a save that resumes there; and the last shot from the
       // pilot room, one seat away from the end. So the cut to either has nothing to wait for.
       if (beat === 'bypassA' || beat === 'flightSeat') this.prepareFlight().catch(() => {});
-      if (beat === 'pilot') void this.prepareOutro();
+      if (beat === 'pilot') this.prepareOutro().catch(() => {});
     });
   }
 
@@ -128,6 +129,8 @@ export class GameFlow {
 
   private prepareOutro(): Promise<BackgroundPrep<WakeOutroScene>> {
     this.outroPrep ??= import('../ship/WakeOutroScene').then(({ WakeOutroScene }) => new BackgroundPrep(this.engine, new WakeOutroScene(), PACE.background));
+    // As prepareFlight: one that could not load is asked for again when it is wanted.
+    this.outroPrep.then((prep) => prep.done).catch(() => (this.outroPrep = null));
     return this.outroPrep;
   }
 
@@ -188,6 +191,9 @@ export class GameFlow {
       return false;
     } finally {
       this.busy = false;
+      // Whoever has switched to another window meanwhile comes back to a menu, as at any other time (boot.ts,
+      // blur): during the change of scene there was none to open. PauseMenu knows where there still is not.
+      if (this.state === to && !document.hasFocus()) PauseMenu.request();
     }
   }
 
@@ -317,11 +323,7 @@ export class GameFlow {
       this.director = new WakeDirector(scene, {
         onHelm: () => void this.go('outro', () => this.pullOut()),
         onFlight: (line) =>
-          void this.go('flight', () => this.takeOff(line)).then((flying) => {
-            // Whoever has switched to another window meanwhile comes back to a menu, as at any other time
-            // (boot.ts, blur): during the change of scene there was none to open.
-            if (flying && !document.hasFocus()) PauseMenu.request();
-          }),
+          void this.go('flight', () => this.takeOff(line)),
       }, trailNav);
       this.levelCard = new LevelCard();
       const beds = new ZoneBeds();
@@ -429,22 +431,31 @@ export class GameFlow {
   private strand(): Promise<boolean> {
     return this.go('outro', async () => {
       const ready = this.prepareOutro();
+      let prep: BackgroundPrep<WakeOutroScene> | null = null;
+      void ready.then((made) => (prep = made), () => {});
       await this.director?.strike();
       await UIManager.fadeToBlack();
-      await this.cutToOutro(ready, chooseEnding(gameState.data.performance, true, this.smoothMistakes()));
+      // Struck before the Bridge was open, the last shot may still be in the making: the rest at full pace, behind the loading bar.
+      const waiting = !(prep as BackgroundPrep<WakeOutroScene> | null)?.finished;
+      if (waiting) UIManager.showLoading();
+      await this.cutToOutro(ready, chooseEnding(gameState.data.performance, true, this.smoothMistakes()), waiting);
       await UIManager.fadeFromBlack();
     });
   }
 
-  /** The cut to the outside, with the last shot staged for `ending`. The end screen follows the shot. */
-  private async cutToOutro(ready: Promise<BackgroundPrep<WakeOutroScene>>, ending: EndingId): Promise<void> {
+  /** The cut to the outside, with the last shot staged for `ending`; `behindBar` if a loading bar is up over it. The end screen follows the shot. */
+  private async cutToOutro(ready: Promise<BackgroundPrep<WakeOutroScene>>, ending: EndingId, behindBar = false): Promise<void> {
     const prep = await ready;
-    // The player is waiting on it now, if it is not done: finish at the pace a cinematic allows.
-    prep.pacer.pace = PACE.playing;
+    // The player is waiting on it now, if it is not done: at the pace a cinematic allows, unless none is on screen.
+    prep.pacer.pace = behindBar ? PACE.loading : PACE.playing;
+    if (behindBar) {
+      prep.onProgress = outroLoadingProgress;
+      outroLoadingProgress(prep.fraction, prep.stage);
+    }
     const outro = await prep.done;
     outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
     outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro, ending));
-    await this.engine.setScene(() => outro, { prepared: true, quiet: true, keep: true });
+    await this.engine.setScene(() => outro, { prepared: true, quiet: !behindBar, keep: true });
     // The cut is made in the middle of a move. The ship is taken down over the seconds after it, and what
     // ran with her once the shot's first frames are drawn: none of that is seen or heard any more.
     void this.engine.dropAsideSlowly();

@@ -197,6 +197,12 @@ export class Engine {
   /** Called after each drawn frame while the performance readout is open (debug/PerfOverlay.ts). */
   drawObserver: (() => void) | null = null;
   private contextLost = false;
+  /** The governor has decided a step: it is taken before the next frame is worked out, not after this one is drawn (the loop). */
+  private stepWaits = false;
+  /** The canvas was given a new size, which empties it: the next pass of the loop draws, under a cap or an open panel too. */
+  private emptied = false;
+  /** The start-up check is drawing frames of its own (medianFrameMs): the loop stands still. Apart from `paused`, which is a panel's or the arcade's word alone. */
+  private measuring = false;
   /** Set when the runtime governor stepped the tier down mid-play. Mid-play it leaves shadows as
    * they were (toggling them recompiles every shader, a multi-second freeze), so the full preset for
    * the new tier is applied at the next scene change, behind the cover. */
@@ -255,6 +261,7 @@ export class Engine {
     this.applyTier(this.tier);
 
     window.addEventListener('resize', () => this.handleResize());
+    this.watchPixelRatio();
 
     // A browser can take the GPU context away (driver reset, too many tabs, a laptop switching
     // graphics). Default behaviour is a permanently black canvas. preventDefault asks for it back;
@@ -296,9 +303,11 @@ export class Engine {
   // every shadow-receiving material, and the recompile froze the ship interior for ~7s — worse than
   // the frame time it was meant to save. Startup guesses and manual choices apply the full preset.
   private applyTier(tier: QualityTier, automatic = false): void {
+    this.stepWaits = false;
     const settings = TIERS[tier];
-    const ratio = Math.min(window.devicePixelRatio, settings.pixelRatio) * this.renderScale;
+    const ratio = this.ratioNow();
     this.renderer.setPixelRatio(ratio);
+    this.emptied = true;
     // Scenes loaded from here on decode kit textures at half size on the lowest tier — the
     // shared-VRAM integrated GPUs that land there gain ~75% of the kits' texture memory back.
     // Already-loaded scenes keep their current textures; the cache re-decodes on a tier change.
@@ -374,7 +383,7 @@ export class Engine {
         this.steadyCap = true;
         this.capVerdict = true;
       }
-      if (this.renderScale !== scale) this.applyTier(this.tier, true);
+      if (this.renderScale !== scale) this.stepWaits = true;
       this.lastDowngradeAt = now;
       this.recentFrameMs.length = 0;
       return;
@@ -395,7 +404,7 @@ export class Engine {
         const steps = Engine.RENDER_SCALE_STEPS;
         this.renderScale = steps[Math.min(steps.indexOf(this.renderScale) + 1, steps.length - 1)];
       }
-      this.applyTier(this.tier, true);
+      this.stepWaits = true;
       this.fullPresetPending = true;
       this.noteDowngrade();
       this.lastDowngradeAt = now;
@@ -813,14 +822,34 @@ export class Engine {
     this.governorHoldUntil = performance.now() + Engine.POST_SCENE_GRACE_MS;
   }
 
+  /** Device pixels drawn for each of the page's: the display's, up to the tier's own limit, less what the governor has taken off. */
+  private ratioNow(): number {
+    return Math.min(window.devicePixelRatio, TIERS[this.tier].pixelRatio) * this.renderScale;
+  }
+
+  /** The window can go to a display with another pixel ratio, or the page be zoomed, without a resize. */
+  private watchPixelRatio(): void {
+    window.matchMedia?.(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => {
+      this.handleResize();
+      this.watchPixelRatio();
+    }, { once: true });
+  }
+
   private handleResize(remake = false): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
     // Given the size it has already, the canvas and every buffer of the picture would be made again all the same.
     const { x, y } = this.renderer.getSize(_size);
+    const ratio = this.ratioNow();
+    if (ratio !== this.renderer.getPixelRatio()) {
+      this.renderer.setPixelRatio(ratio);
+      this.postFx.setPixelRatio(ratio);
+      this.emptied = true;
+    }
     if (remake || x !== w || y !== h) {
       this.renderer.setSize(w, h);
       this.postFx.setSize(w, h);
+      this.emptied = true;
     }
     if (this.current) {
       this.current.camera.aspect = w / h;
@@ -866,6 +895,10 @@ export class Engine {
     // An explicit choice also clears any render-scale relief the automatic path had applied —
     // the player asked for this tier's real resolution.
     this.renderScale = 1;
+    // And the steady 30 it had put on: nothing would take that off again until the next change of scene.
+    this.steadyCap = this.capVerdict = false;
+    this.scaleTrial = 'off';
+    this.recentFrameMs.length = 0;
     this.applyFullPreset(tier);
   }
 
@@ -936,8 +969,7 @@ export class Engine {
   private async medianFrameMs(scene: GameScene): Promise<number> {
     const gl = this.renderer.getContext();
     const times: number[] = [];
-    const wasPaused = this.paused;
-    this.paused = true;
+    this.measuring = true;
     // Not through what the scene on screen has over its own picture; it asks for that again on its next frame.
     this.postFx.setScreenEffect(null);
     let lastYield = performance.now();
@@ -963,7 +995,7 @@ export class Engine {
         }
       }
     } finally {
-      this.paused = wasPaused;
+      this.measuring = false;
     }
     times.sort((a, b) => a - b);
     return times[Math.floor(times.length / 2)];
@@ -1001,14 +1033,16 @@ export class Engine {
     const loop = (now: number) => {
       this.rafId = requestAnimationFrame(loop);
       // Low-battery or steady-30 cap: skip this display frame if the last drawn one was under ~30 fps ago.
-      if ((this.capTo30 || this.steadyCap || (this.steadyForWork && !UIManager.isCinematic())) && now - this.lastDrawAt < 31) return;
+      if ((this.capTo30 || this.steadyCap || (this.steadyForWork && !UIManager.isCinematic())) && now - this.lastDrawAt < 31 && !this.emptied) return;
+      if (this.stepWaits) this.applyTier(this.tier, true);
       this.lastDrawAt = now;
       this.timer.update(now);
       const realDt = Math.min(this.timer.getDelta(), 0.1);
       // One clock for everything that moves (src/motion). The game clock stops while paused so
       // sine-driven idles don't jump on resume.
-      const dt = motion.tick(realDt, this.paused || this.contextLost);
-      if (!this.paused && this.current && !this.contextLost) {
+      const still = this.paused || this.measuring || this.contextLost;
+      const dt = motion.tick(realDt, still);
+      if (!still && this.current) {
         this.current.update(dt, motion.gameTime);
         // Nothing of the scene shows under a full cover (the scan-line wipe or the loading screen), so
         // it isn't drawn. At the intro's handover the finished intro kept the GPU of an Intel UHD
@@ -1016,8 +1050,13 @@ export class Engine {
         if (!UIManager.isCovered()) {
           this.postFx.render();
           this.drawObserver?.();
+          this.emptied = false;
           if (this.current.governed !== false) this.recordFrameForQuality(realDt * 1000);
         }
+      } else if (this.emptied && this.paused && this.current && !this.measuring && !this.contextLost && !UIManager.isCovered()) {
+        // The frame that stands still behind an open panel, in the new size.
+        this.postFx.render();
+        this.emptied = false;
       }
       InputManager.endFrame();
     };
