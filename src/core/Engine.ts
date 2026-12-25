@@ -872,8 +872,9 @@ export class Engine {
       if (remade) {
         loading = true;
         UIManager.showLoading();
-        if (this.mustAdapt(scene)) for (const _step of scene.adaptToTier!(this.tier)) await yieldToBrowser();
-        await this.warmScene(scene, { onProgress: opts.onProgress });
+        const pacer = this.newPacer(PACE.loading);
+        if (this.mustAdapt(scene)) for (const _step of scene.adaptToTier!(this.tier)) await pacer.tick();
+        await this.warmScene(scene, { pacer, onProgress: opts.onProgress });
       }
       // WebGLRenderer compiles (and on some drivers, links) each material's shader program lazily
       // on its first real draw call — not at material-creation time — so without the compile in
