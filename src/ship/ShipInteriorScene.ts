@@ -460,16 +460,47 @@ export class ShipInteriorScene implements GameScene {
   /**
    * The start-up benchmark, the governor in play or the player can lower the tier after this room was
    * built for a higher one; this brings the room down to the Performance tier's own budget (8 lights,
-   * halved canvases, small parts as boxes) too. In steps, with the room not fit to be drawn between them.
+   * halved canvases, small parts as boxes) too, and back up from there unless it was `forGood`. In steps,
+   * with the room not fit to be drawn between them.
    */
-  *adaptToTier(tier: 'low' | 'medium' | 'high'): Generator<void, void> {
-    if (tier !== 'low' || this.lowered) return;
+  *adaptToTier(tier: 'low' | 'medium' | 'high', forGood = false): Generator<void, void> {
+    if (tier !== 'low') return yield* this.raise();
+    if (this.lowered) return;
+    const { consoleGlow, emergencyLight } = this;
+    const dropped = this.lightsOverBudget(POINT_LIGHT_BUDGET_LOW).map((light) => ({ light, parent: light.parent! }));
     this.applyLightBudget(POINT_LIGHT_BUDGET_LOW);
-    this.pool.shrink(POOL_LIGHTS_LOW);
+    const idle = this.pool.shrink(POOL_LIGHTS_LOW);
     this.sight.reach = REACH.low;
+    if (!forGood) {
+      this.undo = [
+        () => {
+          for (const { light, parent } of dropped) parent.add(light);
+          this.consoleGlow = consoleGlow;
+          this.emergencyLight = emergencyLight;
+          this.pool.grow(this.scene, idle);
+          this.sight.reach = REACH.full;
+        },
+      ];
+    }
     yield;
-    yield* downscaleCanvasTextures(this.scene, 1024);
+    yield* downscaleCanvasTextures(this.scene, 1024, this.undo);
     yield* this.lowDetail();
+  }
+
+  private undo: (() => void)[] | undefined;
+
+  get raisable(): boolean {
+    return this.lowered && this.undo !== undefined;
+  }
+
+  private *raise(): Steps<void> {
+    if (!this.raisable) return;
+    for (const back of this.undo!.reverse()) {
+      back();
+      yield;
+    }
+    this.undo = undefined;
+    this.lowMerge = null;
   }
 
   /**
@@ -486,10 +517,15 @@ export class ShipInteriorScene implements GameScene {
     });
     for (const mesh of meshes) {
       yield;
-      const simpler = boxSmallParts(mesh.geometry, LOW_PART_SIZE);
+      const { geometry } = mesh;
+      const simpler = boxSmallParts(geometry, LOW_PART_SIZE);
       if (!simpler) continue;
-      mesh.geometry.dispose();
+      geometry.dispose();
       mesh.geometry = simpler;
+      this.undo?.push(() => {
+        simpler.dispose();
+        mesh.geometry = geometry;
+      });
     }
     const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin }];
     for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
@@ -501,7 +537,7 @@ export class ShipInteriorScene implements GameScene {
       const { low, high } = this.ship.doors[id].portal;
       owners.push({ zones: [low!, high!], root: this.ship.doorGroups[id] });
     }
-    this.lowMerge = yield* LowMerge.steps(owners, this.noMerge, new Set(this.floorMeshes), this.animatedMaterials, this.ownLight, getActiveEngine()?.willDrawShadows() !== false);
+    this.lowMerge = yield* LowMerge.steps(owners, this.noMerge, new Set(this.floorMeshes), this.animatedMaterials, this.ownLight, getActiveEngine()?.willDrawShadows() !== false, this.undo);
     this.scene.add(this.lowMerge.group);
   }
 

@@ -91,9 +91,22 @@ export class LightPool {
   }
 
   /** Keeps only the first `count` lights: the Performance tier's budget, found after the ship was built. */
-  shrink(count: number): void {
-    for (const s of this.slots.splice(count)) s.light.removeFromParent();
+  shrink(count: number): Slot[] {
+    const gone = this.slots.splice(count);
+    for (const s of gone) s.light.removeFromParent();
     this.lights.length = Math.min(this.lights.length, count);
+    return gone;
+  }
+
+  grow(scene: THREE.Scene, slots: Slot[]): void {
+    for (const s of slots) {
+      Object.assign(s, { fixture: null, next: null, level: 0 });
+      s.light.intensity = 0;
+      scene.add(s.light);
+      this.lights.push(s.light);
+      this.slots.push(s);
+    }
+    this.since = REASSIGN_SECONDS;
   }
 
   /** Puts every light on its fixture at once, with no fade: for a save that resumes somewhere. */

@@ -67,7 +67,7 @@ export function disposeSceneFully(scene: THREE.Scene): void {
  * size quarters the GPU footprint; the original canvas is dropped for GC.
  * Call after a scene finishes building, before it first renders, or later at a moment it is not drawn.
  */
-export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): Steps<void> {
+export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number, undo?: (() => void)[]): Steps<void> {
   const shrunk = new Map<HTMLCanvasElement, HTMLCanvasElement>();
   const halved = new Set<THREE.Source<unknown>>();
   const afresh = (tex: THREE.Texture) => {
@@ -85,7 +85,10 @@ export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): S
         const tex = (mat as unknown as Record<string, THREE.Texture | undefined>)[slot];
         const image = tex?.image;
         if (!tex || typeof HTMLCanvasElement === 'undefined' || !(image instanceof HTMLCanvasElement)) continue;
-        if (halved.has(tex.source)) afresh(tex);
+        if (halved.has(tex.source)) {
+          afresh(tex);
+          undo?.push(() => afresh(tex));
+        }
         if (image.width <= maxSize && image.height <= maxSize) continue;
         // An atlas page is large only because it packs many small canvases, each already within
         // budget (src/ship/interior/materialMerge.ts): halving it would halve all of them.
@@ -104,6 +107,10 @@ export function* downscaleCanvasTextures(scene: THREE.Scene, maxSize: number): S
         tex.image = small;
         halved.add(tex.source);
         afresh(tex);
+        undo?.push(() => {
+          tex.image = image;
+          afresh(tex);
+        });
       }
     }
   }

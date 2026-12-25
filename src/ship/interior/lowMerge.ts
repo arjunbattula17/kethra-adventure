@@ -142,9 +142,9 @@ export class LowMerge {
    *   against them: a deck is drawn from its merged mesh and stays in the scene, hidden, for the ray
    * @param shadows whether shadows are drawn; without them meshes merge whatever their shadow flags
    */
-  static *steps(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean): Steps<LowMerge> {
+  static *steps(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean, undo?: (() => void)[]): Steps<LowMerge> {
     const made = new LowMerge();
-    yield* made.build(owners, noMerge, floors, animated, ownLight, shadows);
+    yield* made.build(owners, noMerge, floors, animated, ownLight, shadows, undo);
     return made;
   }
 
@@ -152,7 +152,7 @@ export class LowMerge {
     this.group.name = 'low-merge';
   }
 
-  private *build(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean): Steps<void> {
+  private *build(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean, undo?: (() => void)[]): Steps<void> {
     // Two textures are one where they show the same image the same way, laid out the same.
     const sameTexture = (tex: THREE.Texture): string => [samplingKey(tex), tex.repeat.x, tex.repeat.y, tex.offset.x, tex.offset.y, tex.rotation, tex.center.x, tex.center.y, tex.channel].join('|');
     const shared = new Map<string, THREE.Material>();
@@ -167,8 +167,10 @@ export class LowMerge {
         const signature = animated.has(own) || ownLight.has(own) ? null : materialSignature(own, sameTexture, true);
         if (signature !== null) {
           const first = shared.get(signature);
-          if (first) mesh.material = first;
-          else shared.set(signature, own);
+          if (first) {
+            mesh.material = first;
+            undo?.push(() => (mesh.material = own));
+          } else shared.set(signature, own);
         }
         const geo = mesh.geometry;
         const attributes = Object.keys(geo.attributes)
@@ -190,8 +192,11 @@ export class LowMerge {
       for (const { mesh } of sources) {
         if (floors.has(mesh)) {
           mesh.visible = false;
+          undo?.push(() => (mesh.visible = true));
           continue;
         }
+        const { parent } = mesh;
+        undo?.push(() => parent!.add(mesh));
         mesh.removeFromParent();
         mesh.geometry.dispose();
       }
@@ -201,6 +206,11 @@ export class LowMerge {
       yield;
       this.gatherLoose(owner, noMerge, floors);
     }
+    undo?.push(() => {
+      this.group.removeFromParent();
+      for (const { mesh } of this.merged) mesh.geometry.dispose();
+      for (const { drawn } of this.loose) drawn.layers.enable(0);
+    });
     console.log(`[lowMerge] ${this.merged.length} merged meshes of ${this.merged.reduce((sum, merged) => sum + merged.runs.length, 0)} parts; ${this.loose.length} loose things`);
   }
 

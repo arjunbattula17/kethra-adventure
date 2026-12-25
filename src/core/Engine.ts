@@ -109,8 +109,9 @@ export interface GameScene {
   showCasters?(on: boolean): void;
   /** For a scene with a version of its own for the bottom tier (the Wren): whether it is that, the lights it
    * goes without there, and the way down to it, in steps between which it must not be drawn. The programs are
-   * made ready first (Engine.refit). */
+   * made ready first (Engine.refit). The same way leads back up while it is `raisable` (Engine.raise). */
   readonly lowered?: boolean;
+  readonly raisable?: boolean;
   lightsToDrop?(): THREE.Light[];
   adaptToTier?(tier: QualityTier): Iterable<void>;
   /** Opt out of screen-space ambient occlusion. Defaults to on. A scene that is mostly empty space
@@ -526,7 +527,8 @@ export class Engine {
     this.tending = scene;
     try {
       while (this.current === scene) {
-        if (this.refitDue(scene)) await this.refit(scene);
+        if (this.mayRaise(scene)) await this.raise(scene);
+        else if (this.refitDue(scene)) await this.refit(scene);
         else if (this.onQuickLights) await this.upgradeQuickLights(scene);
         else break;
       }
@@ -543,8 +545,62 @@ export class Engine {
     return this.tier === 'low' && scene.lowered === false;
   }
 
+  private beforeLowering = new WeakMap<GameScene, { shadows: boolean; restores: number; quick: Map<THREE.Material, boolean> }>();
+
+  private *lower(scene: GameScene, { shadows, restores }: { shadows: boolean; restores: number }): Generator<void, void> {
+    this.beforeLowering.set(scene, { shadows, restores, quick: new Map(litMaterials(scene.scene).map((m) => [m, hasQuickLights(m)])) });
+    yield* scene.adaptToTier!(this.tier);
+  }
+
+  private mayRaise(scene: GameScene): boolean {
+    return this.tier !== 'low' && scene.raisable === true && this.beforeLowering.get(scene)?.restores === this.restores;
+  }
+
   private refitDue(scene: GameScene): boolean {
-    return this.fullPresetPending || this.mustAdapt(scene) || this.willDrawShadows() !== this.renderer.shadowMap.enabled;
+    return this.fullPresetPending || this.mustAdapt(scene) || this.mayRaise(scene) || this.willDrawShadows() !== this.renderer.shadowMap.enabled;
+  }
+
+  private async raise(scene: GameScene): Promise<void> {
+    if (!(await this.turn(scene, false)) || !this.mayRaise(scene)) return;
+    const pacer = this.newPacer(PACE.background);
+    const { shadows, quick } = this.beforeLowering.get(scene)!;
+    this.renderer.shadowMap.enabled = shadows;
+    if (!(await this.changeOver(scene, scene.adaptToTier!(this.tier), pacer))) return;
+    if (!(await this.beginAnew(scene, pacer, (m) => quick.get(m) ?? true, shadows))) return;
+    if (await this.turn(scene, false)) this.postFx.render();
+    this.holdGovernor();
+  }
+
+  private async changeOver(scene: GameScene, steps: Iterable<void>, pacer: Pacer): Promise<boolean> {
+    this.changingOver = true;
+    try {
+      // With the panel closed in the middle of it, the game waits for the rest, done in one go.
+      for (const _step of steps) if (this.paused) await pacer.tick();
+    } finally {
+      this.changingOver = false;
+    }
+    if (this.current !== scene) return false;
+    // What the governor had settled on for the room as it was is judged again for this one.
+    this.steadyCap = this.capVerdict = false;
+    this.scaleTrial = 'off';
+    this.verdicts.delete(kindOf(scene));
+    this.renderScale = 1;
+    // The resolution alone: with the whole tier, its glow and contact shadows would come back over what has been switched since.
+    this.handleResize();
+    return true;
+  }
+
+  private async beginAnew(scene: GameScene, pacer: Pacer, onQuick: (m: THREE.Material) => boolean, paint: boolean): Promise<boolean> {
+    const { renderer, compileTarget } = this;
+    for (const o of drawablesOf(scene.scene)) for (const m of materialsOf(o)) m.needsUpdate = true;
+    const lit = litMaterials(scene.scene);
+    for (const m of lit) setQuickLights(m, onQuick(m));
+    this.upgradedKinds.delete(kindOf(scene));
+    this.onQuickLights = lit.some(hasQuickLights);
+    if (paint) this.paintShadows();
+    const changed = texturesOf(scene.scene).filter((t) => (renderer.properties.get(t) as { __version?: number }).__version !== t.version);
+    await uploadProgressively(renderer, changed, pacer);
+    return drawProgressively(renderer, scene.scene, scene.camera, compileTarget, pacer, 24, undefined, { turn: () => this.turn(scene, false) });
   }
 
   /**
@@ -591,33 +647,10 @@ export class Engine {
     if (!(await wanted())) return;
     if (this.fullPresetPending) this.applyFullPreset(this.tier);
     if (reprogram) {
-      const on = shadows && !shadowMap.enabled;
+      const { enabled } = shadowMap;
       shadowMap.enabled = shadows;
-      if (adapt) {
-        this.changingOver = true;
-        try {
-          // With the panel closed in the middle of it, the game waits for the rest, done in one go.
-          for (const _step of scene.adaptToTier!(this.tier)) if (this.paused) await pacer.tick();
-        } finally {
-          this.changingOver = false;
-        }
-        if (this.current !== scene) return;
-        // What the governor had settled on for the dearer room is judged again for this one.
-        this.steadyCap = this.capVerdict = false;
-        this.scaleTrial = 'off';
-        this.verdicts.delete(kindOf(scene));
-        this.renderScale = 1;
-        // The resolution alone: with the whole tier, its glow and contact shadows would come back over what has been switched since.
-        this.handleResize();
-      }
-      for (const o of drawablesOf(scene.scene)) for (const m of materialsOf(o)) m.needsUpdate = true;
-      for (const m of litMaterials(scene.scene)) setQuickLights(m, true);
-      this.upgradedKinds.delete(kindOf(scene));
-      this.onQuickLights = true;
-      if (on) this.paintShadows();
-      const changed = texturesOf(scene.scene).filter((t) => (renderer.properties.get(t) as { __version?: number }).__version !== t.version);
-      await uploadProgressively(renderer, changed, pacer);
-      if (!(await drawProgressively(renderer, scene.scene, scene.camera, compileTarget, pacer, 24, undefined, { turn: hidden }))) return;
+      if (adapt && !(await this.changeOver(scene, this.lower(scene, { shadows: enabled, restores: this.restores }), pacer))) return;
+      if (!(await this.beginAnew(scene, pacer, () => true, shadows && !enabled))) return;
     }
     // The post-processing chain may be a new one: drawn through once, still behind the panel.
     if (await hidden()) this.postFx.render();
@@ -789,9 +822,9 @@ export class Engine {
 
   /**
    * A scene put aside whole by setScene's `keep`, to come back to: its programs and its textures stay on
-   * the GPU. With it, what its programs were compiled for when it went (programsFor).
+   * the GPU. With it, what its programs were compiled for when it went.
    */
-  private aside: { scene: GameScene; compiledFor: string } | null = null;
+  private aside: { scene: GameScene; shadows: boolean; restores: number } | null = null;
   /** How many times the browser has given the graphics context back: all that was on the GPU was lost each time. */
   private restores = 0;
 
@@ -861,7 +894,7 @@ export class Engine {
       let outgoing: THREE.Texture[] = [];
       if (this.current) {
         if (this.capVerdict || this.scaleTrial !== 'off') this.verdicts.set(kindOf(this.current), { cap: this.capVerdict, trial: this.scaleTrial });
-        if (opts.keep) this.aside = { scene: this.current, compiledFor: this.programsFor() };
+        if (opts.keep) this.aside = { scene: this.current, shadows: this.renderer.shadowMap.enabled, restores: this.restores };
         else {
           outgoing = texturesOf(this.current.scene);
           this.current.dispose();
@@ -878,12 +911,13 @@ export class Engine {
       if (!this.aside && !back) this.wantShadows(this.shadowsWanted);
       // Shadows switched on or off in Settings meanwhile, or the graphics context lost: then they must be,
       // behind the loading bar as they first were.
-      const remade = back !== null && back.compiledFor !== this.programsFor();
+      const remade = back !== null && (back.shadows !== this.renderer.shadowMap.enabled || back.restores !== this.restores);
       if (remade) {
         loading = true;
         UIManager.showLoading();
         const pacer = this.newPacer(PACE.loading);
-        if (this.mustAdapt(scene)) for (const _step of scene.adaptToTier!(this.tier)) await pacer.tick();
+        const steps = this.mustAdapt(scene) ? this.lower(scene, back) : (scene.adaptToTier?.(this.tier) ?? []);
+        for (const _step of steps) await pacer.tick();
         await this.warmScene(scene, { pacer, onProgress: opts.onProgress });
       }
       // WebGLRenderer compiles (and on some drivers, links) each material's shader program lazily

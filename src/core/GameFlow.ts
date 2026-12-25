@@ -522,7 +522,7 @@ export class GameFlow {
     if (lower || this.engine.outOfDate(scene)) {
       UIManager.showLoading();
       const pacer = this.engine.newPacer(PACE.loading);
-      if (lower) for (const _step of scene.adaptToTier(tier)) await pacer.tick();
+      if (lower) for (const _step of scene.adaptToTier(tier, true)) await pacer.tick();
       await this.engine.warmScene(scene, { onProgress: shipLoadingProgress });
     }
     // Still under 30 fps on Performance: a lower render resolution, chosen before the first frame.
