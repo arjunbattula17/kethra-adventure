@@ -374,6 +374,8 @@ export class ArcadeSession {
     this.raf = requestAnimationFrame(this.frame);
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    // Switched off, the tube has drawn its last picture: the view backs away from that.
+    if (this.power && !this.power.on && this.power.k >= 1) return;
     if (this.phase === 'entering' || this.phase === 'screen') this.machine.update(dt);
     this.machine.draw(this.g);
     if (this.power) {

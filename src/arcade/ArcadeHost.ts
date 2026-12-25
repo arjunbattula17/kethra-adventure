@@ -46,6 +46,8 @@ export class ArcadeHost {
   private bootAt = -1;
   private attractTime = 0;
   private lastPaint = -1;
+  /** The slide on the screen if it stands still, painted once already (attract.ts, attractStill), or -1. */
+  private still = -1;
   private hum: { stop(): void; gain: GainNode; pan: StereoPannerNode } | null = null;
   private prefetchTimer: number | null = null;
   private readonly unhook: () => void;
@@ -90,11 +92,15 @@ export class ArcadeHost {
     if (this.attractTime - this.lastPaint < 1 / ATTRACT_HZ - 1e-4 && this.lastPaint >= 0) return;
     if (!this.inView()) return;
     this.lastPaint = this.attractTime;
+    const still = this.kit.attractStill(this.attractTime);
+    if (still >= 0 && still === this.still) return;
+    this.still = still;
     this.kit.paintAttract(this.g, this.attractTime, this.kit.ArcadeScores.get(), this.bootAt);
     this.cab.texture.needsUpdate = true;
   }
 
   private blank(): void {
+    this.still = -1;
     this.g.fillStyle = '#000';
     this.g.fillRect(0, 0, this.cab.canvas.width, this.cab.canvas.height);
     this.cab.texture.needsUpdate = true;
@@ -182,6 +188,7 @@ export class ArcadeHost {
         // Back to the attract mode's title, painted on the next frame.
         this.attractTime = 0;
         this.lastPaint = -1;
+        this.still = -1;
       });
   }
 

@@ -333,7 +333,8 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
   const canvas = document.createElement('canvas');
   canvas.width = SCREEN_W;
   canvas.height = SCREEN_H;
-  const g = canvas.getContext('2d')!;
+  // In ordinary memory, whoever asks for its context later (the first to ask decides): it goes to the card as a texture ten times a second.
+  const g = canvas.getContext('2d', PAINT_CONTEXT)!;
   g.fillStyle = '#000';
   g.fillRect(0, 0, SCREEN_W, SCREEN_H);
   const texture = new THREE.CanvasTexture(canvas);

@@ -1,3 +1,4 @@
+import { PAINT_CONTEXT } from '../core/paintCanvas';
 import { SCREEN_W, SCREEN_H, INK } from './screenSpec';
 import { drawText, textWidth } from './pixelFont';
 import type { ScoreEntry } from './scoreRules';
@@ -79,7 +80,7 @@ export function scanlines(g: CanvasRenderingContext2D, alpha = 0.18): void {
     lines = document.createElement('canvas');
     lines.width = SCREEN_W;
     lines.height = SCREEN_H;
-    const l = lines.getContext('2d')!;
+    const l = lines.getContext('2d', PAINT_CONTEXT)!;
     l.fillStyle = '#000';
     for (let y = 1; y < SCREEN_H; y += 2) l.fillRect(0, y, SCREEN_W, 1);
   }

@@ -1,3 +1,5 @@
+import { PAINT_CONTEXT } from '../core/paintCanvas';
+
 /**
  * The cabinet's lettering: a 5 x 7 bitmap face drawn in code (DECISIONS D-55), so the screen is
  * crisp at any size and needs no font file. Each glyph is seven rows of five bits, written as
@@ -36,7 +38,8 @@ function sheet(): HTMLCanvasElement {
   white = document.createElement('canvas');
   white.width = ORDER.length * ADVANCE;
   white.height = GLYPH_H;
-  const g = white.getContext('2d')!;
+  // In ordinary memory, as the screen it is drawn on is.
+  const g = white.getContext('2d', PAINT_CONTEXT)!;
   g.fillStyle = '#fff';
   ORDER.forEach((ch, i) => {
     const hex = GLYPHS[ch];
@@ -55,7 +58,7 @@ function tint(color: string): HTMLCanvasElement {
   c = document.createElement('canvas');
   c.width = base.width;
   c.height = base.height;
-  const g = c.getContext('2d')!;
+  const g = c.getContext('2d', PAINT_CONTEXT)!;
   g.drawImage(base, 0, 0);
   g.globalCompositeOperation = 'source-in';
   g.fillStyle = color;

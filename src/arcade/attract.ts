@@ -14,10 +14,18 @@ import type { ArcadeData } from './scoreRules';
 type Slide = 'title' | { game: GameId } | { scores: GameId };
 const SLIDES: Slide[] = ['title', { game: 'perimeter' }, { scores: 'perimeter' }, { game: 'hullBreaker' }, { scores: 'hullBreaker' }, 'title', { game: 'cargoShift' }, { scores: 'cargoShift' }, { scores: 'perimeter' }];
 export const SLIDE_SECONDS = 4.5;
+/** A slide comes up out of black over this long. */
+const RISE_SECONDS = 0.25;
 
 /** Which slide shows at time t (seconds since the attract mode began). */
 export function attractSlide(t: number): number {
   return Math.floor(t / SLIDE_SECONDS) % SLIDES.length;
+}
+
+/** The slide at time t if nothing on it moves any more (a score table, once it is up), by its place in the round; else -1. */
+export function attractStill(t: number): number {
+  const slide = SLIDES[attractSlide(t)];
+  return typeof slide === 'object' && 'scores' in slide && t % SLIDE_SECONDS >= RISE_SECONDS ? attractSlide(t) : -1;
 }
 
 /** Paints the attract mode at time `t`; `boot` is seconds since power came on (the tube switching on). */
@@ -56,8 +64,8 @@ export function paintAttract(g: CanvasRenderingContext2D, t: number, data: Arcad
     scoreTable(g, info.title, data.tables[slide.scores], 70, 70, 340, info.unit);
   }
   // A slide comes up out of black, quickly.
-  if (local < 0.25) {
-    g.fillStyle = `rgba(0,0,0,${1 - local / 0.25})`;
+  if (local < RISE_SECONDS) {
+    g.fillStyle = `rgba(0,0,0,${1 - local / RISE_SECONDS})`;
     g.fillRect(0, 0, SCREEN_W, SCREEN_H);
   }
   scanlines(g);
