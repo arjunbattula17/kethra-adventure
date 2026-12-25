@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import type { QualityTier } from '../core/PostProcessing';
+import type { Band, QualityTier } from '../core/PostProcessing';
 import { HASH } from './glsl';
 
 /**
@@ -235,6 +235,20 @@ export class CinePass extends Pass {
     const tint = u.uTint.value;
     const glow = u.uGlow.value;
     return none(u.uShock.value.w) && none(u.uChroma.value) && none(u.uBlur.value) && none(u.uZoom.value) && none(u.uRays.value) && none(u.uFade.value) && none(u.uDouble.value.lengthSq() * 1e4) && u.uLids.value.x >= 1 && none(glow.r + glow.g + glow.b) && none(tint.r - 1) && none(tint.g - 1) && none(tint.b - 1);
+  }
+
+  /** Which rows of the scene it looks at (ScreenEffect.reach). */
+  reach(rows: Band, height: number): void {
+    const u = this.uniforms;
+    // Away from a pixel's own place: the ring's bend (0.43 is the most s * exp(-s * s) comes to), the second
+    // image, the blur's disc and the longest the colours part, and one row for the filter.
+    const away = (Math.abs(u.uShock.value.w) * 0.43 + Math.abs(u.uDouble.value.y) + u.uBlur.value + (u.uChroma.value > 0 ? 0.0045 : 0)) * height + 1;
+    rows.from -= away;
+    rows.to += away;
+    // The zoom blur and the shafts look along the line to their centre, and no further than it.
+    if (u.uZoom.value <= 0 && u.uRays.value <= 0) return;
+    rows.from = Math.min(rows.from, u.uCentre.value.y * height - 1);
+    rows.to = Math.max(rows.to, u.uCentre.value.y * height + 1);
   }
 
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget): void {

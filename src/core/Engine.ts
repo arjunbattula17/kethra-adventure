@@ -2,9 +2,8 @@ import * as THREE from 'three';
 import { InputManager } from './InputManager';
 import { getSharedEnvironment, initSharedEnvironment, initSharedEnvironmentAsync, rebuildSharedEnvironment } from './Environment';
 import { PostProcessing } from './PostProcessing';
-import type { QualityTier } from './PostProcessing';
+import type { Band, QualityTier, ScreenEffect } from './PostProcessing';
 import type { GradeProfile } from './GradeGlowPass';
-import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UIManager } from '../ui/UIManager';
 import { PanelManager } from '../ui/PanelManager';
 import { setKitTextureMaxSize } from './textureCache';
@@ -768,8 +767,20 @@ export class Engine {
   }
 
   /** A scene's own full-screen pass before the bloom, or null for none (PostProcessing.setScreenEffect). */
-  setScreenEffect(pass: Pass | null): void {
+  setScreenEffect(pass: ScreenEffect | null): void {
     this.postFx.setScreenEffect(pass);
+  }
+
+  /**
+   * The band of the screen that shows between a cutscene's bars once they are in place, or null for all of it
+   * (UIManager.showLetterbox): what is behind them need not be drawn (PostProcessing.setVisibleBand).
+   */
+  setVisibleBand(band: Band | null): void {
+    this.postFx.setVisibleBand(band);
+    if (band || !this.postFx.cropped) return;
+    // The bars are about to move off what was left out: the next frame is drawn whatever the pace, or now if none is coming.
+    this.lastDrawAt = 0;
+    if (this.paused && this.current && !this.contextLost) this.postFx.render();
   }
 
   /** Sets the colour grade immediately, for a scene that changes grade partway through. */
@@ -851,6 +862,7 @@ export class Engine {
       this.postFx.setSize(w, h);
       this.emptied = true;
     }
+    UIManager.tellVisibleBand();
     if (this.current) {
       this.current.camera.aspect = w / h;
       this.current.camera.updateProjectionMatrix();

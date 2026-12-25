@@ -9,8 +9,22 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { GradeGlowPass, GRADES } from './GradeGlowPass';
 import type { GradeProfile } from './GradeGlowPass';
+import { UIManager } from '../ui/UIManager';
 
 export type QualityTier = 'high' | 'medium' | 'low';
+
+/** A band of a picture's height, from the bottom up: as fractions of it, or as rows of pixels. */
+export interface Band {
+  from: number;
+  to: number;
+}
+
+/** A scene's own full-screen pass (PostProcessing.setScreenEffect). */
+export interface ScreenEffect extends Pass {
+  /** Widens `rows`, which it has to draw, to all the rows of the scene it looks at for them. One that cannot say
+   * has the whole scene drawn for it. */
+  reach?(rows: Band, height: number): void;
+}
 
 const plainBuffer = (width: number, height: number) => new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: false });
 
@@ -43,10 +57,48 @@ class SceneComposer extends EffectComposer {
     this.spare.dispose();
   }
 
-  override render(deltaTime?: number): void {
+  /** EffectComposer's own loop (without its masks), with each pass held to its rows: `rowsOf` it, null for all of them. */
+  draw(rowsOf: (pass: Pass) => Band | null): void {
+    const { renderer, passes } = this;
+    const before = renderer.getRenderTarget();
     this.readBuffer = this.renderTarget1;
     this.writeBuffer = this.renderTarget2;
-    super.render(deltaTime);
+    for (let i = 0; i < passes.length; i++) {
+      const pass = passes[i];
+      if (!pass.enabled) continue;
+      pass.renderToScreen = this.isLastEnabledPass(i);
+      const rows = rowsOf(pass);
+      if (rows) this.drawRows(pass, rows, pass.renderToScreen ? null : pass.needsSwap ? this.writeBuffer : this.readBuffer);
+      else pass.render(renderer, this.writeBuffer, this.readBuffer, 0, false);
+      if (pass.needsSwap) this.swapBuffers();
+    }
+    renderer.setRenderTarget(before);
+  }
+
+  /**
+   * A pass, drawing only some rows of `target` (null for the canvas). All of it is cleared first, and not by the
+   * pass: clearing a whole buffer costs next to nothing, where clearing a part of it is a draw. So the rows left
+   * out are black.
+   */
+  private drawRows(pass: Pass, { from, to }: Band, target: THREE.WebGLRenderTarget | null): void {
+    const { renderer } = this;
+    const { clear } = pass;
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.autoClear = pass.clear = false;
+    if (target) {
+      target.scissor.set(0, from, target.width, to - from);
+      target.scissorTest = true;
+    } else {
+      const ratio = renderer.getPixelRatio();
+      renderer.setScissor(0, from / ratio, this.renderTarget1.width / ratio, (to - from) / ratio);
+      renderer.setScissorTest(true);
+    }
+    pass.render(renderer, this.writeBuffer, this.readBuffer, 0, false);
+    if (target) target.scissorTest = false;
+    else renderer.setScissorTest(false);
+    renderer.autoClear = true;
+    pass.clear = clear;
   }
 
   override swapBuffers(): void {
@@ -156,7 +208,18 @@ export class PostProcessing {
   private fxaaPass: FXAAPass;
   private gradePass = new GradeGlowPass();
   /** A scene's own full-screen effect, drawn over the scene before the bloom (setScreenEffect). */
-  private effect: Pass | null = null;
+  private effect: ScreenEffect | null = null;
+  /** What can be seen of the picture between a cutscene's bars, null for all of it (setVisibleBand). */
+  private visible: Band | null = null;
+  // The rows that leaves to draw on the canvas, in the passes from the grade up to it, in a scene's own, and in the scene.
+  private readonly lastRows: Band = { from: 0, to: 0 };
+  private readonly gradeRows: Band = { from: 0, to: 0 };
+  private readonly effectRows: Band = { from: 0, to: 0 };
+  private readonly sceneRows: Band = { from: 0, to: 0 };
+  /** Rows FXAA looks away from a pixel: its search along an edge ends 12.5 out, and reads between two. */
+  private static readonly FXAA_REACH = 16;
+  /** The same for the glow of the lower tiers: five rows of its quarter-size buffer, and the two it averages past them. */
+  private static readonly GLOW_REACH = 24;
   private tier: QualityTier = 'high';
   private bloomRequested = true;
   // Whether the *current scene* can benefit from AO at all, independent of the quality tier and of
@@ -315,7 +378,7 @@ export class PostProcessing {
    * so what it adds blooms and is graded like the rest of the frame; null takes it out. The title's black
    * hole is one (galaxy/title/singularity/lensPass.ts).
    */
-  setScreenEffect(pass: Pass | null): void {
+  setScreenEffect(pass: ScreenEffect | null): void {
     if (this.effect === pass) return;
     if (this.effect) this.composer.removePass(this.effect);
     this.effect = pass;
@@ -340,9 +403,61 @@ export class PostProcessing {
     this.applyGlow();
   }
 
+  /**
+   * The band of the picture that shows between a cutscene's two bars, which are opaque, or null for all of
+   * it. What is behind them is then left out wherever nothing in the band is made from it, which leaves the
+   * band exactly as it was: on the lower tiers the scene itself, but on Quality only the passes from the
+   * grade on, since the bloom there spreads light over hundreds of rows and the ambient occlusion comes
+   * from all round.
+   */
+  setVisibleBand(band: Band | null): void {
+    this.visible = band;
+  }
+
+  /** Whether the picture on the canvas is short of what is behind the bars. */
+  get cropped(): boolean {
+    return this.lastCropped;
+  }
+  private lastCropped = false;
+
   render(): void {
     // Nothing but the ambient occlusion reads the depth, and averaging a multisampled one down is a full-size copy.
     this.composer.renderTarget1.resolveDepthBuffer = this.aoPass.enabled;
-    this.composer.render();
+    this.lastCropped = this.fitRows();
+    this.composer.draw(this.lastCropped ? this.rowsOf : PostProcessing.allRows);
+  }
+
+  private static readonly allRows = (): null => null;
+
+  /** The rows `pass` has to draw, once fitRows has worked them out. */
+  private readonly rowsOf = (pass: Pass): Band | null => {
+    if (pass === this.aoPass || pass === this.bloomPass) return null;
+    if (pass !== this.renderPass && pass !== this.effect) return pass.renderToScreen ? this.lastRows : this.gradeRows;
+    if (this.aoPass.enabled || this.bloomPass.enabled) return null;
+    if (pass === this.effect) return this.effectRows;
+    return !this.effect || this.effect.reach ? this.sceneRows : null;
+  };
+
+  /** Works out the rows from the last pass back to the first; false when all of the picture is wanted. */
+  private fitRows(): boolean {
+    // Under a cover nothing is on show: what is drawn there is drawn to be measured, or to have been drawn once.
+    if (!this.visible || UIManager.isCovered()) return false;
+    const height = Math.floor(this.composer.renderTarget1.height);
+    const set = (rows: Band, of: Band, more: number) => {
+      rows.from = Math.max(0, Math.floor(of.from - more));
+      rows.to = Math.min(height, Math.ceil(of.to + more));
+    };
+    this.lastRows.from = this.visible.from * height;
+    this.lastRows.to = this.visible.to * height;
+    // Two more: the canvas may be stretched to the window, and a bar's edge may lie between two rows.
+    set(this.lastRows, this.lastRows, 2);
+    set(this.gradeRows, this.lastRows, this.fxaaPass.enabled ? PostProcessing.FXAA_REACH : 0);
+    set(this.effectRows, this.gradeRows, this.gradePass.glowEnabled ? PostProcessing.GLOW_REACH : 0);
+    set(this.sceneRows, this.effectRows, 0);
+    if (this.effect?.reach) {
+      this.effect.reach(this.sceneRows, height);
+      set(this.sceneRows, this.sceneRows, 1);
+    }
+    return true;
   }
 }

@@ -1,9 +1,11 @@
 import { bus } from '../core/EventBus';
 import { gameState } from '../core/GameState';
 import { InputManager } from '../core/InputManager';
+import { getActiveEngine } from '../core/EngineRegistry';
 import { PanelManager } from './PanelManager';
 import { t } from '../content/strings';
 import type { StringKey } from '../content/strings';
+import { WAKE } from '../content/tuning';
 import { AudioSystem } from '../audio/AudioSystem';
 import { motion, DUR, EXIT_FACTOR } from '../motion';
 import { playKineticTitle } from './KineticTitle';
@@ -360,6 +362,36 @@ class UIManagerImpl {
     if (show) motion.conductor.hold('letterbox');
     else motion.conductor.release('letterbox');
     this.refreshLookPrompt();
+    // The bars are opaque: once they have finished sliding in, and until they are told to leave, the engine is
+    // told what they leave to be seen, and draws no more than that. At once where they do not slide, or are in already.
+    const bars = [this.letterboxTop, this.letterboxBottom];
+    const slides = show ? bars.flatMap((bar) => bar.getAnimations().map((slide) => slide.finished)) : [];
+    const turn = ++this.letterboxTurn;
+    this.letterboxSet = show && !slides.length;
+    this.tellVisibleBand();
+    if (slides.length) void Promise.all(slides).then(() => {
+      if (turn !== this.letterboxTurn) return;
+      this.letterboxSet = true;
+      this.tellVisibleBand();
+    }, () => {});
+  }
+
+  /** The bars are up and at rest. */
+  private letterboxSet = false;
+  private letterboxTurn = 0;
+
+  /** Tells the engine which band of the screen shows between the bars, as they are now: also asked for when the window changes size. */
+  tellVisibleBand(): void {
+    const engine = getActiveEngine();
+    if (!this.letterboxSet) return engine?.setVisibleBand(null);
+    const height = window.innerHeight;
+    const top = this.letterboxTop.getBoundingClientRect();
+    const bottom = this.letterboxBottom.getBoundingClientRect();
+    // (A window's height in whole pixels may be a fraction off the page's.)
+    if (top.top > 1 || bottom.bottom < height - 1) return engine?.setVisibleBand(null);
+    // Reduced motion wakes to a blur the browser makes of the canvas (WakeEyes), and that looks past the bars' edges.
+    const more = motion.reduced ? 3 * WAKE.BLUR_PX : 0;
+    engine?.setVisibleBand({ from: (height - bottom.top - more) / height, to: (height - top.bottom + more) / height });
   }
 
   setCrosshairVisible(v: boolean): void {
