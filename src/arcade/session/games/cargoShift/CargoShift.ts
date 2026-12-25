@@ -217,14 +217,14 @@ export class CargoShift implements GameCore {
     }
   }
 
-  key(code: string, down: boolean): void {
+  key(code: string, down: boolean, repeat = false): void {
     if (!down) return;
     if (this.mode === 'select') {
-      this.pick.key(code, down);
+      this.pick.key(code, down, repeat);
       return;
     }
     if (this.mode === 'solved') {
-      this.after.key(code, down);
+      this.after.key(code, down, repeat);
       return;
     }
     const b = this.board!;

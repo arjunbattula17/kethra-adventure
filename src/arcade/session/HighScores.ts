@@ -52,7 +52,7 @@ export class HighScores implements Screen {
     this.back.draw(g, t);
   }
 
-  key(code: string, down: boolean): void {
+  key(code: string, down: boolean, repeat = false): void {
     if (!down) return;
     const d = dirOf(code);
     if (d === 1 || d === 3) {
@@ -60,7 +60,7 @@ export class HighScores implements Screen {
       Chip.blip();
       return;
     }
-    this.back.key(code, down);
+    this.back.key(code, down, repeat);
   }
 
   pointer(kind: PointerKind, x: number, y: number): void {

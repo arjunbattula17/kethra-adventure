@@ -52,13 +52,17 @@ export class Perimeter implements GameCore {
   start(): void {
     this.game.reset();
     this.status = 'playing';
-    this.left = this.right = this.keyFire = this.mouseFire = false;
+    this.release();
     for (const f of this.flashes) f.life = 0;
     this.segFlash.fill(0);
   }
 
   retry(): void {
     this.start();
+  }
+
+  release(): void {
+    this.left = this.right = this.keyFire = this.mouseFire = false;
   }
 
   step(dt: number): void {

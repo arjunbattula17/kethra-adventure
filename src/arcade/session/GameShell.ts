@@ -37,6 +37,8 @@ export interface GameCore {
   draw(g: CanvasRenderingContext2D, alpha: number, t: number): void;
   key(code: string, down: boolean, repeat: boolean): void;
   pointer(kind: PointerKind, x: number, y: number): void;
+  /** Lets go of every key and button: the game stops hearing them (paused, or another window in front). */
+  release?(): void;
   /** The result card's heading and lines. */
   resultTitle(): string;
   resultLines(): string[];
@@ -261,11 +263,11 @@ export class GameShell implements Screen {
   }
 
   key(code: string, down: boolean, repeat: boolean): void {
-    if (this.phase === 'title') this.titleButtons.key(code, down);
-    else if (this.phase === 'paused') this.pauseButtons.key(code, down);
+    if (this.phase === 'title') this.titleButtons.key(code, down, repeat);
+    else if (this.phase === 'paused') this.pauseButtons.key(code, down, repeat);
     else if (this.phase === 'result') {
       if (this.app.time - this.resultAt < 0.4) return;
-      this.resultButtons.key(code, down);
+      this.resultButtons.key(code, down, repeat);
     } else this.core.key(code, down, repeat);
   }
 
@@ -280,16 +282,18 @@ export class GameShell implements Screen {
     if (this.phase === 'play') {
       if (this.core.status !== 'playing') return;
       Chip.back();
-      this.phase = 'paused';
-      this.pauseButtons.focus = 0;
+      this.pause();
     } else this.toMenu();
   }
 
   blur(): void {
-    if (this.phase === 'play' && this.core.status === 'playing') {
-      this.phase = 'paused';
-      this.pauseButtons.focus = 0;
-    }
+    if (this.phase === 'play' && this.core.status === 'playing') this.pause();
+  }
+
+  private pause(): void {
+    this.phase = 'paused';
+    this.pauseButtons.focus = 0;
+    this.core.release?.();
   }
 }
 

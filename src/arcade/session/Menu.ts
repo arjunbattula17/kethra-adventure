@@ -87,8 +87,8 @@ export class Menu implements Screen {
     drawText(g, '←→ CHOOSE · ENTER PLAY · ESC LEAVE', SCREEN_W / 2, 278, INK.frameDim, 1, 'center');
   }
 
-  key(code: string, down: boolean): void {
-    this.buttons.key(code, down);
+  key(code: string, down: boolean, repeat = false): void {
+    this.buttons.key(code, down, repeat);
   }
 
   pointer(kind: PointerKind, x: number, y: number): void {

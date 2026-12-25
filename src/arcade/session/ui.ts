@@ -109,7 +109,8 @@ export class Buttons {
     this.onMove = onMove;
   }
 
-  key(code: string, down: boolean): boolean {
+  /** `repeat`: the key is held from before. It moves on, but presses nothing. */
+  key(code: string, down: boolean, repeat = false): boolean {
     if (!down) return false;
     const d = dirOf(code);
     if (d >= 0) {
@@ -121,7 +122,7 @@ export class Buttons {
       return true;
     }
     if (isConfirm(code)) {
-      this.onPress(this.focus);
+      if (!repeat) this.onPress(this.focus);
       return true;
     }
     return false;

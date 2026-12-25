@@ -239,7 +239,9 @@ export class ArcadeSession {
       if (!r.width) return null;
       const x = ((e.clientX - r.left) / r.width) * SCREEN_W;
       const y = ((e.clientY - r.top) / r.height) * SCREEN_H;
-      return x < 0 || y < 0 || x >= SCREEN_W || y >= SCREEN_H ? null : [x, y];
+      if (x >= 0 && y >= 0 && x < SCREEN_W && y < SCREEN_H) return [x, y];
+      // A button let go of off the screen is still let go of: at the screen's edge.
+      return e.type === 'pointerup' || e.type === 'pointercancel' ? [Math.max(-1, Math.min(SCREEN_W, x)), Math.max(-1, Math.min(SCREEN_H, y))] : null;
     };
     const send = (kind: PointerKind) => (e: PointerEvent) => {
       e.preventDefault();
@@ -255,6 +257,7 @@ export class ArcadeSession {
     on(this.root, 'pointermove', send('move'));
     on(this.root, 'pointerdown', send('down'));
     on(this.root, 'pointerup', send('up'));
+    on(this.root, 'pointercancel', send('up'));
     on(this.root, 'click', (e) => e.stopPropagation());
     on(this.root, 'contextmenu', (e) => e.preventDefault());
     on(this.root, 'wheel', (e) => e.preventDefault());

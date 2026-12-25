@@ -71,6 +71,7 @@ export class HullBreaker implements GameCore {
 
   start(): void {
     this.game.begin(0);
+    this.release();
     this.afterLoad();
     this.status = 'playing';
     for (const s of this.sparks) s.life = 0;
@@ -78,6 +79,11 @@ export class HullBreaker implements GameCore {
 
   retry(): void {
     this.start();
+  }
+
+  release(): void {
+    this.left = this.right = false;
+    this.mouseX = null;
   }
 
   private afterLoad(): void {

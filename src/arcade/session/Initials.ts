@@ -54,7 +54,7 @@ export class Initials implements Screen {
     drawText(g, '↑↓ LETTER · ←→ MOVE · ENTER DONE', SCREEN_W / 2, 262, INK.frameDim, 1, 'center');
   }
 
-  key(code: string, down: boolean): void {
+  key(code: string, down: boolean, repeat = false): void {
     if (!down) return;
     const d = dirOf(code);
     if (d === 0 || d === 2) {
@@ -63,7 +63,9 @@ export class Initials implements Screen {
     } else if (d === 1 || d === 3) {
       this.slot = Math.max(0, Math.min(2, this.slot + (d === 1 ? 1 : -1)));
       Chip.blip();
-    } else if (isConfirm(code)) this.finish();
+    } else if (isConfirm(code)) {
+      if (!repeat) this.finish();
+    }
     else if (/^Key[A-Z]$/.test(code) || /^Digit\d$/.test(code)) {
       // Typing a letter puts it in the slot and steps on.
       const ch = code.slice(-1);

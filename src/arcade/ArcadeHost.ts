@@ -57,7 +57,7 @@ export class ArcadeHost {
     this.g = this.cab.canvas.getContext('2d')!;
     this.g.imageSmoothingEnabled = false;
     this.blank();
-    void import('./attractKit').then((kit) => (this.kit = kit));
+    import('./attractKit').then((kit) => (this.kit = kit)).catch((err) => console.warn('[arcade] no attract mode', err));
     this.cab.setPower(0);
     this.unhook = scene.addFrameHook((_elapsed, dt) => this.update(dt));
   }
@@ -139,12 +139,16 @@ export class ArcadeHost {
     // After the lights' return has played out, when the browser has a quiet moment.
     this.prefetchTimer = window.setTimeout(() => {
       const idle = (window as unknown as { requestIdleCallback?: (fn: () => void) => void }).requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 0));
-      idle(() => void this.load().catch(() => (this.loading = null)));
+      idle(() => void this.load().catch(() => {}));
     }, 8000);
   }
 
   private load(): Promise<SessionModule> {
-    this.loading ??= import('./session/ArcadeSession');
+    // One that did not arrive is asked for again the next time.
+    this.loading ??= import('./session/ArcadeSession').catch((err) => {
+      this.loading = null;
+      throw err;
+    });
     return this.loading;
   }
 
