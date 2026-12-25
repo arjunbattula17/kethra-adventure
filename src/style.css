@@ -969,7 +969,7 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
 .ts-hud-track {
   position: absolute;
   top: clamp(18px, 4.6vh, 48px);
-  right: clamp(18px, 3.4vw, 64px);
+  right: calc(92px + var(--safe-x));
   display: flex;
   align-items: flex-end;
   gap: 1.4em;
@@ -1059,6 +1059,7 @@ body.reduced-motion .ts-hud-place.signal .ts-hud-ping { animation: none; }
   .ts-hud-place, .ts-hud-end { display: none; }
 }
 @media (max-height: 460px) {
+  .ts-hud-track .ts-hud-line, body.text-larger .ts-hud-track { display: none; }
   .title-screen.revealed:not(.leaving) { overflow: hidden auto; }
   .ts-fallback, .ts-scrim, .ts-hud { position: fixed; }
   .ts-fallback { overflow: hidden; pointer-events: none; }

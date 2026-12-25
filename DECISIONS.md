@@ -2742,6 +2742,5 @@ supported, and a stall on ReadPixels), as it did before this work. The game adds
 - The largest picture still sent in the middle of a scene is the status column as the lights return.
 - From one exact spot in the Survey doorway on Quality, looking square down the room, the sky shows through a wall joint. It takes standing within a ten-millionth
   of a metre of it.
-- *Seen on the way and left alone:* the strike's parting colours are never drawn, because the dying blur takes their place; the helm's screens wake from right to left;
-  the title's words at the top right run under the sound button in a window narrower than 1920.
+- *Seen on the way and left alone:* the strike's parting colours are never drawn, because the dying blur takes their place; the helm's screens wake from right to left.
 - **To undo:** `git revert` the commits after `d4e97ce` up to the one that adds this entry, newest first. `d4e97ce` is `master` as it was before them.
