@@ -932,6 +932,8 @@ export class Engine {
       if (loading || UIManager.isCovered()) timed(`${kindOf(scene)}:warmup`, () => this.drawEverythingOnce(scene));
       if (remade) scene.showCasters?.(false);
       scene.onEnter?.();
+      // Stood at its first moment all the same: what eases from frame to frame eases from there.
+      if (!loading && !UIManager.isCovered()) scene.update(0, motion.gameTime);
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
       this.playingSince = performance.now();
       this.onQuickLights = litMaterials(scene.scene).some(hasQuickLights);
