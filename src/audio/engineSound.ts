@@ -41,6 +41,45 @@ function doorways(from: ZoneId): Map<ZoneId, number> {
   return steps;
 }
 
+type Samples = Record<keyof EngineSamples, AudioBuffer>;
+let samples: Samples | null = null;
+let asked = false;
+
+/**
+ * Has the one-off sounds worked out, once for the session, off the page's thread: nearly six seconds of
+ * sound, sample by sample, is a tenth of a second's work here and several times that on a slow laptop, too
+ * much for the frame in which the player first comes near an engine. Until they come, an engine is its
+ * drone alone.
+ */
+function makeSamples(ctx: AudioContext): void {
+  if (asked) return;
+  asked = true;
+  const keep = (made: EngineSamples) => {
+    const buffers = {} as Samples;
+    for (const key of Object.keys(made) as (keyof EngineSamples)[]) {
+      const buffer = ctx.createBuffer(1, made[key].length, ctx.sampleRate);
+      buffer.getChannelData(0).set(made[key]);
+      buffers[key] = buffer;
+    }
+    samples = buffers;
+  };
+  try {
+    const worker = new Worker(new URL('./engineSynth.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<EngineSamples>) => {
+      worker.terminate();
+      keep(e.data);
+    };
+    // No worker to be had: here, then.
+    worker.onerror = () => {
+      worker.terminate();
+      keep(synthesize(ctx.sampleRate));
+    };
+    worker.postMessage(ctx.sampleRate);
+  } catch {
+    keep(synthesize(ctx.sampleRate));
+  }
+}
+
 interface Voice {
   room: EngineRoom;
   steps: Map<ZoneId, number>;
@@ -62,10 +101,11 @@ const _look = new THREE.Vector3();
 
 export class EngineSounds {
   private readonly voices: Voice[];
-  private samples: Record<keyof EngineSamples, AudioBuffer> | null = null;
   private disposed = false;
 
   constructor(engines: { port: EngineRoom; stbd: EngineRoom }) {
+    // With sound already on (New game), while the opening plays: long before the player is near an engine.
+    if (AudioSystem.running()) makeSamples(AudioSystem.effectsOutput()!.ctx);
     this.voices = [
       { room: engines.port, steps: doorways('portEngine'), nodes: null },
       { room: engines.stbd, steps: doorways('stbdEngine'), nodes: null },
@@ -90,6 +130,7 @@ export class EngineSounds {
     const out = AudioSystem.running() ? AudioSystem.effectsOutput() : null;
     if (!out) return;
     const { ctx, bus } = out;
+    makeSamples(ctx);
     const now = ctx.currentTime;
     let any = false;
     for (const v of this.voices) {
@@ -140,15 +181,6 @@ export class EngineSounds {
   }
 
   private start(ctx: AudioContext, bus: GainNode, v: Voice): void {
-    if (!this.samples) {
-      const made = synthesize(ctx.sampleRate);
-      this.samples = {} as Record<keyof EngineSamples, AudioBuffer>;
-      for (const key of Object.keys(made) as (keyof EngineSamples)[]) {
-        const buffer = ctx.createBuffer(1, made[key].length, ctx.sampleRate);
-        buffer.getChannelData(0).set(made[key]);
-        this.samples[key] = buffer;
-      }
-    }
     const mix = ctx.createGain();
     const walls = ctx.createBiquadFilter();
     walls.type = 'lowpass';
@@ -207,11 +239,11 @@ export class EngineSounds {
   }
 
   private play(v: Voice, key: keyof EngineSamples, gain: number, rate: number, after = 0): void {
-    if (!v.nodes || !this.samples || gain < 0.01) return;
+    if (!v.nodes || !samples || gain < 0.01) return;
     const { mix } = v.nodes;
     const ctx = mix.context as AudioContext;
     const source = ctx.createBufferSource();
-    source.buffer = this.samples[key];
+    source.buffer = samples[key];
     source.playbackRate.value = rate;
     const g = ctx.createGain();
     g.gain.value = gain * ENGINE_SOUND.STROKE;
