@@ -176,7 +176,7 @@ export const AudioSystem = {
 
   /** Hold the game's sound where it is (the tab hidden, a panel over a cutscene), and pick up where it left off after. */
   setSuspended(suspended: boolean): void {
-    if (!ctx || !unlocked) return;
+    if (!ctx || (!unlocked && !held && ctx.state !== 'running')) return;
     held = suspended;
     if (suspended) {
       ctx.suspend().catch(() => {});
