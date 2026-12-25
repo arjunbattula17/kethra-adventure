@@ -20,7 +20,9 @@ export class EdgeChevron {
   constructor() {
     this.el.className = 'edge-chevron';
     this.el.setAttribute('aria-hidden', 'true');
-    this.el.style.setProperty('--edge-size', `${ARROW.EDGE_SIZE}px`);
+    // It is its own layer (will-change in style.css), painted once and only moved: painted at twice the size
+    // it is shown at, so that its edges stay sharp as it turns and pulses.
+    this.el.style.setProperty('--edge-size', `${ARROW.EDGE_SIZE * 2}px`);
     const colour = `#${ARROW.COLOR.toString(16).padStart(6, '0')}`;
     this.el.innerHTML = `<svg viewBox="-12 -12 24 24"><path d="M-9 5 L0 -8 L9 5 L5.5 7.5 L0 0 L-5.5 7.5 Z" fill="${colour}" stroke="#0b0c0f" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
     document.getElementById('ui-root')!.appendChild(this.el);
@@ -42,7 +44,7 @@ export class EdgeChevron {
     const x = w / 2 + Math.sin(bearing) * (w / 2 - ARROW.EDGE_INSET);
     const y = h / 2 - Math.cos(bearing) * (h / 2 - ARROW.EDGE_INSET);
     const pulse = motion.reduced ? 1 : 1 + 0.08 * Math.sin(motion.clocks.ui.time * 4);
-    this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${bearing.toFixed(3)}rad) scale(${pulse.toFixed(3)})`;
+    this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${bearing.toFixed(3)}rad) scale(${(pulse / 2).toFixed(4)})`;
     if (!this.shown) this.el.classList.add('on');
     this.shown = true;
   }

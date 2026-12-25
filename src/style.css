@@ -1401,7 +1401,7 @@ body.from-void .loading-indicator.visible > * { animation: void-late 0.9s 3.5s b
 
 /* The objective's chevron at the screen's edge, while the objective itself is out of sight
    (src/ui/EdgeChevron.ts). The 3D arrow's yellow, with its dark outline. */
-.edge-chevron { position: fixed; left: 0; top: 0; width: var(--edge-size, 30px); height: var(--edge-size, 30px); margin: calc(var(--edge-size, 30px) / -2) 0 0 calc(var(--edge-size, 30px) / -2); pointer-events: none; opacity: 0; transition: opacity var(--dur-small) var(--ease-decelerate); z-index: 6; }
+.edge-chevron { position: fixed; left: 0; top: 0; width: var(--edge-size, 30px); height: var(--edge-size, 30px); margin: calc(var(--edge-size, 30px) / -2) 0 0 calc(var(--edge-size, 30px) / -2); pointer-events: none; opacity: 0; transition: opacity var(--dur-small) var(--ease-decelerate); z-index: 6; will-change: transform; }
 .edge-chevron.on { opacity: 1; }
 .edge-chevron svg { display: block; width: 100%; height: 100%; overflow: visible; }
 body.conducting .edge-chevron { opacity: 0; }
