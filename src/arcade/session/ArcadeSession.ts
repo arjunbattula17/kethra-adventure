@@ -28,6 +28,7 @@ export const FILL_MARGIN = 1.03;
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
+const _one = new THREE.Vector3(1, 1, 1);
 
 export type Phase = 'entering' | 'screen' | 'exiting' | 'done';
 
@@ -43,8 +44,8 @@ export type Phase = 'entering' | 'screen' | 'exiting' | 'done';
 export class ArcadeSession {
   phase: Phase = 'entering';
   readonly machine: Machine;
-  /** The camera as the player left it, in the player rig's space, and in the world (for the tests). */
-  readonly stored: { position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number; near: number; world: THREE.Matrix4 };
+  /** The camera as the player left it, in the player rig's space. */
+  readonly stored: { position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number; near: number };
   /** Where the camera stops in front of the glass, in the world. */
   readonly screenPose = { position: new THREE.Vector3(), target: new THREE.Vector3(), distance: 0 };
   /** The screen's rectangle on the page, in CSS pixels, once the canvas is shown over it. */
@@ -70,8 +71,7 @@ export class ArcadeSession {
     this.cab = opts.cabinet;
     this.g = this.cab.canvas.getContext('2d')!;
     const cam = this.scene.camera;
-    cam.updateMatrixWorld(true);
-    this.stored = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov, near: cam.near, world: cam.matrixWorld.clone() };
+    this.stored = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), fov: cam.fov, near: cam.near };
     this.machine = new Machine(() => this.requestExit());
     // Reduced motion: no line opening into a picture, the screen simply comes up.
     if (motion.reduced) this.power = null;
@@ -139,7 +139,9 @@ export class ArcadeSession {
   /** The path from where the player stands to the screen, curving onto the screen's axis before the last stretch. */
   private buildPath(): CameraPath {
     const cam = this.scene.camera;
-    const start = this.stored.world.clone();
+    const { rig } = this.scene.player;
+    rig.updateMatrixWorld(true);
+    const start = new THREE.Matrix4().compose(this.stored.position, this.stored.quaternion, _one).premultiply(rig.matrixWorld);
     const from = new THREE.Vector3().setFromMatrixPosition(start);
     const forward = new THREE.Vector3(0, 0, -1).transformDirection(start);
     const c = this.cab.screenCentre;
@@ -202,6 +204,8 @@ export class ArcadeSession {
   }
 
   private async moveOut(): Promise<void> {
+    // E in mid-jump: they come back with their feet on the deck, not up where the jump had got to.
+    this.scene.player.endJump();
     const back = this.buildPath();
     const seconds = motion.reduced ? 0 : MOVE_OUT;
     await this.play(seconds, (k) => {
