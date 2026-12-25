@@ -255,14 +255,16 @@ export class Engine {
     // 215 times for 520 draws, and every switch re-sends the program's light and camera uniforms.
     // Grouping cut frame time 6.7% and render-call JavaScript 7.6% on Intel UHD graphics
     // (docs/PERF_LOG.md, 2026-09-27). Within a program the order is three.js's own (material, then
-    // near to far). Sorting purely near to far was measured too: 6% slower, from the extra switches.
+    // plain meshes before instanced ones, then near to far): the two need programs of their own, and
+    // three.js works out which again each time one material goes from one kind to the other. Sorting purely near to far was measured too: 6% slower, from the extra switches.
     // Transparent objects keep three.js's back-to-front order, which blending depends on.
     const props = this.renderer.properties;
     const programOf = (m: THREE.Material) => (props.get(m) as { currentProgram?: { id: number } }).currentProgram?.id ?? 0;
     // three.js numbers every material at creation; the typings don't declare it.
     const idOf = (m: THREE.Material) => (m as unknown as { id: number }).id;
+    const variantOf = (item: THREE.RenderItem) => (item as unknown as { materialVariant: number }).materialVariant;
     this.renderer.setOpaqueSort((a: THREE.RenderItem, b: THREE.RenderItem) =>
-      a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || programOf(a.material) - programOf(b.material) || idOf(a.material) - idOf(b.material) || a.z - b.z || a.id - b.id);
+      a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || programOf(a.material) - programOf(b.material) || idOf(a.material) - idOf(b.material) || variantOf(a) - variantOf(b) || a.z - b.z || a.id - b.id);
     container.appendChild(this.renderer.domElement);
 
     InputManager.init(this.renderer.domElement);
