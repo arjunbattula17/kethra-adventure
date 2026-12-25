@@ -206,7 +206,7 @@ export class Engine {
   private contextLost = false;
   /** The governor has decided a step: it is taken before the next frame is worked out, not after this one is drawn (the loop). */
   private stepNext = false;
-  /** The canvas was given a new size, which empties it, or a warm-up has drawn on it (drawEverythingOnce): the next pass of the loop draws, under a cap or an open panel too. */
+  /** The canvas was given a new size, which empties it, or a warm-up has drawn on it (drawEverythingOnce), or part of it was left out behind bars that now leave (setVisibleBand): the next pass of the loop draws, under a cap or an open panel too. */
   private emptied = false;
   /** The scene on screen has not had its first frame, which is what puts everything in it where it belongs. */
   private unplayed = false;
@@ -965,9 +965,8 @@ export class Engine {
   setVisibleBand(band: Band | null): void {
     this.postFx.setVisibleBand(band);
     if (band || !this.postFx.cropped) return;
-    // The bars are about to move off what was left out: the next frame is drawn whatever the pace, or now if none is coming.
-    this.lastDrawAt = 0;
-    if (this.paused && this.current && !this.contextLost) this.postFx.render();
+    // The bars are about to move off what was left out: the next pass of the loop draws it, whatever the pace, under a panel too.
+    this.emptied = true;
   }
 
   /** Sets the colour grade immediately, for a scene that changes grade partway through. */
