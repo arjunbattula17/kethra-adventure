@@ -5,7 +5,7 @@
 //   npx vite preview --port 4180 --strictPort
 //   node tools/test-interruptions.mjs [--only=skip,coach,...] [--tier=low] [--lanes=2]        (BASE_URL for another server)
 //
-// Nothing is drawn (every draw call is left out), so it says the same on any machine and takes about two minutes.
+// Nothing is drawn (every draw call is left out), so it says the same on any machine and takes about five minutes.
 import { chromium } from 'playwright';
 
 const args = process.argv.slice(2);
@@ -19,9 +19,10 @@ const check = (what, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}${detail === '' ? '' : `  (${detail})`}`);
 };
 
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
-async function open(query, { ready = null, scale = 1, before = null, noTier = false, reducedMotion = 'no-preference' } = {}) {
-  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: scale, reducedMotion });
+const LAUNCH = { channel: process.env.PW_CHANNEL || undefined, args: ['--autoplay-policy=document-user-activation-required', '--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] };
+const browser = await chromium.launch(LAUNCH);
+async function open(query, { ready = null, scale = 1, before = null, noTier = false, reducedMotion = 'no-preference', width = 640, height = 360, on = browser } = {}) {
+  const context = await on.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion });
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
@@ -35,8 +36,42 @@ async function open(query, { ready = null, scale = 1, before = null, noTier = fa
   page.done = () => context.close();
   return page;
 }
+const onTitle = () => !!document.querySelector('.title-screen.revealed');
 const wait = (page, f, arg, timeout = 15000) => page.waitForFunction(f, arg, { timeout, polling: 30 }).then(() => true, () => false);
 
+/** Shadows switched, and the room changed over to it, which it is only while a panel is up. */
+async function shadowsTo(page, on) {
+  await page.evaluate((on) => window.__DEBUG__.engine.setShadowsEnabled(on), on);
+  return wait(page, (on) => window.__DEBUG__.engine.renderer.shadowMap.enabled === on && !window.__DEBUG__.engine.changingOver, on, 30000);
+}
+/** A graphics quality chosen in Settings, and the panel closed again. */
+async function choose(page, quality) {
+  await page.keyboard.press('KeyO');
+  await wait(page, () => !!document.querySelector('.panel-overlay.visible #settings-panel'));
+  await page.evaluate((quality) => [...document.querySelectorAll('#settings-panel button')].find((b) => b.textContent.includes(quality)).click(), quality);
+  await page.keyboard.press('Escape');
+  await wait(page, () => !document.querySelector('.panel-overlay.visible'));
+}
+/** The browser takes the graphics away, and gives them back. */
+const resetGraphics = (page) => page.evaluate(async () => {
+  const { renderer } = window.__DEBUG__.engine;
+  const lose = renderer.getContext().getExtension('WEBGL_lose_context');
+  const told = (type) => new Promise((r) => renderer.domElement.addEventListener(type, () => setTimeout(r, 50), { once: true }));
+  const lost = told('webglcontextlost');
+  lose.loseContext();
+  await lost;
+  const restored = told('webglcontextrestored');
+  lose.restoreContext();
+  await restored;
+  return !window.__DEBUG__.engine.contextLost;
+});
+
+/** Keeps a list of the notes asked for: the context each is to sound in, and when on its clock. */
+const logNotes = (page) => page.addInitScript(() => {
+  window.__notes = [];
+  const start = OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start = function (at = 0) { window.__notes.push({ ctx: this.context, at: Math.max(at, this.context.currentTime) }); return start.call(this, at); };
+});
 const frames = (page, n = 2) => page.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), n);
 
 const TESTS = {
@@ -140,6 +175,82 @@ const TESTS = {
     await page.done();
   },
 
+  /** E at a seat in the middle of something else the body was doing: a jump, a crouch, a landing, a jump asked for again. */
+  async seat() {
+    const page = await open('beat=doorA&coach=off');
+    for (const [how, key] of [['in mid-jump', 'Space'], ['crouched', 'KeyC'], ['on landing', 'Space'], ['with Space pressed again before landing', 'Space']]) {
+      await page.evaluate((how) => {
+        const { engine, flow } = window.__DEBUG__;
+        const scene = engine.getCurrentScene();
+        const { player, camera } = scene;
+        const { rooms } = flow.director;
+        const use = scene.ship.uses.find((u) => u.id === 'sec-desk');
+        flow.director.standAt({ ...use.settle.stand, eye: 1.7, yaw: use.settle.yaw, pitch: 0 });
+        const eye = () => player.rig.position.y + camera.position.y;
+        const now = {
+          'in mid-jump': () => player.rig.position.y > 0.5,
+          crouched: () => player.crouchAmount > 0.95,
+          'on landing': () => !player.jumping && player.landDip > 0.03,
+          'with Space pressed again before landing': () => player.jumping && player.velocityY < 0 && player.jumpBufferedFor > 0,
+        }[how];
+        const seen = (window.__seat = { drop: null, up: [] });
+        let from = null;
+        window.__seatOff?.();
+        window.__seatOff = scene.addFrameHook(() => {
+          if (from === null) {
+            // Asked for on the way down, once the frame that has just been drawn is over (its presses are forgotten with it).
+            if (how.startsWith('with') && player.velocityY < -3) setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })));
+            if (!now()) return;
+            from = eye();
+            rooms.press(use);
+          } else if (seen.drop === null) seen.drop = Math.abs(from - eye());
+          else if (!rooms.at) seen.up.push([player.rig.position.y, eye()]);
+        });
+      }, how);
+      await page.keyboard.down(key);
+      await page.waitForTimeout(60);
+      if (key === 'Space') await page.keyboard.up(key);
+      const sat = await wait(page, () => window.__DEBUG__.flow.director.rooms.settled !== null, undefined, 8000);
+      await page.keyboard.up('Space');
+      await page.keyboard.up('KeyC');
+      await page.waitForTimeout(200);
+      await page.keyboard.press('KeyE');
+      await wait(page, () => window.__seat.up.length > 30, undefined, 8000);
+      const r = await page.evaluate(() => { const { drop, up } = window.__seat; return { drop, feet: Math.max(...up.map((u) => u[0])), low: Math.min(...up.map((u) => u[1])), high: Math.max(...up.map((u) => u[1])) }; });
+      check(`a seat taken ${how}: the view sets off from where the eye was`, sat && r.drop < 0.15, `${r.drop?.toFixed(2)} m in one frame`);
+      check('and on getting up they stand still on the deck', r.feet < 0.01 && r.low > 1.69 && r.high < 1.71, `feet up to ${r.feet.toFixed(2)} m, eye ${r.low.toFixed(2)} to ${r.high.toFixed(2)}`);
+    }
+    await page.done();
+  },
+
+  /** E at the OFF-WATCH cabinet in mid-jump. */
+  async cabinet() {
+    const page = await open('beat=doorA&coach=off');
+    await wait(page, () => window.__DEBUG__.flow.director.arcade.ready, undefined, 20000);
+    await page.evaluate(() => {
+      const { engine, flow } = window.__DEBUG__;
+      const scene = engine.getCurrentScene();
+      const { arcade } = flow.director;
+      const { screenCentre: c, screenNormal: n } = arcade.cab;
+      flow.director.standAt({ x: c.x + n.x * 1.3, z: c.z + n.z * 1.3, eye: 1.7, yaw: Math.atan2(n.x, n.z), pitch: 0 });
+      window.__feet = [];
+      let entered = null;
+      scene.addFrameHook(() => {
+        const { y } = scene.player.rig.position;
+        if (entered === null && y > 0.5) { entered = y; arcade.enter(); }
+        else if (entered !== null && !arcade.active) window.__feet.push(y);
+      });
+    });
+    await page.keyboard.down('Space');
+    const inside = await wait(page, () => window.__DEBUG__.flow.director.arcade.session?.phase === 'screen', undefined, 20000);
+    await page.keyboard.up('Space');
+    await page.keyboard.press('Escape');
+    await wait(page, () => window.__feet.length > 30, undefined, 20000);
+    const feet = await page.evaluate(() => window.__feet);
+    check('the arcade left again after E in mid-jump: they are back on the deck, not in the air over it', inside && feet.length > 30 && Math.max(...feet) < 0.01, `${feet[0]?.toFixed(2)} m up, then up to ${Math.max(...feet).toFixed(2)}`);
+    await page.done();
+  },
+
   /** Reduced motion: the waking skipped in the middle of one of its cross-fades. */
   async wake() {
     const page = await open('beat=wake&coach=off', { reducedMotion: 'reduce', ready: () => !!window.__DEBUG__?.flow.director?.eyes && !!window.__DEBUG__.flow.director.skip });
@@ -193,7 +304,7 @@ const TESTS = {
     await page.evaluate(() => { const d = window.__DEBUG__.flow.director; const x = window.__DEBUG__.engine.getCurrentScene().ship.doors.turretPort; const was = x.setLamp; window.__lamp = null; x.setLamp = (c) => { window.__lamp = c; was(c); }; d.tryDoor('turretPort'); d.bypass.A.open(); });
     await page.waitForTimeout(400);
     await page.evaluate(() => window.__kethra.solve('bypass'));
-    await page.waitForTimeout(2600);
+    await wait(page, () => window.__DEBUG__.engine.getCurrentScene().ship.doors.turretPort.door.openness > 0.9);
     const r = await page.evaluate(() => ({ lamp: window.__lamp, open: window.__DEBUG__.engine.getCurrentScene().ship.doors.turretPort.door.openness }));
     check('a door that has opened keeps its green lamp, however it was tried', r.open > 0.9 && r.lamp !== null && (r.lamp >> 16) < ((r.lamp >> 8) & 255), `lamp ${r.lamp?.toString(16)}, open ${r.open}`);
     await page.done();
@@ -226,6 +337,27 @@ const TESTS = {
     if (await page.evaluate(() => !!document.querySelector('.panel-overlay.visible'))) await page.keyboard.press('Escape');
     await page.waitForTimeout(16000);
     check('and ten idle seconds spent in that window do not end the game', await page.evaluate(() => window.__DEBUG__.flow.state === 'ship' && !window.__DEBUG__.flow.director.atHelm && !document.querySelector('.end-card') && !!localStorage.getItem('kethra_save_v3_ship') !== null && window.__DEBUG__.flow.director.free === true));
+    await page.done();
+  },
+
+  /** Performance chosen in Settings during the flight to Kethra: the ship that waits is brought down to it on the way back. */
+  async landing() {
+    const page = await open('beat=flightSeat&tier=medium&coach=off', { noTier: true });
+    await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
+    await wait(page, () => window.__DEBUG__.flow.state === 'flight' && !window.__DEBUG__.flow.isTransitioning(), undefined, 30000);
+    await choose(page, 'Performance');
+    await page.evaluate(() => {
+      const ship = window.__DEBUG__.flow.shipScene;
+      const was = ship.adaptToTier;
+      const seen = (window.__seen = { steps: 0, frames: 0, done: false });
+      const frame = () => { if (!seen.done) { if (seen.steps) seen.frames++; requestAnimationFrame(frame); } };
+      requestAnimationFrame(frame);
+      ship.adaptToTier = function* (tier) { for (const step of was.call(ship, tier)) { seen.steps++; yield step; } seen.done = true; };
+      window.__kethra.solve('approach');
+    });
+    const back = await wait(page, () => window.__DEBUG__.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(), undefined, 25000);
+    const { steps, frames } = await page.evaluate(() => window.__seen);
+    check('Performance chosen in the flight: back aboard, the ship is changed over as fast as it can be, not a step a frame', back && steps > 1000 && frames < steps / 10, `${steps} steps in ${frames} frames${back ? '' : ', and not aboard yet'}`);
     await page.done();
   },
 
@@ -280,8 +412,9 @@ const TESTS = {
 
   /** A graphics quality picked by hand while the automatic 30 a second is on. */
   async cap() {
-    const page = await open('beat=doorA&coach=off');
-    const r = await page.evaluate(() => { const { engine } = window.__DEBUG__; engine.manualOverride = false; engine.steadyCap = true; engine.capVerdict = true; engine.setManualQualityTier('low'); return engine.steadyCap; });
+    // Not by ?tier=, which counts as a quality picked by hand already: the 30 a second is only ever the automatic's.
+    const page = await open('beat=doorA&coach=off', { noTier: true });
+    const r = await page.evaluate(() => { const { engine } = window.__DEBUG__; engine.steadyCap = true; engine.capVerdict = true; engine.setManualQualityTier('low'); return engine.steadyCap; });
     check('choosing a quality by hand lifts the automatic 30 frames a second', r === false);
     await page.done();
   },
@@ -318,29 +451,126 @@ const TESTS = {
     await page.done();
   },
 
+  /** Performance chosen, then one effect of it switched the other way, before the room has been changed over to it. */
+  async effects() {
+    const page = await open('beat=doorA&tier=medium&coach=off', { noTier: true });
+    await page.keyboard.press('KeyO');
+    await wait(page, () => !!document.querySelector('.panel-overlay.visible #settings-panel'));
+    await page.evaluate(() => [...document.querySelectorAll('#settings-panel button')].find((b) => b.textContent.includes('Performance')).click());
+    const switched = await page.evaluate(() => {
+      const row = (label) => [...document.querySelectorAll('#settings-panel .settings-row')].find((r) => r.textContent.includes(label)).querySelector('[role=switch]');
+      row('Glow').click();
+      row('Contact shadows').click();
+      return { glow: row('Glow').getAttribute('aria-checked') === 'true', contact: row('Contact shadows').getAttribute('aria-checked') === 'true' };
+    });
+    const now = () => page.evaluate(() => { const { postFx } = window.__DEBUG__.engine; return { glow: postFx.gradePass.glowEnabled || postFx.bloomPass.enabled, contact: postFx.aoPass.enabled }; });
+    const same = (a) => a.glow === switched.glow && a.contact === switched.contact;
+    const first = await now();
+    const changed = await wait(page, () => window.__DEBUG__.engine.getCurrentScene().lowered && !window.__DEBUG__.engine.changingOver, undefined, 30000);
+    await frames(page, 3);
+    const after = await now();
+    check('glow switched off and contact shadows on at Performance stay so once the room has been changed over', changed && !switched.glow && switched.contact && same(first) && same(after), JSON.stringify({ switched, first, after }));
+    await page.done();
+  },
+
   /** A setting changed away from the Watch Room, whose lamps cast the ship's only shadows. */
   async shadows() {
     const context = 'beat=doorA&coach=off&tier=high';
     const page = await open(context, { noTier: true });
-    await page.keyboard.press('Escape');
-    await wait(page, () => !!document.querySelector('.panel-overlay.visible'));
-    const r = await page.evaluate(async () => {
+    await page.evaluate(() => {
       const { engine } = window.__DEBUG__;
       const scene = engine.getCurrentScene();
       const map = engine.renderer.shadowMap;
       const was = map.render;
-      const seen = [];
-      map.render = function (lights, s, c) { if (map.enabled && map.needsUpdate && lights.length && s === scene.scene) seen.push(scene.cabin.visible); return was.call(map, lights, s, c); };
-      const away = scene.cabin.visible === false;
-      const until = async (f) => { for (let i = 0; i < 300 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); };
-      engine.setShadowsEnabled(false);
-      const off = await until(() => map.enabled === false);
-      engine.setShadowsEnabled(true);
-      const on = await until(() => map.enabled === true && seen.length > 0);
-      map.render = was;
-      return { away, off, on, seen, after: scene.cabin.visible };
+      window.__r = { away: scene.cabin.visible === false, seen: null };
+      map.render = function (lights, s, c) { if (map.enabled && map.needsUpdate && lights.length && s === scene.scene) window.__r.seen = scene.cabin.visible; return was.call(map, lights, s, c); };
     });
-    check('shadows switched off and on again from another room are painted with the Watch Room in place', r.away && r.off && r.on && r.seen.every((there) => there) && r.after === false, JSON.stringify(r));
+    await page.keyboard.press('Escape');
+    await wait(page, () => !!document.querySelector('.panel-overlay.visible'));
+    const flipped = (await shadowsTo(page, false)) && (await shadowsTo(page, true));
+    await wait(page, () => window.__r.seen !== null, undefined, 5000);
+    const r = await page.evaluate(() => ({ ...window.__r, after: window.__DEBUG__.engine.getCurrentScene().cabin.visible }));
+    check('shadows painted again from another room are painted with the Watch Room in place', flipped && r.away && r.seen === true && r.after === false, JSON.stringify({ flipped, ...r }));
+    await page.done();
+  },
+
+  /** The browser takes the graphics away, and gives them back, while the ship is being made ready behind the opening. */
+  async reset() {
+    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() });
+    await wait(page, () => window.__DEBUG__.flow.shipPrep?.scene.scene.environment, undefined, 30000);
+    await page.evaluate(() => { window.__was = window.__DEBUG__.flow.shipPrep.scene.scene.environment; });
+    const again = await resetGraphics(page);
+    await page.keyboard.down('Space');
+    await wait(page, () => window.__DEBUG__.flow.isTransitioning(), undefined, 8000);
+    await page.keyboard.up('Space');
+    const aboard = await wait(page, () => window.__DEBUG__.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(), undefined, 50000);
+    const map = await page.evaluate(() => { const { engine } = window.__DEBUG__; const { environment } = engine.getCurrentScene().scene; return { made: environment !== window.__was, onCard: !!engine.renderer.properties.get(environment).__webglTexture }; });
+    check('the graphics lost and given back during the opening: the ship is lit by the new environment map', again && aboard && map.made && map.onCard, JSON.stringify({ again, aboard, ...map }));
+    await page.done();
+  },
+
+  /** Shadows on Performance, where most of the ship is in meshes that hold only what is in view. */
+  async casters() {
+    const page = await open('beat=doorA&coach=off', { noTier: true, before: (page) => page.addInitScript(() => {
+      localStorage.setItem('kethra_settings_v2', JSON.stringify({ tier: 'low', shadows: true, ao: false, bloom: true }));
+      window.__painted = [];
+      const poll = setInterval(() => {
+        const map = window.__DEBUG__?.engine.renderer.shadowMap;
+        if (!map) return;
+        clearInterval(poll);
+        const was = map.render;
+        // Each time a shadow map is painted of a ship that is seen (its warm-up is on a layer of its own): how much of the Watch Room is in it.
+        map.render = function (lights, scene, camera) {
+          const ship = window.__DEBUG__.flow.shipScene;
+          if (map.enabled && (map.autoUpdate || map.needsUpdate) && lights.length && scene === ship?.scene && camera.layers.isEnabled(0)) {
+            const parts = ship.lowMerge.merged.filter((m) => m.mesh.castShadow).flatMap((m) => m.runs).filter((run) => run.zones.includes('watch'));
+            const corners = (list) => list.reduce((sum, run) => sum + run.count, 0);
+            window.__painted.push(corners(parts.filter((run) => run.on)) / corners(parts));
+          }
+          return was.apply(this, arguments);
+        };
+      }, 5);
+    }) });
+    const painted = () => page.evaluate(() => window.__painted.splice(0));
+    const boarded = await painted();
+    check('boarded on Performance with Shadows on, the shadows are painted with the whole Watch Room', boarded.length > 0 && boarded.every((share) => share === 1), boarded.map((share) => `${Math.round(share * 100)} %`).join(', '));
+    await page.evaluate(() => window.__DEBUG__.flow.director.standAt({ x: 0, z: 16, eye: 1.7, yaw: Math.PI, pitch: 0 }));
+    await frames(page, 4);
+    await page.keyboard.press('Escape');
+    await wait(page, () => !!document.querySelector('.panel-overlay.visible'));
+    const flipped = (await shadowsTo(page, false)) && (await shadowsTo(page, true));
+    await wait(page, () => window.__painted.length > 0, undefined, 5000);
+    const again = await painted();
+    check('and so they are when Shadows is switched off and on in another room', flipped && again.length > 0 && again.every((share) => share === 1), again.map((share) => `${Math.round(share * 100)} %`).join(', '));
+    await page.done();
+  },
+
+  /** The same behind another tab, where no frame comes between the graphics going and coming back, with programs still being compiled. */
+  async behind() {
+    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning(), before: (page) => page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      let held = null;
+      window.requestAnimationFrame = (f) => raf((now) => (held ? held.push(f) : f(now)));
+      window.__noFrames = () => (held = []);
+      window.__frames = () => { const waiting = held; held = null; for (const f of waiting) raf(f); };
+      // Programs that say for themselves when they are ready, as graphics cards' do and a software renderer's do not.
+      const p = WebGL2RenderingContext.prototype;
+      const { getExtension, getProgramParameter, linkProgram } = p;
+      const linked = new WeakMap();
+      p.getExtension = function (name) { return getExtension.call(this, name) ?? (name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91b1 } : null); };
+      p.linkProgram = function (program) { linked.set(program, performance.now()); linkProgram.call(this, program); };
+      p.getProgramParameter = function (program, name) {
+        if (name !== 0x91b1) return getProgramParameter.call(this, program, name);
+        if (this.isContextLost()) return true;
+        return getProgramParameter.call(this, program, this.LINK_STATUS) === null ? null : performance.now() - linked.get(program) > 20;
+      };
+    }) });
+    const begun = await wait(page, () => window.__DEBUG__.flow.shipPrep?.stage === 'compile' && window.__DEBUG__.flow.shipPrep.fraction > 0.03, undefined, 30000);
+    await page.evaluate(() => { window.__noFrames(); return new Promise((r) => setTimeout(r, 100)); });
+    await resetGraphics(page);
+    const at = await page.evaluate(() => { window.__frames(); return window.__DEBUG__.flow.shipPrep.fraction; });
+    const on = await wait(page, (at) => { const prep = window.__DEBUG__.flow.shipPrep; return prep && (prep.stage !== 'compile' || prep.fraction > at + 0.2); }, at, 10000);
+    check('and behind another tab, in the middle of compiling: the ship goes on being made ready', begun && on, await page.evaluate(() => { const { stage, fraction } = window.__DEBUG__.flow.shipPrep ?? {}; return `${stage} ${fraction?.toFixed(2)}`; }));
     await page.done();
   },
 
@@ -398,6 +628,264 @@ const TESTS = {
     const on = await page.evaluate(async () => { const a = window.__DEBUG__.audio; const ctx = a.effectsOutput()?.ctx; const t = ctx?.currentTime; await new Promise((r) => setTimeout(r, 400)); return ctx ? ctx.currentTime - t : null; });
     if (r.has) check('Settings over a cutscene holds its sounds with its picture, and lets both go on', held < 0.05 && on > 0.2, `${held?.toFixed(2)} s passed under the menu, ${on?.toFixed(2)} s after it`);
     else check('Settings over a cutscene holds its sounds with its picture', false, 'no audio context found');
+    await page.done();
+  },
+
+  /** The cut out of the helm, on a machine whose resolution the game has lowered for the ship alone. */
+  async cut() {
+    const page = await open('beat=pilot&coach=off', { noTier: true });
+    const r = await page.evaluate(async () => {
+      const { engine, flow } = window.__DEBUG__;
+      await (await flow.prepareOutro()).done;
+      const pass = () => new Promise((r) => requestAnimationFrame(r));
+      // Frames of 25 ms: the game lowers it by itself, and is then left to that.
+      Object.assign(engine, { manualOverride: false, tier: 'low', framesSinceJudged: 29, lastDowngradeAt: -1e9, governorHoldUntil: 0, preparing: 0, recentFrameMs: Array(90).fill(25) });
+      while (engine.scaleTrial !== 'running') await pass();
+      await pass();
+      const lowered = engine.renderer.getPixelRatio();
+      engine.governorHoldUntil = Infinity;
+      const log = [];
+      const draw = engine.postFx.render.bind(engine.postFx);
+      const size = engine.renderer.setPixelRatio.bind(engine.renderer);
+      engine.postFx.render = () => { log.push('draw'); draw(); };
+      engine.renderer.setPixelRatio = (r) => { if (r !== engine.renderer.getPixelRatio()) log.push('size'); size(r); };
+      flow.jumpToEnding('smooth');
+      while (engine.getCurrentScene()?.kind !== 'WakeOutroScene') { log.length = 0; await pass(); }
+      for (let i = 0; i < 3; i++) { log.push('|'); await pass(); }
+      return { lowered, order: log.join(' '), now: engine.renderer.getPixelRatio() };
+    });
+    check('the cut from the helm to the last shot never empties a picture just drawn', r.lowered < r.now && !/draw size/.test(r.order), JSON.stringify(r));
+    await page.done();
+  },
+
+  /** Settings opened while the screen is black on the way to the flight. */
+  async arriving() {
+    const page = await open('beat=flightSeat&coach=off');
+    await page.evaluate(async () => {
+      const { engine, flow } = window.__DEBUG__;
+      const flight = await (await flow.prepareFlight()).done;
+      const update = flight.update.bind(flight);
+      const draw = engine.postFx.render.bind(engine.postFx);
+      const change = engine.setScene.bind(engine);
+      window.__placed = false;
+      window.__shown = null;
+      flight.update = (...a) => { update(...a); window.__placed = true; };
+      engine.postFx.render = () => { draw(); window.__shown = engine.getCurrentScene() === flight ? (window.__placed ? 'its first frame' : 'its warm-up') : 'the ship'; };
+      engine.setScene = (...a) => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO' })); return change(...a); };
+      void flow.director.takeFlightSeat();
+    });
+    await wait(page, () => window.__DEBUG__.flow.state === 'flight', undefined, 30000);
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ panel: !!document.querySelector('.panel-overlay.visible #settings-panel'), shown: window.__shown, played: window.__DEBUG__.engine.getCurrentScene().time }));
+    check('Settings opened in the black before the flight: what stands behind it is the flight as it begins', r.panel && r.shown === 'its first frame' && r.played === 0, JSON.stringify(r));
+    await page.done();
+  },
+
+  /** Choices made in Settings over the opening. */
+  async clicks() {
+    const page = await open('newGame=1&coach=off', { before: logNotes, ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() });
+    await page.mouse.click(300, 100);
+    await page.keyboard.press('KeyO');
+    await wait(page, () => !!document.querySelector('.panel-overlay.visible #settings-panel'));
+    const pressed = [];
+    for (let i = 0; i < 4; i++) {
+      pressed.push(await page.evaluate(async (i) => {
+        window.__notes.length = 0;
+        [...document.querySelectorAll('#settings-panel .segmented')].pop().querySelectorAll('button')[i % 3].click();
+        await new Promise((r) => setTimeout(r, 250));
+        const { ctx, at } = window.__notes[0] ?? {};
+        return { playing: ctx?.state === 'running' && ctx.currentTime > at, scene: window.__DEBUG__.audio.effectsOutput().ctx.state };
+      }, i));
+    }
+    check('Settings over the opening: each choice is heard as it is pressed, and the scene still waits', pressed.every((p) => p.playing && p.scene === 'suspended'), JSON.stringify(pressed[0]));
+    await page.keyboard.press('KeyO');
+    check('and the sound the panel had for itself goes with it', await wait(page, () => window.__notes[0]?.ctx.state === 'closed' && window.__DEBUG__.audio.running(), undefined, 5000));
+    await page.done();
+  },
+
+  /** The mouse taken up and down the title's menu before the first click, which is what turns the sound on. */
+  async title() {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 576 } });
+    const page = await context.newPage();
+    await logNotes(page);
+    // Told by the page itself: to be asked anything by a tool counts as a click with the browser.
+    const menu = page.waitForEvent('console', { predicate: (m) => m.text().startsWith('menu '), timeout: 60000 });
+    await page.addInitScript(() => {
+      const timer = setInterval(() => {
+        const buttons = [...document.querySelectorAll('.revealed button')].filter((b) => !b.disabled);
+        if (!buttons.length) return;
+        clearInterval(timer);
+        console.log('menu ' + JSON.stringify(buttons.map((b) => b.getBoundingClientRect()).map((r) => [r.x + r.width / 2, r.y + r.height / 2])));
+      }, 50);
+      window.addEventListener('pointerdown', () => { window.__waiting = window.__notes.filter((n) => n.ctx.state !== 'running').length; }, { capture: true, once: true });
+    });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    const places = JSON.parse((await menu).text().slice(5));
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(...places[i % places.length]);
+      await page.waitForTimeout(80);
+    }
+    await page.mouse.move(980, 300);
+    await page.mouse.down();
+    await page.mouse.up();
+    const waiting = await page.evaluate(() => window.__waiting);
+    check('the title\'s menu passed over before the first click: no ticks wait to go off with it', waiting === 0, `${waiting} waiting`);
+    await context.close();
+  },
+
+  /** The tab hidden with the ship's music on, which plays its notes by a timer of its own. */
+  async notes() {
+    const page = await open('beat=doorA&coach=off', { before: logNotes });
+    await page.mouse.click(300, 180);
+    await wait(page, () => window.__DEBUG__.audio.running() && window.__DEBUG__.music.state().bed !== null);
+    const booked = await page.evaluate(async () => {
+      const look = (hidden) => { Object.defineProperty(document, 'hidden', { get: () => hidden, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      look(true);
+      await new Promise((r) => setTimeout(r, 300));
+      window.__notes.length = 0;
+      // The longest the music leaves between two notes is nine seconds.
+      await new Promise((r) => setTimeout(r, 10000));
+      const n = window.__notes.length;
+      look(false);
+      return n;
+    });
+    check('in a hidden tab the music saves up no notes to play all together on coming back', booked === 0, `${booked} in ten seconds`);
+    check('and it goes on once the tab is back', await wait(page, () => window.__notes.length > 0 && window.__DEBUG__.audio.running(), undefined, 12000));
+    await page.done();
+  },
+
+  /** A level picked with a save loaded, which reloads the page, and then the browser's Back button. */
+  async back() {
+    // Playwright switches off the memory browsers keep the page before in: on, as a player has it.
+    const own = await chromium.launch({ ...LAUNCH, ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+    const page = await open('coach=off', { on: own, ready: onTitle, before: (page) => page.addInitScript(() => { localStorage.setItem('kethra_levels_v1', '2'); localStorage.setItem('kethra_save_v3_ship', '{"flags":{}}'); }) });
+    await page.evaluate(() => { window.__left = true; addEventListener('pageshow', (e) => { if (e.persisted) sessionStorage.setItem('__kept', '1'); }); });
+    await page.getByRole('button', { name: 'Levels' }).click();
+    await page.locator('.level-pick[data-level="1"]').click();
+    // Back skips a page nobody has touched, so the new one is clicked once.
+    await wait(page, () => !window.__left && !!window.__DEBUG__, undefined, 40000);
+    await page.mouse.click(320, 180);
+    await page.goBack({ waitUntil: 'commit' });
+    const title = await wait(page, () => !!document.querySelector('.title-screen.revealed .title-btn:not(:disabled)'), undefined, 25000);
+    const kept = await page.evaluate(() => sessionStorage.getItem('__kept') === '1');
+    check('Back from a level picked on the title shows the title, with its menu', title && kept, `${title ? 'menu' : 'no menu'}, ${kept ? 'the page came out of memory' : 'the page was not kept: nothing was tested'}`);
+    await own.close();
+  },
+
+  /** The game's own code lost on the way, just after the page itself arrived. */
+  async code() {
+    const page = await open('coach=off', { before: (page) => page.route(/assets\/boot-/, (r) => r.abort()), ready: () => !!document.querySelector('script') });
+    const said = await wait(page, () => /load/.test(document.body.innerText) && document.activeElement?.tagName === 'BUTTON', undefined, 5000);
+    check('the game not arriving is said on the screen, and is no unhandled error', said && page.errors.length === 0, `${said ? 'said' : 'a blank page'}; ${page.errors[0] ?? 'no errors'}`);
+    await page.unroute(/assets\/boot-/);
+    if (said) await page.keyboard.press('Enter');
+    check('and its button starts the game once it can be had', said && (await wait(page, onTitle, undefined, 40000)));
+    await page.done();
+  },
+
+  /** Settings closed, and the next key pressed before its picture has gone. */
+  async keys() {
+    const page = await open('coach=off', { ready: onTitle });
+    await page.keyboard.press('KeyO');
+    await wait(page, () => document.activeElement?.type === 'range');
+    const r = await page.evaluate(() => {
+      const volume = document.activeElement;
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO', key: 'o' }));
+      return { still: document.activeElement === volume && volume.isConnected, open: !!document.querySelector('.panel-overlay.visible') };
+    });
+    check('Settings closed lets go of the keys at once: an arrow key is not still for its volume', !r.open && !r.still, JSON.stringify(r));
+    await page.done();
+  },
+
+  /** The title's menu from the keyboard, after something else has had the focus. */
+  async lit() {
+    const page = await open('coach=off', { ready: onTitle, width: 1280, height: 720 });
+    const lit = () => page.evaluate(() => document.querySelector('.title-btn.is-selected .tb-label')?.textContent);
+    const opened = () => wait(page, () => !!document.querySelector('.panel-overlay.visible .controls-list'), undefined, 1500);
+    const closed = async () => { await page.keyboard.press('Escape'); await wait(page, () => !document.querySelector('.panel-overlay.visible')); };
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('KeyO');
+    await wait(page, () => !!document.querySelector('.panel-overlay.visible #settings-panel'));
+    await closed();
+    const was = await lit();
+    await page.keyboard.press('Enter');
+    check('Settings opened with its key on the title and closed: Enter still picks the lit button', was === 'Controls' && (await opened()), was);
+    await closed();
+    await page.mouse.click(900, 200);
+    await page.keyboard.press('Space');
+    check('and so does Space after a click on the sky', (await lit()) === 'Controls' && (await opened()));
+    await page.done();
+  },
+
+  /** The key that opens the level select, held a moment too long. */
+  async held() {
+    const page = await open('coach=off', { ready: onTitle, width: 1280, height: 720, before: (page) => page.addInitScript(() => { localStorage.setItem('kethra_levels_v1', '3'); localStorage.setItem('kethra_save_v3_ship', '{"flags":{}}'); }) });
+    for (const [key, sky] of [['Enter', false], ['Enter', true], ['Space', true]]) {
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      if (sky) await page.mouse.click(900, 200);
+      for (let i = 0; i < 5; i++) await page.keyboard.down(key);
+      await page.keyboard.up(key);
+      await page.waitForTimeout(200);
+      const r = await page.evaluate(() => ({ levels: !!document.querySelector('.panel-overlay.visible .title-levels'), leaving: !document.querySelector('.title-screen') || document.querySelector('.title-screen').classList.contains('leaving') }));
+      check(`${key} held on Levels${sky ? ' after a click on the sky' : ''} opens the list, and picks no level from it`, r.levels && !r.leaving, JSON.stringify(r));
+      if (r.leaving) break;
+      await page.keyboard.press('Escape');
+      await wait(page, () => !document.querySelector('.panel-overlay.visible'));
+    }
+    await page.done();
+  },
+
+  /** N, the sound's key, with Settings open and the focus where it puts it. */
+  async mute() {
+    const page = await open('coach=off', { ready: onTitle });
+    const muted = () => page.evaluate(() => document.querySelector('.sound-button').classList.contains('muted'));
+    await page.keyboard.press('KeyO');
+    await wait(page, () => document.activeElement?.type === 'range');
+    const was = await muted();
+    await page.keyboard.press('KeyN');
+    check('N switches the sound with Settings open and the focus on a slider', !was && (await muted()));
+    await page.done();
+  },
+
+  /** A choice made at the bottom of Settings, in a window it has to scroll in. */
+  async settings() {
+    const page = await open('coach=off', { ready: onTitle });
+    await page.keyboard.press('KeyO');
+    const large = page.locator('#settings-panel button', { hasText: /^Large$/ });
+    await large.scrollIntoViewIfNeeded();
+    const at = () => page.evaluate(() => ({ scroll: Math.round(document.querySelector('#settings-panel').scrollTop), focus: document.activeElement.textContent.trim().slice(0, 12) }));
+    const before = await at();
+    await large.click();
+    await page.waitForTimeout(500);
+    const picked = await at();
+    check('a choice made low down in Settings leaves it scrolled there, with the focus on the choice', before.scroll > 100 && picked.scroll >= before.scroll && picked.focus === 'Large', JSON.stringify([before, picked]));
+    await page.locator('.sound-button').click();
+    await page.waitForTimeout(300);
+    const after = await at();
+    check('and so does the speaker in the corner', picked.scroll > 100 && after.scroll === picked.scroll, JSON.stringify(after));
+    await page.done();
+  },
+
+  /** The title in a window too low for it: a small laptop zoomed in to 200 %, a phone on its side. */
+  async low() {
+    const page = await open('coach=off', { ready: onTitle, width: 844, height: 390 });
+    const name = () => page.evaluate(() => Math.round(document.querySelector('.ts-title').getBoundingClientRect().height));
+    const last = () => page.evaluate(() => { const r = [...document.querySelectorAll('.title-btn')].pop().getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), window: innerHeight }; });
+    const [side, all] = [await name(), await last()];
+    check('the title 390 px high: the name is whole, over all five buttons', side >= 34 && all.bottom <= all.window, `the name ${side} px high, the last button to ${all.bottom}`);
+    await page.setViewportSize({ width: 683, height: 325 });
+    await page.mouse.move(450, 200);
+    await page.mouse.wheel(0, 400);
+    const wheel = await wait(page, () => [...document.querySelectorAll('.title-btn')].pop().getBoundingClientRect().bottom <= innerHeight + 1, undefined, 2000);
+    check('and 325 px high it scrolls to the last button, the pointer over the sky', wheel && (await name()) >= 34, JSON.stringify(await last()));
+    await page.keyboard.press('Home');
+    await page.evaluate(() => (document.querySelector('.title-screen').scrollTop = 0));
+    await page.keyboard.press('End');
+    const end = await last();
+    check('which the keyboard brings into view too', end.bottom <= end.window + 1 && end.top >= 0, JSON.stringify(end));
     await page.done();
   },
 };
