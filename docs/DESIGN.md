@@ -603,7 +603,7 @@ The report will list what needs checking on real hardware.
 | | **Low** | **Medium** | **High** |
 |---|---|---|---|
 | Pixel ratio cap | 1.0 × dynamic scale (1 → 0.85 → 0.7) | 1.5 | 2.0 |
-| Anti-aliasing | none | MSAA 4× | MSAA 4× |
+| Anti-aliasing | none | FXAA (since 2026-09-27) | MSAA 4×, the scene alone (D-63) |
 | Shadows | off; baked contact shadows and AO in vertex colour and decals | 1 caster, 1024, static where possible | key 2048 + 1 × 1024 |
 | Post | **one combined pass**: grade + LiteGlow (quarter-res threshold, two blurs) | the same | UnrealBloom + GTAO (half res) + grade |
 | Point lights per scene | ≤ 8 | ≤ 16 | ≤ 16 |

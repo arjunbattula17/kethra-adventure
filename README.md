@@ -73,6 +73,7 @@ node tools/collision-check.mjs  # the whole ship: where a player can walk, every
 node tools/test-engine.mjs      # the drives' clock and their sound, in Node
 node tools/test-engine-room.mjs # the engine rooms: running, idling in the blackout, the ladders and the catwalk, the shake
 node tools/test-rooms.mjs       # the eight optional rooms: their doors, everything E does in them, getting up again
+node tools/test-interruptions.mjs # what goes on in the game interrupted: a menu over a cutscene, E in mid-jump, the graphics reset, Back; --only=name,name
 node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole
 ```
@@ -92,7 +93,9 @@ frame in pictures: its body, a walk and a turn frame by frame, its card, a wait 
 moments asked for and in bursts of neighbouring frames, on a clock of its own, so a slow machine takes the
 same pictures as a fast one), `cutscene-motion.mjs` (from those: jumps between frames, flashes a second, how
 fast the view turns), `perf-cutscenes.mjs` (what each costs: draw calls, triangles, frame time, and the
-renderer it was measured on).
+renderer it was measured on), `perf-scenes.mjs` (every animated scene played in real time, on a real graphics
+card: average and worst frame, stalls, and what was compiled, sent or allocated in the middle of it. It refuses a
+software renderer unless `--no-draw` is given, which leaves the drawing out and times the processor's share alone).
 `tools/archive/` holds the old game's scripts; they are not expected to run against this build.
 
 ## Project map
