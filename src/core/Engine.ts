@@ -206,8 +206,10 @@ export class Engine {
   private contextLost = false;
   /** The governor has decided a step: it is taken before the next frame is worked out, not after this one is drawn (the loop). */
   private stepNext = false;
-  /** The canvas was given a new size, which empties it: the next pass of the loop draws, under a cap or an open panel too. */
+  /** The canvas was given a new size, which empties it, or a warm-up has drawn on it (drawEverythingOnce): the next pass of the loop draws, under a cap or an open panel too. */
   private emptied = false;
+  /** The scene on screen has not had its first frame, which is what puts everything in it where it belongs. */
+  private unplayed = false;
   /** The start-up check is drawing frames of its own (medianFrameMs): the loop stands still. Apart from `paused`, which is a panel's or the arcade's word alone. */
   private measuring = false;
   /** Set when the runtime governor stepped the tier down mid-play. Mid-play it leaves shadows as
@@ -942,6 +944,7 @@ export class Engine {
       if (!loading && !UIManager.isCovered()) scene.update(0, motion.gameTime);
       if (scene.releasesLevelCaches) this.releaseLevelCaches();
       this.playingSince = performance.now();
+      this.unplayed = true;
       this.onQuickLights = litMaterials(scene.scene).some(hasQuickLights);
       void this.tend();
     } finally {
@@ -1003,6 +1006,7 @@ export class Engine {
     });
     try {
       this.postFx.render();
+      this.emptied = true;
     } finally {
       for (const o of culled) o.frustumCulled = true;
       for (const { o, castShadow } of hidden) {
@@ -1253,6 +1257,7 @@ export class Engine {
       const dt = motion.tick(realDt, still);
       if (!still && this.current) {
         this.current.update(dt, motion.gameTime);
+        this.unplayed = false;
         // Nothing of the scene shows under a full cover (the scan-line wipe or the loading screen), so
         // it isn't drawn. At the intro's handover the finished intro kept the GPU of an Intel UHD
         // laptop busy behind the cover, and the Wren's first draws waited 21 s on it.
@@ -1263,7 +1268,9 @@ export class Engine {
           if (this.current.governed !== false) this.recordFrameForQuality(realDt * 1000);
         }
       } else if (this.emptied && this.paused && this.current && !this.measuring && !this.changingOver && !this.contextLost && !UIManager.isCovered()) {
-        // The frame that stands still behind an open panel, in the new size.
+        // The frame that stands still behind an open panel: in the new size, or the first of a scene that has come on under it.
+        if (this.unplayed) this.current.update(0, motion.gameTime);
+        this.unplayed = false;
         this.postFx.render();
         this.emptied = false;
       }
