@@ -49,8 +49,8 @@ import type { EndingLook } from './outro/looks';
  * has now walked the length of is the one they saw before New Game. It is lit by its own shader, in the
  * title's colours, so this scene has no lights: its lamps, its engines and how dark it lies are set
  * through its uniforms, by ending. The beacons on its two blade towers are the opening's too
- * (galaxy/shipBeacons.ts). GameFlow prepares the scene while the player is on the bridge, so the cut
- * to it has no loading pause.
+ * (galaxy/shipBeacons.ts). GameFlow prepares the scene while the player works on the Bridge's lock, so
+ * the cut to it has no loading pause.
  */
 
 /** The hull is built 12 long; the shot is composed round a ship of about 9. */

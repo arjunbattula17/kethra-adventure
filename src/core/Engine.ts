@@ -27,8 +27,8 @@ export interface PrepareOptions {
 /** A scene's name on the performance timeline ("ShipInteriorScene:init"). */
 const kindOf = (scene: GameScene) => (scene as { kind?: string }).kind ?? 'scene';
 
-// Per-tier renderer settings. shadowMap.enabled and pixelRatio are both free to toggle at
-// runtime (no GL context loss, no re-construction) — only the WebGLRenderer's own creation-time
+// Per-tier renderer settings. Both can change at runtime (no GL context loss, no re-construction),
+// shadows once the programs are there for it (Engine.refit) — only the WebGLRenderer's own creation-time
 // flags (antialias, powerPreference) can't be changed after the fact, so those stay fixed.
 const TIERS: Record<QualityTier, { pixelRatio: number; shadows: boolean }> = {
   high: { pixelRatio: 2, shadows: true },
@@ -212,7 +212,7 @@ export class Engine {
   private measuring = false;
   /** Set when the runtime governor stepped the tier down mid-play. Mid-play it leaves shadows as
    * they were (toggling them recompiles every shader, a multi-second freeze), so the full preset for
-   * the new tier is applied at the next scene change, behind the cover. */
+   * the new tier is applied at the next scene change, behind the cover, or aboard while a panel is up (refit). */
   private fullPresetPending = false;
   private toldAboutDowngrade = false;
   /** A step down has been decided on, in a cutscene, and waits for it to end (recordFrameForQuality). */

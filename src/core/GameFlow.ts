@@ -102,10 +102,10 @@ export class GameFlow {
   state: FlowState = 'boot';
   private busy = false;
 
-  /** The flight to Kethra, preparing itself while the player is on the way to its seat. */
+  /** The flight to Kethra, preparing itself while the player works on the lock of its door. */
   private flightPrep: Promise<BackgroundPrep<ApproachScene>> | null = null;
 
-  /** The last shot, preparing itself while the player is in the pilot room. */
+  /** The last shot, preparing itself while the player works on the Bridge's lock. */
   private outroPrep: Promise<BackgroundPrep<WakeOutroScene>> | null = null;
 
   /** The idle timer behind the secret ending. ?idle=10 in the address starts it at ten seconds. */
