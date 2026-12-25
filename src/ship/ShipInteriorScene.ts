@@ -379,10 +379,15 @@ export class ShipInteriorScene implements GameScene {
 
   /** Draws every zone, whatever is in view: for the tools that photograph the ship from outside it. */
   showAll = false;
-  /** The Watch Room in place wherever the player is: it alone has lights that cast shadows (Engine.setScene). */
+  /** The Watch Room in place, all of it, wherever the player is and looks: it alone has lights that cast shadows (Engine.paintShadows). */
   showCasters(on: boolean): void {
-    if (on) this.cabin.visible = true;
-    else this.cullBySight();
+    if (!on) {
+      this.cullBySight();
+      return;
+    }
+    this.cabin.visible = true;
+    // On Performance most of the room is in meshes that hold only the parts in view.
+    this.lowMerge?.update(null, _eye, 0, _view);
   }
 
   /** Where the camera was, and how wide it saw, when what is in sight was last worked out. */
