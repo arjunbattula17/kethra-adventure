@@ -121,11 +121,18 @@ export function openRig(seconds: number, level = 1): CinemaRig | null {
   send.connect(theHall(c, bus));
   const open = { c, gains: [master.gain, send.gain] };
   playing.add(open);
-  window.setTimeout(() => {
+  const end = c.currentTime + seconds + 0.5;
+  const over = () => {
+    const left = end - c.currentTime;
+    if (left > 0) {
+      window.setTimeout(over, Math.max(0.1, left) * 1000);
+      return;
+    }
     playing.delete(open);
     master.disconnect();
     send.disconnect();
-  }, (seconds + 0.5) * 1000);
+  };
+  window.setTimeout(over, (seconds + 0.5) * 1000);
 
   /** Out through its place in the stereo field, and some of it to the hall. */
   const route = (from: AudioNode, t0: number, end: number, pan = 0, panTo = pan, wet = 0) => {
