@@ -77,6 +77,22 @@ const FRAGMENT = /* glsl */ `
     float dither = cDither(gl_FragCoord.xy);
     vec2 uv = vUv;
 
+    // The lids: x is how far they are open (1 clear of the frame), y how soft their edge is. The upper
+    // comes down further than the lower comes up, and both are curved, as an eye's are.
+    float lid = 1.0;
+    if (uLids.x < 1.0) {
+      vec2 q = (vUv * 2.0 - 1.0) * vec2(min(uAspect, 2.0) * 0.56, 1.0);
+      float bow = 1.0 - q.x * q.x * 0.42;
+      float upper = mix(-0.32, 1.75, uLids.x) * mix(1.0, bow, 0.75) - q.y;
+      float lower = q.y - mix(-0.3, -1.6, uLids.x) * mix(1.0, bow, 0.75);
+      lid = smoothstep(0.0, uLids.y, upper) * smoothstep(0.0, uLids.y, lower);
+      // Behind them there is only the dither (the last lines, for a colour of nothing).
+      if (lid <= 0.0) {
+        gl_FragColor = vec4(vec3(max((dither - 0.5) / 255.0 * 0.004, 0.0)), 1.0);
+        return;
+      }
+    }
+
     // The shock ring: the picture bends as it passes.
     if (uShock.w != 0.0) {
       vec2 d = (vUv - uShock.xy) * wide;
@@ -111,29 +127,32 @@ const FRAGMENT = /* glsl */ `
     if (uZoom > 0.0 || uRays > 0.0) {
       float n = float(uSteps);
       vec2 toward = uCentre - uv;
-      vec3 smear = vec3(0.0);
-      vec3 shafts = vec3(0.0);
-      float weight = 1.0;
-      float total = 0.0;
-      for (int i = 0; i < uSteps; i++) {
-        float k = (float(i) + dither) / n;
-        if (uZoom > 0.0) smear += scene(uv + toward * k * uZoom);
-        if (uRays > 0.0) {
-          vec2 at = uv + toward * k * uRayReach;
+      float away = length(toward * wide);
+      if (uZoom > 0.0) {
+        vec3 smear = vec3(0.0);
+        for (int i = 0; i < uSteps; i++) smear += scene(uv + toward * (float(i) + dither) / n * uZoom);
+        // Sharp where the eye is going, streaming at the edges.
+        float edge = smoothstep(0.05, 0.6, away);
+        col = mix(col, smear / n, edge);
+      }
+      if (uRays > 0.0) {
+        // What a step adds falls off with its distance from the light, and further than this from it is under a
+        // hundred-thousandth: from most of the picture the first steps are, and are not taken.
+        float reach = sqrt(12.0 / uRayTight);
+        int first = max(int(floor((1.0 - reach / max(away, 1e-3)) / uRayReach * n - dither)), 0);
+        vec3 shafts = vec3(0.0);
+        float weight = pow(0.93, float(first));
+        for (int i = first; i < uSteps; i++) {
+          vec2 at = uv + toward * (float(i) + dither) / n * uRayReach;
           vec2 near = (at - uCentre) * wide;
           // The light's own, and what is lit round it: another lamp in the picture throws none.
           vec3 s = min(max(scene(at) - uRayFloor, 0.0), vec3(1.5)) * exp(-dot(near, near) * uRayTight);
           shafts += s * weight;
-          total += weight;
           weight *= 0.93;
         }
+        // Over the weight of all the steps, those not taken included.
+        col += shafts * 0.07 / (1.0 - pow(0.93, n)) * uRayTint * uRays;
       }
-      if (uZoom > 0.0) {
-        // Sharp where the eye is going, streaming at the edges.
-        float edge = smoothstep(0.05, 0.6, length(toward * wide));
-        col = mix(col, smear / n, edge);
-      }
-      if (uRays > 0.0) col += shafts / max(total, 1e-3) * uRayTint * uRays;
     }
 
     // Light from the point itself.
@@ -143,18 +162,10 @@ const FRAGMENT = /* glsl */ `
 
     col *= uTint;
 
-    // The lids: x is how far they are open (1 clear of the frame), y how soft their edge is. The upper
-    // comes down further than the lower comes up, and both are curved, as an eye's are.
     if (uLids.x < 1.0) {
-      vec2 q = (vUv * 2.0 - 1.0) * vec2(min(uAspect, 2.0) * 0.56, 1.0);
-      float open = uLids.x;
-      float bow = 1.0 - q.x * q.x * 0.42;
-      float upper = mix(-0.32, 1.75, open) * mix(1.0, bow, 0.75) - q.y;
-      float lower = q.y - mix(-0.3, -1.6, open) * mix(1.0, bow, 0.75);
-      float lid = smoothstep(0.0, uLids.y, upper) * smoothstep(0.0, uLids.y, lower);
       // Light through the lashes: a warm rim just inside the edge while they are nearly shut.
       col *= lid;
-      col += vec3(0.05, 0.018, 0.012) * lid * (1.0 - lid) * (1.0 - open);
+      col += vec3(0.05, 0.018, 0.012) * lid * (1.0 - lid) * (1.0 - uLids.x);
     }
 
     col *= 1.0 - uFade;
