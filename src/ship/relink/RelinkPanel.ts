@@ -813,7 +813,7 @@ export class RelinkPanel {
     paintJunctionLamps(ctx, g, live);
     for (const wire of BOARD.wires) {
       const isTarget = target !== null && same(target, wire.ends[0]);
-      paintBreaker(ctx, g, wire, this.words.rating[wire.id], { joined: live.on(wire.id), pointed: pointed === wire.id, target: isTarget }, live);
+      paintBreaker(ctx, g, wire, { joined: live.on(wire.id), pointed: pointed === wire.id, target: isTarget }, live);
     }
 
     this.drawTangle(ctx, now);

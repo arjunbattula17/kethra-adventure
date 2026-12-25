@@ -10,7 +10,7 @@ import { mulberry32 } from '../../core/rng';
  * each system's port is where that system is in the ship: the consoles in the Watch Room, the radio
  * in Comms, the door locks at the Flight Bay, the air plant in Life Support, the lights in the
  * Commons. The junction is a steel plate across its two cells on the aft spine, the engineering bus
- * coming up to it from the drive core; the breakers' tags are in their tap cells, and the two burnt
+ * coming up to it from the drive core; the breakers' ports are in their tap cells, and the two burnt
  * cells are scorched. What a joined circuit powers shows on the plan itself (paintShipLive).
  *
  * Every port is the same round connector (port()), at the breaker where a wire starts and at the
@@ -622,7 +622,7 @@ function paintJunction(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): v
 
 /**
  * A system's name on a dark plate along the bottom of its cell, its wire's colour on the plate's
- * edge: the counterpart of a breaker's tag along the top of its tap cell.
+ * edge.
  */
 function paintSystemTag(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, text: string): void {
   const { c } = g;
@@ -867,39 +867,9 @@ export interface BreakerState {
   target: boolean;
 }
 
-/**
- * A breaker in its tap cell: its tag above (number and rating, with its colour on the tag's edge),
- * and its port, the same connector as its system's.
- */
-export function paintBreaker(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, rating: string, state: BreakerState, live: Live): void {
-  const { c } = g;
-  const [x, y] = cellCentre(g, wire.ends[0]);
-  const pad = tilePad(g);
-  const inner = c - 2 * pad;
+/** A breaker in its tap cell: its port, the same connector as its system's. */
+export function paintBreaker(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, state: BreakerState, live: Live): void {
   port(ctx, g, wire, wire.ends[0], state.joined, state.pointed, state.target, live);
-
-  // The tag.
-  const text = `${wire.breaker} ${rating.toUpperCase()}`;
-  const tagH = Math.max(MIN_TEXT + 4, c * 0.2);
-  const tagW = inner - c * 0.06;
-  const tagY = y - c / 2 + pad + c * 0.035;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-  ctx.fillRect(x - tagW / 2, tagY + 1, tagW, tagH + 1);
-  const tag = ctx.createLinearGradient(0, tagY, 0, tagY + tagH);
-  tag.addColorStop(0, '#c9ccc6');
-  tag.addColorStop(1, '#8d918b');
-  ctx.fillStyle = tag;
-  ctx.fillRect(x - tagW / 2, tagY, tagW, tagH);
-  const stripe = Math.max(2, c * 0.035);
-  ctx.fillStyle = wire.color;
-  ctx.fillRect(x - tagW / 2, tagY, stripe, tagH);
-  ctx.fillStyle = '#14171a';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  // The longest tag (CB-2 COMMS) may go a pixel under the stencils' least size to stay on its tag.
-  fitText(ctx, text, c * 0.155, tagW - stripe - 4, c * 0.01, MIN_TEXT - 1);
-  ctx.fillText(text, x + stripe / 2, tagY + tagH / 2 + 0.5);
-  ctx.letterSpacing = '0px';
 }
 
 /** A cable: a dark sheath, the colour, a braid, a highlight; glowing once it is joined. */
