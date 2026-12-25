@@ -873,8 +873,11 @@ export class ApproachScene implements GameScene {
     _at.set(sim.x * CHASE.follow * level + Math.sin(round) * back, sim.y * CHASE.follow * level + lerp(CHASE.up, from.up, part), Math.cos(round) * back);
     // Off to the side it looks at the ship; the nearer to straight behind it, the further up the way ahead.
     _to.set(sim.x * CHASE.lookFollow, sim.y * CHASE.lookFollow + CHASE.lookUp, -CHASE.lookAhead).multiplyScalar((1 - part) ** 3);
-    eye.lerp(_at, part > 0 ? 1 : k);
-    look.lerp(_to, part > 0 ? 1 : k);
+    // Trailing the ship in flight, and exactly in its place in the two shots; from one to the other as Kethra
+    // is reached, so that a ship still sliding across does not throw the view.
+    const held = opening > 0 ? 1 : lerp(k, 1, smooth(range(near, 0, 0.3)));
+    eye.lerp(_at, held);
+    look.lerp(_to, held);
     camera.position.copy(eye);
     camera.up.set(0, 1, 0);
     camera.lookAt(look);

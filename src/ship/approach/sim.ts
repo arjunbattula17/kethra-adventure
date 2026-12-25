@@ -210,7 +210,11 @@ export class ApproachSim {
   /** Advances the game by `dt` seconds with the player's hands as `input`. */
   step(dt: number, input: PilotInput): void {
     this.eventCount = 0;
-    if (this.phase === 'arrived') return;
+    if (this.phase === 'arrived') {
+      // Hands off: what is left of its slide dies away.
+      for (let left = dt; left > 1e-9; left -= STEP) this.slide(Math.min(left, STEP), 0, 0);
+      return;
+    }
     let left = dt;
     while (left > 1e-9) {
       const h = Math.min(left, STEP);
@@ -330,6 +334,12 @@ export class ApproachSim {
       wantX *= cfg.STEER_SPEED / want;
       wantY *= cfg.STEER_SPEED / want;
     }
+    this.slide(dt, wantX, wantY);
+  }
+
+  /** The ship across its lane, its speed going toward the one wanted. */
+  private slide(dt: number, wantX: number, wantY: number): void {
+    const { cfg } = this;
     const k = 1 - Math.exp(-dt / cfg.STEER_RESPONSE);
     this.vx += (wantX - this.vx) * k;
     this.vy += (wantY - this.vy) * k;
@@ -412,7 +422,6 @@ export class ApproachSim {
 
   private arrive(): void {
     this.enter('arrived');
-    this.vx = this.vy = 0;
     for (let i = 0; i < this.gaps.length; i++) this.gaps[i].alive = false;
     this.emit('arrived', 0, 0, 0, 0);
   }
