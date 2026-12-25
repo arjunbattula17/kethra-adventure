@@ -187,6 +187,11 @@ export class GradeGlowPass extends Pass {
     this.setGrade(GRADES.interior);
   }
 
+  /** What the glow is drawn with, for linking it ahead of need (PostProcessing.linkLighter). */
+  get glowMaterials(): THREE.Material[] {
+    return [this.threshold, this.blur];
+  }
+
   setGrade(p: GradeProfile): void {
     const u = this.grade.uniforms;
     u.uExposure.value = p.exposure;

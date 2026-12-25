@@ -366,7 +366,58 @@ export class PostProcessing {
     this.composer.addPass(this.fxaaPass);
   }
 
+  /**
+   * The programs the lower tiers draw with and Quality has no use for, the glow's and FXAA's. The governor may
+   * step down from Quality in the middle of a scene, and the next frame would then wait for all three to be
+   * compiled, on a machine already missing frames. They are linked off the page's thread once a scene is up and
+   * running (render), and drawn once, for the driver's own first-draw work, at the next change of scene, behind its cover.
+   */
+  private lighter: 'asleep' | 'linking' | 'linked' | 'ready' = 'asleep';
+  private framesUp = 0;
+  private static readonly SETTLED_FRAMES = 120;
+
+  private async linkLighter(): Promise<void> {
+    this.lighter = 'linking';
+    const { renderer } = this.composer;
+    const quad = new FullScreenQuad();
+    const { _mesh: mesh } = quad as unknown as { _mesh: THREE.Mesh };
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    for (const { material, target } of this.lighterDraws()) {
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      quad.material = material;
+      const linked = renderer.compileAsync(mesh, camera);
+      renderer.setRenderTarget(before);
+      target?.dispose();
+      await linked;
+    }
+    this.lighter = 'linked';
+  }
+
+  /** One pixel with each, over nothing anyone sees: the first real frame after a change of scene covers it. */
+  private drawLighter(): void {
+    this.lighter = 'ready';
+    const { renderer } = this.composer;
+    const quad = new FullScreenQuad();
+    renderer.setScissor(0, 0, 1, 1);
+    renderer.setScissorTest(true);
+    for (const { material, target } of this.lighterDraws()) {
+      quad.material = material;
+      renderer.setRenderTarget(target);
+      quad.render(renderer);
+      target?.dispose();
+    }
+    renderer.setRenderTarget(null);
+    renderer.setScissorTest(false);
+  }
+
+  /** Each with a target of the kind it draws into, which its program is made for: null is the canvas. */
+  private lighterDraws(): { material: THREE.Material; target: THREE.WebGLRenderTarget | null }[] {
+    return [...this.gradePass.glowMaterials.map((material) => ({ material, target: plainBuffer(1, 1) })), { material: this.fxaaPass.material, target: null }];
+  }
+
   setActive(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+    if (this.lighter === 'linked') this.drawLighter();
     this.renderPass.scene = scene;
     this.renderPass.camera = camera;
     this.aoPass.scene = scene;
@@ -474,6 +525,7 @@ export class PostProcessing {
   private lastCropped = false;
 
   render(): void {
+    if (this.lighter === 'asleep' && this.tier === 'high' && ++this.framesUp > PostProcessing.SETTLED_FRAMES) void this.linkLighter().catch(() => {});
     // Nothing but the ambient occlusion reads the depth, and averaging a multisampled one down is a full-size copy.
     this.composer.renderTarget1.resolveDepthBuffer = this.aoPass.enabled;
     this.lastCropped = this.fitRows();
