@@ -221,7 +221,7 @@ class SettingsPanelImpl {
 
   /** The sound button and its key. */
   setMuted(muted: boolean): void {
-    if (this.settings.muted !== muted) this.change({ muted }, PanelManager.isOpen && PanelManager.activeId === 'settings');
+    if (this.settings.muted !== muted) this.change({ muted });
   }
 
   open(): void {
@@ -304,10 +304,19 @@ class SettingsPanelImpl {
     foot.innerHTML = '<span class="keycap">O</span> or <span class="keycap" style="margin-left:.5em">Esc</span> close';
     panel.appendChild(foot);
 
-    const reopen = PanelManager.isOpen && PanelManager.activeId === 'settings';
-    if (reopen) PanelManager.setContent(panel);
-    else PanelManager.open(panel, undefined, undefined, 'settings');
-    (panel.querySelector('button, input') as HTMLElement | null)?.focus({ preventScroll: true });
+    const controls = (p: ParentNode) => [...p.querySelectorAll<HTMLElement>('button, input')];
+    if (PanelManager.isOpen && PanelManager.activeId === 'settings') {
+      // Drawn again for a choice made in it: it stays scrolled where it was, with the focus on that choice.
+      const before = document.getElementById('settings-panel')!;
+      const scrolled = before.scrollTop;
+      const at = controls(before).indexOf(document.activeElement as HTMLElement);
+      PanelManager.setContent(panel);
+      panel.scrollTop = scrolled;
+      if (at >= 0) controls(panel)[at].focus();
+    } else {
+      PanelManager.open(panel, undefined, undefined, 'settings');
+      controls(panel)[0].focus({ preventScroll: true });
+    }
   }
 
   private tierName(): string {
