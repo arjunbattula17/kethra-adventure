@@ -6,6 +6,26 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The animations run smoothly, and a hunt for bugs (2026-12-25)
+
+Details: DECISIONS D-63. On `master`. Numbers: `docs/PERF_LOG.md`, 2026-12-25.
+- **What changed for a player:** the freezes in the scenes that play by themselves are gone or far shorter, most of all in the
+  opening, whose camera used to stop dead at five seconds on a slower machine. Menus, keys and jumps can no longer break a scene, the browser's Back
+  button works, and Settings does what it says and goes on doing it.
+- **What did not change:** how any of it looks or plays, how long it is, the story, the saves. No animation was removed, shortened or
+  simplified. Pictures of the old build and the new one were compared at the same moments.
+- **Why:** the owner asked for it: "My game lags badly, mostly during animations, and it has bugs."
+- **What the lag was:** hardly ever the animation itself. It was other work being done under it: the whole ship was built while the opening
+  played, lighting programs were compiled as the player woke, and a scene was taken down in the same frame as the next was put up. That work now goes
+  between the frames in small pieces, or waits for a moment when nothing moves.
+- **Not known yet:** the frame rate on a real graphics card. There was none to measure on.
+- **How to check it:** on a machine with a graphics card, `npx vite preview --port 4180 --strictPort` and `node tools/perf-scenes.mjs`. After a change to a
+  scene, a menu or a control, `node tools/test-interruptions.mjs` (nothing is drawn, so it runs anywhere).
+- **Rubric line:** technical skill (measured before and after, one cause at a time), polish (fewer stalls in the scenes, and none of the stuck states we found).
+- **To a judge, in two sentences:** "We recorded every animated scene, found that the stutter came from loading work landing in the middle of
+  them, and moved that work to where nobody can see it, without touching the animations. Then we set out to break the game the way an impatient player would,
+  and what we found and fixed is now a test."
+
 ## Every cutscene, brought up to the black hole (2026-12-24)
 
 Details: DECISIONS D-62. On `master`. Pictures, before and after: `docs/screens/cutscenes/`.

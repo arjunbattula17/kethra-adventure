@@ -2635,3 +2635,113 @@ none here.
   right; ORION's caption can stay up over the start of the next scene; in the reduced-motion wake, a skip in the
   middle of a cross-fade can leave the player facing the wrong way.
 - **To undo:** `git revert` the commits that name D-62, newest first. `330a741` is `master` as it was before them.
+
+
+### D-63 · FIX · The animations run smoothly, and end as they should — *Done 2026-12-25 on `master`, at the owner's word; reversible*
+
+The owner asked for it: "My game lags badly, mostly during animations, and it has bugs. Make it run smoothly and fix
+the bugs without changing how it looks or plays." Nothing was to be taken out, shortened or simplified for speed.
+
+**What was wrong.** Nine read-only audits of the code and a recorder that plays every animated scene in real time
+(`tools/perf-scenes.mjs`) agreed on the causes. None of them was the animations' own work on the processor: that is
+half a millisecond a frame outside, and two aboard. It was everything else that was made to happen under them.
+
+| Under which animation | What happened | What happens now |
+|---|---|---|
+| The opening | The whole ship was built on the page's thread, in about 57 lumps, each of them a freeze | The same ship in pieces of a few milliseconds, between the frames; large textures go to the card in strips |
+| The opening, on a slower machine | Its clock waited at 5 s for that build, so the camera stopped dead for up to 3 s | It plays from the first frame to the last |
+| Waking on the deck | 44 lighting programs were compiled in the middle of it, and on Performance the scene was held at 30 frames a second while they were | They wait until Relink (or any panel) is open, when nothing of the ship is drawn |
+| The cut out through the canopy | In one frame the ship was taken down, the canvas made again and the last shot drawn twice | The cut does nothing but cut; the ship goes over the next four seconds |
+| Everything on Quality | Every effect after the scene was drawn into a buffer four samples deep, and averaged down again behind it | Only the scene is; the effects take turns with two plain buffers |
+| Every scene with bars | A quarter of the picture was drawn behind the black bars | It is left out while they are in place |
+| A machine that was struggling | A step down in quality emptied the frame just drawn: a blank flicker, at the worst moment | It is taken before the next frame is worked out |
+| The flight's landing, and the strike | The next scene was made ready as a door opened, and in the middle of the strike | Behind the lock's own panel, or a minute before it can be needed |
+| Walking into a room for the first time | Its geometry went to the card at that moment, up to 10.7 MB in one frame on Quality | It went with the ship, behind the loading cover |
+| The Relink board | Every wire painted again in full, blur and all, on every frame | Only what moves by itself |
+| The scan-line wipe, the flight's display, the objective strip, the screen-edge arrow | Laid out and painted by the page on every frame | Moved or faded as layers, which the browser does by itself |
+| Every scene aboard | Thousands of hidden things given a place, lights that reach nothing worked out at every pixel, 270 KB of garbage a frame in the engine rooms | None of it: about 66 KB a frame there |
+
+**How each was judged.** Measured, one thing changed, measured again, kept only if it paid (`docs/PERF_LOG.md`,
+2026-12-25). Two builds were compared at the same moments on a clock of the tools' own, and the ship as it stands
+when it is built was compared mesh by mesh and texture by texture.
+
+**The bugs.** `tools/test-interruptions.mjs` plays them as a player would meet them; its checks failed on the build before the fix.
+Some are older than this work; some were made by it and found by the hunt that followed it.
+
+- **A menu over a cutscene.** Settings over the opening: Enter and Space went to the skip behind it, its sounds ran on while the
+  picture stood still, and clicks in it were silent or came all at once on closing. A menu opened as a scene comes on showed the
+  loading picture behind it.
+- **Stuck keys.** A key let go of behind a coach mark or the arcade's pause stayed down: the player walked off by themselves.
+  Space pressed just before landing outlived a cutscene. Enter held on Levels started a level over the save.
+- **The body.** E at a power box, a seat or the arcade in mid-jump, or crouched: the view dropped up to a metre in one frame, or
+  the jump was finished on getting up. Changing Reduced motion while sitting froze the player. Skipping the reduced-motion wake in the
+  middle of a cross-fade left them facing the wrong way.
+- **Animations that ended wrong.** The opening's camera stopped at 5 s. Kethra came up with a jump of the view and a dead stop. The deflector
+  banks snapped into place half-way. A door's lamp stayed red once it was open. ORION's line was lost under a menu.
+- **Another window in front** counted as the player sitting still: the secret ending, and the save deleted.
+- **Blank or black pictures.** An empty frame at each automatic step of quality and at a resize; a black hold with no loading bar
+  after the strike; a black page if the game's file did not arrive, or on the browser's Back button after New game or a level.
+- **Settings that did not hold.** The automatic quality overrode one picked by hand; a hand-picked one did not lift the 30-frame
+  cap; shadows did not really go off, and came back without most of the Watch Room; a glow switched off came back; the
+  panel jumped to its top after a choice low down in it.
+- **The graphics reset** (a driver update, a laptop changing cards) during the opening: the ship was played without its reflected light,
+  or was never made ready at all.
+- **Sound.** Notes saved up in a hidden tab, or before the first click, all sounded at once. A cutscene's sounds were cut off by a long look at
+  Settings. New game over a save went on sounding behind another tab. N did nothing while a slider had the focus.
+- **The title.** Enter did nothing after Settings was opened and closed; in a very low window the name was squashed flat and the last button cut off.
+
+Others were made by this work itself, and found and put right before it was pushed: over a minute of loading bar after Performance was chosen in the
+flight; clicks that came all at once; a cutscene's sounds cut off; two single black frames at the cut to the last shot; no shadows after Quality was chosen
+over the opening; a glow switched off that came back; pictures left in a corner of their old room on the card; a ship that did not come back whole from
+Performance; and a wipe that blacked out the wrong half where Chrome has no graphics card.
+
+**Decisions to check.**
+- **The opening no longer waits for the ship.** It held at five seconds until the ship was built. Now it plays, and if the ship is still
+  not ready when it ends, the usual loading screen says so. With the processor slowed to a
+  quarter, that was 5.5 s of loading screen here (none at full or half speed); before, the camera stood still in the middle and the scene ran 7 s long.
+  The wait for the game is about the same.
+- **Aboard, the first minutes are drawn with the quick lighting programs** until the first panel opens (Relink, or any menu). They draw the
+  same picture (checked: 0 of 255), and cost 6 to 16% more a frame (`docs/PERF_LOG.md`, 2026-09-27).
+- **Waking on Performance is no longer held at a steady 30.** The hold was there to hide the compiling, which has gone from it. A weak
+  laptop now shows what it can: worth a look on one.
+- **A step down in quality waits for a cutscene to end,** unless the frames are dreadful (50 ms). It used to change in the shot.
+- **A lower quality reaches the ship itself** at the next panel: fewer lights, no shadows, merged meshes, as a ship built at that quality has.
+  Before, it kept the higher one's until the end of the run. Chosen higher again, it gets them all back; the parts kept for that take about 73 MB of
+  ordinary memory while the ship is drawn the simpler way.
+- **On Quality the contact shadows are not the same to the last bit:** at most 16 of 255 on a pixel, 0.19 on average, which is less than two launches
+  of the game before differ by. Everything else in the picture was held to 1 or 2 of 255.
+- **Performance with Shadows switched on by hand** gains the shadows that were missing on the aft deck.
+- **Two checks were restated**, not relaxed: `test-approach` asks that the slide dies away within a second of Kethra, not at once; `test-ship` and
+  `test-opening-skip` no longer ask the opening to wait for the ship.
+
+**Tests.**
+Production build, this sandbox. Every draw call was left out, but for the suites that look at the picture.
+
+| Check | Result |
+|---|---|
+| The rules in Node: `test-relink`, `test-bypass`, `test-approach`, `test-endings`, `test-engine`, `test-arcade-rules`, `test-hidden`, `test-orion`, `test-guide-trail` | all 789 pass |
+| `test-interruptions`, new: every bug above, as a player meets it | all 75 pass |
+| `test-wake-flow`: the whole story with real key presses, title to end card | 108 pass; one fails, see below |
+| `test-ship`, `test-resilience`, with drawing on | all 56 pass |
+| `test-title`, `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade`, `test-guide-flow`, `collision-check`, `smoke`, `test-orion-flow` (nine sections), `budget-scan low` | all pass |
+| `test-approach-flow` | all 101 checks pass with drawing on. With it left out five fail, on the build before this work too: the test reads the page before the game's next frame |
+| `test-aft-check`, `test-opening-skip`, `stress_tests/run.mjs` | every check passes but the one below |
+
+The one that fails in four of them is "no console error or warning": it lists the software renderer's own two messages (`KHR_parallel_shader_compile` not
+supported, and a stall on ReadPixels), as it did before this work. The game adds none of its own.
+
+**Remaining.**
+- **No frame rate has been measured.** There was no graphics card. Sixty frames a second on the target laptop is what this is for, and is not shown yet. To show it:
+  1. In Chrome, open `chrome://gpu`. "WebGL" must say "Hardware accelerated", and the renderer must be the laptop's own card, not SwiftShader.
+  2. `npm run build`, then `npx vite preview --port 4180 --strictPort`, and leave that running. Plug the laptop in and close everything else.
+  3. In a second terminal, `node tools/perf-scenes.mjs` (every scene; about eight minutes). `--tier=low`, `--tier=medium` or `--tier=high` picks the quality, and
+     `node tools/perf-scenes.mjs intro wake` runs two scenes only.
+  4. For the scene that is worst: open the game in Chrome, F12, Performance, press record just before the scene, stop just after, and save the profile (the arrow pointing down).
+- On Performance in the opening's handover, and wherever a weak card is the limit, only a real one can say what is left. Two things that would help and were not done, since
+  they change the picture: a limit on the picture's size on dense screens (slightly softer), and the flight at 85% resolution on machines that cannot hold it.
+- The largest picture still sent in the middle of a scene is the status column as the lights return.
+- From one exact spot in the Survey doorway on Quality, looking square down the room, the sky shows through a wall joint. It takes standing within a ten-millionth
+  of a metre of it.
+- *Seen on the way and left alone:* the strike's parting colours are never drawn, because the dying blur takes their place; the helm's screens wake from right to left;
+  the title's words at the top right run under the sound button in a window narrower than 1920.
+- **To undo:** `git revert` the commits after `d4e97ce` up to the one that adds this entry, newest first. `d4e97ce` is `master` as it was before them.

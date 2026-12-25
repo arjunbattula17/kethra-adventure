@@ -4,6 +4,88 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-25 · Every animated scene, before and after (DECISIONS D-63)
+
+`tools/perf-scenes.mjs --no-draw`, production builds, one scene at a time on a machine doing nothing else: `c52f652` before, `master` after.
+**These are not frame rates.** There is no graphics card in this sandbox, so every draw call is left out, and what is timed is the
+processor's share: the game's own work, three.js, shader programs asked for, pictures sent. 16.7 ms is a frame that was on time. What a real card adds is
+not measured. Each scene was played once; a single late frame with no work of the game's in it comes and goes from run to run on both builds.
+
+Quality, the processor at a quarter of its speed:
+
+| Scene | Average, before | after | Worst, before | after | Frames over 50 ms | Programs compiled in it |
+|---|---|---|---|---|---|---|
+| Title | 16.8 ms | 16.7 ms | 50 ms | 33 ms | 0 → 0 | 7 → 4 |
+| New game's black hole | 16.9 ms | 16.7 ms | 83 ms | 33 ms | 1 → 0 | 1 → 3 |
+| Cold Start, the opening | 28.2 ms | 20.5 ms | 650 ms | 217 ms | 40 → 21 | 74 → 77 |
+| Waking on the deck | 24.7 ms | 25.0 ms | 83 ms | 50 ms | 5 → 0 | 44 → 3 |
+| Every light returning | 22.0 ms | 17.3 ms | 100 ms | 83 ms | 3 → 2 | 44 → 3 |
+| Taking a seat | 19.8 ms | 16.7 ms | 67 ms | 17 ms | 1 → 0 | 4 → 3 |
+| Setting off | 16.7 ms | 16.7 ms | 17 ms | 17 ms | 0 → 0 | 0 → 0 |
+| The flight, its first 24 s | 16.7 ms | 16.7 ms | 50 ms | 67 ms | 0 → 1 | 0 → 0 |
+| Reaching Kethra | 16.7 ms | 16.7 ms | 17 ms | 17 ms | 0 → 0 | 0 → 0 |
+| Back aboard | 19.5 ms | 16.7 ms | 50 ms | 17 ms | 0 → 0 | 23 → 3 |
+| The helm and out through the glass | 16.7 ms | 16.7 ms | 17 ms | 33 ms | 0 → 0 | 0 → 0 |
+| Smooth Ride | 17.2 ms | 16.7 ms | 283 ms | 17 ms | 1 → 0 | 0 → 0 |
+| Rough Trip | 16.7 ms | 16.8 ms | 33 ms | 50 ms | 0 → 0 | 0 → 0 |
+| No Hints Left | 17.9 ms | 16.8 ms | 567 ms | 83 ms | 1 → 1 | 0 → 0 |
+| Stranded | 24.7 ms | 17.0 ms | 267 ms | 150 ms | 1 → 1 | 0 → 0 |
+| The asteroid strike | 37.4 ms | 16.7 ms | 117 ms | 33 ms | 10 → 0 | 46 → 0 |
+| Looking round aboard | 41.2 ms | 24.0 ms | 167 ms | 133 ms | 12 → 1 | 44 → 22 |
+
+Performance, the processor at a quarter of its speed:
+
+| Scene | Average, before | after | Worst, before | after | Frames over 50 ms | Programs compiled in it |
+|---|---|---|---|---|---|---|
+| Title | 16.8 ms | 16.7 ms | 50 ms | 33 ms | 0 → 0 | 7 → 1 |
+| New game's black hole | 16.9 ms | 16.7 ms | 83 ms | 17 ms | 1 → 0 | 1 → 1 |
+| Cold Start, the opening | 29.4 ms | 20.4 ms | 1200 ms | 183 ms | 42 → 22 | 74 → 74 |
+| Waking on the deck | 19.2 ms | 18.0 ms | 67 ms | 50 ms | 2 → 0 | 44 → 0 |
+| Every light returning | 19.0 ms | 16.9 ms | 50 ms | 50 ms | 0 → 0 | 44 → 0 |
+| Taking a seat | 16.8 ms | 16.7 ms | 33 ms | 17 ms | 0 → 0 | 3 → 0 |
+| Setting off | 16.7 ms | 16.7 ms | 17 ms | 17 ms | 0 → 0 | 0 → 0 |
+| The flight, its first 24 s | 16.7 ms | 16.7 ms | 83 ms | 67 ms | 1 → 1 | 0 → 0 |
+| Reaching Kethra | 16.7 ms | 16.7 ms | 17 ms | 17 ms | 0 → 0 | 0 → 0 |
+| Back aboard | 16.7 ms | 16.7 ms | 17 ms | 17 ms | 0 → 0 | 25 → 0 |
+| The helm and out through the glass | 16.9 ms | 16.7 ms | 33 ms | 33 ms | 0 → 0 | 0 → 0 |
+| Smooth Ride | 16.9 ms | 16.7 ms | 150 ms | 17 ms | 1 → 0 | 0 → 0 |
+| Rough Trip | 17.0 ms | 16.7 ms | 167 ms | 17 ms | 1 → 0 | 0 → 0 |
+| No Hints Left | 16.7 ms | 16.7 ms | 17 ms | 17 ms | 0 → 0 | 0 → 0 |
+| Stranded | 20.7 ms | 16.7 ms | 167 ms | 33 ms | 1 → 0 | 0 → 0 |
+| The asteroid strike | 22.1 ms | 16.8 ms | 67 ms | 33 ms | 1 → 0 | 46 → 0 |
+| Looking round aboard | 33.5 ms | 19.6 ms | 183 ms | 133 ms | 8 → 1 | 63 → 19 |
+
+Quality at full speed: every scene averages 16.7 or 16.8 ms on both builds, but for the opening: 7 frames over 50 ms, the worst 150, and now none.
+
+The strike is timed as it comes in play, with the last shot made ready in the minute before it; before, it was made during the strike. The
+opening's numbers stop at its end, before the cover comes down over the change of scene.
+
+What did it, dearest first. Counted, not timed, where it says so:
+
+| Change | Before | After |
+|---|---|---|
+| The ship built in steps behind the opening (Quality, a quarter of the speed): page held for | 6,716 ms in all | 748 ms |
+| Large textures sent in strips: all of the ship's pictures | 1.34 s | 0.71 s |
+| The full lighting programs wait for a panel: programs compiled while waking | 44 | 0 to 3 |
+| The last shot made ready before the strike: programs compiled in it | 46 | 0 |
+| The cut out through the canopy: the page's work in that frame | 29 to 139 ms | 17 to 19 ms |
+| Only the scene is multisampled on Quality: full-size resolves a frame (counted) | 3 to 6 | 1 |
+| The same: graphics memory of the picture's buffers | 120 bytes a pixel | 68 to 76 |
+| Rows behind the cutscene bars left out on Performance, 1366x768 (counted) | 768 | 640 |
+| Light-shaft steps a pixel in the opening, Quality (counted) | 32 | 16 on average |
+| Every room drawn once behind the loading cover: geometry sent on first sight of the rooms, Quality | 59.5 MB | 0 |
+| The Relink board with four wires joined | 4.8 ms a frame | 0.4 ms |
+| The engines' sounds made by a worker: the page held for | 61 ms | 4 ms |
+| Things out of sight not placed again: matrix products a frame aboard | 2,776 | 214 to 476 |
+| Loose things and steam in the engine rooms: garbage a frame | 272 KB | 66 KB |
+| The scan-line wipe moved by transform: layouts in one wipe | 19 to 24 | 0 |
+| The black hole's echo made while the title waits: worst frame at the click, a quarter of the speed | 100 ms | 17 to 33 ms |
+
+Tried and undone, because it did not pay: a disc for the star's glare in place of a square; fewer programs in flight during the opening; compiling the sky
+beyond the canopy ahead; the minimap's arrays kept from frame to frame.
+
+**Not measured:** any frame rate. `node tools/perf-scenes.mjs` measures it on a machine with a graphics card; D-63 has the steps.
+
 ## 2026-12-24 · What the cutscenes cost to draw, beside the black hole (DECISIONS D-62)
 
 Counted and timed in a cloud container with no graphics card, on Chrome's software renderer (SwiftShader), at
