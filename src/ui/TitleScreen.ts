@@ -264,6 +264,11 @@ export const TitleScreen = {
         e.preventDefault();
         const enabled = buttons.filter((b) => !b.disabled);
         (e.code === 'Home' ? enabled[0] : enabled[enabled.length - 1])?.focus({ preventScroll: true });
+      } else if ((e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') && document.activeElement === document.body) {
+        // A click on the sky, or a panel opened with its key, takes the browser's focus off the menu and
+        // leaves nothing for the browser to press: the lit button is still the one picked.
+        e.preventDefault();
+        selected?.click();
       }
     });
   },
