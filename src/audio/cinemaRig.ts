@@ -100,7 +100,7 @@ export function hushCinema(seconds = 0.18): void {
 
 /** Opens a rig for an event `seconds` long, its hall's tail included; null while there is no sound. */
 export function openRig(seconds: number, level = 1): CinemaRig | null {
-  const out = AudioSystem.effectsOutput();
+  const out = AudioSystem.eventOutput();
   if (!out) return null;
   const { ctx: c, bus } = out;
   const { white, brown } = buffers(c);

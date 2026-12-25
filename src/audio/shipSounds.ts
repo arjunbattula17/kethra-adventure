@@ -48,7 +48,7 @@ interface BurstOpts {
 
 /** A burst of filtered noise with a fast attack and an exponential tail. */
 function burst(seconds: number, opts: BurstOpts): void {
-  const out = AudioSystem.effectsOutput();
+  const out = AudioSystem.eventOutput();
   if (!out) return;
   const { ctx, bus } = out;
   const t0 = ctx.currentTime + (opts.at ?? 0);
@@ -72,7 +72,7 @@ function burst(seconds: number, opts: BurstOpts): void {
 
 /** A tone that slides from one pitch to another. */
 function sweep(from: number, to: number, seconds: number, type: OscillatorType, vol: number, at = 0): void {
-  const out = AudioSystem.effectsOutput();
+  const out = AudioSystem.eventOutput();
   if (!out) return;
   const { ctx, bus } = out;
   const t0 = ctx.currentTime + at;
@@ -96,7 +96,7 @@ function sweep(from: number, to: number, seconds: number, type: OscillatorType, 
  * right (1).
  */
 function breath(at: number, seconds: number, freq: number, to: number, vol: number, q = 0.8, side = 0): void {
-  const out = AudioSystem.effectsOutput();
+  const out = AudioSystem.eventOutput();
   if (!out) return;
   const { ctx, bus } = out;
   const t0 = ctx.currentTime + at;

@@ -92,10 +92,7 @@ function unlockOnGesture(): void {
  * in a hidden tab: asked for there, they would all start together when the sound comes on.
  */
 function toneOutput(): { ctx: AudioContext; bus: GainNode } | null {
-  if (!held) {
-    const out = AudioSystem.effectsOutput();
-    return unlocked || out?.ctx.state === 'running' ? out : null;
-  }
+  if (!held) return AudioSystem.eventOutput();
   if (document.hidden) return null;
   if (!overScene) {
     const c = newContext();
@@ -276,6 +273,11 @@ export const AudioSystem = {
   effectsOutput(): { ctx: AudioContext; bus: GainNode } | null {
     const c = getCtx();
     return c && sfxBus ? { ctx: c, bus: sfxBus } : null;
+  },
+
+  eventOutput(): { ctx: AudioContext; bus: GainNode } | null {
+    const out = AudioSystem.effectsOutput();
+    return unlocked || out?.ctx.state === 'running' ? out : null;
   },
 
   playTone(freq: number, duration: number, type: OscillatorType = 'sine', volume = 0.15): void {
