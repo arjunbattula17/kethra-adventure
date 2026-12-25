@@ -222,8 +222,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* The optional second line: quieter, and absent when there's nothing optional to say. */
 #objective-note { margin-top: 4px; font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
 #objective-note:empty { display: none; }
-#objective-tracker.updated { animation: objective-updated 1.6s var(--ease-decelerate); }
-@keyframes objective-updated { 0%, 40% { --edge: var(--accent); } 100% { --edge: var(--line); } }
+/* A new objective: an amber edge over its own (the chamfered plate below) that fades, by opacity alone. */
+#objective-tracker.updated { position: relative; }
+#objective-tracker.updated::after { content: ''; position: absolute; inset: 0; --edge: var(--accent); opacity: 0; pointer-events: none; animation: objective-updated 1.6s var(--ease-decelerate); }
+@keyframes objective-updated { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
 
 /* The meter under the objective (the Anchorage's frost clock). */
 .hud-meter {
@@ -1313,7 +1315,7 @@ body:has(.panel-overlay.visible .relink-panel) #cinematic-caption, body:has(.pan
    ============================================================================================= */
 :root { --chamfer: 12px; --chamfer-sm: 6px; }
 @property --edge { syntax: '<color>'; inherits: false; initial-value: rgba(93, 102, 111, 0.45); }
-.panel, .hud-frame, .toast, .chapter-card, .look-prompt-inner, #interact-prompt, .map-panel, .tut-card, .canopy-panel,
+.panel, .hud-frame, #objective-tracker::after, .toast, .chapter-card, .look-prompt-inner, #interact-prompt, .map-panel, .tut-card, .canopy-panel,
 .btn, .dialogue-option, .map-btn, .keycap {
   --c: var(--chamfer);
   clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
@@ -1328,7 +1330,7 @@ body:has(.panel-overlay.visible .relink-panel) #cinematic-caption, body:has(.pan
   background-repeat: no-repeat;
 }
 .panel, .canopy-panel { --edge-tl: var(--accent); }
-.hud-frame, .toast, #interact-prompt, .look-prompt-inner { --c: 8px; }
+.hud-frame, #objective-tracker::after, .toast, #interact-prompt, .look-prompt-inner { --c: 8px; }
 .btn, .dialogue-option, .map-btn { --c: var(--chamfer-sm); }
 .keycap { --c: 3px; --edge: var(--accent-dim); }
 .tut-card { --edge: rgba(217, 164, 65, 0.5); }
