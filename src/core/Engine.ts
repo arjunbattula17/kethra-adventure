@@ -605,7 +605,8 @@ export class Engine {
         this.scaleTrial = 'off';
         this.verdicts.delete(kindOf(scene));
         this.renderScale = 1;
-        this.applyTier(this.tier, true);
+        // The resolution alone: with the whole tier, its glow and contact shadows would come back over what has been switched since.
+        this.handleResize();
       }
       for (const o of drawablesOf(scene.scene)) for (const m of materialsOf(o)) m.needsUpdate = true;
       for (const m of litMaterials(scene.scene)) setQuickLights(m, true);
