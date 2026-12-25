@@ -163,6 +163,9 @@ class PanelManagerImpl {
     this.activeId = null;
     this.escapeInterceptor = null;
     this.openCallback = null;
+    // Its picture stays a moment longer, but the keys are the game's again at once: left on the Master
+    // volume, the focus would turn the sound down as somebody walks off with an arrow key.
+    if (this.content.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     const leaving = this.content.firstElementChild;
     if (leaving) motion.ui.animate(leaving, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(4px)' }], { dur: 'medium', exit: true, fill: 'forwards' });
     this.clearTimer = motion.ui.after(DUR.medium * EXIT_FACTOR, () => {
