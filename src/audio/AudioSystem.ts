@@ -18,15 +18,28 @@ let unlocked = false;
 let muted = false;
 const volumes = { master: 0.8, music: 0.6, sfx: 0.8 };
 const masterLevel = () => (muted ? 0 : volumes.master * 0.62);
+/** The game's sound stands still (setSuspended): in a hidden tab, or under a panel opened over a cutscene. */
+let held = false;
+/**
+ * What the panel itself sounds meanwhile: its clicks are heard as they are pressed. They need a context of their own,
+ * because one that stands still books whatever it is asked for at the same moment, and all of it starts together
+ * once it goes on. Made with the first click, and closed when the panel has gone and the last has rung out.
+ */
+let overScene: { ctx: AudioContext; bus: GainNode; until: number } | null = null;
+const overSceneLevel = () => masterLevel() * volumes.sfx;
 
 // A minor pentatonic, A2 up to A6.
 const A_MINOR_PENT = [110, 130.81, 146.83, 164.81, 196, 220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
 
+function newContext(): AudioContext | null {
+  const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  return Ctor ? new Ctor() : null;
+}
+
 function getCtx(): AudioContext | null {
   if (!ctx) {
-    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
-    ctx = new Ctor();
+    ctx = newContext();
+    if (!ctx) return null;
     master = ctx.createGain();
     master.gain.value = masterLevel();
     master.connect(ctx.destination);
@@ -74,11 +87,26 @@ function unlockOnGesture(): void {
   unlocked = true;
 }
 
-/** One soft enveloped tone on a bus. The building block of every UI sound. */
-function tone(freq: number, start: number, dur: number, opts: { type?: OscillatorType; vol?: number; attack?: number; bus?: GainNode | null; detune?: number; lowpass?: number } = {}): void {
-  const c = getCtx();
-  const bus = opts.bus ?? sfxBus;
-  if (!c || !bus) return;
+/** Where a tone sounds now. Null with no Web Audio, and in a hidden tab: asked for there, they would all start together on coming back. */
+function toneOutput(): { ctx: AudioContext; bus: GainNode } | null {
+  if (!held) return AudioSystem.effectsOutput();
+  if (document.hidden) return null;
+  if (!overScene) {
+    const c = newContext();
+    if (!c) return null;
+    const bus = c.createGain();
+    bus.gain.value = overSceneLevel();
+    bus.connect(c.destination);
+    overScene = { ctx: c, bus, until: 0 };
+  }
+  return overScene;
+}
+
+/** One soft enveloped tone among the effects. The building block of every UI sound. */
+function tone(freq: number, start: number, dur: number, opts: { type?: OscillatorType; vol?: number; attack?: number; detune?: number; lowpass?: number } = {}): void {
+  const out = toneOutput();
+  if (!out) return;
+  const { ctx: c, bus } = out;
   const t0 = c.currentTime + start;
   const osc = c.createOscillator();
   const gain = c.createGain();
@@ -101,7 +129,9 @@ function tone(freq: number, start: number, dur: number, opts: { type?: Oscillato
   node.connect(gain);
   gain.connect(bus);
   osc.start(t0);
-  osc.stop(t0 + attack + dur + 0.05);
+  const end = t0 + attack + dur + 0.05;
+  osc.stop(end);
+  if (overScene) overScene.until = Math.max(overScene.until, end);
 }
 
 /** A glassy note: the fundamental plus a quiet inharmonic partial, the "glass" in glass-and-hum. */
@@ -141,11 +171,19 @@ export const AudioSystem = {
     window.addEventListener('keydown', unlockOnGesture, { once: true });
   },
 
-  /** Silence everything while the tab is hidden, and pick up where it left off after. */
+  /** Hold the game's sound where it is (the tab hidden, a panel over a cutscene), and pick up where it left off after. */
   setSuspended(suspended: boolean): void {
     if (!ctx || !unlocked) return;
-    if (suspended) ctx.suspend().catch(() => {});
-    else ctx.resume().catch(() => {});
+    held = suspended;
+    if (suspended) {
+      ctx.suspend().catch(() => {});
+      return;
+    }
+    ctx.resume().catch(() => {});
+    if (!overScene) return;
+    const { ctx: own, until } = overScene;
+    overScene = null;
+    window.setTimeout(() => own.close().catch(() => {}), Math.max(0, until - own.currentTime) * 1000);
   },
 
   /** Create the context now rather than on the first sound (see IntroScene.init). */
@@ -166,6 +204,7 @@ export const AudioSystem = {
     }
     if (bus === 'music' && arcadeBus) arcadeBus.gain.value = volumes.music;
     if (bus === 'sfx' && sfxBus) sfxBus.gain.value = volumes.sfx;
+    if (overScene) overScene.bus.gain.value = overSceneLevel();
   },
 
   /** The music and the rooms' background turned down to `to` of their level for `seconds`, and back: for something faint to be heard over them. */
@@ -182,6 +221,7 @@ export const AudioSystem = {
   setMuted(on: boolean): void {
     muted = on;
     if (master) master.gain.value = masterLevel();
+    if (overScene) overScene.bus.gain.value = overSceneLevel();
   },
 
   /** The master bus's gain as it stands: 0 while muted (the test tools read it). */
