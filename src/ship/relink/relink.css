@@ -30,8 +30,28 @@
 /* ORION speaks while the board is open, and a caption over a panel sits at the top of the screen
    (style.css). This board is tall, so the caption moves up to the screen's edge and the strip it
    needs (its accent rule and one line of text) is kept clear: the line never lands on the header. */
-body:has(.relink-panel) #cinematic-caption { top: 0; padding-top: 10px; }
+body:has(.panel-overlay.visible .relink-panel) #cinematic-caption { top: 0; padding-top: 10px; }
 .panel-overlay:has(.relink-panel) { padding-top: calc(32px + 29px * var(--text-scale)); }
+/* The controls panel is in the top left corner. Where the board, centred, would lie under it, the board
+   moves right just far enough to stand clear (its width follows the window's height: RelinkPanel.size). */
+body:has(.controls-panel:not(.collapsed):not(.off)) .panel-overlay:has(.relink-panel) {
+  padding-left: max(16px, 2 * (320px + var(--safe-x)) + max(762px, 59vh + 285px) - 100vw + 16px);
+}
+/* With no room beside the board for it, it steps aside until the board closes: the keys that matter are
+   under the board. ORION's line has the width of the screen then, but for the sound button. */
+@media (max-width: 1159px), (max-aspect-ratio: 5/4) {
+  body:has(.panel-overlay.visible .relink-panel) .controls-panel { display: none; }
+  #ui-root .panel-overlay:has(.relink-panel) { padding-left: 16px; }
+  body:has(.panel-overlay.visible .relink-panel) #cinematic-caption { padding-left: 84px; padding-right: 84px; }
+}
+@media (max-width: 899px) {
+  body:has(.panel-overlay.visible .relink-panel) #cinematic-caption span { font-size: calc(17px * var(--text-scale)); }
+}
+@media (max-width: 599px) {
+  body:has(.panel-overlay.visible .relink-panel) #cinematic-caption { padding-left: 16px; }
+  body:has(.panel-overlay.visible .relink-panel) #cinematic-caption span { font-size: calc(15px * var(--text-scale)); line-height: 1.35; }
+  body:has(.panel-overlay.visible .relink-panel) #cinematic-caption span::before { display: none; }
+}
 /* Bolts in the frame's four corners. */
 .relink-panel::before {
   content: '';
@@ -106,8 +126,8 @@ body:has(.relink-panel) #cinematic-caption { top: 0; padding-top: 10px; }
 .relink-plate {
   position: relative;
   flex: none;
-  width: 200px;
-  padding: 14px 16px 14px;
+  width: 212px;
+  padding: 14px 16px 22px;
   color: #191c1f;
   background:
     var(--bolt) 6px 6px / 10px 10px no-repeat, var(--bolt) calc(100% - 6px) 6px / 10px 10px no-repeat,
@@ -146,7 +166,8 @@ body:has(.relink-panel) #cinematic-caption { top: 0; padding-top: 10px; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.3);
   fill: rgba(10, 12, 14, 0.85);
 }
-.relink-rating { min-width: 2.6em; }
+/* As wide as the longest of them (COMMS), so the systems' names stand in one column. */
+.relink-rating { min-width: 3.4em; }
 
 /* One line under the board: what to do, the hint button, and the two keys. */
 .relink-row {
@@ -184,8 +205,18 @@ body:has(.relink-panel) #cinematic-caption { top: 0; padding-top: 10px; }
 /* A narrow window: the plate goes under the board, its rows across (RELINK.STACK_BELOW). */
 @media (max-width: 899px) {
   .relink-body { flex-direction: column; gap: 10px; }
-  .relink-plate { width: auto; align-self: stretch; padding: 10px 14px; }
-  .relink-plate ul { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 12px; }
+  /* Its maker and its title share a line, over the rule. */
+  .relink-plate { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 12px; width: auto; align-self: stretch; padding: 8px 18px 16px; }
+  .relink-plate-title { padding: 0; margin: 0; border: 0; }
+  .relink-plate ul { flex: 0 0 100%; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; margin-top: 6px; padding-top: 8px; border-top: 2px solid rgba(20, 22, 24, 0.75); }
+}
+@media (max-width: 599px) {
+  .relink-panel .relink-title { padding: 3px 30px 2px; font-size: calc(19px * var(--text-scale)); }
+  .relink-plate { padding: 8px 14px 20px; }
+  .relink-plate-maker { font-size: calc(18px * var(--text-scale)); }
+  .relink-plate ul { grid-template-columns: 1fr 1fr; }
+  .relink-plate li { grid-template-columns: 22px auto 1fr; gap: 5px; font-size: calc(12px * var(--text-scale)); }
+  .relink-swatch { width: 22px; }
 }
 
 /* Solved: the name plate and the frame's edge go green, and a band of green light crosses the panel

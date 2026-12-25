@@ -73,6 +73,9 @@ const BLUE = '120, 192, 240';
 const WALL_INK = 'rgba(176, 224, 255, 0.95)';
 /** The smallest stencil, in CSS pixels, however small the board. */
 const MIN_TEXT = 10;
+/** How far under that a name or a tag may go, on a board too small to hold it at that size. */
+const LEAST_NAME = 6;
+const LEAST_TAG = 7;
 
 export const cellCentre = (g: Geo, cell: Cell): [number, number] => [g.gx + (cell[1] + 0.5) * g.c, g.gy + (cell[0] + 0.5) * g.c];
 const tilePad = (g: Geo) => Math.max(2, g.c * 0.04);
@@ -109,6 +112,11 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, px: number, width:
   ctx.font = font(size);
   if (ctx.measureText(text).width > width) ctx.letterSpacing = '0px';
   return size;
+}
+
+/** Text centred on x by its letters: a canvas counts the space after the last one as well, and sets it a little to the left. */
+function centredText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
+  ctx.fillText(text, x + (parseFloat(ctx.letterSpacing) || 0) / 2, y);
 }
 
 function rivet(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
@@ -227,19 +235,23 @@ function doorLine(g: Geo, p: Portal, at = p.at): [number, number, number, number
   return p.axis === 'z' ? [planX(g, a), planY(g, at), planX(g, b), planY(g, at)] : [planX(g, at), planY(g, a), planX(g, at), planY(g, b)];
 }
 
-/** Where each room's name is stencilled, in metres, and the room it has to fit across: clear of every port and tag. */
-const ROOM_LABELS: readonly [string, number, number, number][] = [
+/**
+ * Where each room's name is stencilled, in metres, and the room it has to fit across: inside its walls
+ * (Comms over them, above its port), clear of every port, tag and door. `true` where there is room for
+ * its two words on two lines.
+ */
+const ROOM_LABELS: readonly [string, number, number, number, true?][] = [
   ['bridge', CENTRELINE_X, -5.5, 12],
   ['watch', 0, 5.2, 10],
   ['commons', -10.9, 32, 9],
-  ['electrical', -29.2, 22.2, 7.4],
-  ['turret', -27.2, 5.3, 11],
-  ['cargo', -19.3, 63.5, 7],
+  ['electrical', -29.2, 25.2, 7],
+  ['turret', -27.2, 5.4, 8],
+  ['cargo', -19.3, 63.5, 7, true],
   ['portEngine', -31.2, 56.5, 14],
   ['stbdEngine', 0.8, 56.5, 14],
   ['driveCore', CENTRELINE_X, 77.3, 12],
-  ['comms', -36.6, -5.9, 6.2],
-  ['lifeSupport', -36.6, 14.4, 6.4],
+  ['comms', -36.7, -5.5, 6.2],
+  ['lifeSupport', -39.4, 14.4, 10],
 ];
 
 /** The air plant's duct: from Life Support's door along the port passage into the Commons, in metres. */
@@ -406,8 +418,8 @@ function paintShip(ctx: CanvasRenderingContext2D, g: Geo): void {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // This panel, on Electrical's port wall.
-  const hereX = planX(g, RELINK_TERMINAL.x);
+  // This panel, on Electrical's port wall: just inside it, clear of the air plant's tag.
+  const hereX = planX(g, RELINK_TERMINAL.x) + c * 0.08;
   const hereY = planY(g, RELINK_TERMINAL.z);
   ctx.fillStyle = '#d9a441';
   ctx.beginPath();
@@ -419,17 +431,25 @@ function paintShip(ctx: CanvasRenderingContext2D, g: Geo): void {
   ctx.restore();
 }
 
-/** The rooms' names, stencilled over the tiles. */
+/** The rooms' names, stencilled over the tiles: smaller where the room is. */
 function paintRoomNames(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): void {
   const { c } = g;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = `rgba(${BLUE}, 0.8)`;
-  for (const [id, x, z, across] of ROOM_LABELS) {
+  for (const [id, x, z, across, twoLines] of ROOM_LABELS) {
     const text = labels.rooms[id];
     if (!text) continue;
-    fitText(ctx, text, c * 0.15, (across / PLAN.perCol) * c, c * 0.02);
-    ctx.fillText(text, planX(g, x), planY(g, z));
+    const width = (across / PLAN.perCol) * c;
+    const px = Math.max(MIN_TEXT, c * 0.15);
+    let lines = [text];
+    // Two lines rather than very small letters, where there is room for them.
+    let size = fitText(ctx, text, px, width, c * 0.02, twoLines ? MIN_TEXT * 0.8 : LEAST_NAME);
+    if (twoLines && ctx.measureText(text).width > width) {
+      lines = text.split(' ');
+      size = fitText(ctx, lines.reduce((a, b) => (b.length > a.length ? b : a)), px, width, c * 0.02, LEAST_NAME);
+    }
+    lines.forEach((line, i) => centredText(ctx, line, planX(g, x), planY(g, z) + (i - (lines.length - 1) / 2) * size));
   }
   ctx.letterSpacing = '0px';
 }
@@ -610,9 +630,9 @@ function paintJunction(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): v
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
   ctx.shadowOffsetY = 1;
   const [a, b] = labels.junction.map((s) => s.toUpperCase());
-  const px = fitText(ctx, a.length > b.length ? a : b, c * 0.19, w - c * 0.5, c * 0.03);
-  ctx.fillText(a, x + w / 2, y + h / 2 - px * 0.58);
-  ctx.fillText(b, x + w / 2, y + h / 2 + px * 0.62);
+  const px = fitText(ctx, a.length > b.length ? a : b, Math.max(MIN_TEXT, c * 0.19), w - c * 0.46, c * 0.03, MIN_TEXT * 0.8);
+  centredText(ctx, a, x + w / 2, y + h / 2 - px * 0.58);
+  centredText(ctx, b, x + w / 2, y + h / 2 + px * 0.62);
   ctx.shadowColor = 'transparent';
   ctx.shadowOffsetY = 0;
   ctx.letterSpacing = '0px';
@@ -620,17 +640,26 @@ function paintJunction(ctx: CanvasRenderingContext2D, g: Geo, labels: Labels): v
 
 // ---------------------------------------------------------------------------------- the systems
 
+/** A port's radius, in cells (port()). */
+const PORT_RADIUS = 0.19;
+
 /**
  * A system's name on a dark plate along the bottom of its cell, its wire's colour on the plate's
- * edge.
+ * edge. On a small board the plate is thinner, so that it never covers the port above it, and a name
+ * that is too long for it even in small letters makes it a little wider than the cell.
  */
 function paintSystemTag(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, text: string): void {
   const { c } = g;
   const [x, y] = cellCentre(g, wire.ends[1]);
   const pad = tilePad(g);
-  const w = c - 2 * pad - c * 0.06;
-  const h = Math.max(MIN_TEXT + 4, c * 0.2);
-  const top = y + c / 2 - pad - c * 0.035 - h;
+  const stripe = Math.max(2, c * 0.035);
+  const side = Math.max(2, c * 0.05);
+  const clear = c * PORT_RADIUS + 1.5;
+  const h = Math.min(Math.max(MIN_TEXT + 4, c * 0.2), c / 2 - clear);
+  const top = Math.max(y + clear, y + c / 2 - pad - c * 0.035 - h);
+  const least = c - 2 * pad - c * 0.06;
+  fitText(ctx, text, Math.min(Math.max(MIN_TEXT, c * 0.155), h * 0.8), least - stripe - 2 * side, c * 0.01, Math.min(MIN_TEXT * 0.8, Math.max(LEAST_TAG, c * 0.21)));
+  const w = Math.min(c * 1.4, Math.max(least, ctx.measureText(text).width + stripe + 2 * side));
   ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
   ctx.fillRect(x - w / 2, top + 1, w, h + 1);
   ctx.fillStyle = metalFill(ctx, top, h, '#454c53', '#1f2327');
@@ -638,14 +667,12 @@ function paintSystemTag(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, te
   ctx.strokeStyle = 'rgba(160, 170, 178, 0.55)';
   ctx.lineWidth = 1;
   ctx.strokeRect(Math.round(x - w / 2) + 0.5, Math.round(top) + 0.5, Math.round(w) - 1, Math.round(h) - 1);
-  const stripe = Math.max(2, c * 0.035);
   ctx.fillStyle = wire.color;
   ctx.fillRect(x - w / 2, top, stripe, h);
   ctx.fillStyle = '#dfe2e3';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  fitText(ctx, text, c * 0.155, w - stripe - 4, c * 0.01, MIN_TEXT - 1);
-  ctx.fillText(text, x + stripe / 2, top + h / 2 + 0.5);
+  centredText(ctx, text, x + stripe / 2, top + h / 2 + 0.5);
   ctx.letterSpacing = '0px';
 }
 
@@ -811,7 +838,7 @@ function port(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, cell: Cell, 
     ctx.lineWidth = 2;
     ctx.globalAlpha = live.still ? 0.85 : 0.45 + 0.4 * Math.sin(live.now * 6);
     ctx.beginPath();
-    ctx.arc(x, y, c * (live.still ? 0.3 : 0.28 + 0.035 * Math.sin(live.now * 6)), 0, Math.PI * 2);
+    ctx.arc(x, y, c * (live.still ? 0.235 : 0.23 + 0.02 * Math.sin(live.now * 6)), 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -821,7 +848,7 @@ function port(ctx: CanvasRenderingContext2D, g: Geo, wire: WireDef, cell: Cell, 
   knob.addColorStop(1, '#0c0e10');
   ctx.fillStyle = knob;
   ctx.beginPath();
-  ctx.arc(x, y, c * 0.19, 0, Math.PI * 2);
+  ctx.arc(x, y, c * PORT_RADIUS, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = joined ? wire.color : rgba(wire.color, 0.7);
   ctx.lineWidth = c * 0.045;

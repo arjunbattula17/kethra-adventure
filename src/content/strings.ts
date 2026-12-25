@@ -510,7 +510,7 @@ export const STRINGS = {
   'relink.tag.lights': 'Lights',
   'relink.tag.air': 'Air plant',
   'relink.tag.doors': 'Door locks',
-  // Each breaker's rating, on its tag and on the wiring-standard plate.
+  // Each breaker's rating, on the wiring-standard plate.
   'relink.rating.G': '5V',
   'relink.rating.V': 'Comms',
   'relink.rating.B': '24V',
@@ -547,7 +547,7 @@ export const STRINGS = {
   'bypass.settling': 'Still settling. Wait for the needle to come back.',
   'bypass.spark': 'Spark',
   'bypass.solved': 'Lock open',
-  'bypass.rating': '· {v}V',
+  'bypass.rating': '{v}V',
   'bypass.part.lock': 'Lock solenoid',
   'bypass.part.motor': 'Door motor',
   'bypass.part.lamp': 'Frame lamp',
@@ -558,7 +558,7 @@ export const STRINGS = {
   'bypass.diagram.lamp': 'Lamp',
   'bypass.diagram.display': 'Display',
   'bypass.diagram.relay': 'Relay',
-  'bypass.tag.1': 'Lock isolated ·',
+  'bypass.tag.1': 'Lock isolated',
   'bypass.tag.2': 'Do not close',
   'bypass.gauge': 'Bus stability',
   'bypass.wire': 'Wire {n}',

@@ -50,7 +50,7 @@ export interface WireDef {
   /** The wire's colour, as a CSS hex colour. */
   color: string;
   symbol: WireSymbol;
-  /** The breaker's stencilled number, as on its tag. */
+  /** The breaker's number. */
   breaker: string;
   system: SystemKind;
   /** Its two terminals: the breaker's tap first, then the system. */

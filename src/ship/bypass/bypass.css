@@ -13,7 +13,7 @@
 }
 /* ORION may be speaking as the box opens, and a caption over a panel sits at the top of the screen
    (style.css). The caption goes up to the screen's edge and its strip is kept clear, as for Relink. */
-body:has(.bypass-panel) #cinematic-caption { top: 0; padding-top: 10px; }
+body:has(.panel-overlay.visible .bypass-panel) #cinematic-caption { top: 0; padding-top: 10px; }
 .panel-overlay:has(.bypass-panel) { padding-top: calc(32px + 29px * var(--text-scale)); }
 
 /* As large as the window allows, never taller than it: 1160 x 560 units, scaled. The 210 px is the
