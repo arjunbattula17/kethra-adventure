@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { GTAOShader } from 'three/examples/jsm/shaders/GTAOShader.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
@@ -122,24 +123,80 @@ class SceneComposer extends EffectComposer {
  * drawn once.
  */
 class SceneDepthGTAOPass extends GTAOPass {
+  /** Which way the surface faces at each pixel of the occlusion's own size, worked out once: nine reads of the
+   * depth, and the denoiser asked for it at its own pixel and at sixteen more round it. */
+  private readonly facing = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  private readonly facingMaterial = new THREE.ShaderMaterial({
+    defines: { ...GTAOShader.defines, NORMAL_VECTOR_TYPE: 0 },
+    uniforms: { tDepth: { value: null }, cameraProjectionMatrixInverse: { value: new THREE.Matrix4() } },
+    vertexShader: GTAOShader.vertexShader,
+    // three's own, up to where it would go on to the occlusion.
+    fragmentShader: GTAOShader.fragmentShader.replace(/void main\(\) \{[^]*$/, 'void main() { gl_FragColor = vec4(getViewNormal(vUv), 1.0); }'),
+    depthTest: false,
+    depthWrite: false,
+  });
+  /** The occlusion onto the picture, in one draw: GTAOPass copies the picture and then multiplies onto the copy. */
+  private readonly ontoMaterial = new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, tShade: { value: null }, uStrength: { value: 0 } },
+    vertexShader: GTAOShader.vertexShader,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tDiffuse;
+      uniform sampler2D tShade;
+      uniform float uStrength;
+      varying vec2 vUv;
+      void main() {
+        vec4 color = texture2D(tDiffuse, vUv);
+        gl_FragColor = vec4(color.rgb * mix(vec3(1.0), texture2D(tShade, vUv).rgb, uStrength), color.a);
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+  });
+  private readonly quad = new FullScreenQuad();
+
+  constructor(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, depth: THREE.DepthTexture) {
+    super(scene, camera, width, height);
+    // Told after it is built, not through its constructor: given a depth texture there, three r185's
+    // GTAOPass reads a buffer it has not made yet and throws.
+    this.setGBuffer(depth, this.facing.texture);
+    // Directions as they are, not packed into a colour (three's only other way of taking them).
+    for (const material of [this.gtaoMaterial, this.pdMaterial]) material.defines.NORMAL_VECTOR_TYPE = 2;
+    this.output = GTAOPass.OUTPUT.Off;
+  }
+
   /** The composer sizes every pass to the whole buffer; this one is told its own size (PostProcessing.applyPassSizes). */
   override setSize(): void {}
 
   fit(width: number, height: number): void {
     super.setSize(width, height);
+    this.facing.setSize(width, height);
   }
 
   /** Gives back the memory of its buffers, which are made again if it draws again. */
   release(): void {
     this.gtaoRenderTarget.dispose();
     this.pdRenderTarget.dispose();
+    this.facing.dispose();
   }
 
   override render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean): void {
     const depth = readBuffer.depthTexture;
     this.gtaoMaterial.uniforms.tDepth.value = depth;
     this.pdMaterial.uniforms.tDepth.value = depth;
+    this.facingMaterial.uniforms.tDepth.value = depth;
+    this.facingMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(this.camera.projectionMatrixInverse);
+    this.draw(renderer, this.facingMaterial, this.facing);
     super.render(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
+    this.ontoMaterial.uniforms.tDiffuse.value = readBuffer.texture;
+    this.ontoMaterial.uniforms.tShade.value = this.gtaoMap;
+    this.ontoMaterial.uniforms.uStrength.value = this.blendIntensity;
+    this.draw(renderer, this.ontoMaterial, writeBuffer);
+  }
+
+  private draw(renderer: THREE.WebGLRenderer, material: THREE.Material, target: THREE.WebGLRenderTarget): void {
+    this.quad.material = material;
+    renderer.setRenderTarget(target);
+    this.quad.render(renderer);
   }
 }
 
@@ -260,11 +317,7 @@ export class PostProcessing {
     // it and letting GTAOPass's own bilinear upscale handle the rest costs far less than it looks.
     const aoW = Math.round(window.innerWidth * PostProcessing.AO_SCALE);
     const aoH = Math.round(window.innerHeight * PostProcessing.AO_SCALE);
-    this.aoPass = new SceneDepthGTAOPass(scene, camera, aoW, aoH);
-    // Told after it is built, not in its constructor: given a depth texture there, three r185's
-    // GTAOPass reads a buffer it has not made yet and throws.
-    this.aoPass.setGBuffer(this.composer.renderTarget1.depthTexture ?? undefined);
-    this.aoPass.output = GTAOPass.OUTPUT.Default;
+    this.aoPass = new SceneDepthGTAOPass(scene, camera, aoW, aoH, this.composer.renderTarget1.depthTexture!);
     this.aoPass.updateGtaoMaterial({ radius: 0.4, distanceExponent: 1.5, thickness: 1, distanceFallOff: 0.5, scale: 1, samples: 16, screenSpaceRadius: false });
     this.aoPass.blendIntensity = 0.5;
     this.composer.addPass(this.aoPass);
