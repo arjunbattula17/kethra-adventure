@@ -183,11 +183,21 @@ export interface PartOfScene {
 }
 
 /** The materials of `o`. */
-const materialsOf = (o: Drawable): THREE.Material[] => (Array.isArray(o.material) ? o.material : [o.material]);
+export const materialsOf = (o: Drawable): THREE.Material[] => (Array.isArray(o.material) ? o.material : [o.material]);
 
 /** The programs each object was last compiled with, and those that have been drawn with: a program's first draw is work of its own (drawProgressively). */
 const programsOf = new WeakMap<Drawable, ProgramHandle[]>();
 const drawnWith = new WeakSet<ProgramHandle>();
+/** Shapes drawn once already, and so on the card. */
+const sent = new WeakSet<THREE.BufferGeometry>();
+
+function bytesOf(g: THREE.BufferGeometry): number {
+  const arrays = new Set<ArrayBufferView>();
+  for (const a of [...Object.values(g.attributes), g.index]) if (a) arrays.add((a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as THREE.InterleavedBufferAttribute).data.array : (a as THREE.BufferAttribute).array);
+  let bytes = 0;
+  for (const array of arrays) bytes += array.byteLength;
+  return bytes;
+}
 
 /**
  * Compiles every program `scene` will draw with, a few at a time.
@@ -415,9 +425,10 @@ function giveShadowMaps(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
 /**
  * Draws a scene a few objects at a time into a small off-screen target, so each object's first draw
  * (geometry upload, the program's first use, the driver's own first-draw work) happens in a slice of
- * its own instead of all inside one frame. At any pace but the loading screen's a step is over as soon as
- * it holds as many programs that have never been drawn with as may be compiling at once: 24 objects can
- * have as many programs between them, and their first uses together stood the game still for 0.8 s.
+ * its own instead of all inside one frame. A step is over once it sends as much as a slice may. At any pace
+ * but the loading screen's it is over, too, as soon as it holds as many programs that have never been drawn
+ * with as may be compiling at once: 24 objects can have as many programs between them, and their first uses
+ * together stood the game still for 0.8 s.
  *
  * Each partial draw is selected by a layer the camera alone looks at, not by hiding the rest: hiding
  * a mesh hides its children too, and three.js gathers lights by the same layer test, so the lights
@@ -487,7 +498,13 @@ export async function drawProgressively(
     if (turn && !(await turn())) return false;
     const firstUses = pacer.pace === PACE.loading ? Infinity : pacer.pace.programsInFlight;
     let to = from;
-    for (let fresh = 0; to < objects.length && to - from < batch && fresh < firstUses; to++) {
+    let bytes = 0;
+    for (let fresh = 0; to < objects.length && to - from < batch && fresh < firstUses && bytes < pacer.pace.uploadBytes; to++) {
+      const { geometry } = objects[to];
+      if (!sent.has(geometry)) {
+        sent.add(geometry);
+        bytes += bytesOf(geometry);
+      }
       for (const p of programsOf.get(objects[to]) ?? []) {
         if (drawnWith.has(p)) continue;
         drawnWith.add(p);
