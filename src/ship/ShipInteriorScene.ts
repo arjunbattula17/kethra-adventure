@@ -384,6 +384,12 @@ export class ShipInteriorScene implements GameScene {
     else this.cullBySight();
   }
 
+  /** Where the camera was, and how wide it saw, when what is in sight was last worked out. */
+  private readonly seenFrom = new THREE.Matrix4();
+  private seenFov = 0;
+  /** A cutscene has the camera: what is in sight is worked out after it has placed it, not before (update). */
+  private seenLate = false;
+
   /** The Performance tier's merged meshes, once the room has been brought down to that tier. */
   private lowMerge: LowMerge | null = null;
 
@@ -397,6 +403,8 @@ export class ShipInteriorScene implements GameScene {
     // Where the eye is and the way it faces, from the camera itself: a cinematic moves and turns it
     // without the player.
     const p = this.camera.getWorldPosition(_eye);
+    this.seenFrom.copy(this.camera.matrixWorld);
+    this.seenFov = this.camera.fov;
     // Looking nearly straight up or down (the wake, lying on the deck) it faces every way at once.
     this.camera.getWorldDirection(_look);
     const flat = Math.hypot(_look.x, _look.z);
@@ -620,7 +628,9 @@ export class ShipInteriorScene implements GameScene {
     for (const tick of this.animated) tick(elapsed, dt);
     for (const id of LOCKED_IDS) this.ship.doors[id].door.update(dt);
     this.ship.autos.update(dt, this.player);
-    const seen = this.cullBySight();
+    const late = this.seenLate;
+    // While a cutscene has the camera it is still where the last frame's end found it.
+    const seen = late ? this.sight.visible : this.cullBySight();
     for (const z of Object.values(this.ship.zones)) if (z.group.visible) for (const tick of z.ticks) tick(dt, elapsed);
     const eye = this.player.rig.position;
     if (this.gradeByPower()) getActiveEngine()?.setGrade(this.grade);
@@ -632,6 +642,14 @@ export class ShipInteriorScene implements GameScene {
     fog.density = THREE.MathUtils.damp(fog.density, this.sight.here === 'watch' ? FOG_WATCH : FOG_SHIP, 2.5, dt);
     if (this.sky.group.visible) this.sky.update(this.camera);
     this.onTick?.(dt, elapsed);
+    // A cutscene places the camera just now. What is in its view, and the sky round it, are found from where it
+    // is: else on a cut, or a quick turn, what comes into view is missing for a frame, and the stars trail
+    // behind the eye.
+    this.camera.updateWorldMatrix(true, false);
+    this.seenLate = this.camera.fov !== this.seenFov || !this.camera.matrixWorld.equals(this.seenFrom);
+    if (!late && !this.seenLate) return;
+    this.cullBySight();
+    if (this.sky.group.visible) this.sky.update(this.camera);
   }
 
   onResize(width: number, height: number): void {
