@@ -174,7 +174,11 @@ export class Vapour {
         pos[o] = p.x + _right.x * across + _up.x * up;
         pos[o + 1] = p.y + _right.y * across + _up.y * up;
         pos[o + 2] = p.z + _right.z * across + _up.z * up;
-        col.set([out.r, out.g, out.b, alpha], (i * 4 + v) * 4);
+        const at = (i * 4 + v) * 4;
+        col[at] = out.r;
+        col[at + 1] = out.g;
+        col[at + 2] = out.b;
+        col[at + 3] = alpha;
         uv[(i * 4 + v) * 2] = u0 + (a > 0 ? 0.5 : 0);
         uv[(i * 4 + v) * 2 + 1] = v0 + (b > 0 ? 0.5 : 0);
       }

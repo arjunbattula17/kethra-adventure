@@ -453,8 +453,7 @@ export class Loose {
   private readonly rest: Float32Array;
   private readonly restNormal: Float32Array;
   private readonly runs: { start: number; count: number; pivot: THREE.Vector3 }[] = [];
-  private readonly q = new THREE.Quaternion();
-  private readonly v = new THREE.Vector3();
+  private readonly turn = new THREE.Matrix4();
   private readonly e = new THREE.Euler();
 
   /** @param things each one's shape in the zone's space, and the point it turns about */
@@ -476,19 +475,26 @@ export class Loose {
 
   /** Puts thing `i` at a small shift and turn from where it rests. Call done() after the last. */
   pose(i: number, dx: number, dy: number, dz: number, rx: number, ry: number, rz: number): void {
+    const { rest, restNormal } = this;
     const { start, count, pivot } = this.runs[i];
+    const { x: px, y: py, z: pz } = pivot;
     const pos = this.mesh.geometry.getAttribute('position').array as Float32Array;
     const nor = this.mesh.geometry.getAttribute('normal').array as Float32Array;
-    this.q.setFromEuler(this.e.set(rx, ry, rz));
-    for (let k = start * 3; k < (start + count) * 3; k += 3) {
-      this.v.set(this.rest[k] - pivot.x, this.rest[k + 1] - pivot.y, this.rest[k + 2] - pivot.z).applyQuaternion(this.q);
-      pos[k] = this.v.x + pivot.x + dx;
-      pos[k + 1] = this.v.y + pivot.y + dy;
-      pos[k + 2] = this.v.z + pivot.z + dz;
-      this.v.set(this.restNormal[k], this.restNormal[k + 1], this.restNormal[k + 2]).applyQuaternion(this.q);
-      nor[k] = this.v.x;
-      nor[k + 1] = this.v.y;
-      nor[k + 2] = this.v.z;
+    // The turn as nine numbers and plain sums: this runs for thousands of corners on every frame in an engine room.
+    const [a, b, c, , d, e, f, , g, h, j] = this.turn.makeRotationFromEuler(this.e.set(rx, ry, rz)).elements;
+    for (let k = start * 3, end = (start + count) * 3; k < end; k += 3) {
+      const x = rest[k] - px;
+      const y = rest[k + 1] - py;
+      const z = rest[k + 2] - pz;
+      pos[k] = a * x + d * y + g * z + px + dx;
+      pos[k + 1] = b * x + e * y + h * z + py + dy;
+      pos[k + 2] = c * x + f * y + j * z + pz + dz;
+      const nx = restNormal[k];
+      const ny = restNormal[k + 1];
+      const nz = restNormal[k + 2];
+      nor[k] = a * nx + d * ny + g * nz;
+      nor[k + 1] = b * nx + e * ny + h * nz;
+      nor[k + 2] = c * nx + f * ny + j * nz;
     }
   }
 
