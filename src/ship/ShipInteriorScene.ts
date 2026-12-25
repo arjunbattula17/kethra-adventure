@@ -595,6 +595,8 @@ export class ShipInteriorScene implements GameScene {
 
   /** Whether what is out of sight has been told to stand still (restUnseen). */
   private resting = false;
+  /** Status lights that have flipped since the card was last given their colours. */
+  private readonly unsent = new Set<number>();
 
   update(dt: number, elapsed: number): void {
     if (!this.resting) {
@@ -602,6 +604,11 @@ export class ShipInteriorScene implements GameScene {
       this.scene.updateMatrixWorld(true);
       restUnseen(this.cabin);
       for (const { group, detail } of Object.values(this.ship.zones)) for (const part of [group, detail]) if (part) restUnseen(part);
+      const colours = this.ledColours;
+      colours?.onUpload(() => {
+        colours.clearUpdateRanges();
+        this.unsent.clear();
+      });
     }
     this.runEngines(dt);
     this.player.update(dt);
@@ -621,8 +628,19 @@ export class ShipInteriorScene implements GameScene {
       if (on === b.on) continue;
       b.on = on;
       _ledColour.copy(b.base).multiplyScalar(on ? b.onIntensity : 0.15);
-      for (let v = b.start; v < b.start + b.count; v++) this.ledColours!.setXYZ(v, _ledColour.r, _ledColour.g, _ledColour.b);
+      const { r: red, g: green, b: blue } = _ledColour;
+      const colours = this.ledColours!.array;
+      for (let k = b.start * 3, end = (b.start + b.count) * 3; k < end; k += 3) {
+        colours[k] = red;
+        colours[k + 1] = green;
+        colours[k + 2] = blue;
+      }
       flipped = true;
+      // Only the corners of the lights that flipped go to the card, when next it draws them: two or so do on most
+      // frames, and all of them together are 160 KB.
+      if (this.unsent.has(b.start)) continue;
+      this.unsent.add(b.start);
+      this.ledColours!.addUpdateRange(b.start * 3, b.count * 3);
     }
     if (flipped) this.ledColours!.needsUpdate = true;
     for (const tick of this.animated) tick(elapsed, dt);
