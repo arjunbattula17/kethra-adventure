@@ -34,7 +34,7 @@ intro, that froze it for ~11 s; in small pieces, the work is spread across the i
 - *"What's a shader?"* A small program the graphics card runs to draw each surface.
 - *"How would you make it faster?"* Fewer distinct shaders (BACKLOG B-4).
 
-## The intro and its text (`src/galaxy/IntroScene.ts`, `src/content/strings.ts`)
+## The intro and its text (`src/archive/galaxy/IntroScene.ts`) *(archived with D-64: the opening is now a shot of `src/ship/outside/`)*
 **What:** a 24-second cinematic. The ship dies under a white sky and reboots, with four lines of
 text timed to the pictures.
 **Why:** a first-time player needs "where am I, what happened, what do I do" before they
@@ -279,7 +279,48 @@ from 500 to 334 (350) (DECISIONS D-40).
 - *"What if shadows are on?"* Merged pieces would share shadow settings, so on a machine drawing
   shadows the pieces are kept apart by their shadow settings as well.
 
-## ORION's walking frame (`src/ship/orion/`)
+## The story (`src/ship/story/`, `src/ship/wake/beats.ts`)
+**What:** the prologue, the seven levels and the epilogue of the story bible (DECISIONS D-64). `beats.ts` is the list of what the
+player is doing, in order. Each chapter is one file: `prologue`, `pods` (Quill), `weight` (Carrow), `price` (Mbeki), `run`, `home`.
+**Why:** one list means that a save, the level select, the Lantern, the map and the tests all agree on where the player is.
+- *"How does the game know where to put me when I continue?"* A save holds flags. The last checkpoint flag it has names a beat,
+  and each beat knows where the player stands, which doors are open, who is awake and what is broken. `stress_tests/s01-checkpoints.mjs`
+  continues from every one of them and looks.
+- *"Can I get stuck by saying the wrong thing?"* No. Every answer goes on; two of the harbourmaster's need a stat and say so. What you say
+  changes what it costs, not whether it happens.
+- *"What do the levels have to do with each other?"* What you pick up in one is what you build the repair kit from in the last. How you talk in
+  one decides whether you can talk Brask down. And half a core left aboard is more hull when you run.
+
+## ORION's Lantern (`src/ship/lantern/`)
+**What:** the little drone that goes ahead of you. `mind.ts` decides where it goes, `Lantern.ts` draws it, and `src/ship/guide/nav.ts` finds the way.
+**Why:** an arrow tells you where to go; somebody a few steps ahead who waits for you does it without being read.
+- *"How does it know the way?"* Two maps. The rooms and doorways say which rooms to go through, and a grid read from the same solid boxes that
+  stop the player says how to cross each one. It looks again at most four times a second.
+- *"What if I go the wrong way?"* It lets you. It stops at about eight metres, turns to face you and pulses; if it cannot see you it comes back
+  until it can.
+- *"How do you know it never disappears?"* `tools/test-lantern-flow.mjs` follows it, stands still, walks off, turns back and runs past it, and checks
+  every frame that it is there, lit, and never moved faster than it can fly. `tools/test-lantern.mjs` does the same over the whole ship without drawing it.
+
+## What is outside the ship (`src/ship/outside/`)
+**What:** everything you see of the *Wren* from outside: the opening, adrift, the graveyard, the two crossings, the Anchorage, the jump, the relay.
+**Why:** it is one scene with eight shots, made once for the opening (or, in a game you continue, while you work on the Bridge's lock) and then kept beside
+the ship. So a cut between inside and outside loads nothing.
+- *"How are there so many ships in the graveyard?"* Six hulls, used over and over: the graphics card is told "this shape, in all of these places" once for each.
+  Ninety ships on the lowest setting, a hundred and fifty above it, and the whole shot is about twenty draw calls.
+- *"Is that the same ship as on the title?"* Yes, vertex for vertex. `tools/test-ship.mjs` compares them.
+- *"How does the camera go in through the window?"* The hull's own shader leaves out the few plates in front of the lit room, and a small room with four
+  figures in it stands in the hole. It ends at their table, and the next thing you see is the same table from your own eyes.
+
+## The run (`src/ship/story/run.ts`, `src/ship/check/`)
+**What:** three stretches of the debris field with things breaking, and the lever at the end. Every time in it is in the `RUN` table of `src/content/tuning.ts`.
+**Why:** it should feel out of control and never be unfair.
+- *"What stops it getting impossible?"* Never more than two things at once: one that is due waits for the others. While your hands are on a repair its clock stands still.
+  A miss costs a moment. Hull gone, the stretch begins again with at least 70 of 100.
+- *"Is it random?"* The breakages are not: the same ones at the same seconds, so it can be tuned. The knocks on the hull are.
+- *"What did you test?"* `tools/test-story-flow.mjs --part=run` plays it going right; `tools/test-run-lost.mjs` plays it going wrong, and does all three kinds of
+  repair with real keys, clumsily.
+
+## ORION's walking frame (`src/archive/ship/orion/`) *(archived with D-64: ORION's Lantern has its place)*
 **What:** ORION, the ship's voice, has a body: four steel slabs on one axle that walk the deck with
 the player. Asked (E on it, then 1, 2 or 3), it says which way the next thing is, leads there, or
 walks along. `body.ts` draws it, `gait.ts` walks it, `nav.ts` finds its way, `mind.ts` decides
@@ -301,7 +342,7 @@ player who is lost has someone to ask. It is never needed, so it cannot break th
   One section of its test does every objective from the first locked door to the helm without
   once using it.
 
-## The flight to Kethra (`src/ship/approach/`)
+## The flight to Kethra (`src/archive/ship/approach/`) *(archived with D-64: the debris laser is back)*
 **What:** the second half of Level 2. From the seat in the Flight Bay the player flies the Wren, seen from
 behind, through the asteroids to the planet Kethra. `sim.ts` holds the rules and knows nothing about the
 screen; `ApproachScene.ts` draws what they say and feeds them the player's hands; `hud.ts` is the display;
@@ -333,7 +374,7 @@ ship, a planet that grows, and always a way through.
   and one who goes from gap to gap is never touched. A flight lost twice comes a little slower, and slower
   again each time after; the game never says so.
 
-## The guide trail (`src/ship/guide/route.ts`, `src/ui/GuideTrail.ts`)
+## The guide trail (`src/archive/ship/guide/`, `src/archive/ui/GuideTrail.ts`) *(archived with D-64)*
 **What:** arrows on the floor that lead to the objective. `route.ts` works out where they lie, and
 `GuideTrail.ts` draws them.
 **Why:** players got lost with only a small chevron at the edge of the screen to go by (DECISIONS D-61).

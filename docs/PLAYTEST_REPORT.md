@@ -1,5 +1,85 @@
 # Playtest Report
 
+## The story, start to finish (2026-12-26, DECISIONS D-64)
+
+Run against the production build on an Intel UHD laptop (Windows 11), in installed Chrome driven by Playwright. **No person who has not seen it has
+played this build.** Not run on a Chromebook, a Mac or Safari.
+
+### Time per part
+`node tools/test-story-flow.mjs <address> --timing`, alone on the machine: a pretend first-time player who reads each objective (3.5 s), spends 38 s on Relink, 26 s on each
+lock, 55 s at the laser and 40 s on the coolant loop, skips no scene, and goes straight from one thing to the next. Nobody who looks round, talks to the robots or reads
+the notes will be as quick; the story bible asks for 20 to 25 minutes.
+
+| Part | Time |
+|---|---|
+| Prologue: the opening, coffee, the strike, lost in the dark, adrift | 2:26 |
+| Level 1 · Blackout | 1:00 |
+| Level 2 · Turret | 1:49 |
+| Level 3 · Bridge, the pods and the graveyard | 2:10 |
+| Level 4 · Cold Restart | 2:16 |
+| Level 5 · Dead Weight | 2:33 |
+| Level 6 · The Price | 2:23 |
+| Level 7 · Run: the workbench and the goodbye | 1:00 |
+| Level 7 · Run: the run, to the lever | 2:23 |
+| Epilogue, to the end card | 1:35 |
+| **From New game to the end card** | **19:36** |
+
+### What passes
+Run on 2026-12-26, no more than two browser suites at a time (more of them at once starve each other on this laptop, and fail for it), with no console error in any. What a later edit could touch was run again after it: the story, the run going
+wrong, the Lantern, the window sizes, the input, the smoke test. The rest stand from the build of a few hours before, which differs from the last one in where some pieces sit on the screen, sixteen rocks fewer past the windows on Quality, and unused
+names taken out.
+
+| Check | Result |
+|---|---|
+| The rules in Node: `test-story`, `test-lantern`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 560 pass |
+| `test-story-flow`: the whole story with real keys | all 82 pass |
+| `test-lantern-flow`: the Lantern followed, left, passed and kept waiting; the marker’s wait | all 29 pass |
+| `test-run-lost`: the three repairs by hand, one left too long, no hull left, the lever missed | all 20 pass |
+| `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 278 pass |
+| `test-interruptions`: menus, resets, held keys and Back in the middle of things | all 73 pass |
+| `test-ship`: one ship everywhere, the graveyard, the Anchorage, the relay, the spacewalk | all 48 pass |
+| `test-hud-layout`: what the story puts on the screen, at five window sizes | all 26 pass |
+| `test-opening-skip` | all 17 pass |
+| `test-title`, `test-levels` | all 113 pass |
+| `test-rooms`, `test-engine-room`, `test-arcade` | all 200 pass |
+| `collision-check`: the Wren, the *Thrush* and the Anchorage | all 185 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 68 pass |
+| `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
+
+1803 passed, 0 failed, 75 pieces.
+
+### What to watch a first-time player for
+Who, set-up, what to say and the questions afterwards are as in the procedure further down (question 6 becomes: "Who did you want to get home, and why?").
+The moments are these:
+
+| Moment | What to watch for | Notes |
+|---|---|---|
+| The opening | Do they watch it to the table? Do they know they are one of the four? | |
+| Coffee | Do they talk to anybody before they take the mug? To whom? Do they notice "Scout"? | |
+| The strike | Do they know what they have been asked to do, and why them? | |
+| Lost in the dark | Do they turn when the bulkhead falls, or push at it? Seconds until they turn | |
+| "02:31." and waking | Do they say what they think happened? (They are meant to know they went somewhere, and not what they did) | |
+| The Lantern | Seconds until they follow it. Do they ever lose it? Do they press E on it? Is it ever in their way? | |
+| The amber diamond | Does it ever come up? Where had they got stuck? | |
+| Relink | Seconds to solve. Do they read the line at the top? (The board was made plainer: is it?) | |
+| Clearance | Do they find T? Do they stop when the last one is not a rock? What do they say? | |
+| The log on the helm | Do they stand and listen? Do they know whose voice it is? | |
+| The graveyard | Do they notice that every ship faces the same way? The three blinks? | |
+| The coolant loop, the thaw | Seconds for each. Do they let go too late in the thaw? | |
+| The first choice (Quill) | Which do they pick, and how long do they think about it? | |
+| The spacewalk | Knocks. Do they look about, or only ahead? | |
+| Brask | Do they read the needs on the choices? Do they know what it cost them? | |
+| Teo | Do they know who it is before "Scout"? | |
+| The workbench | Do they know why some parts are strong? | |
+| The run | Each repair: seconds to get there, seconds to mend. Do they use the map? Does the hull ever run out? Are they frightened, or only busy? | |
+| The lever | Do they get there with time to spare? | |
+| The table again | Do they sit down without being told where? Do they read any of the names? | |
+| "Teo is still out there." | What do they say? | |
+| SWEEP-3, BREW, HAUL-9 | Do they talk to a robot by themselves? Which? | |
+| Notes | How many of the eighteen? Do they know they can read them again? | |
+
+**Results:** none yet. To be filled in by whoever runs it.
+
 ## The whole ship, combined build (2026-12-11, branch `integration/whole-ship-final`, DECISIONS D-53)
 
 Run against the production build on the team's dev PC (Windows 11, RTX 4060), in installed Chrome

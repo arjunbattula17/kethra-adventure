@@ -9,17 +9,18 @@ built for the TSA Video Game Design theme: a deep-space RPG whose progression is
 with the character's skills and stats changing how the puzzles play, and no combat.
 
 ## Description
-Your survey ship, the Wren, went dark past the edge of the charts. You wake on its deck with the
-lights out, alone, and bring the ship back one level at a time: BLACKOUT (find Electrical and
-restore the power), FLIGHT (get into the flight bay and fly the ship through the asteroids to the
-planet Kethra) and BRIDGE (get onto the bridge and take the helm). The whole ship can be walked: a
-Commons in the middle, hallways with signs at every junction, a hold, two engine rooms with their
-drives running, the drive core, and eight more rooms to look round if you like. It takes about four
-and a half minutes. Rated E: the only things in your way are darkness, locked doors and drifting rock.
+You are the survey lead of the *Wren*, a small ship with a crew of four, inside the Kessic Drift: a
+stretch of space ships do not come back from. On the last quiet night a signal takes hold of the ship.
+Everybody else is sent to the pods, and you run for the helm. You wake on the deck with the lights out,
+the crew asleep and in trouble, and a graveyard of dead ships outside the glass. Bring the power back,
+wake them one at a time, and get everybody out before the signal comes again. A short prologue, seven
+levels in three acts, and an epilogue: about twenty minutes. The whole ship can be walked, and
+six of its rooms are there only to be looked round. Rated E: the only things in your way are
+darkness, locked doors, drifting rock and a clock.
 
 ## Target audience
-Players aged 10 and up who like exploration and puzzle games. Every puzzle, and the flight, can be
-retried at once; none can be lost for good, and each offers help to a player who needs it.
+Players aged 10 and up who like exploration, stories and puzzle games. Everything can be retried at once;
+nothing can be lost for good, nobody can be, and each puzzle offers help to a player who needs it.
 
 ## Controls
 These are the same keys, in the same words, as the Controls screen on the title screen and in the
@@ -44,7 +45,7 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Hide or show the controls panel | `H` `Click its tab` |
 | Hide or show the minimap | `M` |
 | Sound on or off | `N` `Click the speaker` |
-| ORION: choose from its card | `1` `2` `3` |
+| Talking: choose an answer | `1` `2` `3` `4` `Click` |
 | Power bus: draw a wire | `Mouse drag` |
 | Power bus: move the cursor | `←` `→` `↑` `↓` |
 | Power bus: pick up or put down a wire | `Space` |
@@ -54,9 +55,15 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Door lock: spark the wire | `Space` `E` `Click` |
 | Tips in a puzzle: next | `Enter` `Space` `Click` |
 | Tips in a puzzle: skip | `Esc` |
-| Flight: steer the ship | `Mouse` `W` `A` `S` `D` `←` `→` `↑` `↓` |
-| Flight: ORION’s guidance on or off | `T` `Click its button` |
-| Flight: try again after too many hits | `Space` `Enter` `Click` |
+| Debris laser: aim | `Mouse` `W` `A` `S` `D` `←` `→` `↑` `↓` |
+| Debris laser: fire | `Click` `Space` |
+| Debris laser: aim assist on or off | `T` `Click its button` |
+| Coolant loop: turn a pipe | `Click` `Space` |
+| Coolant loop: reset | `R` |
+| Thaw: heat (hold) | `Space` `W` `↑` `Mouse button` |
+| Spacewalk: steer round the tether | `W` `A` `S` `D` `←` `→` `↑` `↓` `Mouse` |
+| Workbench: build | `Click` `1` `2` `3` |
+| Repairs: press, or hold | `E` `Space` `Click` |
 | Arcade: step up to the screen | `E` |
 | Arcade: move the choice, steer, aim | `W` `A` `S` `D` `←` `→` `↑` `↓` `Mouse` |
 | Arcade: choose, fire, launch | `Enter` `Space` `Click` |
@@ -67,94 +74,119 @@ pause menu. While you play, the keys you need right now are also listed on the l
 - **Interact:** When a prompt appears at the centre of the screen.
 - **Hide or show the controls panel:** The tab on the panel’s edge folds it to the screen’s left edge and back.
 - **Sound on or off:** The speaker button is in the top right corner. Volume sliders are in Settings.
-- **ORION: choose from its card:** Look at ORION’s walking frame and press E to ask it something. E again puts the card away. It never has to be used.
+- **Talking: choose an answer:** E talks to whoever you are looking at. Walking away ends it.
 - **Power bus: draw a wire:** Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.
 - **Power bus: pick up or put down a wire:** On a breaker, a system or the end of a wire; the arrow keys then extend it.
 - **Door lock: touch the feed to a wire:** Drag the feed’s copper end onto a wire’s end, or click the wire’s end.
 - **Door lock: spark the wire:** When the needle is in the green.
 - **Tips in a puzzle: next:** The ? in the panel’s corner shows the tips again.
-- **Flight: steer the ship:** Up is up. The ship follows the mouse, or goes the way a key is held.
-- **Flight: ORION’s guidance on or off:** With guidance on, blue rings mark the gaps ahead. You still steer.
+- **Debris laser: aim:** The turret does not walk, so the movement keys turn it.
+- **Debris laser: fire:** Hold to keep firing.
+- **Debris laser: aim assist on or off:** With aim assist on the turret turns to the nearest rock by itself. Press Space to fire.
+- **Coolant loop: turn a pipe:** The arrow keys move the cursor from pipe to pipe.
+- **Thaw: heat (hold):** Let go to cool.
+- **Spacewalk: steer round the tether:** Up is up. The tether pulls you along by itself.
+- **Repairs: press, or hold:** One of three short checks: press in the green, press the lit key, or hold and let go.
 - **Arcade: step up to the screen:** At the crew’s arcade cabinet in the Commons, once the ship has power. It is optional and never on the way.
 - **Arcade: pause, back, leave:** In a game Esc pauses it; Esc again goes to the arcade’s menu; Esc on the menu steps back from the cabinet.
 
 Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 
 ## How to play
-Glowing yellow arrows on the floor lead to whatever there is to do next. They start just ahead of
-you and go the way you can walk: round the furniture, through the doorways and on through the ship.
-Follow them. If you walk another way they find the way from there, and if you look away from them a
-small yellow arrow at the edge of the screen points back. Close to the thing itself they give way to
-a ring on the floor to stand on, and a yellow arrow bouncing over what to use: press `E`.
+**Follow the Lantern.** ORION, the ship's computer, has a small drone with a lamp in it. It floats about
+4 metres ahead of you along the way to whatever there is to do next, round the furniture and through the
+doorways. Stop and it waits, facing you. Walk past it and it floats round you and takes the lead again. Go
+another way and it lets you, and finds the way from there. At the thing itself it hovers beside it: look at
+the thing and press `E`. Look at the Lantern and press `E`, and it repeats what you are to do.
 
-The line at the top left says what the objective is, and the map at the lower left shows the rooms
-round you, where you are and which way the objective lies.
+The line at the top left says what the objective is, and the map at the lower left shows the rooms round you,
+where you are, the Lantern, and which way the objective lies. If you have been on one objective for
+45 seconds, a small amber diamond fades in over it with the distance in metres (30 seconds in the last
+level); at the edge of the screen it points the way. There are no arrows.
 
-**The Guide Trail can be turned off** in Settings (`O`), for finding your own way. The yellow arrow
-then floats over the objective whenever it is in sight, and the small one at the edge of the screen
-points to the doorway that leads to it.
+**People talk in short lines.** Look at somebody and press `E` to talk to them. When there is something for
+you to say, a card shows the choices: press the number. No choice ends the story or shuts a door; two of the
+harbourmaster's need a stat to be high enough, and say so.
 
 **The levels.** A card names each level as it starts and again when it is complete. The game saves
-at each. **Levels** on the title screen starts again from any level you have already reached.
+at each, and between. **Levels** on the title screen starts again from any level you have already reached.
+
+### Prologue · The last quiet night
+1. The opening ends inside the ship, at the crew's table in the Commons. Two prompts then appear in the
+   middle of the screen, one at a time, and each waits until you have done it: click to look around and move
+   the mouse; walk with `W` `A` `S` `D`.
+2. **Grab a coffee.** Talk to Mbeki, Quill and Carrow first, if you like. The mug is on the counter.
+3. **Lock out the helm.** The lights fail one stretch after another behind you: go forward, the way the
+   Lantern goes. When a bulkhead shuts in front of you it turns, and finds the way round.
 
 ### Level 1 · Blackout
-1. **Wake.** After the opening you come to on your back on the deck of the Watch Room: you look
-   round at the red lamp blinking on the dead console, push yourself up and stand (about ten
-   seconds; hold `Space` to skip). Two prompts then appear in the middle of the screen, one at
-   a time, and each waits until you have done it: click to look around and move the mouse; walk
-   with `W` `A` `S` `D`.
-2. **Find Electrical.** The ship is dark. Go out through the Watch Room's doorway, across the
-   Commons (the tall room with the status column in the middle) and through the doorway marked
-   ELECTRICAL. The power board is on the far wall, under a blinking red lamp.
-3. **Relink (the power).** The board is a map of the ship. Each breaker by the ENGINEERING BUS has
-   a port, and the system it powers has an identical one somewhere on the ship: drag a wire from a
-   port to the port that looks the same. Wires cannot cross or overlap, and cannot go through the
-   bus, the scorched cells or another colour's port; a wire can be as long as it needs to be. While
-   you drag, the port you are heading for pulses. Drag back along a wire to shorten it; right-click
-   a wire to clear it; `R` resets the board. Every colour also has its own shape. Each circuit
-   you join shows on the map as you join it.
-4. **Every light comes on at once,** and the status column in the Commons lights from bow to stern.
+4. **Wake.** You come to on your back on the deck of the Watch Room, look round, push yourself up and stand
+   (about ten seconds; hold `Space` to skip).
+5. **Find Electrical.** The ship is dark. Follow the Lantern's light through the Commons to the power board.
+6. **Relink (the power).** The board has pairs of ports, the two of a pair with the same colour and the same
+   name on them: drag a wire from one to the other. Wires cannot cross or overlap, and cannot go through
+   another pair's port; a wire can be as long as it needs to be. Drag back along a wire to shorten it;
+   right-click a wire to clear it; `R` resets the board.
+7. **Every light comes on at once.**
 
-### Level 2 · Flight
-5. **A locked door.** The Flight Bay has two doors, one off the fore corridor and one off the port
-   passage, and they share a circuit: opening either opens both. The door will not open: its lock
-   has no power. The arrow moves to the hotwire box beside it.
-6. **Bypass (the lock).** Step 1: drag the feed's copper end (12 V from the ship's bus) onto the
-   wire of the part that needs 12 V; read the rating plates under the parts. Step 2: press
-   `Space` when the BUS STABILITY needle is in the green. A good pulse draws the bolt back one
-   notch; a near miss lets it slide back one. A pulse with the needle nowhere near the green trips
-   the bus: the bolt falls right back and the box needs a couple of seconds to settle (longer each
-   time). Three good pulses open the doors.
-7. **The flight seat.** Go in and sit down, in the glass dome. No autopilot will thread loose rock, so from
-   here the ship is flown by hand.
-8. **Approach (the flight to Kethra).** You see the Wren from behind, with the planet Kethra ahead.
-   Steer with the mouse, `W` `A` `S` `D` or the arrow keys, and dodge the asteroids: there is
-   nothing to shoot. The bar at the top shows the kilometres left, how far along the way you are, and
-   the hull. The asteroids come faster and closer together as Kethra nears, and every group of them
-   leaves a gap. A hit costs one of the hull's 4 marks, and nothing can hurt the ship again for
-   a moment after it. With no marks left the ship falls back to patch its hull, and `Space` starts the
-   flight again, as often as you like. **ORION's guidance:** press `T` or click the switch at the
-   top of the screen, and blue rings mark the gaps ahead; you still steer. The game offers it after
-   2 hits.
+### Level 2 · Turret
+8. **Bypass (the lock).** The Turret Bay's door has no power: use the hotwire box beside it. Step 1: drag the
+   feed's copper end (12 V from the ship's bus) onto the wire of the part that needs 12 V; read the rating
+   plates under the parts. Step 2: press `Space` when the needle is in the green. A good pulse draws the bolt
+   back one notch; a near miss lets it slide back one; one nowhere near the green trips the bus for a couple
+   of seconds. Three good pulses open the doors.
+9. **Clearance (the debris laser).** Take the gunner's seat. Rock is drifting on to the hull in
+   3 rounds: put the crosshair on it with the mouse, `W` `A` `S` `D` or the arrow keys, and hold the
+   mouse button or `Space`. A rock that gets through costs one of the shield's 3 marks; with none left that
+   round is dealt again. `T` turns aim assist on: the turret then turns by itself and you only fire. The last
+   thing out there is large and slow, and is not a rock.
 
 ### Level 3 · Bridge
-9. **The Bridge door** is at the bow end of the fore corridor, taped across: "HELM OFF. ASK ME
-   WHY." Its hotwire box is burned. The labels are scorched, so follow each wire by its colour from
-   its part down to its end; its feed plate is torn (the circled "?" marks the missing number, and
-   the lock's own plate has the answer), and its green band is narrower and moves.
-10. **The pilot's seat.** Sit at the helm, and the game ends with the whole ship in view, its
-    status readout, and one of the endings below.
+10. **The Bridge door** is at the bow end of the fore corridor, taped across: "HELM OFF. ASK ME WHY." Its
+    hotwire box is burned: follow each wire by its colour, find the missing number on the lock's own plate, and
+    mind that the green band is narrower and moves.
+11. **The log.** Play what somebody left on the helm. Then the Med Bay, where the crew are.
 
-The Bridge door cannot be opened before the ship has reached Kethra; ORION says so if you try.
+### Level 4 · Cold Restart
+12. **The coolant loop,** in Life Support. Click a pipe to turn it (or move with the arrow keys and press
+    `Space`) until coolant runs from the pump all the way round to the pod. A pipe carrying coolant lights up.
+13. **The thaw.** Hold `Space` for heat and let go to cool, and keep the needle in the green band as it climbs,
+    for 30 seconds. Out of the band the clock waits for you; it cannot be failed.
+
+### Level 5 · Dead Weight
+14. **The spacewalk.** Put the suit on, on the Bridge. The tether pulls you across 400 metres by itself: swing
+    round it with `W` `A` `S` `D`, the arrow keys or the mouse, and keep clear of the debris. TICK, the little
+    robot on the line, calls out what is coming. A knock costs a little of the suit's charge and never ends it.
+15. **The Thrush.** Find her last log, take a power cell from the rack, and come back. Fit it to Carrow's pod.
+
+### Level 6 · The Price
+16. **Vessek Anchorage.** Take the helm and drift in on the thrusters. Talk to the harbourmaster: how you ask
+    decides what it costs. Then take what you came for back to Mbeki's pod.
+
+### Level 7 · Run
+17. **The workbench.** Carrow has a plan. Build hull patches, fuse packs and coolant sealant out of what you
+    have brought back; better salvage makes a stronger part, and a stronger part makes its repair shorter.
+18. **The run.** 3 minutes to the next pulse, and the ship breaks as she goes: never more than two things at once.
+    The panel at the top shows the pulse, the way to the edge and the hull; the map flashes red where something
+    has gone. Get there and press `E`. Each repair ends in one short check: press when the needle is in the
+    green, press the key that lights, or hold and let go before the red. Things left too long cost hull; with
+    none left, the last stretch begins again. A cup of coffee from BREW, in the Commons, steadies your hands.
+19. **The lever.** Mbeki calls it. Get to the Bridge and pull it.
+
+### Epilogue
+20. Go back to the Commons, and sit down.
 
 **The other rooms (optional).** Once the power is back, the doors of eight more rooms slide open as
 you walk up to them, and shut behind you: Comms and Deflectors off the fore corridor, Life Support
 off the port passage, the Staff Room, the Survey Office and the Crew Quarters off the Commons, and
-the Med Bay and Security off the aft spine. In the blackout they have no power and stay shut. No
-level needs any of them. Each has a few things to use with `E`: the three cold-sleep capsules in
+the Med Bay and Security off the aft spine. In the blackout they have no power and stay shut. The story
+takes you to two of them. Each has a few things to use with `E`: the pods in
 the Med Bay, the camera desk and the lock board in Security, the lockers, a letter and your own
 bunk in the Crew Quarters, the chart table, the air filters, the headset and the deflector banks.
 A few of the ship's older rooms have something to read as well.
+
+**Notes.** A small amber mark hangs over a note somebody has left: press `E` to read it. There are eighteen things
+to read or play in the game. The pause menu keeps the ones you have found.
 
 **Sitting down.** Some of those are seats, or something to lean over: the view moves there and you
 can look around. Press `E` again, or any key that walks, to get up.
@@ -162,40 +194,20 @@ can look around. Press `E` again, or any key that walks, to get up.
 **The engine rooms (optional).** Each drive runs through a slow cycle: four pistons in turn, a pulse
 in the core, and a big release of steam every fourth time. A ladder at each end of a drive goes up
 to a catwalk beside it: walk into it to climb, and walk on at the top. The rooms shake the view a
-little; **Camera shake** in Settings turns that down or off, and with it the jolt of a hit in the flight.
+little; **Camera shake** in Settings turns that down or off, and with it every jolt of the run.
 
 **The map.** It turns so that the way you face is up; Settings has a switch to keep the bow up
 instead. A room appears on it once you have looked into it. A padlock marks a locked door and the
-yellow dot is the objective. A small diamond marks each thing of the aft check, hollow until you
-have looked it over. Two short bars with a gap between them are a door that opens by itself, and
-with each of those rooms the map draws what stands out in it: three capsules, a round chart table,
+yellow dot is the objective. Two short bars with a gap between them are a door that opens by itself, and
+with each of those rooms the map draws what stands out in it: four pods, a round chart table,
 four tanks. `M` hides the map and shows it.
 
-**The aft check (optional).** Once the power is back, a second line under the objective reads
-"Optional: check the aft systems (0 / 4)". ORION cannot see aft of the Commons, and asks you to
-look for it: the case hanging from the hoist in the Cargo Hold, each engine from its walkway, and
-the console at the Drive Core. Walk up to each and press `E`; ORION says what it finds. Nothing
-makes you go, and the game can be finished without it. With all four looked over ORION trims the
-engines, and one mistake in the puzzles is forgiven: a run with a single mistake still ends in a
-Smooth Ride. The end screen says how many of the four you checked.
-
-**Endings.** How the puzzles went decides how the game ends, and ORION's line before each puzzle
-changes with how the one before it went. The end screen says which ending you reached ("Ending #2
-of 3 unlocked") and offers **Play again**, which starts a new game with a clean record.
-- **Smooth Ride:** no mistakes in any puzzle (or one, with the aft check done).
-- **Rough Trip:** any other run. The readout shows a warning beside each system whose puzzle had
-  mistakes.
-- **No Hints Left:** every hint in every puzzle was used.
-- A mistake is a wire move the power board refuses, a wrong wire or a mistimed pulse in a bypass
-  box, or an asteroid that hits the ship. The hints are listed under "If you are stuck".
-- There is a fourth, secret ending for a ship left entirely alone.
-
-**Stats.** Each puzzle teaches the character something, and that changes the next one: solving the
-power board raises Engineering, which makes the tester name each wire and widens the green band;
-opening the Flight Bay raises Perception, which marks in red the asteroid that will hit the ship if
-you stay where you are; reaching Kethra raises Engineering again, which fills in the torn label. The
-character sheet (`Tab`) shows the six stats and what each does, and the character's rank (the word "level"
-is kept for the ship's three levels).
+**Stats.** What you do teaches the character something, and that changes what comes later: solving the power
+board raises Engineering, which makes the tester name each wire and widens the green band; opening the Turret
+Bay raises Perception, which marks in red the rock that will reach the hull first; what you say to people raises Insight
+or Persuasion, and the harbourmaster will take half as much from somebody with enough of either. Each level
+finished gives a skill point to spend on the character sheet (`Tab`), which shows the six stats, what each
+does, and the character's rank.
 
 **Tips.** The first time a puzzle opens, short tips point at its parts one at a time (`Enter` for
 the next, `Esc` to skip); the puzzle waits while they are up. The `?` in a puzzle's corner shows
@@ -204,25 +216,24 @@ them again.
 **The controls list.** The list of keys on the left has a tab on its edge: click it (or press
 `H`) to slide the list away to the screen's edge and back. It remembers which you chose.
 
-**If you are stuck.** Every puzzle helps more the longer it is open. The power board gives a
-hint from ORION, then shows one wire as a ghost, then offers to draw a wire for you. The bypass box
-draws the eye to the label and then to the right wire, and widens the green band after a run of
-misses. The flight offers ORION's guidance, and its asteroids come slower once the ship has been
-turned back twice, and slower again each time after that.
+**If you are stuck.** Every puzzle helps more the longer it is open. The power board gives a hint from ORION,
+then shows one wire as a ghost, then offers to draw a wire for you. The bypass box draws the eye to the label
+and then to the right wire, and widens the green band after a run of misses. The laser offers aim assist, and
+its rocks come slower once a round has been dealt again. The coolant loop makes a wrong pipe glow, then offers
+to turn one for you.
 
 **Pausing.** `Esc` opens the pause menu: resume, settings, controls, restart from the last
 checkpoint, or save and quit to the title. Settings has volume (master, music, effects), graphics
-quality, reduced motion, text size, mouse sensitivity, camera shake, and switches for the Guide
-Trail, the controls list and the map.
+quality, reduced motion, text size, mouse sensitivity, camera shake, and switches for the controls
+list and the map.
 
 **Sound.** The speaker button in the top right corner of every screen (or `N`) turns all sound
 off and on. The volume sliders are in Settings.
 
-**Saving.** The game saves by itself at each checkpoint: on waking, when the lights return, when
-the Flight Bay and the Bridge open and when the ship reaches Kethra. Continue on the title screen picks up at the last
-one. Finishing the game clears the save.
+**Saving.** The game saves by itself at each level and at every step between that matters. Continue on the
+title screen picks up at the last one. Finishing the game clears the save.
 
 **The arrow keys** move, exactly as `W` `A` `S` `D` do; both work at once. Looking around is
 with the mouse only. Inside the puzzles the arrow keys keep their own jobs: the power board has a
 keyboard cursor (arrows, `Space`, `Backspace`), the bypass box takes `1` to `5` and `Space`,
-and the ship is flown with the mouse, `W` `A` `S` `D` or the arrow keys, where up is up.
+the coolant loop's cursor goes from pipe to pipe, and the laser and the spacewalk are steered with either set.

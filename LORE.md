@@ -9,6 +9,49 @@ setting fights anybody.
 
 ---
 
+## The running game's story *(read this first)*
+
+What the game tells since 2026-12-25 (DECISIONS D-64) is the team's story bible, "Kessic Drift: Full Story Bible".
+Where the rest of this document says something else, this section is right: the rest was written for the archived
+planet game and the plan that followed it, and is kept for a sequel. In particular the Choir and the Kindling are
+not named in this story, and nor is anything that sends the signal: *a machine doing what it was built for*.
+
+**What happened, in order.**
+
+| When | What | Where the player learns it |
+|---|---|---|
+| 8 months ago | The ARK freighter *Thrush* goes quiet in the Kessic Drift. Your older sibling Teo was her navigator. | your own logs; the last slab in the turret; the *Thrush* |
+| Day 1 | ARK hires the survey ship *Wren*, thirty days, to look for the *Thrush* and two others. You pushed for it. Mbeki argued against it. | your log, his unsent letter |
+| Day 22 | Quill notices a repeating signal with grammar in it. | Comms |
+| Day 23, 02:00 | The signal surges and the ship steers toward it by itself. ORION calls the drill: everyone to the pods. You go back to lock the helm. | the prologue |
+| 02:14 | You lock out the helm and the debris laser by hand, and leave yourself a warning. | the locked doors; the log on the Bridge |
+| 02:31 | The white sky. The surge burns out three pods' controllers: they keep the crew alive, and will not open. | the Med Bay |
+| Hours later | The *Wren* is among the wrecks of everything the signal has ever taken, every one of them facing it. The next pulse is in thirty-one hours. | the end of Act I |
+
+**Who is in it.**
+- **You, the survey lead.** No name, no face, no gender. Teo calls you *Scout*. Your own words are only in your logs: dry, careful.
+- **Hollis Mbeki**, pilot, 54. Few words, gruff, warm underneath. Against the trip from the start, and flies you out of it.
+- **Ines Carrow**, drive engineer, 38. Fast and funny; mends everything with amber tape.
+- **Dr. Amara Quill**, medic and science officer, 31. Calm, precise, curious. Woken first.
+- **ORION**, the ship's computer. Twelve words or fewer. It has kept the order you gave it at 02:14. Its Lantern is how it walks with you.
+- **Teo.** Alive at the Anchorage for eight months, and mapping the way out. Stays, for the three hundred. Never given a pronoun.
+- **Harbourmaster Odile Brask**, who runs Vessek Anchorage. A hard bargainer, never cruel. Her daughter has never seen another sky.
+- **The robots:** SWEEP-3, who saw you run past at 02:12; BREW, who has made four coffees every hour since; HAUL-9, stuck
+  under Carrow's crate; MEND, who has watched the pods all night; TICK, locked outside.
+
+**The rules it keeps.**
+1. The signal pulls any drive that starts inside its range. That is why nobody leaves.
+2. It fires in pulses. Between two of them there is a gap through the debris, and Teo has mapped it.
+3. A ship on its thrusters alone gives it nothing to hold: run cold to the Drift's edge, then light the drive.
+4. The pods are the only shielded place aboard. You were not in one.
+
+**How it ends.** Everybody aboard gets home. The Anchorage's three hundred names go out on ARK's relay. *Teo is still out there*,
+and on a screen in Comms that nobody is looking at, the signal's waveform flickers once.
+
+**How the main story is told.** By cutscenes and the objective alone. The robots and the eighteen logs add to it, and nobody needs them.
+
+---
+
 ## The world
 
 **Where.** A single star system on the far side of the **Kessic Drift**, a sparse region of space
@@ -205,8 +248,8 @@ Writers and puzzle designers both lean on these. Keep them consistent.
 The story as the player lives it. Levels 1–2 exist; 3–5 are the plan (DESIGN.md, DECISIONS D-4).
 Each level ends on something the player learns that the previous one didn't tell them.
 
-### The flight to Kethra *(the running game's Level 2, DECISIONS D-59)*
-The running game is the short one aboard the Wren (D-44, D-50). Its second level takes the ship to Kethra.
+### The flight to Kethra *(archived with D-64; the short game's Level 2, DECISIONS D-59)*
+The short game aboard the Wren (D-44, D-50) took the ship to Kethra in its second level.
 - **Where the Wren is:** adrift a little way short of Kethra, among rocks.
 - **Why it goes:** with the power back the engines answer. It is not safe among the rocks, and the helm
   stays locked while there are any about. Over Kethra there is only the odd stray, which is what the secret
@@ -495,3 +538,5 @@ their machines lit the world.
   title screen (DECISIONS D-57). It was "a long spine, four engine pods, stern hex panels".
 - **2026-12-24** The flight to Kethra (DECISIONS D-59): why the Wren goes there, by hand, from the Flight
   Bay, and why the Bridge comes after. Until then the room was the Turret Bay, with a laser for rocks.
+- **2026-12-25** The running game's story, from the team's story bible (DECISIONS D-64): a section of its own at the
+  top. The planets, the Choir and the Kindling stay below as the wider setting; the harbourmaster is Odile Brask.

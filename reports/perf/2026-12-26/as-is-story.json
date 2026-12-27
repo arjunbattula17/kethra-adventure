@@ -1,0 +1,1742 @@
+{
+ "profile": "as-is",
+ "label": "story",
+ "base": "http://127.0.0.1:4312/kethra-adventure/",
+ "flowFailed": 0,
+ "problems": [],
+ "engine": {
+  "tier": "low",
+  "auto": true,
+  "renderScale": 1,
+  "capped": false,
+  "benchmarkMs": null
+ },
+ "times": [
+  [
+   "opening",
+   47.042
+  ],
+  [
+   "coffee",
+   37.616
+  ],
+  [
+   "strike",
+   16.556
+  ],
+  [
+   "dark",
+   21.222
+  ],
+  [
+   "adrift and the wake",
+   23.937
+  ],
+  [
+   "level 1",
+   60.039
+  ],
+  [
+   "level 2",
+   109.421
+  ],
+  [
+   "level 3",
+   73.386
+  ],
+  [
+   "the pods, and the graveyard",
+   56.597
+  ],
+  [
+   "level 4",
+   135.77
+  ],
+  [
+   "level 5",
+   153.086
+  ],
+  [
+   "level 6",
+   143.407
+  ],
+  [
+   "the plan",
+   59.814
+  ],
+  [
+   "the run",
+   143.17
+  ],
+  [
+   "home",
+   95.295
+  ]
+ ],
+ "beats": [
+  {
+   "beat": "boot",
+   "seconds": 3.3,
+   "frames": 99,
+   "median": 16.7,
+   "p95": 71.3,
+   "p99": 994,
+   "max": 994,
+   "over33": 13,
+   "over50": 8,
+   "over100": 2,
+   "callsAvg": 1,
+   "callsPeak": 27,
+   "trisAvgK": 1,
+   "trisPeakK": 54,
+   "newPrograms": 33,
+   "uploads": 28,
+   "shaderMs": 22,
+   "uploadMs": 64
+  },
+  {
+   "beat": "title",
+   "seconds": 13.1,
+   "frames": 664,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 72.5,
+   "max": 340,
+   "over33": 10,
+   "over50": 8,
+   "over100": 5,
+   "callsAvg": 18,
+   "callsPeak": 28,
+   "trisAvgK": 69,
+   "trisPeakK": 108,
+   "newPrograms": 63,
+   "uploads": 17,
+   "shaderMs": 181,
+   "uploadMs": 53
+  },
+  {
+   "beat": "outside: cruise",
+   "seconds": 1.8,
+   "frames": 92,
+   "median": 17.7,
+   "p95": 18.5,
+   "p99": 90,
+   "max": 90,
+   "over33": 3,
+   "over50": 2,
+   "over100": 0,
+   "callsAvg": 25,
+   "callsPeak": 35,
+   "trisAvgK": 103,
+   "trisPeakK": 125,
+   "newPrograms": 0,
+   "uploads": 368,
+   "shaderMs": 0,
+   "uploadMs": 3
+  },
+  {
+   "beat": "cruise",
+   "seconds": 32.9,
+   "frames": 1736,
+   "median": 17.9,
+   "p95": 18.9,
+   "p99": 36.1,
+   "max": 661,
+   "over33": 41,
+   "over50": 12,
+   "over100": 3,
+   "callsAvg": 24,
+   "callsPeak": 777,
+   "trisAvgK": 105,
+   "trisPeakK": 784,
+   "newPrograms": 78,
+   "uploads": 7381,
+   "shaderMs": 689,
+   "uploadMs": 578
+  },
+  {
+   "beat": "wake",
+   "seconds": 9.3,
+   "frames": 387,
+   "median": 18.1,
+   "p95": 36.4,
+   "p99": 37.1,
+   "max": 662,
+   "over33": 94,
+   "over50": 2,
+   "over100": 1,
+   "callsAvg": 99,
+   "callsPeak": 178,
+   "trisAvgK": 70,
+   "trisPeakK": 344,
+   "newPrograms": 0,
+   "uploads": 1,
+   "shaderMs": 0,
+   "uploadMs": 1
+  },
+  {
+   "beat": "coffee",
+   "seconds": 38.9,
+   "frames": 2061,
+   "median": 17.9,
+   "p95": 18.8,
+   "p99": 36.5,
+   "max": 798,
+   "over33": 50,
+   "over50": 13,
+   "over100": 1,
+   "callsAvg": 46,
+   "callsPeak": 128,
+   "trisAvgK": 78,
+   "trisPeakK": 146,
+   "newPrograms": 0,
+   "uploads": 6585,
+   "shaderMs": 0,
+   "uploadMs": 2760
+  },
+  {
+   "beat": "strike",
+   "seconds": 43.4,
+   "frames": 2387,
+   "median": 17.9,
+   "p95": 18.7,
+   "p99": 35.4,
+   "max": 54,
+   "over33": 35,
+   "over50": 2,
+   "over100": 0,
+   "callsAvg": 33,
+   "callsPeak": 134,
+   "trisAvgK": 21,
+   "trisPeakK": 110,
+   "newPrograms": 0,
+   "uploads": 591,
+   "shaderMs": 0,
+   "uploadMs": 386
+  },
+  {
+   "beat": "outside: adrift",
+   "seconds": 0,
+   "frames": 2,
+   "median": 18.4,
+   "p95": 18.4,
+   "p99": 18.4,
+   "max": 18,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 19,
+   "callsPeak": 25,
+   "trisAvgK": 27,
+   "trisPeakK": 44,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "adrift",
+   "seconds": 9.7,
+   "frames": 541,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.2,
+   "max": 20,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 14,
+   "callsPeak": 16,
+   "trisAvgK": 44,
+   "trisPeakK": 44,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "walk to the power board",
+   "seconds": 0,
+   "frames": 1,
+   "median": 17.6,
+   "p95": 17.6,
+   "p99": 17.6,
+   "max": 18,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 124,
+   "callsPeak": 124,
+   "trisAvgK": 98,
+   "trisPeakK": 98,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "console",
+   "seconds": 60.1,
+   "frames": 3325,
+   "median": 17.8,
+   "p95": 18.5,
+   "p99": 35.5,
+   "max": 89,
+   "over33": 42,
+   "over50": 6,
+   "over100": 0,
+   "callsAvg": 12,
+   "callsPeak": 125,
+   "trisAvgK": 10,
+   "trisPeakK": 100,
+   "newPrograms": 45,
+   "uploads": 68,
+   "shaderMs": 15,
+   "uploadMs": 210
+  },
+  {
+   "beat": "doorA",
+   "seconds": 10.1,
+   "frames": 565,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.1,
+   "max": 20,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 20,
+   "callsPeak": 48,
+   "trisAvgK": 21,
+   "trisPeakK": 63,
+   "newPrograms": 0,
+   "uploads": 66,
+   "shaderMs": 0,
+   "uploadMs": 199
+  },
+  {
+   "beat": "bypassA",
+   "seconds": 27.8,
+   "frames": 1539,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.2,
+   "max": 126,
+   "over33": 6,
+   "over50": 4,
+   "over100": 1,
+   "callsAvg": 1,
+   "callsPeak": 33,
+   "trisAvgK": 0,
+   "trisPeakK": 101,
+   "newPrograms": 0,
+   "uploads": 18,
+   "shaderMs": 1,
+   "uploadMs": 7
+  },
+  {
+   "beat": "turretSeat",
+   "seconds": 7.6,
+   "frames": 391,
+   "median": 17.9,
+   "p95": 18.9,
+   "p99": 36.6,
+   "max": 394,
+   "over33": 8,
+   "over50": 3,
+   "over100": 1,
+   "callsAvg": 20,
+   "callsPeak": 49,
+   "trisAvgK": 13,
+   "trisPeakK": 39,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "clearance",
+   "seconds": 63.9,
+   "frames": 3545,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19,
+   "max": 393,
+   "over33": 2,
+   "over50": 1,
+   "over100": 1,
+   "callsAvg": 11,
+   "callsPeak": 42,
+   "trisAvgK": 3,
+   "trisPeakK": 25,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "doorB",
+   "seconds": 6.3,
+   "frames": 329,
+   "median": 17.8,
+   "p95": 18.5,
+   "p99": 19.3,
+   "max": 466,
+   "over33": 2,
+   "over50": 1,
+   "over100": 1,
+   "callsAvg": 17,
+   "callsPeak": 43,
+   "trisAvgK": 8,
+   "trisPeakK": 28,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "bypassB",
+   "seconds": 28,
+   "frames": 1565,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.1,
+   "max": 35,
+   "over33": 1,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 0,
+   "callsPeak": 26,
+   "trisAvgK": 0,
+   "trisPeakK": 13,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "helmLog",
+   "seconds": 39,
+   "frames": 2149,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.2,
+   "max": 460,
+   "over33": 3,
+   "over50": 1,
+   "over100": 1,
+   "callsAvg": 12,
+   "callsPeak": 51,
+   "trisAvgK": 4,
+   "trisPeakK": 28,
+   "newPrograms": 0,
+   "uploads": 1,
+   "shaderMs": 0,
+   "uploadMs": 1
+  },
+  {
+   "beat": "pods",
+   "seconds": 31.8,
+   "frames": 1779,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.1,
+   "max": 30,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 23,
+   "callsPeak": 63,
+   "trisAvgK": 23,
+   "trisPeakK": 94,
+   "newPrograms": 0,
+   "uploads": 193,
+   "shaderMs": 0,
+   "uploadMs": 404
+  },
+  {
+   "beat": "graveyard",
+   "seconds": 24.3,
+   "frames": 1356,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 18.9,
+   "max": 25,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 20,
+   "callsPeak": 28,
+   "trisAvgK": 129,
+   "trisPeakK": 131,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "to the Med Bay",
+   "seconds": 0.4,
+   "frames": 23,
+   "median": 17.8,
+   "p95": 18.5,
+   "p99": 24.3,
+   "max": 24,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 25,
+   "callsPeak": 124,
+   "trisAvgK": 34,
+   "trisPeakK": 224,
+   "newPrograms": 0,
+   "uploads": 3,
+   "shaderMs": 0,
+   "uploadMs": 3
+  },
+  {
+   "beat": "loop",
+   "seconds": 59.7,
+   "frames": 3340,
+   "median": 17.7,
+   "p95": 18.5,
+   "p99": 18.9,
+   "max": 31,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 8,
+   "callsPeak": 73,
+   "trisAvgK": 9,
+   "trisPeakK": 102,
+   "newPrograms": 0,
+   "uploads": 71,
+   "shaderMs": 0,
+   "uploadMs": 133
+  },
+  {
+   "beat": "thaw",
+   "seconds": 76.2,
+   "frames": 4257,
+   "median": 17.8,
+   "p95": 18.5,
+   "p99": 19,
+   "max": 54,
+   "over33": 5,
+   "over50": 2,
+   "over100": 0,
+   "callsAvg": 21,
+   "callsPeak": 67,
+   "trisAvgK": 33,
+   "trisPeakK": 103,
+   "newPrograms": 0,
+   "uploads": 1232,
+   "shaderMs": 0,
+   "uploadMs": 724
+  },
+  {
+   "beat": "suit",
+   "seconds": 19.7,
+   "frames": 1100,
+   "median": 17.8,
+   "p95": 18.5,
+   "p99": 19.1,
+   "max": 26,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 28,
+   "callsPeak": 75,
+   "trisAvgK": 34,
+   "trisPeakK": 102,
+   "newPrograms": 0,
+   "uploads": 178,
+   "shaderMs": 0,
+   "uploadMs": 155
+  },
+  {
+   "beat": "outside: crossing",
+   "seconds": 0.1,
+   "frames": 5,
+   "median": 17.5,
+   "p95": 18.2,
+   "p99": 18.2,
+   "max": 18,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 39,
+   "callsPeak": 72,
+   "trisAvgK": 153,
+   "trisPeakK": 193,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "crossing",
+   "seconds": 51,
+   "frames": 2846,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19,
+   "max": 31,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 29,
+   "callsPeak": 32,
+   "trisAvgK": 142,
+   "trisPeakK": 143,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "eva",
+   "seconds": 0.8,
+   "frames": 45,
+   "median": 17.7,
+   "p95": 28.5,
+   "p99": 35.8,
+   "max": 36,
+   "over33": 2,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 28,
+   "callsPeak": 141,
+   "trisAvgK": 33,
+   "trisPeakK": 224,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "wreck",
+   "seconds": 24.7,
+   "frames": 1382,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19,
+   "max": 29,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 17,
+   "callsPeak": 49,
+   "trisAvgK": 19,
+   "trisPeakK": 46,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "outside: return",
+   "seconds": 0,
+   "frames": 1,
+   "median": 18,
+   "p95": 18,
+   "p99": 18,
+   "max": 18,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 45,
+   "callsPeak": 45,
+   "trisAvgK": 153,
+   "trisPeakK": 153,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "return",
+   "seconds": 21.5,
+   "frames": 1205,
+   "median": 17.8,
+   "p95": 18.5,
+   "p99": 18.9,
+   "max": 30,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 25,
+   "callsPeak": 29,
+   "trisAvgK": 122,
+   "trisPeakK": 142,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "cell",
+   "seconds": 35.2,
+   "frames": 1968,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19,
+   "max": 25,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 24,
+   "callsPeak": 69,
+   "trisAvgK": 42,
+   "trisPeakK": 124,
+   "newPrograms": 0,
+   "uploads": 1258,
+   "shaderMs": 0,
+   "uploadMs": 379
+  },
+  {
+   "beat": "dock",
+   "seconds": 32.6,
+   "frames": 1819,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.1,
+   "max": 29,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 24,
+   "callsPeak": 129,
+   "trisAvgK": 64,
+   "trisPeakK": 272,
+   "newPrograms": 0,
+   "uploads": 379,
+   "shaderMs": 0,
+   "uploadMs": 161
+  },
+  {
+   "beat": "outside: dock",
+   "seconds": 0.1,
+   "frames": 3,
+   "median": 17.8,
+   "p95": 18.1,
+   "p99": 18.1,
+   "max": 18,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 26,
+   "callsPeak": 33,
+   "trisAvgK": 140,
+   "trisPeakK": 142,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "anchorage",
+   "seconds": 83.8,
+   "frames": 4664,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19,
+   "max": 413,
+   "over33": 1,
+   "over50": 1,
+   "over100": 1,
+   "callsAvg": 16,
+   "callsPeak": 47,
+   "trisAvgK": 35,
+   "trisPeakK": 123,
+   "newPrograms": 0,
+   "uploads": 4358,
+   "shaderMs": 0,
+   "uploadMs": 2319
+  },
+  {
+   "beat": "stabiliser",
+   "seconds": 27,
+   "frames": 1510,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19,
+   "max": 30,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 19,
+   "callsPeak": 47,
+   "trisAvgK": 36,
+   "trisPeakK": 84,
+   "newPrograms": 0,
+   "uploads": 1261,
+   "shaderMs": 0,
+   "uploadMs": 231
+  },
+  {
+   "beat": "plan",
+   "seconds": 59.8,
+   "frames": 3338,
+   "median": 17.8,
+   "p95": 18.6,
+   "p99": 19.1,
+   "max": 37,
+   "over33": 2,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 16,
+   "callsPeak": 75,
+   "trisAvgK": 22,
+   "trisPeakK": 117,
+   "newPrograms": 0,
+   "uploads": 1022,
+   "shaderMs": 0,
+   "uploadMs": 252
+  },
+  {
+   "beat": "run",
+   "seconds": 168.3,
+   "frames": 9801,
+   "median": 16.8,
+   "p95": 18.3,
+   "p99": 18.9,
+   "max": 219,
+   "over33": 9,
+   "over50": 2,
+   "over100": 1,
+   "callsAvg": 18,
+   "callsPeak": 83,
+   "trisAvgK": 20,
+   "trisPeakK": 173,
+   "newPrograms": 0,
+   "uploads": 2394,
+   "shaderMs": 8,
+   "uploadMs": 1147
+  },
+  {
+   "beat": "outside: jump",
+   "seconds": 0,
+   "frames": 2,
+   "median": 16.7,
+   "p95": 16.7,
+   "p99": 16.7,
+   "max": 17,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 20,
+   "callsPeak": 27,
+   "trisAvgK": 38,
+   "trisPeakK": 43,
+   "newPrograms": 0,
+   "uploads": 1,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "jump",
+   "seconds": 10.1,
+   "frames": 604,
+   "median": 16.6,
+   "p95": 17,
+   "p99": 17.1,
+   "max": 17,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 15,
+   "callsPeak": 18,
+   "trisAvgK": 37,
+   "trisPeakK": 44,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "lever",
+   "seconds": 0.4,
+   "frames": 24,
+   "median": 16.7,
+   "p95": 17,
+   "p99": 17.3,
+   "max": 17,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 17,
+   "callsPeak": 113,
+   "trisAvgK": 8,
+   "trisPeakK": 86,
+   "newPrograms": 0,
+   "uploads": 4,
+   "shaderMs": 0,
+   "uploadMs": 2
+  },
+  {
+   "beat": "home",
+   "seconds": 51.4,
+   "frames": 3087,
+   "median": 16.6,
+   "p95": 16.9,
+   "p99": 17.1,
+   "max": 18,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 45,
+   "callsPeak": 191,
+   "trisAvgK": 52,
+   "trisPeakK": 173,
+   "newPrograms": 0,
+   "uploads": 4082,
+   "shaderMs": 0,
+   "uploadMs": 1355
+  },
+  {
+   "beat": "outside: relay",
+   "seconds": 0.1,
+   "frames": 5,
+   "median": 16.9,
+   "p95": 16.9,
+   "p99": 16.9,
+   "max": 17,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 19,
+   "callsPeak": 29,
+   "trisAvgK": 55,
+   "trisPeakK": 64,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "relay",
+   "seconds": 7.8,
+   "frames": 468,
+   "median": 16.6,
+   "p95": 17,
+   "p99": 17.2,
+   "max": 18,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 15,
+   "callsPeak": 17,
+   "trisAvgK": 53,
+   "trisPeakK": 53,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "end card",
+   "seconds": 1.4,
+   "frames": 84,
+   "median": 16.7,
+   "p95": 17,
+   "p99": 17.1,
+   "max": 17,
+   "over33": 0,
+   "over50": 0,
+   "over100": 0,
+   "callsAvg": 1,
+   "callsPeak": 22,
+   "trisAvgK": 1,
+   "trisPeakK": 24,
+   "newPrograms": 0,
+   "uploads": 0,
+   "shaderMs": 0,
+   "uploadMs": 0
+  },
+  {
+   "beat": "return to title",
+   "seconds": 8.7,
+   "frames": 514,
+   "median": 16.7,
+   "p95": 17,
+   "p99": 17.2,
+   "max": 100,
+   "over33": 2,
+   "over50": 1,
+   "over100": 0,
+   "callsAvg": 26,
+   "callsPeak": 27,
+   "trisAvgK": 106,
+   "trisPeakK": 106,
+   "newPrograms": 5,
+   "uploads": 0,
+   "shaderMs": 42,
+   "uploadMs": 0
+  }
+ ],
+ "totals": {
+  "programsAll": 224,
+  "programsAfterBlackHole": 0,
+  "uploadsAfterBlackHole": 0,
+  "framesOver100AfterTitle": 16,
+  "longestStall": 798,
+  "heapPerLoop": [
+   26621946
+  ],
+  "memoryPerLoop": [
+   {
+    "t": 10695.90000000596,
+    "beat": "return to title",
+    "heap": 26621946,
+    "geometries": 25,
+    "textures": 20,
+    "programs": 29
+   }
+  ]
+ },
+ "hitches": [
+  {
+   "t": 350,
+   "ms": 194,
+   "beat": "boot",
+   "causes": [
+    "spans: main:webglProbe 256ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 440,
+   "ms": 72,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1469,
+   "ms": 994,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1594,
+   "ms": 71,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 908ms, title:bakes 742ms, boot:engine 81ms, engine:renderer 68ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1666,
+   "ms": 54,
+   "beat": "title",
+   "causes": [
+    "spans: TitleScene:init 908ms, title:bakes 742ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1937,
+   "ms": 73,
+   "beat": "title",
+   "causes": [
+    "shaders 84ms",
+    "1 upload(s) 0ms",
+    "spans: TitleScene:init 908ms, engine:environment 749ms, title:bakes 742ms"
+   ],
+   "uploads": [
+    "16x16 Uint16Array (sub) 0.1ms"
+   ]
+  },
+  {
+   "t": 2045,
+   "ms": 108,
+   "beat": "title",
+   "causes": [
+    "spans: TitleScene:init 908ms, engine:environment 749ms, title:bakes 742ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 3310,
+   "ms": 88,
+   "beat": "title",
+   "causes": [
+    "shaders 88ms (4 new)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4370,
+   "ms": 318,
+   "beat": "title",
+   "causes": [
+    "script/GC/layout (long task 244+74ms)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 4782,
+   "ms": 340,
+   "beat": "title",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 11779,
+   "ms": 159,
+   "beat": "title",
+   "causes": [
+    "spans: OutsideScene:init 2313ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 13271,
+   "ms": 160,
+   "beat": "title",
+   "causes": [
+    "spans: OutsideScene:init 2313ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 14813,
+   "ms": 70,
+   "beat": "outside: cruise",
+   "causes": [
+    "4 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.1ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 16449,
+   "ms": 90,
+   "beat": "outside: cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms, ship:floor 307ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 16738,
+   "ms": 108,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms, ship:floor 307ms, ship:ceiling 223ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.1ms"
+   ]
+  },
+  {
+   "t": 17129,
+   "ms": 71,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms, ship:starfieldWindow 403ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 19144,
+   "ms": 54,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms, ship:zones 4506ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 19376,
+   "ms": 54,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms, ship:zones 4506ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 21078,
+   "ms": 73,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms, ship:zones 4506ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.1ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 23545,
+   "ms": 107,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms, ship:lowDetail 1087ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 24651,
+   "ms": 54,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:init 8594ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 25600,
+   "ms": 661,
+   "beat": "cruise",
+   "causes": [
+    "shaders 666ms (4 new)",
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:compile 18161ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.1ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 25690,
+   "ms": 72,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:compile 18161ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.1ms",
+    "12x12 Float32Array (sub) 0.1ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 48505,
+   "ms": 53,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:firstDraw 1751ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 48895,
+   "ms": 70,
+   "beat": "cruise",
+   "causes": [
+    "4 upload(s) 0ms",
+    "spans: ShipInteriorScene:firstDraw 1751ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.1ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 49341,
+   "ms": 56,
+   "beat": "cruise",
+   "causes": [
+    "spans: ship:benchmark 92ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 49432,
+   "ms": 55,
+   "beat": "wake",
+   "causes": [
+    "spans: ship:fitRenderScale 91ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50094,
+   "ms": 662,
+   "beat": "wake",
+   "causes": [
+    "spans: ship:fitRenderScale 91ms, ShipInteriorScene:warmup 6ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 50928,
+   "ms": 798,
+   "beat": "coffee",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 51108,
+   "ms": 53,
+   "beat": "coffee",
+   "causes": [
+    "2 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.1ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 51468,
+   "ms": 54,
+   "beat": "coffee",
+   "causes": [
+    "3 upload(s) 5ms"
+   ],
+   "uploads": [
+    "740x344 HTMLCanvasElement (sub) 4.5ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 51932,
+   "ms": 70,
+   "beat": "coffee",
+   "causes": [
+    "3 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 52041,
+   "ms": 53,
+   "beat": "coffee",
+   "causes": [
+    "3 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 62682,
+   "ms": 53,
+   "beat": "coffee",
+   "causes": [
+    "3 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 88398,
+   "ms": 88,
+   "beat": "coffee",
+   "causes": [
+    "1 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 88470,
+   "ms": 71,
+   "beat": "coffee",
+   "causes": [
+    "1 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 88542,
+   "ms": 72,
+   "beat": "coffee",
+   "causes": [
+    "1 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 88595,
+   "ms": 53,
+   "beat": "coffee",
+   "causes": [
+    "1 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 88684,
+   "ms": 54,
+   "beat": "coffee",
+   "causes": [
+    "1 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 88774,
+   "ms": 54,
+   "beat": "coffee",
+   "causes": [
+    "1 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 88864,
+   "ms": 55,
+   "beat": "coffee",
+   "causes": [
+    "1 upload(s) 0ms"
+   ],
+   "uploads": [
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 106531,
+   "ms": 54,
+   "beat": "strike",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 109162,
+   "ms": 54,
+   "beat": "strike",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 151230,
+   "ms": 54,
+   "beat": "console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 151571,
+   "ms": 73,
+   "beat": "console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 151803,
+   "ms": 54,
+   "beat": "console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 152235,
+   "ms": 52,
+   "beat": "console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 152324,
+   "ms": 53,
+   "beat": "console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 205554,
+   "ms": 89,
+   "beat": "console",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 221832,
+   "ms": 53,
+   "beat": "bypassA",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 222187,
+   "ms": 54,
+   "beat": "bypassA",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:compile 80089ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 223244,
+   "ms": 55,
+   "beat": "bypassA",
+   "causes": [
+    "spans: ShipInteriorScene:upgradeLights 81032ms, upgradeQuickLights:firstDraw 941ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 248014,
+   "ms": 126,
+   "beat": "bypassA",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 248838,
+   "ms": 54,
+   "beat": "turretSeat",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 248926,
+   "ms": 89,
+   "beat": "turretSeat",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 256277,
+   "ms": 394,
+   "beat": "turretSeat",
+   "causes": [
+    "spans: ShipInteriorScene:refit 76709ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 261046,
+   "ms": 393,
+   "beat": "clearance",
+   "causes": [
+    "spans: ShipInteriorScene:refit 76709ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 320669,
+   "ms": 466,
+   "beat": "doorB",
+   "causes": [
+    "spans: ShipInteriorScene:refit 76709ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 355038,
+   "ms": 460,
+   "beat": "helmLog",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 509921,
+   "ms": 54,
+   "beat": "thaw",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 509974,
+   "ms": 53,
+   "beat": "thaw",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 839070,
+   "ms": 413,
+   "beat": "anchorage",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1009472,
+   "ms": 219,
+   "beat": "run",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1013684,
+   "ms": 67,
+   "beat": "run",
+   "causes": [
+    "2 upload(s) 51ms"
+   ],
+   "uploads": [
+    "740x344 HTMLCanvasElement (sub) 51.1ms",
+    "12x12 Float32Array (sub) 0.0ms"
+   ]
+  },
+  {
+   "t": 1183215,
+   "ms": 67,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1184755,
+   "ms": 67,
+   "beat": "boot",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1185454,
+   "ms": 67,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 576ms, title:bakes 387ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1185554,
+   "ms": 83,
+   "beat": "boot",
+   "causes": [
+    "spans: TitleScene:init 576ms, title:bakes 387ms"
+   ],
+   "uploads": []
+  },
+  {
+   "t": 1194960,
+   "ms": 100,
+   "beat": "return to title",
+   "causes": [
+    "GPU or compositor (no main-thread task)"
+   ],
+   "uploads": []
+  }
+ ],
+ "lateProgs": [],
+ "lateUploads": [],
+ "table": "| Beat | s | median | p95 | p99 | max | >33 | >50 | >100 | calls avg/peak | tris k avg/peak | new progs | uploads |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| boot | 3.3 | 16.7 | **71.3** | **994** | 994 | 13 | **8** | 2 | 1/27 | 1/54 | 33 | 28 |\n| title | 13.1 | 17.8 | 18.6 | **72.5** | 340 | 10 | **8** | 5 | 18/28 | 69/108 | 63 | 17 |\n| outside: cruise | 1.8 | 17.7 | 18.5 | **90** | 90 | 3 | **2** | 0 | 25/35 | 103/125 | 0 | 368 |\n| cruise | 32.9 | 17.9 | 18.9 | 36.1 | 661 | 41 | **12** | 3 | 24/**777** | 105/**784** | 78 | 7381 |\n| wake | 9.3 | 18.1 | **36.4** | 37.1 | 662 | 94 | **2** | 1 | 99/**178** | 70/**344** | 0 | 1 |\n| coffee | 38.9 | 17.9 | 18.8 | 36.5 | 798 | 50 | **13** | 1 | 46/128 | 78/146 | 0 | 6585 |\n| strike | 43.4 | 17.9 | 18.7 | 35.4 | 54 | 35 | **2** | 0 | 33/134 | 21/110 | 0 | 591 |\n| outside: adrift | 0 | 18.4 | 18.4 | 18.4 | 18 | 0 | 0 | 0 | 19/25 | 27/44 | 0 | 0 |\n| adrift | 9.7 | 17.8 | 18.6 | 19.2 | 20 | 0 | 0 | 0 | 14/16 | 44/44 | 0 | 0 |\n| walk to the power board | 0 | 17.6 | 17.6 | 17.6 | 18 | 0 | 0 | 0 | 124/124 | 98/98 | 0 | 0 |\n| console | 60.1 | 17.8 | 18.5 | 35.5 | 89 | 42 | **6** | 0 | 12/125 | 10/100 | 45 | 68 |\n| doorA | 10.1 | 17.8 | 18.6 | 19.1 | 20 | 0 | 0 | 0 | 20/48 | 21/63 | 0 | 66 |\n| bypassA | 27.8 | 17.8 | 18.6 | 19.2 | 126 | 6 | **4** | 1 | 1/33 | 0/101 | 0 | 18 |\n| turretSeat | 7.6 | 17.9 | 18.9 | 36.6 | 394 | 8 | **3** | 1 | 20/49 | 13/39 | 0 | 0 |\n| clearance | 63.9 | 17.8 | 18.6 | 19 | 393 | 2 | 1 | 1 | 11/42 | 3/25 | 0 | 0 |\n| doorB | 6.3 | 17.8 | 18.5 | 19.3 | 466 | 2 | 1 | 1 | 17/43 | 8/28 | 0 | 0 |\n| bypassB | 28 | 17.8 | 18.6 | 19.1 | 35 | 1 | 0 | 0 | 0/26 | 0/13 | 0 | 0 |\n| helmLog | 39 | 17.8 | 18.6 | 19.2 | 460 | 3 | 1 | 1 | 12/51 | 4/28 | 0 | 1 |\n| pods | 31.8 | 17.8 | 18.6 | 19.1 | 30 | 0 | 0 | 0 | 23/63 | 23/94 | 0 | 193 |\n| graveyard | 24.3 | 17.8 | 18.6 | 18.9 | 25 | 0 | 0 | 0 | 20/28 | 129/131 | 0 | 0 |\n| to the Med Bay | 0.4 | 17.8 | 18.5 | 24.3 | 24 | 0 | 0 | 0 | 25/124 | 34/**224** | 0 | 3 |\n| loop | 59.7 | 17.7 | 18.5 | 18.9 | 31 | 0 | 0 | 0 | 8/73 | 9/102 | 0 | 71 |\n| thaw | 76.2 | 17.8 | 18.5 | 19 | 54 | 5 | **2** | 0 | 21/67 | 33/103 | 0 | 1232 |\n| suit | 19.7 | 17.8 | 18.5 | 19.1 | 26 | 0 | 0 | 0 | 28/75 | 34/102 | 0 | 178 |\n| outside: crossing | 0.1 | 17.5 | 18.2 | 18.2 | 18 | 0 | 0 | 0 | 39/72 | 153/**193** | 0 | 0 |\n| crossing | 51 | 17.8 | 18.6 | 19 | 31 | 0 | 0 | 0 | 29/32 | 142/143 | 0 | 0 |\n| eva | 0.8 | 17.7 | 28.5 | 35.8 | 36 | 2 | 0 | 0 | 28/141 | 33/**224** | 0 | 0 |\n| wreck | 24.7 | 17.8 | 18.6 | 19 | 29 | 0 | 0 | 0 | 17/49 | 19/46 | 0 | 0 |\n| outside: return | 0 | 18 | 18 | 18 | 18 | 0 | 0 | 0 | 45/45 | 153/**153** | 0 | 0 |\n| return | 21.5 | 17.8 | 18.5 | 18.9 | 30 | 0 | 0 | 0 | 25/29 | 122/142 | 0 | 0 |\n| cell | 35.2 | 17.8 | 18.6 | 19 | 25 | 0 | 0 | 0 | 24/69 | 42/124 | 0 | 1258 |\n| dock | 32.6 | 17.8 | 18.6 | 19.1 | 29 | 0 | 0 | 0 | 24/129 | 64/**272** | 0 | 379 |\n| outside: dock | 0.1 | 17.8 | 18.1 | 18.1 | 18 | 0 | 0 | 0 | 26/33 | 140/142 | 0 | 0 |\n| anchorage | 83.8 | 17.8 | 18.6 | 19 | 413 | 1 | 1 | 1 | 16/47 | 35/123 | 0 | 4358 |\n| stabiliser | 27 | 17.8 | 18.6 | 19 | 30 | 0 | 0 | 0 | 19/47 | 36/84 | 0 | 1261 |\n| plan | 59.8 | 17.8 | 18.6 | 19.1 | 37 | 2 | 0 | 0 | 16/75 | 22/117 | 0 | 1022 |\n| run | 168.3 | 16.8 | 18.3 | 18.9 | 219 | 9 | **2** | 1 | 18/83 | 20/**173** | 0 | 2394 |\n| outside: jump | 0 | 16.7 | 16.7 | 16.7 | 17 | 0 | 0 | 0 | 20/27 | 38/43 | 0 | 1 |\n| jump | 10.1 | 16.6 | 17 | 17.1 | 17 | 0 | 0 | 0 | 15/18 | 37/44 | 0 | 0 |\n| lever | 0.4 | 16.7 | 17 | 17.3 | 17 | 0 | 0 | 0 | 17/113 | 8/86 | 0 | 4 |\n| home | 51.4 | 16.6 | 16.9 | 17.1 | 18 | 0 | 0 | 0 | 45/**191** | 52/**173** | 0 | 4082 |\n| outside: relay | 0.1 | 16.9 | 16.9 | 16.9 | 17 | 0 | 0 | 0 | 19/29 | 55/64 | 0 | 0 |\n| relay | 7.8 | 16.6 | 17 | 17.2 | 18 | 0 | 0 | 0 | 15/17 | 53/53 | 0 | 0 |\n| end card | 1.4 | 16.7 | 17 | 17.1 | 17 | 0 | 0 | 0 | 1/22 | 1/24 | 0 | 0 |\n| return to title | 8.7 | 16.7 | 17 | 17.2 | 100 | 2 | 1 | 0 | 26/27 | 106/106 | 5 | 0 |\n\nPrograms in all: 224; compiled after the black hole started: **0**; textures uploaded after it: **0**; frames over 100 ms after the title's first frame: **16**; longest stall: 798 ms; heap per playthrough (MB): 27; engine at the end: {\"tier\":\"low\",\"auto\":true,\"renderScale\":1,\"capped\":false,\"benchmarkMs\":null}."
+}

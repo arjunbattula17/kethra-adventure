@@ -1,5 +1,8 @@
 # Design · the overhaul
 
+> **2026-12-25:** the running game is the story bible's (DECISIONS D-64; LORE.md, first section). Of this document the budgets in §7 still
+> hold and are still measured. The journey, the mini-games and ORION's walking frame (§10.5) are records of the games before it.
+
 The design for docs/BRIEF.md, built on the audit in docs/AUDIT.md (Part A). It evolves the team's
 existing look (docs/STYLE_BIBLE.md, ART_BIBLE.md) and canon (LORE.md) rather than replacing them.
 The root DESIGN.md is the TSA design and still describes the story; this file describes the

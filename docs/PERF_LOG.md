@@ -4,6 +4,110 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-26 · The story bible (DECISIONS D-64), against the budgets of DESIGN §7
+
+**Draw calls and triangles on Performance.** Counted, not timed: the same on any machine.
+
+`node tools/budget-scan.mjs low` stands on a 2 m grid over the Wren, the *Thrush* and the Anchorage and looks round in 24 steps: 950 places.
+None is over 150 calls or 150,000 triangles. The worst are 147 calls (the Watch Room's fore starboard corner, looking aft) and 146,310 triangles
+(its port corner). The first scan of the story found five places over, by one to four calls. What went:
+- the fire, the leak and the escaping air were each a call with nothing in them until something breaks;
+- the clocks of the prologue, a fuse box's lid, the vents' lever and the gun, drawn from rooms they cannot be made out from;
+- four chairs, a lamp and a coffee stain, now one mesh with what is on the crew's table;
+- the notes and the marks over them, now one mesh;
+- the Watch Room's throttle, five meshes that nothing has moved since D-44, now one; and the arcade's stick, buttons and glass beyond 8 m.
+
+Looking all the way round in 24 steps, the most of any (budget 150 and 150k; 350 and 300k):
+
+| Where | Performance: calls, triangles | Quality: calls, triangles |
+|---|---|---|
+| The Commons, the crew’s table | 146, 119k | 327, 246k |
+| The Commons on the last quiet night, all four there | 140, 146k | 306, 246k |
+| The Commons in the run | 141, 142k | 344, 298k |
+| The Commons, home | 65, 118k | 181, 175k |
+| The Commons from the Watch Room passage | 138, 106k | 214, 199k |
+| The Watch Room from its passage | 139, 122k | 202, 194k |
+| The Watch Room | 124, 100k | 167, 192k |
+| The Med Bay, somebody sitting up | 49, 82k | 72, 108k |
+| The Cargo Hold | 69, 90k | 182, 196k |
+| The port engine room | 60, 100k | 138, 177k |
+| The Drive Core | 76, 118k | 200, 278k |
+| The *Thrush* | 42, 42k | 64, 66k |
+| The Anchorage | 37, 100k | 61, 133k |
+| The Anchorage from its lock | 46, 117k | 69, 158k |
+
+**Everything outside the ship** is one scene with eight shots (budget 80 calls and 150,000 triangles on Performance, 160 and 300,000 on Quality):
+
+| Shot | Performance: calls, triangles | Quality: calls, triangles |
+|---|---|---|
+| Adrift, after the white | 15, 44k | 24, 44k |
+| The graveyard | 21, 131k | 30, 184k |
+| The tether, going | 31, 143k | 40, 216k |
+| The tether, coming back | 29, 142k | 38, 215k |
+| Into the Anchorage | 22, 139k | 31, 192k |
+| The jump | 14, 43k | 23, 43k |
+| The relay | 17, 53k | 26, 53k |
+
+**The same views, the build before and this one**, `tools/perf-wake.mjs --tiers=low --cpu-low=4`, turning all the way round for 6 s, twice each and turn about; milliseconds, on a processor held to a
+quarter of its speed:
+
+| View | Before: median, 95th | Now: median, 95th |
+|---|---|---|
+| commons-middle | 55.5, 96.8 ms | 59.8, 97.9 ms |
+| watch | 72.1, 133.9 ms | 75.3, 114.6 ms |
+| bridge | 50.2, 86.5 ms | 40.8, 76.3 ms |
+| med-bay | 53.3, 108.9 ms | 53.8, 112.4 ms |
+| cargo | 54.6, 105.0 ms | 56.4, 98.8 ms |
+| commons-mess | 53.2, 112.0 ms | 55.2, 117.4 ms |
+
+The Bridge is a fifth quicker (its throttle is one mesh now); the rest are within 8 % of what they were, which is what one round differs from the next by.
+
+**The whole story**, played at a person's pace at this laptop's own speed (Intel UHD, 1366 × 768, installed Chrome with an empty profile, the setting the game picks for itself, which is Performance):
+`npm run perf -- --profiles=as-is --label=story --no-log`. Milliseconds; the screen's own rate is 16.7 to 17.8 here.
+
+| Part | Seconds | Median | 95th | Longest | Over 50 ms | Over 100 ms |
+|---|---|---|---|---|---|---|
+| The title | 13 | 17.8 | 18.6 | 340 | 8 | 5 |
+| The opening, with the ship being built behind it | 33 | 17.9 | 18.9 | 661 | 12 | 3 |
+| Waking (its longest is the hand-over from the opening, under the black) | 9 | 18.1 | 36.4 | 662 | 2 | 1 |
+| Coffee (its longest is under the black, before it is seen) | 39 | 17.9 | 18.8 | 798 | 13 | 1 |
+| The strike, and lost in the dark | 43 | 17.9 | 18.7 | 54 | 2 | 0 |
+| Adrift | 10 | 17.8 | 18.6 | 20 | 0 | 0 |
+| Level 1: the walk in the dark, Relink | 60 | 17.8 | 18.5 | 89 | 6 | 0 |
+| Level 2: to the Turret Bay | 10 | 17.8 | 18.6 | 20 | 0 | 0 |
+| Level 2: its lock | 28 | 17.8 | 18.6 | 126 | 4 | 1 |
+| Level 2: to the gunner’s seat | 8 | 17.9 | 18.9 | 394 | 3 | 1 |
+| Level 2: the laser | 64 | 17.8 | 18.6 | 393 | 1 | 1 |
+| Level 3: to the Bridge | 6 | 17.8 | 18.5 | 466 | 1 | 1 |
+| Level 3: its lock | 28 | 17.8 | 18.6 | 35 | 0 | 0 |
+| Level 3: the 02:14 log | 39 | 17.8 | 18.6 | 460 | 1 | 1 |
+| The pods | 32 | 17.8 | 18.6 | 30 | 0 | 0 |
+| The graveyard, from outside | 24 | 17.8 | 18.6 | 25 | 0 | 0 |
+| Level 4: the coolant loop | 60 | 17.7 | 18.5 | 31 | 0 | 0 |
+| Level 4: the thaw, Quill | 76 | 17.8 | 18.5 | 54 | 2 | 0 |
+| Level 5: the suit | 20 | 17.8 | 18.5 | 26 | 0 | 0 |
+| Level 5: the tether | 51 | 17.8 | 18.6 | 31 | 0 | 0 |
+| Level 5: the *Thrush* | 25 | 17.8 | 18.6 | 29 | 0 | 0 |
+| Level 5: back along it | 22 | 17.8 | 18.5 | 30 | 0 | 0 |
+| Level 5: Carrow | 35 | 17.8 | 18.6 | 25 | 0 | 0 |
+| Level 6: to the helm, and in | 33 | 17.8 | 18.6 | 29 | 0 | 0 |
+| Level 6: the Anchorage | 84 | 17.8 | 18.6 | 413 | 1 | 1 |
+| Level 6: Mbeki | 27 | 17.8 | 18.6 | 30 | 0 | 0 |
+| Level 7: the workbench, the goodbye | 60 | 17.8 | 18.6 | 37 | 0 | 0 |
+| Level 7: the run | 168 | 16.8 | 18.3 | 219 | 2 | 1 |
+| The jump | 10 | 16.6 | 17.0 | 17 | 0 | 0 |
+| Home | 51 | 16.6 | 16.9 | 18 | 0 | 0 |
+| The relay | 8 | 16.6 | 17.0 | 18 | 0 | 0 |
+
+16 frames over 100 ms in nineteen and a half minutes. Nine are the title, the opening and the ship loading, the two longest of them under the black between the opening and the table. Seven are in play, 0.1 to
+0.5 s each: Level 2's lock closing, taking the gunner's seat, the laser's first round, the Bridge (twice), the Anchorage, the run's first alarm. Three of those fall while the engine refits the ship for the setting it has settled on
+(`Engine.refit`, not changed here); what is in the others the recorder cannot say. Level 2 played by itself from its checkpoint has none of them (67 ms at the seat, 33 at the laser).
+
+**A trap in the recorder, put right.** The first recordings showed freezes of 0.4 to 1 s wherever a walk began. They were the test player's: it worked its way out inside the page, and with a door still sliding open it searched the
+whole ship three times over. `PerformanceObserver` does not report work done through `page.evaluate`, so the recorder put it down to "GPU or compositor". `tools/lib/player.mjs` works it out in Node now.
+
+**Download:** the script is 730 KB compressed, 693 before; the whole site 18.1 MB, 18.0 before. No model, picture or font was added.
+
 ## 2026-12-25 · Every animated scene, before and after (DECISIONS D-63)
 
 `tools/perf-scenes.mjs --no-draw`, production builds, one scene at a time on a machine doing nothing else: `c52f652` before, `master` after.

@@ -2744,3 +2744,117 @@ supported, and a stall on ReadPixels), as it did before this work. The game adds
   of a metre of it.
 - *Seen on the way and left alone:* the strike's parting colours are never drawn, because the dying blur takes their place; the helm's screens wake from right to left.
 - **To undo:** `git revert` the commits after `d4e97ce` up to the one that adds this entry, newest first. `d4e97ce` is `master` as it was before them.
+
+### D-64 · CHANGE · The story bible: a prologue, seven levels in three acts and an epilogue, told by a crew of four — *Built 2026-12-25 and 26 on `feat/story-bible`, on top of `7fa5483`; on `master` since 2026-12-26; reversible*
+
+The owner handed over the team's story bible ("Kessic Drift: Full Story Bible and Music Cues", 21 pages) and
+asked: "Follow the storyline directly and adapt the game around it, clean the wiring game aesthetics in the
+beginning, and IGNORE music cues for now." Errors in the document were to be ignored. No music was touched:
+`src/audio/Music.ts` and `public/music/` are as they were.
+
+**What the player plays now.** `src/ship/wake/beats.ts` lists every beat; the chapters are in `src/ship/story/`.
+
+| Part | What happens | Where it is |
+|---|---|---|
+| Prologue | The opening goes in through the Commons' window to four people at a table. Coffee, and one line from each of them. The signal, the drill, the crew running, the helm. Lost in the dark, bulkheads falling, 02:14. White. "02:31." The ship tumbling. "NO CHART MATCH." | `prologue.ts` |
+| 1 Blackout, 2 Turret, 3 Bridge | The wake, Relink, the Turret Bay's lock, the debris laser and the slab off the *Thrush*, the Bridge's lock, the 02:14 log, the pods, the graveyard | `WakeDirector.ts`, `pods.ts` |
+| 4 Cold Restart | The coolant loop, the thaw, Quill | `pods.ts` |
+| 5 Dead Weight | Across 400 m on a tether, the *Thrush*, back; Carrow | `weight.ts` |
+| 6 The Price | Vessek Anchorage, Brask, Teo; Mbeki | `price.ts` |
+| 7 Run | The workbench, the goodbye, the run through the debris with the ship breaking, the lever | `run.ts` |
+| Epilogue | The table again, the names, the relay, the flicker, the end card | `home.ts` |
+
+**What is new.**
+- **People** (`src/ship/crew/`): Mbeki, Quill, Carrow, Teo, Brask, three dwellers and a child, built and posed in
+  code, one skinned mesh each. They walk, run, sit, sit up in a pod, drink and point.
+- **Robots** (`src/ship/robots/`): SWEEP-3, BREW, HAUL-9, MEND and TICK, each with its job, its story and what it gives.
+- **ORION's Lantern** (`src/ship/lantern/`): the drone that leads. `mind.ts` is its rules, with nothing of the
+  picture in it, so Node can walk it round the ship's own floor plan (`tools/test-lantern.mjs`).
+- **The destination marker** (`src/ui/DestinationMarker.ts`): an amber diamond with the metres, after 45 seconds
+  on one objective (30 in the run).
+- **Six things to play**: the coolant loop (`coolant/`), the thaw (`thaw/`), the spacewalk (`eva/`), the workbench
+  (`craft/`), the repair checks (`check/`) and the run itself. Clearance, the debris laser, is back from `79c6f02`.
+- **What is seen from outside** (`src/ship/outside/`): one scene with eight shots, kept beside the ship's rooms, so a cut
+  between them loads nothing. The graveyard is ninety ships on Performance and a hundred and fifty above it,
+  from six hulls, every one of them facing the glow.
+- **Two places that are not the Wren** (`src/ship/zones/away/`): the *Thrush* and the Anchorage, on the same floor plan
+  but well off to starboard, with print sheets of their own.
+- **Talking** (`src/ui/say.ts`, `TalkCard.ts`): short captions with the speaker's name, and a card of numbered choices.
+  Persuasion 3 or Insight 3 halves what Brask takes; half a core left aboard gives the run 20 more hull.
+- **Eighteen logs** (`src/content/logs.ts`), with a page of their own in the pause menu.
+- **Relink's look**, to the bible's own list: one dark background, plain cells, identical round ports in five
+  colour-blind-safe colours with one word each, thick wires, one line over the board and one under it. The rules did not
+  change. Before and after: `docs/screens/relink-redesign/`.
+
+**What went to the archive**, because the bible has something else in its place (`src/archive/`, `tools/archive/`):
+- the flight to Kethra (D-59). Level 2 is the turret and its laser again, as the bible has it;
+- ORION's walking frame (D-56), for the Lantern;
+- the guide trail, the bouncing arrow and the edge chevron (D-61), for the Lantern and the marker;
+- the four endings, the secret idle one and "Ending #2 of 3" (D-49, D-62): there is one ending;
+- the aft check (D-51): HAUL-9 has the hoist now;
+- the old opening and the last shot (`IntroScene`, `WakeOutroScene`).
+
+**Decisions to check.**
+- **The title screen still says KETHRA** (the bible says "title screen (unchanged)") and the end card says KESSIC DRIFT
+  (it says that too). The title's name is one string, `title.name`.
+- **The survey lead has no name, face or gender**, and Teo is only ever "Teo" or "your sibling": the bible gives neither a pronoun.
+- **Lost in the dark has one way through.** The bulkheads fall in front of the player, not behind only, so the way
+  forward is found by turning when ORION says to; nobody can go wrong for long.
+- **Nothing in the run can fail for good.** A thing left too long costs 34 of 100 hull; at none the stretch begins again.
+- **The opening's last shot waits for the ship**, at the table, in place of a loading bar.
+- **Saves from before this** resume where they stood: the old checkpoints kept their names.
+- **LORE.md's planets** (Kethra's grove, Orrun's Reach, Isilthe) are not in this story and were not taken out of the
+  document; what the running game says is in its first section now. Its harbourmaster was Ilse Varro; the bible's is Odile Brask.
+
+**What testing found**, and what was done about it:
+- *The Act II card was missing.* Every line the bible puts in quotes was then looked up in the game's text by a script; all are there.
+- *Notes could be read but not seen* after Continue, a restart or the level select: they were laid out before the beat was known.
+- *A school exercise on Brask's desk took the E that was meant for her.* It lies on the bench under the long window now. The test
+  player refuses a note where the story has something to use, so another like it would fail.
+- *The last walk in the dark* ended short of its own trigger.
+- *The Lantern* fell behind a running player, and gave itself up as stuck when it was the player who was standing still.
+- *The third sleeper looked at* got the line meant for all three instead of their own.
+- *ACT III came up over LEVEL 6 · COMPLETE*; the end card hid under the cover it came in by; Comms' last shot had the HUD over it.
+- *The fire in Electrical* did not read as one.
+- *In a browser window wider than 16:9*, which is most laptops once the browser's own bars are taken off, the run's panel slid over the objective with
+  the countdown under it; captions landed on the alarms during a repair; the laser's score, the spacewalk's distance and the thaw's chart ran into their
+  neighbours in a low window. Each keeps clear of the rest now, and `tools/test-hud-layout.mjs` measures every state at five window sizes, two of them
+  with the largest text.
+- *Teo's answers* came up a moment before Teo's own line had gone.
+- *Draw calls* on Performance went over the budget in five places. What was off or could not be made out was being drawn: an empty
+  fire, clocks not lit, the gun from across the ship, four chairs apart from their table, the Watch Room's throttle in five pieces.
+
+**Tests.** Run on 2026-12-26, no more than two browser suites at a time (more of them at once starve each other on this laptop, and fail for it), with no console error in any. What a later edit could touch was run again after it: the story, the run going
+wrong, the Lantern, the window sizes, the input, the smoke test. The rest stand from the build of a few hours before, which differs from the last one in where some pieces sit on the screen, sixteen rocks fewer past the windows on Quality, and unused
+names taken out.
+
+| Check | Result |
+|---|---|
+| The rules in Node: `test-story`, `test-lantern`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 560 pass |
+| `test-story-flow`: the whole story with real keys | all 82 pass |
+| `test-lantern-flow`: the Lantern followed, left, passed and kept waiting; the marker’s wait | all 29 pass |
+| `test-run-lost`: the three repairs by hand, one left too long, no hull left, the lever missed | all 20 pass |
+| `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 278 pass |
+| `test-interruptions`: menus, resets, held keys and Back in the middle of things | all 73 pass |
+| `test-ship`: one ship everywhere, the graveyard, the Anchorage, the relay, the spacewalk | all 48 pass |
+| `test-hud-layout`: what the story puts on the screen, at five window sizes | all 26 pass |
+| `test-opening-skip` | all 17 pass |
+| `test-title`, `test-levels` | all 113 pass |
+| `test-rooms`, `test-engine-room`, `test-arcade` | all 200 pass |
+| `collision-check`: the Wren, the *Thrush* and the Anchorage | all 185 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 68 pass |
+| `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-26). Everything is inside the budgets of DESIGN §7. Aboard: no more than 147 draw calls and 147,000 triangles anywhere on Performance (150 and 150,000), 344 and 298,000 on
+Quality (350 and 300,000). Outside: 31 and 143,000 (80 and 150,000), 40 and 216,000 (160 and 300,000). In the views both builds have, frames take what they took before. The whole story, played at this laptop's own
+speed, runs at the screen's rate: median 17.8 ms, 95th 18.6. The download grew by 37 KB of script, compressed.
+
+**Length.** 19:36 from New game to the end card for a pretend first-time player who goes straight from one objective to the next and skips no scene; exploring is on top of that. The bible asks for 20 to 25.
+Part by part: `docs/PLAYTEST_REPORT.md`.
+
+**Remaining.**
+- **The music.** Every cue of the bible's sheet is the owner's. The sections the game asks for are as before
+  (`public/music/tracks.json`): new moments play under the section nearest them.
+- **Playtests.** How hard the laser, the spacewalk and the run are was set with pretend players and by hand.
+- The new sounds were measured, not listened to.
+- **To undo:** `git revert` the commits after `7fa5483` up to the one that adds this entry, newest first.

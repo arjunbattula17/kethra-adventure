@@ -6,6 +6,32 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The story bible: from a four-minute ship to a twenty-minute story (2026-12-25)
+
+Details: DECISIONS D-64. On `master` since 2026-12-26.
+- **What changed for a player:** the game tells the Kessic Drift story from start to finish. It opens on a warm, ordinary night with
+  a crew of four and takes it away in under a minute. You wake alone, bring the power back, clear the hull, and hear your own voice
+  tell you what you did in the seventeen minutes you cannot remember. Then you wake the others one at a time: a thaw held steady by
+  hand, a walk across open space to a dead ship, a bargain at the Anchorage where somebody you know walks in. And then all of you
+  run for the edge while the ship comes apart. Seven levels, a prologue and an epilogue.
+- **What leads the way:** ORION's Lantern, a small drone with a lamp. It stays a few steps ahead, waits when you stop, lets you pass, and
+  comes round again. There are no arrows any more. If you have been on one thing for 45 seconds a small amber diamond says where it is.
+- **What is easier to read:** the first wiring puzzle. One dark board, plain squares, and pairs of round ports with the same colour and the same
+  word. The rules are the same; the blueprint, the scorch marks, the voltages and the symbols are gone.
+- **What did not change:** the title screen, the black hole, the ship and all its rooms, the arcade cabinet, how you move, saves, and the music:
+  no cue was added or moved. That part is the owner's.
+- **What was put away:** the flight to Kethra, ORION's walking frame, the arrows on the floor, the four endings and the optional check of the
+  aft systems. The bible has something else where each of them was. They are whole, in `src/archive/`.
+- **How to change it:** every line anybody says is in `src/content/strings.ts`, by chapter. Every number (how long the thaw is, how often the
+  hull is hit, when the marker comes up) is in `src/content/tuning.ts`. The chapters are one file each in `src/ship/story/`.
+- **How to check it:** `node tools/test-story-flow.mjs http://localhost:4180/kethra-adventure/` plays the whole story with real keys;
+  `--part=run` plays one part, and `--timing` plays it at a person's pace.
+- **Rubric line:** storytelling (a beginning, a loss, and people to bring back), design (every new puzzle is a different kind of thing to do, and
+  what you learn or find in one changes a later one), polish (no loading bar between inside and outside).
+- **To a judge, in two sentences:** "The first three minutes give you a crew, and the next seventeen are about getting them back. Everything you do
+  on the way is used at the end: the salvage you picked up, the people you woke, and how you spoke to the one who drove the bargain."
+- **Still open:** the music for the new scenes, and playtests by people who have not seen it.
+
 ## The animations run smoothly, and a hunt for bugs (2026-12-25)
 
 Details: DECISIONS D-63. On `master`. Numbers: `docs/PERF_LOG.md`, 2026-12-25.

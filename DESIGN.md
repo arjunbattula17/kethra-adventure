@@ -1,5 +1,8 @@
 # Design
 
+> **2026-12-25:** this describes the four-world game that was planned first. The game that runs tells the Kessic Drift story aboard the *Wren*:
+> DECISIONS D-64, and the first section of LORE.md.
+
 A description of the finished game, built on what exists. Items marked *(proposed)* depend on a
 team decision in DECISIONS.md. Story facts come from LORE.md; the look from ART_BIBLE.md.
 

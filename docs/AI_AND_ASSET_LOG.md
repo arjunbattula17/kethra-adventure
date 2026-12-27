@@ -13,6 +13,28 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-25 (Claude Code, model Claude Opus 5.6): the story bible
+
+**What the team wrote:** the story. The bible, "Kessic Drift: Full Story Bible and Music Cues" (21 pages), is the team's document:
+the characters and what each of them wants, every level and what is learned in it, the lines at the turning points, the robots, the
+eighteen logs, the ending, the look of the first puzzle, how the guide drone behaves, and a music sheet of twenty-two cues.
+
+**What the team asked for:** follow it directly and adapt the game around it; clean up the look of the first wiring puzzle; and leave the
+music alone, which the owner is making.
+
+**What the AI did (DECISIONS D-64):** all the code. The prologue, the seven levels and the epilogue in the existing ship; the crew, the robots
+and the guide drone, modelled and animated in code; six new things to play; everything seen from outside; the two new places; the sounds,
+made in code. It wrote the lines between the bible's own ones, and the text of the logs from the bible's one-line description of each. It
+moved what the bible replaces to `src/archive/`. It wrote the tests that play the whole story with real keys, and what they found is listed in D-64.
+
+**New assets:** none. No model, picture, sound or font file was added.
+
+**What the AI could not do:** hear the game, or watch somebody play it for the first time. How hard the new games are was set with pretend players.
+
+**What the team should be able to explain:** which lines are the bible's and which the AI wrote round them (`src/content/strings.ts` against the
+document); why ORION's drone stops at eight metres and waits (so that it is never out of sight of somebody who is reading or lost); why nothing in
+the run can end the game (the story needs everybody aboard); and why what is outside is one scene kept beside the ship (a cut that has to load is not a cut).
+
 ## Session 2026-12-24 (Claude Code): every cutscene
 
 **What the team asked for:** every cutscene brought up to the quality of the best one, the black hole after New game,

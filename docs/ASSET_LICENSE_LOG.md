@@ -78,13 +78,20 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
   `src/galaxy/shipHull.ts` (2026-09-27, also built in code, in place of the CC BY "Colored Freighter"
   model), is out of the game. *(AI-written code)*
 - ORION's walking frame (2026-12-22, DECISIONS D-56): the body is built in code
-  (`src/ship/orion/body.ts`), its surface and stencils are painted at load, its lamps are texels of
+  (`src/archive/ship/orion/body.ts`; out of the game since D-64), its surface and stencils are painted at load, its lamps are texels of
   its own material, and its sounds are synthesized (`src/audio/orionSounds.ts`). The design is
   original. The brief named two reference pictures; neither is in the repository and nothing of
   either is in the game. *(AI-written code)*
 - The guide trail (2026-12-24, DECISIONS D-61): the arrows and the ring on the deck are drawn by a shader
   (`src/ui/GuideTrail.ts`). No picture or model. The owner named the Assist Mode of a well-known platform
   game as the idea; nothing of its look is copied, and the arrow is this game's own. *(AI-written code)*
+- The story bible's people, robots, ships and places (2026-12-25, DECISIONS D-64): the crew, Teo, Brask and the dwellers
+  (`src/ship/crew/`), SWEEP-3, BREW, HAUL-9, MEND, TICK and ORION's Lantern (`src/ship/robots/`, `src/ship/lantern/`), the dead ships, the
+  *Thrush*, the Anchorage and the relay from outside (`src/ship/outside/hulks.ts`), and the *Thrush* and the Anchorage inside
+  (`src/ship/zones/away/`), all modelled and animated in code; their screens, signs, the two halves of the drawing and the photograph
+  painted at load; their sounds synthesized (`src/audio/shipSounds.ts`, `lanternSounds.ts`). No file was added to `public/`. The
+  pictures on Security's monitors (`public/textures/cctv/cctv.jpg`) were taken again from the game itself. The story, the characters
+  and the lines the bible gives are the team's. *(AI-written code)*
 - `public/favicon.svg`: drawn for this project (it replaced the Vite template logo; D-16).
 - All writing: story, dialogue, logs, the Ship's Library entries, LORE.md.
 
