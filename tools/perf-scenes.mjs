@@ -19,14 +19,8 @@ const SCENES = {
   title: { seconds: 8, query: '', ready: () => !!document.querySelector('.title-screen.backdrop-live'), start: () => {} },
   ...CUTSCENES,
   blackhole: { ...CUTSCENES.blackhole, settle: 2000, press: true },
-  strike: {
-    ...CUTSCENES.strike, query: 'beat=doorA', settle: 1500, ready: ABOARD,
-    before: async () => { await (await window.__DEBUG__.flow.prepareOutro()).done; },
-    start: () => window.__DEBUG__.flow.jumpToEnding('stranded'),
-  },
-  flight: { ...CUTSCENES.setoff, seconds: 24 },
   turning: {
-    seconds: 8, query: 'beat=pilot', settle: 1500, ready: ABOARD,
+    seconds: 8, query: 'beat=helmLog', settle: 1500, ready: ABOARD,
     start: () => {
       const { director } = window.__DEBUG__.flow;
       const scene = window.__DEBUG__.engine.getCurrentScene();
@@ -125,7 +119,7 @@ for (const name of names) {
       await page.waitForTimeout(S.settle);
     }
     const from = await page.evaluate(`(async () => { const t = performance.now(); void (${S.start.toString()})((n) => new Promise((r) => setTimeout(r, n * 1000 / 60))); return t; })()`);
-    await page.waitForTimeout(S.seconds * 1000 + (name === 'arrival' ? 3300 : 0));
+    await page.waitForTimeout(S.seconds * 1000);
     const { dump, more, to, tierNow, ratio } = await page.evaluate(() => ({ dump: window.__perf.dump(), more: window.__more, to: performance.now(), tierNow: window.__DEBUG__.engine.getQualityTier(), ratio: window.__DEBUG__.engine.renderer.getPixelRatio() }));
     if (TRACE) {
       mkdirSync(TRACE, { recursive: true });

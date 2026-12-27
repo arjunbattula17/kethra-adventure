@@ -14,7 +14,7 @@ export function installProbe() {
   if (window.__perf) return;
   const now = () => performance.now();
   // ----------------------------------------------------------------- the beat a moment belongs to
-  // tools/test-wake-flow.mjs sets a tag at each step it takes (`__perf.tag('walk to console')`); the tag
+  // tools/test-story-flow.mjs sets a tag at each step it takes (`__perf.tag('walk to console')`); the tag
   // holds while the scene it was set in is current, and otherwise the label comes from the game's state.
   let tag = null;
   let tagKind = null;
@@ -22,7 +22,7 @@ export function installProbe() {
   // Counted across the reload that "Back to title" makes.
   let loops = Number(sessionStorage.getItem('__perfLoops') || 0);
   const sceneKind = () => window.__DEBUG__?.engine?.getCurrentScene?.()?.kind ?? null;
-  const SHIP = { wake: 'wake', console: 'walk to console', lights: 'lights return', doorA: 'door A locked', bypassA: 'door A locked', flightSeat: 'flight bay walk', approach: 'take the flight seat', doorB: 'door B', bypassB: 'door B', pilot: 'pilot room' };
+  const SHIP = { wake: 'wake', console: 'walk to the power board', lights: 'lights return', doorA: 'Turret Bay locked', bypassA: 'Turret Bay locked', turretSeat: 'to the gunner’s seat', doorB: 'Bridge locked', bypassB: 'Bridge locked', helmLog: 'to the helm', pods: 'to the Med Bay' };
   function label() {
     const kind = sceneKind();
     if (tag && kind === tagKind) return tag;
@@ -32,17 +32,16 @@ export function installProbe() {
         return 'boot';
       case 'TitleScene':
         return newGame ? 'black hole' : loops > 0 ? 'return to title' : 'title';
-      case 'IntroScene':
-        return 'cold open';
-      case 'ApproachScene':
-        return 'Approach';
-      case 'WakeOutroScene':
-        return document.querySelector('.end-card') ? 'end card' : 'outro';
+      case 'OutsideScene':
+        return `outside: ${window.__DEBUG__.engine.getCurrentScene().showing}`;
       case 'ShipInteriorScene': {
         const beat = window.__DEBUG__.flow.director?.beat ?? 'wake';
         if (panel && beat === 'console') return 'Relink';
         if (panel && beat === 'bypassA') return 'Bypass A';
         if (panel && beat === 'bypassB') return 'Bypass B';
+        if (panel && beat === 'loop') return 'Coolant';
+        if (panel && beat === 'plan') return 'Craft';
+        if (document.querySelector('.end-card')) return 'end card';
         return SHIP[beat] ?? beat;
       }
       default:

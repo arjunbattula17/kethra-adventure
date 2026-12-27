@@ -46,7 +46,7 @@ const SPOTS = {
   'the fore corridor': [-15.2, 2],
   'the fore corridor, port end': [-29.2, 2],
   'the Bridge': [-15.2, -4],
-  'the Flight Bay': [-27, 8],
+  'the Turret Bay': [-27, 8],
   'the port passage': [-29.2, 14],
   Electrical: [-29.2, 22],
   'the aft spine': [-15.2, 44],
@@ -68,6 +68,11 @@ const SPOTS = {
   'the Survey Office': [0.2, 26],
   'Life Support': [-34.6, 14],
   Comms: [-34.6, 2],
+  // The two places that are not the Wren's (DECISIONS D-64).
+  'the Thrush, inside its hatch': [84, 25],
+  'the Thrush, its bridge': [84, 9],
+  'the Anchorage, its lock': [122, 25],
+  'the Anchorage, its hall': [122, 14],
   'the Deflectors': [-11.2, 5.4],
 };
 const BEARINGS = 24;
@@ -81,7 +86,7 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `  — ${detail}`}`);
 }
 
-const browser = await chromium.launch({
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({
   channel: process.env.PW_CHANNEL || 'chrome',
   args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
@@ -92,7 +97,7 @@ const HERE = Object.entries(SPOTS).filter((_, i) => i % parts === part - 1);
 const WAYS = { built: ['built for the Performance tier', 'low'], 'brought-down': ['built for Quality, then brought down', 'high'] };
 for (const [how, tier] of WAYS[process.argv[2]] ? [WAYS[process.argv[2]]] : Object.values(WAYS)) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1 });
-  await page.goto(`${BASE}?beat=pilot&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${BASE}?beat=helmLog&coach=off&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 240000, polling: 250 });
   // The room's full lighting programs first: a material whose program is not ready yet is not drawn, and
   // two pictures taken meanwhile differ by what finished compiling in between.
@@ -112,8 +117,6 @@ for (const [how, tier] of WAYS[process.argv[2]] ? [WAYS[process.argv[2]]] : Obje
   let leftOut = 0;
   const wrong = [];
   for (const [name, [x, z, y = 0]] of HERE) {
-    // Five minutes with no key pressed plays the secret ending (IdleWatch.ts), and this takes longer.
-    await page.keyboard.press('ShiftLeft');
     const r = await page.evaluate(async ({ x, y, z, bearings, tilts, crack }) => {
       const engine = window.__DEBUG__.engine;
       const scene = engine.getCurrentScene();

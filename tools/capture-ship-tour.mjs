@@ -1,12 +1,12 @@
 // The whole ship in pictures (DECISIONS D-50; the whole-ship brief, §10): every zone as a player
 // meets it, from each doorway looking in and from the middle of each room, with the power back and
 // in the blackout, some rooms on Performance as well as Quality, every locked door and every door that
-// opens by itself, the title and its level select, the tutorial's prompts, each puzzle and card with the HUD on, the last
-// shot from outside and the end card, and the floor plan with its labels. It writes the pictures and
+// opens by itself, the title and its level select, the tutorial's prompts, each puzzle and card with the HUD on, the
+// story's own places and shots from outside (DECISIONS D-64) and the end card, and the floor plan with its labels. It writes the pictures and
 // a contact sheet (index.html) that shows them by area.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/capture-ship-tour.mjs [outDir] [--only lit,dark,low,doors,title,play,ending] [--size 1280x720]
+//   node tools/capture-ship-tour.mjs [outDir] [--only lit,dark,low,doors,title,play,story] [--size 1280x720]
 //
 // Where to stand comes from src/ship/interior/shipLayout.ts, so the tour follows the floor plan. The
 // engine rooms and the eight rooms behind self-opening doors have a sheet of their own, taken from
@@ -15,7 +15,7 @@
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { AUTO_IDS, BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONES, ZONE_IDS, boxPoint, portal, portalApproach } from '../src/ship/interior/shipLayout.ts';
+import { AUTO_IDS, BOX, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONES, WREN_IDS, boxPoint, portal, portalApproach } from '../src/ship/interior/shipLayout.ts';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -33,7 +33,7 @@ const AREA = {
   foreSpine: 'Hallways',
   foreCorridor: 'Hallways',
   bridge: 'Bridge',
-  turret: 'Flight Bay',
+  turret: 'Turret Bay',
   portPassage: 'Hallways',
   electrical: 'Electrical',
   aftSpine: 'Hallways',
@@ -54,7 +54,7 @@ const AREA = {
 };
 /** Behind the doors that open by themselves. Their pictures from inside are tools/capture-rooms.mjs's. */
 const OPTIONAL = Object.fromEntries(AUTO_IDS.map((id) => [id, AREA[id]]));
-const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Flight Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', ...Object.values(OPTIONAL), 'Doors', 'Playing it', 'The ending'];
+const AREAS = ['Floor plan', 'Title and level select', 'Watch Room', 'Commons', 'Hallways', 'Electrical', 'Turret Bay', 'Bridge', 'Cargo Hold', 'Engine rooms', 'Drive Core', ...Object.values(OPTIONAL), 'Doors', 'Playing it', 'The story'];
 /** A door that opens by itself takes this long to be out of the picture; everything else is still at once. */
 const DOOR_MS = 1500;
 const kebab = (s) => s.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
@@ -75,7 +75,7 @@ function views() {
       list.push({ zone, name: `${kebab(zone)}-from-${kebab(other)}`, caption: `${AREA[zone]}: in from ${other === 'watch' ? 'the Watch Room' : AREA[other] === 'Hallways' ? 'the hall' : `the ${AREA[other]}`}`, ...entering(p, zone), pitch: ZONES[zone].height > 6 ? 8 : 2, door: p.kind === 'auto' });
     }
   }
-  for (const id of ZONE_IDS) {
+  for (const id of WREN_IDS) {
     const r = ZONES[id];
     if (r.kind !== 'room' || id === 'watch' || OPTIONAL[id]) continue;
     if (id === 'portEngine' || id === 'stbdEngine') {
@@ -99,7 +99,7 @@ function views() {
   list.push({ zone: 'commons', name: 'commons-up', caption: 'Commons: the window ring and the ceiling', x: -19, z: 30, yaw: 300, pitch: 32 });
   list.push({ zone: 'driveCore', name: 'drive-core-up', caption: 'Drive Core: up the core', x: -15.2, z: 70, yaw: 180, pitch: 30 });
   list.push({ zone: 'bridge', name: 'bridge-helm', caption: 'Bridge: the helm and the canopy', x: SEATS.helm.stand.x + 1.6, z: SEATS.helm.stand.z + 1.4, yaw: 15, pitch: 2 });
-  list.push({ zone: 'turret', name: 'turret-seat', caption: 'Flight Bay: the seat and the dome', x: SEATS.turret.stand.x + 2.2, z: SEATS.turret.stand.z + 1.6, yaw: 75, pitch: 6 });
+  list.push({ zone: 'turret', name: 'turret-seat', caption: 'Turret Bay: the seat and the dome', x: SEATS.turret.stand.x + 2.2, z: SEATS.turret.stand.z + 1.6, yaw: 75, pitch: 6 });
   list.push({ zone: 'electrical', name: 'electrical-terminal', caption: 'Electrical: the power board’s terminal', x: RELINK_TERMINAL.approachX + 1.4, z: RELINK_TERMINAL.z, yaw: 90, pitch: 0 });
   return list;
 }
@@ -108,7 +108,7 @@ const ALL = views();
 const DARK = ['watch-waking', 'watch-from-console', 'watch-pass-from-watch', 'commons-from-watch-pass', 'commons-inside-1', 'commons-inside-2', 'commons-up', 'electrical-from-commons', 'electrical-terminal', 'port-passage-from-commons', 'fore-spine-from-commons', 'fore-corridor-from-fore-spine', 'aft-spine-from-commons', 'cargo-from-aft-spine', 'port-engine-from-cargo', 'drive-core-from-cargo', 'drive-core-up'];
 const LOW = ['watch-from-console', 'commons-from-watch-pass', 'commons-inside-1', 'electrical-from-commons', 'turret-seat', 'bridge-helm', 'cargo-from-aft-spine', 'stbd-engine-from-cargo', 'drive-core-from-cargo'];
 
-const browser = await chromium.launch({
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({
   channel: process.env.PW_CHANNEL || undefined,
   args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
@@ -164,10 +164,10 @@ async function walkThrough(beat, tier, names, suffix, state) {
 }
 const want = (group) => only.length === 0 || only.includes(group);
 
-if (want('lit')) await walkThrough('pilot', 'high', null, 'lit', 'power on · Quality');
+if (want('lit')) await walkThrough('helmLog', 'high', null, 'lit', 'power on · Quality');
 if (want('dark')) await walkThrough('console', 'high', DARK, 'dark', 'blackout · Quality');
 if (want('low')) {
-  await walkThrough('pilot', 'low', LOW, 'lit-low', 'power on · Performance');
+  await walkThrough('helmLog', 'low', LOW, 'lit-low', 'power on · Performance');
   await walkThrough('console', 'low', ['commons-from-watch-pass', 'electrical-terminal'], 'dark-low', 'blackout · Performance');
 }
 
@@ -183,7 +183,7 @@ if (want('doors')) {
     const at = p.axis === 'z' ? { x: (p.centre + box.x) / 2, z: out.z } : { x: out.x, z: (p.centre + box.z) / 2 };
     await hold(page, { ...at, yaw: p.axis === 'z' ? (side > 0 ? 0 : 180) : side > 0 ? 90 : 270, pitch: 2 });
     await page.waitForTimeout(700);
-    await shot(page, 'Doors', `door-${kebab(id)}-locked`, `${id === 'bridge' ? 'The Bridge door: taped, its box burned' : `The Flight Bay’s ${id === 'turretFore' ? 'fore' : 'port'} door and its hotwire box`}`, 'power on · locked');
+    await shot(page, 'Doors', `door-${kebab(id)}-locked`, `${id === 'bridge' ? 'The Bridge door: taped, its box burned' : `The Turret Bay’s ${id === 'turretFore' ? 'fore' : 'port'} door and its hotwire box`}`, 'power on · locked');
   }
   for (const id of AUTO_IDS) {
     const p = portal(id);
@@ -219,16 +219,16 @@ if (want('title')) {
   await page.locator('.title-btn[data-action="levels"]').click();
   await page.waitForSelector('.title-levels .level-pick', { timeout: 8000 });
   await page.waitForTimeout(700);
-  await shot(page, 'Title and level select', 'title-levels-none', 'Level select before any run: the three levels listed, none reached yet', 'first visit');
+  await shot(page, 'Title and level select', 'title-levels-none', 'Level select before any run: the seven levels listed, none reached yet', 'first visit');
   await page.context().close();
 
-  page = await plain('tier=high', { kethra_levels_v1: '3' });
+  page = await plain('tier=high', { kethra_levels_v1: '7' });
   await page.waitForSelector('.title-screen.revealed', { timeout: 120000 });
   await page.waitForTimeout(2500);
   await page.locator('.title-btn[data-action="levels"]').click();
   await page.waitForSelector('.title-levels .level-pick', { timeout: 8000 });
   await page.waitForTimeout(700);
-  await shot(page, 'Title and level select', 'title-levels-all', 'Level select after a whole run: Blackout, Flight and Bridge can each be started', 'all three reached');
+  await shot(page, 'Title and level select', 'title-levels-all', 'Level select after a whole run: each of the seven can be started', 'all seven reached');
   await page.context().close();
 }
 
@@ -270,7 +270,7 @@ if (want('play')) {
     await shot(page, 'Playing it', `play-lights-return-${i + 1}`, ['Every light comes on at once', 'LEVEL 1 · COMPLETE', 'The view turns to the way out'][i], 'the lights return');
   }
   await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'doorA' && window.__DEBUG__.flow.director.free, undefined, { timeout: 20000 }).catch(() => {});
-  await page.waitForFunction(() => window.__DEBUG__.flow.levelCard.showing === 'LEVEL 2 · FLIGHT', undefined, { timeout: 8000, polling: 50 }).catch(() => {});
+  await page.waitForFunction(() => /LEVEL 2/.test(window.__DEBUG__.flow.levelCard.showing ?? ''), undefined, { timeout: 8000, polling: 50 }).catch(() => {});
   await page.waitForTimeout(500);
   await shot(page, 'Playing it', 'play-level-2-start', 'Level 2 begins', 'power on');
   await page.close();
@@ -279,24 +279,20 @@ if (want('play')) {
   const boxA = boxPoint(portal('turretPort'));
   await stand(page, boxA.x + boxA.nx * 1.7, boxA.z + boxA.nz * 1.7, boxA.x, BOX.y, boxA.z);
   await page.waitForTimeout(600);
-  await shot(page, 'Playing it', 'play-turret-box', 'Level 2: the hotwire box beside the Flight Bay door', 'power on');
+  await shot(page, 'Playing it', 'play-turret-box', 'Level 2: the hotwire box beside the Turret Bay door', 'power on');
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.panel-overlay.visible', { timeout: 8000 });
   await page.waitForTimeout(2000);
-  await shot(page, 'Playing it', 'play-bypass-turret', 'Bypass: the Flight Bay lock', 'power on');
+  await shot(page, 'Playing it', 'play-bypass-turret', 'Bypass: the Turret Bay lock', 'power on');
   await page.close();
 
-  page = await open('flightSeat', 'high', true);
+  page = await open('turretSeat', 'high', true);
   await stand(page, SEATS.turret.stand.x, SEATS.turret.stand.z, SEATS.turret.x, 1.0, SEATS.turret.z);
   await page.waitForTimeout(600);
   await page.keyboard.press('KeyE');
-  await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 120000 });
-  // The first rocks in sight, and none of them near enough yet to hit a ship nobody steers.
-  await page.waitForFunction(() => {
-    const { sim } = window.__DEBUG__.engine.getCurrentScene();
-    return sim.phase === 'flight' && sim.phaseTime > 4;
-  }, undefined, { timeout: 120000, polling: 50 });
-  await shot(page, 'Playing it', 'play-approach', 'The flight to Kethra', 'outside the ship');
+  await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 60000 });
+  await page.waitForTimeout(5000);
+  await shot(page, 'Playing it', 'play-clearance', 'Clearance: the debris on the hull', 'the gunner’s seat');
   await page.close();
 
   page = await open('bypassB', 'high', true);
@@ -309,7 +305,7 @@ if (want('play')) {
   await shot(page, 'Playing it', 'play-bypass-bridge', 'Bypass: the Bridge lock, its labels burned', 'power on');
   await page.close();
 
-  page = await open('pilot', 'high', true);
+  page = await open('helmLog', 'high', true);
   await stand(page, SEATS.helm.stand.x, SEATS.helm.stand.z + 2.5, SEATS.helm.x, 1.4, SEATS.helm.z);
   await page.waitForTimeout(900);
   await shot(page, 'Playing it', 'play-bridge-helm', 'Level 3: on the Bridge, the helm ahead', 'power on');
@@ -323,22 +319,44 @@ if (want('play')) {
   await page.close();
 }
 
-if (want('ending')) {
-  // The last shot from outside (the smooth ending and the stranded one), and the end card.
-  for (const [n, name] of [[2, 'smooth'], [4, 'stranded']]) {
-    const page = await plain(`ending=${n}&tier=high&coach=off`);
-    await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'WakeOutroScene', undefined, { timeout: 240000, polling: 50 });
-    for (const at of n === 2 ? [0.4, 2.8, 5.6, 8.5] : [5.6]) {
-      await page.waitForFunction((t) => window.__DEBUG__.engine.getCurrentScene().elapsed >= t, at, { timeout: 60000, polling: 16 });
-      await shot(page, 'The ending', `ending-${name}-${at.toFixed(1)}s`, `The pull-out, ${at.toFixed(1)} s in (${name} ending)`, 'outside the ship');
-    }
-    if (n === 2) {
-      await page.waitForSelector('.end-card', { timeout: 60000 });
-      await page.waitForTimeout(2500);
-      await shot(page, 'The ending', 'ending-card', 'The end card', 'after the pull-out');
-    }
-    await page.context().close();
+if (want('story')) {
+  // The story's people and places, each as its beat finds them: [beat, name, what it is, where to stand and look].
+  const PLACES = [
+    ['coffee', 'coffee', 'The last quiet night: the crew in the Commons', null],
+    ['pods', 'pods', 'The Med Bay: the pods', { x: -20.6, z: 44, at: [-28, 1.4, 44] }],
+    ['wreck', 'thrush', 'The Thrush, from its hatch', null],
+    ['anchorage', 'anchorage', 'Vessek Anchorage, from the lock', null],
+    ['plan', 'plan', 'Everybody awake: the Med Bay', null],
+    ['home', 'home', 'Home: the Bridge, clear of the field', null],
+  ];
+  for (const [beat, name, caption, view] of PLACES) {
+    const page = await open(beat, 'high', true);
+    if (view) await stand(page, view.x, view.z, ...view.at);
+    await page.waitForTimeout(2500);
+    await shot(page, 'The story', `story-${name}`, caption, beat);
+    await page.close();
   }
+  // And from outside, two moments of each shot.
+  const page = await open('pods', 'high', true);
+  await page.evaluate(async () => {
+    const { prep } = await window.__DEBUG__.flow.prepareOutside();
+    await prep?.done;
+  });
+  for (const [name, times] of Object.entries({ adrift: [3, 5.5], graveyard: [4, 16], crossing: [3, 12], return: [3, 12], dock: [2, 7], jump: [1.5, 7], relay: [3, 9] })) {
+    await page.evaluate((name) => void window.__DEBUG__.flow.director.away(name, () => {}), name);
+    await page.waitForFunction((name) => { const s = window.__DEBUG__.engine.getCurrentScene(); return s?.kind === 'OutsideScene' && s.showing === name && !window.__DEBUG__.flow.isTransitioning(); }, name, { timeout: 60000 });
+    for (const at of times) {
+      await page.waitForFunction((at) => window.__DEBUG__.engine.getCurrentScene().clock >= at, at, { timeout: 60000, polling: 16 });
+      await shot(page, 'The story', `outside-${name}-${at.toFixed(1)}s`, `From outside: ${name}, ${at} s in`, 'outside the ship');
+    }
+    await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().end(true));
+    await page.waitForFunction(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 60000 });
+  }
+  await page.evaluate(() => void window.__DEBUG__.flow.go('endcard', () => window.__DEBUG__.flow.theEnd()));
+  await page.waitForSelector('.end-card', { timeout: 60000 });
+  await page.waitForTimeout(6000);
+  await shot(page, 'The story', 'end-card', 'The end card', 'after the relay');
+  await page.close();
 }
 
 // The floor plan (tools/ship-plan.mjs draws it from the same table), as a picture for the sheet.

@@ -1,5 +1,5 @@
 // The opening cinematic's skip (DECISIONS D-52, D-53): whatever a player does with the skip, the
-// opening ends aboard the Wren, at the wake. D-52 fixed a progression blocker here: a skip that
+// opening ends aboard the Wren, at the table in the Commons. D-52 fixed a progression blocker here: a skip that
 // landed while the opening was still being uncovered was dropped, and the game sat in the opening
 // for good. Each case below is a new game from the title, in a browser with nothing saved:
 //   - held from the moment the skip is offered;
@@ -11,7 +11,7 @@
 //   - held a little, let go, held again;
 //   - held late, with Enter;
 //   - held with the mouse on the hint itself.
-// After each, the game is aboard, not mid-transition, at the wake; the first and the untouched one
+// After each, the game is aboard, not mid-transition, at the last quiet night; the first and the untouched one
 // are followed until the tutorial's first card, so the hand-over is shown to be playable.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
@@ -30,7 +30,7 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  -- ${detail}` : ''}`);
 };
 
-const browser = await chromium.launch({
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({
   channel: process.env.PW_CHANNEL || undefined,
   args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--autoplay-policy=no-user-gesture-required'],
 });
@@ -67,22 +67,22 @@ async function aboard(page, seconds) {
   }
   return s;
 }
-const isAboard = (s) => s.kind === 'ShipInteriorScene' && s.state === 'ship' && !s.busy && s.beat === 'wake';
+const isAboard = (s) => s.kind === 'ShipInteriorScene' && s.state === 'ship' && !s.busy && s.beat === 'coffee';
 
 /** Holds `press` down until the opening has gone, or `seconds` at most. */
 async function holdUntilGone(page, press, release, seconds = 4) {
   await press();
-  for (let i = 0; i < seconds * 10 && (await snap(page)).kind === 'IntroScene' && (await page.$('.hold-skip')); i++) await page.waitForTimeout(100);
+  for (let i = 0; i < seconds * 10 && (await snap(page)).kind === 'OutsideScene' && (await page.$('.hold-skip')); i++) await page.waitForTimeout(100);
   await release();
 }
 const space = (page) => [() => page.keyboard.down('Space'), () => page.keyboard.up('Space')];
 
-/** The wake plays and the tutorial's first card comes up: the player has the game. */
+/** The last quiet night begins, and the tutorial's first card comes up: the player has the game. */
 async function playable(page, name) {
   const ok = await page
     .waitForFunction(() => window.__DEBUG__.flow.director?.teaching === true && !!document.querySelector('.gate .gate-card'), undefined, { timeout: 60000, polling: 250 })
     .then(() => true, () => false);
-  check(`${name}: the wake plays and the tutorial's first card comes up`, ok);
+  check(`${name}: the player has the game, and the tutorial's first card comes up`, ok);
 }
 
 const CASES = {
@@ -91,7 +91,7 @@ const CASES = {
     await offered(page);
     await holdUntilGone(page, ...space(page));
     const s = await aboard(page, 90);
-    check('held from the moment it is offered: aboard, at the wake', isAboard(s), JSON.stringify(s));
+    check('held from the moment it is offered: aboard, at the table', isAboard(s), JSON.stringify(s));
     await playable(page, 'held from the moment it is offered');
     await page.context().close();
   },
@@ -108,7 +108,7 @@ const CASES = {
         cover?.updatePlaybackRate(r);
         return !!cover;
       }, rate, { timeout: 120000, polling: 20 });
-    await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'IntroScene', undefined, { timeout: 120000, polling: 20 });
+    await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'OutsideScene', undefined, { timeout: 120000, polling: 20 });
     await coverRate(0.025);
     await offered(page);
     const before = await snap(page);
@@ -117,7 +117,7 @@ const CASES = {
     await page.keyboard.up('Space');
     await coverRate(1);
     const s = await aboard(page, 120);
-    check('held while the opening is still being uncovered: aboard, at the wake', isAboard(s), `transition running at the hold: ${before.busy}; then ${JSON.stringify(s)}`);
+    check('held while the opening is still being uncovered: aboard, at the table', isAboard(s), `transition running at the hold: ${before.busy}; then ${JSON.stringify(s)}`);
     await page.context().close();
   },
 
@@ -128,11 +128,11 @@ const CASES = {
     await page.waitForTimeout(3000);
     await page.keyboard.up('Space');
     const mid = await snap(page);
-    check('held from before it is offered: the game is in the opening or aboard, not between', (mid.kind === 'IntroScene' && mid.state === 'intro') || mid.kind === 'ShipInteriorScene' || mid.busy, JSON.stringify(mid));
+    check('held from before it is offered: the game is in the opening or aboard, not between', (mid.kind === 'OutsideScene' && mid.state === 'opening') || mid.kind === 'ShipInteriorScene' || mid.busy, JSON.stringify(mid));
     await page.waitForTimeout(400);
-    if ((await snap(page)).kind === 'IntroScene') await holdUntilGone(page, ...space(page));
+    if ((await snap(page)).kind === 'OutsideScene') await holdUntilGone(page, ...space(page));
     const s = await aboard(page, 90);
-    check('held from before it is offered, then pressed again: aboard, at the wake', isAboard(s), JSON.stringify(s));
+    check('held from before it is offered, then pressed again: aboard, at the table', isAboard(s), JSON.stringify(s));
     await page.context().close();
   },
 
@@ -148,10 +148,10 @@ const CASES = {
       await page.keyboard.up('Space');
       await page.waitForTimeout(600);
       const s = await snap(page);
-      check(`a tap about ${at} s in skips nothing`, s.kind === 'IntroScene' && s.state === 'intro', JSON.stringify(s));
+      check(`a tap about ${at} s in skips nothing`, s.kind === 'OutsideScene' && s.state === 'opening', JSON.stringify(s));
     }
     const s = await aboard(page, 120);
-    check('left alone, the opening plays to its end and hands over: aboard, at the wake', isAboard(s), JSON.stringify(s));
+    check('left alone, the opening plays to its end and hands over: aboard, at the table', isAboard(s), JSON.stringify(s));
     await playable(page, 'after the whole opening');
     await page.context().close();
   },
@@ -165,21 +165,21 @@ const CASES = {
     await page.keyboard.up('Space');
     await page.waitForTimeout(1000);
     const mid = await snap(page);
-    check('held for less than the bar, then let go: still the opening', mid.kind === 'IntroScene' && mid.state === 'intro', JSON.stringify(mid));
+    check('held for less than the bar, then let go: still the opening', mid.kind === 'OutsideScene' && mid.state === 'opening', JSON.stringify(mid));
     await holdUntilGone(page, ...space(page));
     const s = await aboard(page, 90);
-    check('held again to the end of the bar: aboard, at the wake', isAboard(s), JSON.stringify(s));
+    check('held again to the end of the bar: aboard, at the table', isAboard(s), JSON.stringify(s));
     await page.context().close();
   },
 
   async late() {
     const page = await newGame();
     await offered(page);
-    await page.waitForTimeout(13000);
+    await page.waitForTimeout(24000);
     const mid = await snap(page);
-    if (mid.kind === 'IntroScene') await holdUntilGone(page, () => page.keyboard.down('Enter'), () => page.keyboard.up('Enter'));
+    if (mid.kind === 'OutsideScene') await holdUntilGone(page, () => page.keyboard.down('Enter'), () => page.keyboard.up('Enter'));
     const s = await aboard(page, 90);
-    check('held late, with Enter: aboard, at the wake', isAboard(s), `opening still up at the hold: ${mid.kind === 'IntroScene'}; then ${JSON.stringify(s)}`);
+    check('held late, with Enter: aboard, at the table', isAboard(s), `opening still up at the hold: ${mid.kind === 'OutsideScene'}; then ${JSON.stringify(s)}`);
     await page.context().close();
   },
 
@@ -191,7 +191,7 @@ const CASES = {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await holdUntilGone(page, () => page.mouse.down(), () => page.mouse.up());
     const s = await aboard(page, 90);
-    check('held with the mouse on the hint: aboard, at the wake', isAboard(s), JSON.stringify(s));
+    check('held with the mouse on the hint: aboard, at the table', isAboard(s), JSON.stringify(s));
     await page.context().close();
   },
 };

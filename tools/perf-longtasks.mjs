@@ -3,7 +3,7 @@
 //
 //   npx vite build --minify false --outDir <dir>        (readable function names)
 //   node tools/serve-like-pages.mjs 4197 <dir>
-//   node tools/test-wake-flow.mjs http://127.0.0.1:4197/kethra-adventure/ --tier high --novsync \
+//   node tools/test-story-flow.mjs http://127.0.0.1:4197/kethra-adventure/ --tier high --novsync \
 //        --perf=<run.raw.json> --cpuprofile=<run.cpuprofile.json>
 //   node tools/perf-longtasks.mjs <run.raw.json> <run.cpuprofile.json> [--min=80] [--beat=<name>]
 //

@@ -9,11 +9,12 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { SCENES } from './lib/scenes.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? d;
 const [out, ...only] = args.filter((a) => !a.startsWith('--'));
-const LENGTH = { blackhole: 5.9, intro: 20, wake: 8.4, lights: 4.4, seat: 1.5, setoff: 3, arrival: 4.1, landed: 2.2, helm: 5, strike: 4.9, rough: 8.1, smooth: 8.1, noHints: 8.1, stranded: 8.1 };
+const LENGTH = Object.fromEntries(Object.entries(SCENES).map(([name, s]) => [name, s.seconds - 0.1]));
 /** Seconds between samples, or enough for about a dozen a scene; an odd number of steps, so that a scene held to 30 is caught on the steps it draws. */
 const every = Number(opt('every', '0'));
 const stepsFor = (name) => Math.max(1, Math.round((every || LENGTH[name] / 14) * 30)) * 2 + 1;

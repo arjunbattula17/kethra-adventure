@@ -9,7 +9,7 @@
 //   node tools/capture-cutscenes.mjs <outDir> [scene ...] [--tier=high] [--reduced] [--size=1280x720]
 //        [--at=1.2,3.4] [--burst=from:to:every] [--no-stills]
 //
-// Scenes: blackhole intro wake lights seat setoff arrival landed helm strike rough smooth noHints stranded.
+// Scenes: blackhole opening strike adrift wake lights seat graveyard crossing return dock jump relay.
 // Writes <outDir>/<scene>/<seconds>.png, burst-<seconds>.jpg and frames.json.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ const [W, H] = opt('size', '1280x720').split('x').map(Number);
 const DT = 1000 / 60;
 
 const names = wanted.length ? wanted : Object.keys(SCENES);
-const browser = await chromium.launch({
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({
   channel: process.env.PW_CHANNEL || undefined,
   args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });

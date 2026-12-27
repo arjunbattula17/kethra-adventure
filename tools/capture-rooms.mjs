@@ -283,9 +283,9 @@ async function visit({ beat, tier, pick, suffix, state }) {
   await page.close();
 }
 
-await visit({ beat: 'pilot', tier: 'high', pick: (r) => r.views, suffix: '', state: 'Quality' });
+await visit({ beat: 'helmLog', tier: 'high', pick: (r) => r.views, suffix: '', state: 'Quality' });
 await visit({ beat: 'console', tier: 'high', pick: (r) => r.dark ?? [], suffix: '', state: 'the blackout · Quality' });
-await visit({ beat: 'pilot', tier: 'low', pick: (r) => r.views.filter((v) => v.low), suffix: '-low', state: 'Performance' });
+await visit({ beat: 'helmLog', tier: 'low', pick: (r) => r.views.filter((v) => v.low), suffix: '-low', state: 'Performance' });
 await visit({ beat: 'console', tier: 'low', pick: (r) => (r.id === 'portEngine' ? [r.dark[0]] : []), suffix: '-low', state: 'the blackout · Performance' });
 await browser.close();
 

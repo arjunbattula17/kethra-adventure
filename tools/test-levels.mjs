@@ -1,15 +1,17 @@
-// The three levels' furniture: the title screen's level select, the level cards, the ?level= shortcut,
+// The seven levels' furniture: the title screen's level select, the level cards, the ?level= shortcut,
 // and the background sound of each part of the ship (src/audio/zoneBeds.ts).
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/test-levels.mjs [outDir]
 //
-// BASE_URL points it at another server. Screenshots go to outDir when one is given.
+// BASE_URL points it at another server, CDP at a browser already running. Screenshots go to outDir when one is
+// given. --part=title or --part=dark runs one half of it.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const outDir = process.argv[2] ?? null;
+const outDir = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? null;
+const PART = process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? null;
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 if (outDir) mkdirSync(outDir, { recursive: true });
 
@@ -19,7 +21,7 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `  (${detail})` : ''}`);
 };
 
-const browser = await chromium.launch({
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({
   channel: process.env.PW_CHANNEL || undefined,
   args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
@@ -60,6 +62,7 @@ const levelsOpen = async (page) => {
   return page.$$eval('.title-levels .level-pick', (bs) => bs.map((b) => ({ text: b.textContent, disabled: b.disabled, focused: b === document.activeElement })));
 };
 
+if (PART !== 'dark') {
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 
 // 1. The title with nothing reached: the Levels entry is there, and every level is listed but off.
@@ -69,19 +72,19 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 720 
   const labels = await page.$$eval('.title-btn .tb-label', (ls) => ls.map((l) => l.textContent));
   check('the title lists Continue, New game, Levels, Controls, Settings', labels.join('|') === 'Continue|New game|Levels|Controls|Settings', labels.join('|'));
   const picks = await levelsOpen(page);
-  check('nothing reached: the three levels are listed, all off, each with the reason', picks.length === 3 && picks.every((p) => p.disabled && /Not reached yet/.test(p.text)), JSON.stringify(picks));
-  check('the levels are named Blackout, Flight, Bridge', ['Blackout', 'Flight', 'Bridge'].every((n, i) => picks[i].text.includes(n) && picks[i].text.includes(`Level ${i + 1}`)));
+  check('nothing reached: the seven levels are listed, all off, each with the reason', picks.length === 7 && picks.every((p) => p.disabled && /Not reached yet/.test(p.text)), JSON.stringify(picks));
+  check('the levels have the story bible’s names', ['Blackout', 'Turret', 'Bridge', 'Cold Restart', 'Dead Weight', 'The Price', 'Run'].every((n, i) => picks[i].text.includes(n) && picks[i].text.includes(`Level ${i + 1}`)));
   await shot(page, 'title-levels-none');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
   check('Esc closes the level select and focus returns to Levels', await page.evaluate(() => document.activeElement?.dataset.action === 'levels' && !document.querySelector('.panel-overlay.visible')));
   await shot(page, 'title-menu');
 
-  // 2. Every level reached: all three can be picked; Up and Down move between them; picking one starts there.
+  // 2. The first three reached: they can be picked and the rest cannot; Up and Down move between them; picking one starts there.
   await page.evaluate(() => localStorage.setItem('kethra_levels_v1', '3'));
   await title(page);
   const all = await levelsOpen(page);
-  check('all reached: the three levels can be picked', all.every((p) => !p.disabled && !/Not reached/.test(p.text)), JSON.stringify(all));
+  check('three reached: they can be picked, and the other four cannot', all.every((p, i) => p.disabled === i > 2 && /Not reached/.test(p.text) === i > 2), JSON.stringify(all));
   check('the furthest level reached starts focused', all[2].focused);
   await shot(page, 'title-levels-all');
   await page.keyboard.press('ArrowUp');
@@ -90,7 +93,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 720 
   await aboard(page);
   check('Level 2 boards at its first beat, with no wake', (await page.evaluate(() => window.__DEBUG__.flow.director.beat)) === 'doorA');
   check('Level 2 starts with its checkpoint saved (lights restored)', await page.evaluate(() => /lights_restored/.test(localStorage.getItem('kethra_save_v3_ship') ?? '')));
-  check('the level card names the level', await cardShows(page, 'LEVEL 2 · FLIGHT', 8000), String(await card(page)));
+  check('the level card names the level', await cardShows(page, 'LEVEL 2 · TURRET', 8000), String(await card(page)));
   await shot(page, 'card-start-2');
   const still = await page.evaluate(() => {
     document.body.classList.add('reduced-motion');
@@ -142,14 +145,26 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 720 
   await aboard(page);
   check('Level 3 boards at its first beat', (await page.evaluate(() => window.__DEBUG__.flow.director.beat)) === 'doorB');
   check('the address no longer carries ?level', !/level=/.test(page.url()), page.url());
-  check('Level 3 starts with its checkpoint saved (Kethra reached)', await page.evaluate(() => /hull_clear/.test(localStorage.getItem('kethra_save_v3_ship') ?? '')));
+  check('Level 3 starts with its checkpoint saved (the hull clear)', await page.evaluate(() => /hull_clear/.test(localStorage.getItem('kethra_save_v3_ship') ?? '')));
   check('the level card names the level', await cardShows(page, 'LEVEL 3 · BRIDGE', 8000), String(await card(page)));
+
+  // 5. Every other level, from its address: at its first beat, saved, with what came before it earned.
+  for (const [level, beat, flag, name] of [[1, 'wake', 'helm_locked', null], [4, 'loop', 'act2', 'LEVEL 4 · COLD RESTART'], [5, 'suit', 'quill_awake', 'LEVEL 5 · DEAD WEIGHT'], [6, 'dock', 'carrow_awake', 'LEVEL 6 · THE PRICE'], [7, 'plan', 'mbeki_awake', 'LEVEL 7 · RUN']]) {
+    await page.goto(`${BASE}?level=${level}&tier=low&coach=off`, { waitUntil: 'domcontentloaded' });
+    await aboard(page);
+    const at = await page.evaluate(() => ({ beat: window.__DEBUG__.flow.director.beat, save: localStorage.getItem('kethra_save_v3_ship') ?? '', points: window.__DEBUG__.gameState.data.unspentPoints }));
+    check(`Level ${level} boards at its first beat`, at.beat === beat, at.beat);
+    check(`Level ${level} starts with its checkpoint saved`, at.save.includes(flag));
+    check(`Level ${level} has a skill point for each level before it`, at.points >= level - 1, `${at.points}`);
+    if (name) check(`the level card names it: ${name}`, await cardShows(page, name, 9000), String(await card(page)));
+  }
   await page.close();
 }
 await context.close();
+}
 
-// 5. The blackout: beds darker and quieter; the cards in play; reaching a level is recorded.
-{
+// 6. The blackout: beds darker and quieter; the cards in play; reaching a level is recorded.
+if (PART !== 'title') {
   const fresh = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await newPage(fresh);
   await page.goto(`${BASE}?beat=console&coach=off`, { waitUntil: 'domcontentloaded' });
@@ -162,13 +177,16 @@ await context.close();
   await stand(page, -8, 20);
   const dark = await bed(page);
   check('in the blackout the Commons bed is at half level, closed down, its powered voices silent', dark.kind === 'commons' && Math.abs(dark.level - 0.5) < 0.05 && dark.cutoff < 500 && dark.live < 0.02, JSON.stringify(dark));
-  await stand(page, -29.5, 22, 1200);
+  // At the power board, where the game itself says it is used from, facing it.
   await page.evaluate(() => {
     const s = window.__DEBUG__.engine.getCurrentScene();
-    s.player.yaw = Math.PI / 2;
-    s.player.rig.rotation.set(0, Math.PI / 2, 0);
+    const d = window.__DEBUG__.flow.director;
+    const { goal } = d.lantern;
+    s.player.rig.position.set(goal.x, 0, goal.z);
+    s.player.yaw = Math.atan2(goal.x - goal.tx, goal.z - goal.tz);
+    s.player.rig.rotation.set(0, s.player.yaw, 0);
   });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(900);
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.panel-overlay.visible', { timeout: 5000 });
   // A card that comes while a puzzle is open waits for it to close, and keeps its place in the queue.
@@ -179,7 +197,7 @@ await context.close();
   check('the waiting card shows once the puzzle has closed', await cardShows(page, 'LEVEL 3 · BRIDGE'), String(await card(page)));
   check('the lights coming back show LEVEL 1 · COMPLETE', await cardShows(page, 'LEVEL 1 · COMPLETE'), String(await card(page)));
   await shot(page, 'card-complete-1');
-  check('then LEVEL 2 · FLIGHT', await cardShows(page, 'LEVEL 2 · FLIGHT'), String(await card(page)));
+  check('then LEVEL 2 · TURRET', await cardShows(page, 'LEVEL 2 · TURRET'), String(await card(page)));
   await shot(page, 'card-start-2-in-play');
   await page.waitForTimeout(1500);
   const lit = await bed(page);

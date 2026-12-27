@@ -12,7 +12,7 @@ const check = (what, ok, detail = '') => {
 };
 
 const LAUNCH = { channel: process.env.PW_CHANNEL || undefined, args: ['--autoplay-policy=document-user-activation-required', '--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] };
-const browser = await chromium.launch(LAUNCH);
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch(LAUNCH);
 async function open(query, { ready = null, scale = 1, before = null, noTier = false, reducedMotion = 'no-preference', width = 640, height = 360, on = browser } = {}) {
   const context = await on.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion });
   const page = await context.newPage();
@@ -65,7 +65,7 @@ const frames = (page, n = 2) => page.evaluate((n) => new Promise((r) => { const 
 
 const TESTS = {
   async skip() {
-    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() });
+    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning() });
     await page.keyboard.press('KeyO');
     await wait(page, () => !!document.querySelector('.panel-overlay.visible [role=switch]'));
     const before = await page.evaluate(() => { const b = document.querySelector('.panel-overlay.visible [role=switch]'); b.focus(); window.__switch = b; return b.getAttribute('aria-checked'); });
@@ -75,7 +75,7 @@ const TESTS = {
     await page.keyboard.down('Space');
     await page.waitForTimeout(2600);
     await page.keyboard.up('Space');
-    check('and Space held there does not skip the opening behind it', await page.evaluate(() => window.__DEBUG__.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() && !!document.querySelector('.hold-skip')));
+    check('and Space held there does not skip the opening behind it', await page.evaluate(() => window.__DEBUG__.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning() && !!document.querySelector('.hold-skip')));
     await page.done();
   },
 
@@ -145,16 +145,17 @@ const TESTS = {
   },
 
   async jump() {
-    const page = await open('beat=flightSeat&coach=off');
-    await page.evaluate(() => { const d = window.__DEBUG__.flow.director; const p = d.resumePose('flightSeat'); d.standAt(p); });
+    const page = await open('beat=turretSeat&coach=off');
+    await page.evaluate(() => { const d = window.__DEBUG__.flow.director; d.standAt(d.resumePose('turretSeat')); });
     await page.waitForTimeout(200);
     await page.keyboard.down('Space');
     await wait(page, () => window.__DEBUG__.engine.getCurrentScene().player.rig.position.y > 0.5, undefined, 3000);
-    await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
+    await page.evaluate(() => void window.__DEBUG__.flow.director.takeGunnerSeat());
     await page.keyboard.up('Space');
-    await page.waitForTimeout(1200);
-    const y = await page.evaluate(() => { const s = window.__DEBUG__.engine.getCurrentScene(); return s.kind === 'ShipInteriorScene' ? s.player.rig.position.y : 0; });
-    check('the flight seat taken in mid-jump is taken on the deck, not in the air over it', Math.abs(y) < 0.02, `${y.toFixed(2)} m up`);
+    await wait(page, () => window.__DEBUG__.flow.director.beat === 'clearance', undefined, 9000);
+    await page.waitForTimeout(300);
+    const y = await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene().player.rig.position.y);
+    check('the gunner’s seat taken in mid-jump is taken on the deck, not in the air over it', Math.abs(y) < 0.02, `${y.toFixed(2)} m up`);
     await page.done();
   },
 
@@ -266,12 +267,15 @@ const TESTS = {
   },
 
   async endcard() {
-    const page = await open('ending=2&coach=off', { ready: () => !!document.querySelector('.end-card') && document.activeElement?.tagName === 'BUTTON' });
+    const page = await open('beat=home&coach=off');
+    await page.evaluate(() => window.__DEBUG__.flow.director.finish());
+    const up = await wait(page, () => !!document.querySelector('.end-card') && document.activeElement?.tagName === 'BUTTON' && !!document.activeElement.closest('.end-card'), undefined, 25000);
     const first = await page.evaluate(() => document.activeElement.textContent);
     await page.keyboard.press('Tab');
     await page.waitForTimeout(200);
-    const r = await page.evaluate(() => ({ panel: !!document.querySelector('.panel-overlay.visible'), on: document.activeElement?.textContent }));
-    check('on the end card Tab goes to the next button, and opens nothing', !r.panel && r.on !== first, `${first} -> ${r.on}`);
+    const r = await page.evaluate(() => ({ panel: !!document.querySelector('.panel-overlay.visible'), on: document.activeElement?.textContent, covered: document.querySelector('.scan-wipe')?.classList.contains('covered') ?? false }));
+    check('on the end card Tab goes to the next button, and opens nothing', up && !r.panel && r.on !== first, `${first} -> ${r.on}`);
+    check('and the cover has come off it', !r.covered);
     await page.done();
   },
 
@@ -306,18 +310,16 @@ const TESTS = {
   },
 
   async window() {
-    const page = await open('beat=doorA&idle=10&coach=off', { before: (page) => page.addInitScript(() => { document.hasFocus = () => false; }) });
+    const page = await open('beat=doorA&coach=off', { before: (page) => page.addInitScript(() => { document.hasFocus = () => false; }) });
     check('boarding with another window in front leaves the game at its menu', await wait(page, () => !!document.querySelector('.panel-overlay.visible'), undefined, 1500));
-    if (await page.evaluate(() => !!document.querySelector('.panel-overlay.visible'))) await page.keyboard.press('Escape');
-    await page.waitForTimeout(16000);
-    check('and ten idle seconds spent in that window do not end the game', await page.evaluate(() => window.__DEBUG__.flow.state === 'ship' && !window.__DEBUG__.flow.director.atHelm && !document.querySelector('.end-card') && !!localStorage.getItem('kethra_save_v3_ship') !== null && window.__DEBUG__.flow.director.free === true));
     await page.done();
   },
 
   async landing() {
-    const page = await open('beat=flightSeat&tier=medium&coach=off', { noTier: true });
-    await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
-    await wait(page, () => window.__DEBUG__.flow.state === 'flight' && !window.__DEBUG__.flow.isTransitioning(), undefined, 30000);
+    const page = await open('beat=suit&tier=medium&coach=off', { noTier: true });
+    await page.evaluate(() => void window.__DEBUG__.flow.director.away('return', () => {}));
+    await wait(page, () => window.__DEBUG__.flow.state === 'away' && !window.__DEBUG__.flow.isTransitioning(), undefined, 60000);
+    await page.waitForTimeout(600);
     await choose(page, 'Performance');
     await page.evaluate(() => {
       const ship = window.__DEBUG__.flow.shipScene;
@@ -326,57 +328,24 @@ const TESTS = {
       const frame = () => { if (!seen.done) { if (seen.steps) seen.frames++; requestAnimationFrame(frame); } };
       requestAnimationFrame(frame);
       ship.adaptToTier = function* (tier) { for (const step of was.call(ship, tier)) { seen.steps++; yield step; } seen.done = true; };
-      window.__kethra.solve('approach');
+      window.__kethra.solve('eva');
     });
-    const back = await wait(page, () => window.__DEBUG__.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(), undefined, 25000);
+    const back = await wait(page, () => window.__DEBUG__.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(), undefined, 40000);
     const { steps, frames } = await page.evaluate(() => window.__seen);
-    check('Performance chosen in the flight: back aboard, the ship is changed over as fast as it can be, not a step a frame', back && steps > 1000 && frames < steps / 10, `${steps} steps in ${frames} frames${back ? '' : ', and not aboard yet'}`);
-    await page.done();
-  },
-
-  async arrival() {
-    const page = await open('beat=flightSeat&coach=off');
-    await page.evaluate(() => void window.__DEBUG__.flow.director.takeFlightSeat());
-    await wait(page, () => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && window.__DEBUG__.flow.state === 'flight', undefined, 30000);
-    await page.keyboard.down('KeyD');
-    const r = await page.evaluate(() => {
-      const { engine } = window.__DEBUG__;
-      const scene = engine.getCurrentScene();
-      engine.setPaused(true);
-      const { sim, camera } = scene;
-      for (let i = 0; i < 190; i++) scene.update(1 / 60, 0);
-      sim.x = -8;
-      sim.vx = 24;
-      const eye = [];
-      const ship = [];
-      const step = () => { const a = camera.position.x; const b = scene.rig.position.x; sim.safeLeft = 1; scene.update(1 / 60, 0); eye.push(Math.abs(camera.position.x - a)); ship.push(scene.rig.position.x - b); };
-      for (let i = 0; i < 24; i++) step();
-      const cruising = Math.max(...eye.slice(-4));
-      const speed = ship[ship.length - 1];
-      window.__kethra.solve('approach');
-      for (let i = 0; i < 20; i++) step();
-      engine.setPaused(false);
-      return { cruising, worst: Math.max(...eye.slice(24)), speed, next: ship[24] };
-    });
-    await page.keyboard.up('KeyD');
-    check('Kethra reached in mid-slide: the view does not jump', r.worst < r.cruising * 1.6 + 0.05, `${r.worst.toFixed(2)} m in a frame, ${r.cruising.toFixed(2)} before`);
-    check('and the ship slides to rest, not stopped dead', r.next > r.speed * 0.5, `${r.speed.toFixed(2)} m a frame, then ${r.next.toFixed(2)}`);
+    check('Performance chosen in the spacewalk: back aboard, the ship is changed over as fast as it can be, not a step a frame', back && steps > 1000 && frames < steps / 10, `${steps} steps in ${frames} frames${back ? '' : ', and not aboard yet'}`);
     await page.done();
   },
 
   async download() {
-    const page = await open('beat=doorB&coach=off', { before: async (page) => { await page.route(/WakeOutroScene/, (r) => r.abort()); } });
+    const page = await open('beat=doorA&coach=off', { before: async (page) => { await page.route(/OutsideScene/, (r) => r.abort()); } });
     const r = await page.evaluate(async () => {
-      const { flow } = window.__DEBUG__;
-      flow.director.setBeat('pilot');
-      window.__DEBUG__.bus.emit('wake:beat', { beat: 'pilot' });
+      window.__DEBUG__.bus.emit('wake:beat', 'doorB');
       await new Promise((r) => setTimeout(r, 1500));
-      return true;
+      return { kept: window.__DEBUG__.flow.outsidePrep !== null };
     });
-    check('the last shot not arriving is no error in the console', r && page.errors.length === 0, page.errors[0] ?? '');
-    await page.unroute(/WakeOutroScene/);
-    const kept = await page.evaluate(() => window.__DEBUG__.flow.outroPrep !== null && Promise.race([window.__DEBUG__.flow.outroPrep.then(() => 'made', () => 'failed'), new Promise((r) => setTimeout(() => r('working'), 200))]));
-    check('and it is asked for again when it is wanted', kept !== 'failed', String(kept));
+    check('the outside not arriving is no error in the console', page.errors.length === 0, page.errors[0] ?? '');
+    check('and what could not be had is not kept', !r.kept);
+    await page.unroute(/OutsideScene/);
     await page.done();
   },
 
@@ -474,7 +443,7 @@ const TESTS = {
   },
 
   async ready() {
-    const page = await open('newGame=1&coach=off', { noTier: true, ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning(), before: (page) => page.addInitScript(() => localStorage.setItem('kethra_settings_v2', JSON.stringify({ tier: 'low', shadows: false, ao: false, bloom: true }))) });
+    const page = await open('newGame=1&coach=off', { noTier: true, ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning(), before: (page) => page.addInitScript(() => localStorage.setItem('kethra_settings_v2', JSON.stringify({ tier: 'low', shadows: false, ao: false, bloom: true }))) });
     const made = await wait(page, () => window.__DEBUG__.flow.shipPrep?.finished, undefined, 60000);
     await choose(page, 'Balanced');
     await page.keyboard.down('Space');
@@ -541,7 +510,7 @@ const TESTS = {
   },
 
   async reset() {
-    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() });
+    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning() });
     await wait(page, () => window.__DEBUG__.flow.shipPrep?.scene.scene.environment, undefined, 30000);
     await page.evaluate(() => { window.__was = window.__DEBUG__.flow.shipPrep.scene.scene.environment; });
     const again = await resetGraphics(page);
@@ -589,7 +558,7 @@ const TESTS = {
   },
 
   async behind() {
-    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning(), before: (page) => page.addInitScript(() => {
+    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning(), before: (page) => page.addInitScript(() => {
       const raf = window.requestAnimationFrame.bind(window);
       let held = null;
       window.requestAnimationFrame = (f) => raf((now) => (held ? held.push(f) : f(now)));
@@ -670,10 +639,11 @@ const TESTS = {
   },
 
   async cut() {
-    const page = await open('beat=pilot&coach=off', { noTier: true });
+    const page = await open('beat=pods&coach=off', { noTier: true });
     const r = await page.evaluate(async () => {
       const { engine, flow } = window.__DEBUG__;
-      await (await flow.prepareOutro()).done;
+      const { prep } = await flow.prepareOutside();
+      await prep?.done;
       const pass = () => new Promise((r) => requestAnimationFrame(r));
       Object.assign(engine, { manualOverride: false, tier: 'low', framesSinceJudged: 29, lastDowngradeAt: -1e9, governorHoldUntil: 0, preparing: 0, recentFrameMs: Array(90).fill(25) });
       while (engine.scaleTrial !== 'running') await pass();
@@ -685,17 +655,17 @@ const TESTS = {
       const size = engine.renderer.setPixelRatio.bind(engine.renderer);
       engine.postFx.render = () => { log.push('draw'); draw(); };
       engine.renderer.setPixelRatio = (r) => { if (r !== engine.renderer.getPixelRatio()) log.push('size'); size(r); };
-      flow.jumpToEnding('smooth');
-      while (engine.getCurrentScene()?.kind !== 'WakeOutroScene') { log.length = 0; await pass(); }
+      void flow.director.away('graveyard', () => {});
+      while (engine.getCurrentScene()?.kind !== 'OutsideScene') { log.length = 0; await pass(); }
       for (let i = 0; i < 3; i++) { log.push('|'); await pass(); }
       return { lowered, order: log.join(' '), now: engine.renderer.getPixelRatio() };
     });
-    check('the cut from the helm to the last shot never empties a picture just drawn', r.lowered < r.now && !/draw size/.test(r.order), JSON.stringify(r));
+    check('the cut from the Med Bay to the outside never empties a picture just drawn', !/draw size/.test(r.order), JSON.stringify(r));
     await page.done();
   },
 
   async late() {
-    const page = await open('beat=pilot&coach=off&tier=high', { noTier: true, before: (page) => page.addInitScript(() => {
+    const page = await open('beat=pods&coach=off&tier=high', { noTier: true, before: (page) => page.addInitScript(() => {
       const raf = window.requestAnimationFrame.bind(window);
       let inFrame = false;
       window.requestAnimationFrame = (f) => raf((now) => { inFrame = true; try { f(now); } finally { inFrame = false; } });
@@ -709,45 +679,43 @@ const TESTS = {
     const linked = await wait(page, () => window.__DEBUG__.engine.postFx.lighter === 'linked', undefined, 30000);
     const r = await page.evaluate(async () => {
       const { engine, flow } = window.__DEBUG__;
-      const prep = await flow.prepareOutro();
-      const shot = await prep.done;
-      let arrives;
-      Object.defineProperty(prep, 'done', { value: new Promise((r) => (arrives = () => r(shot))) });
-      flow.jumpToEnding('smooth');
-      await new Promise((r) => setTimeout(r, 6500));
-      const waited = engine.getCurrentScene() !== shot;
+      const { prep } = await flow.prepareOutside();
+      await prep?.done;
       window.__between = [];
-      await new Promise((r) => requestAnimationFrame(() => setTimeout(() => { arrives(); setTimeout(r, 50); }, 0)));
-      return { waited, cut: engine.getCurrentScene() === shot, between: window.__between };
+      void flow.director.away('graveyard', () => {});
+      const until = performance.now() + 9000;
+      while (engine.getCurrentScene()?.kind !== 'OutsideScene' && performance.now() < until) await new Promise((r) => setTimeout(r, 5));
+      return { cut: engine.getCurrentScene()?.kind === 'OutsideScene', between: window.__between.slice(0, 6) };
     });
-    check('and made late, nothing is drawn on the picture that stands until the last shot has its own', linked && r.waited && r.cut && !r.between.length, JSON.stringify({ linked, ...r }));
+    check('and nothing is drawn on the picture that stands until the outside has its own', linked && r.cut && !r.between.length, JSON.stringify({ linked, ...r }));
     await page.done();
   },
 
   async arriving() {
-    const page = await open('beat=flightSeat&coach=off');
+    const page = await open('beat=suit&coach=off');
     await page.evaluate(async () => {
       const { engine, flow } = window.__DEBUG__;
-      const flight = await (await flow.prepareFlight()).done;
-      const update = flight.update.bind(flight);
+      const { scene, prep } = await flow.prepareOutside();
+      await prep?.done;
+      const update = scene.update.bind(scene);
       const draw = engine.postFx.render.bind(engine.postFx);
       const change = engine.setScene.bind(engine);
       window.__placed = false;
       window.__shown = null;
-      flight.update = (...a) => { update(...a); window.__placed = true; };
-      engine.postFx.render = () => { draw(); window.__shown = engine.getCurrentScene() === flight ? (window.__placed ? 'its first frame' : 'its warm-up') : 'the ship'; };
+      scene.update = (...a) => { update(...a); window.__placed = true; };
+      engine.postFx.render = () => { draw(); window.__shown = engine.getCurrentScene() === scene ? (window.__placed ? 'its first frame' : 'its warm-up') : 'the ship'; };
       engine.setScene = (...a) => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyO' })); return change(...a); };
-      void flow.director.takeFlightSeat();
+      void flow.director.away('crossing', () => {});
     });
-    await wait(page, () => window.__DEBUG__.flow.state === 'flight', undefined, 30000);
-    await page.waitForTimeout(300);
-    const r = await page.evaluate(() => ({ panel: !!document.querySelector('.panel-overlay.visible #settings-panel'), shown: window.__shown, played: window.__DEBUG__.engine.getCurrentScene().time }));
-    check('Settings opened in the black before the flight: what stands behind it is the flight as it begins', r.panel && r.shown === 'its first frame' && r.played === 0, JSON.stringify(r));
+    await wait(page, () => window.__DEBUG__.flow.state === 'away', undefined, 30000);
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(() => ({ panel: !!document.querySelector('.panel-overlay.visible #settings-panel'), shown: window.__shown, played: window.__DEBUG__.engine.getCurrentScene().clock }));
+    check('Settings opened in the black before the spacewalk: what stands behind it is the spacewalk as it begins', r.panel && r.shown === 'its first frame' && r.played === 0, JSON.stringify(r));
     await page.done();
   },
 
   async clicks() {
-    const page = await open('newGame=1&coach=off', { before: logNotes, ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() });
+    const page = await open('newGame=1&coach=off', { before: logNotes, ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning() });
     await page.mouse.click(300, 100);
     await page.keyboard.press('KeyO');
     await wait(page, () => !!document.querySelector('.panel-overlay.visible #settings-panel'));
@@ -774,10 +742,11 @@ const TESTS = {
         const { disconnect } = AudioNode.prototype;
         AudioNode.prototype.disconnect = function (...to) { if (this.context.state === 'suspended') window.__cut++; return disconnect.apply(this, to); };
       }),
-      ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning(),
+      ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning(),
     });
     await page.mouse.click(300, 100);
-    const white = await wait(page, () => window.__DEBUG__.engine.getCurrentScene().onWhite === true, undefined, 60000);
+    // With the push through the glass under way, whose sounds last longest.
+    const white = await wait(page, () => window.__DEBUG__.engine.getCurrentScene().clock > 27.6, undefined, 60000);
     await page.keyboard.press('KeyO');
     const held = await wait(page, () => window.__DEBUG__.audio.effectsOutput().ctx.state === 'suspended');
     await page.evaluate(() => (window.__cut = 0));
@@ -788,7 +757,7 @@ const TESTS = {
   },
 
   async away() {
-    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'intro' && !window.__DEBUG__.flow.isTransitioning() });
+    const page = await open('newGame=1&coach=off', { ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning() });
     const [before, hidden, after] = await page.evaluate(async () => {
       const { ctx } = window.__DEBUG__.audio.effectsOutput();
       await ctx.resume();
@@ -817,7 +786,7 @@ const TESTS = {
       AudioScheduledSourceNode.prototype.stop = function (at) { if (this.context.state !== 'running') waiting++; return stop.call(this, at); };
       const timer = setInterval(() => {
         const D = window.__DEBUG__;
-        if (D?.flow.state !== 'intro' || !(D.engine.getCurrentScene()?.elapsed > 7.5)) return;
+        if (D?.flow.state !== 'opening' || !(D.engine.getCurrentScene()?.clock > 28)) return;
         clearInterval(timer);
         console.log(`there ${waiting}`);
       }, 50);

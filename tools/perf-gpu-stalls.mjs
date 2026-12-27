@@ -4,7 +4,7 @@
 // takes 100 ms: the perf suite's "draw calls stalled" and many of its "script/GC/layout" frames.
 // Reads a Chrome trace and the probe's recording of the same run:
 //
-//   node tools/test-wake-flow.mjs <base> --tier high --perf=<run.raw.json> --trace=<run.trace.json>
+//   node tools/test-story-flow.mjs <base> --tier high --perf=<run.raw.json> --trace=<run.trace.json>
 //   node tools/perf-gpu-stalls.mjs <run.raw.json> <run.trace.json> [--min=30] [--depth=6]
 //
 // For each stretch of the GPU process's main thread over --min ms: the beat it fell in, and the

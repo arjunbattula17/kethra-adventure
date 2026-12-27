@@ -146,9 +146,9 @@ async function visit(context, runIndex, visitIndex) {
   const at = (name) => out.events[name] ?? null;
   const click = at(PATH === 'continue' ? 'click:continue' : 'click:new game');
   const introClock = at('intro:clock');
-  const introScene = at('scene:intro');
+  const introScene = at('scene:outside');
   // The intro is done when the flow leaves it (the handover's transition begins).
-  const introDone = dump.events.find(([n, t]) => introClock != null && t > introClock && n === 'state:intro*')?.[1] ?? null;
+  const introDone = dump.events.find(([n, t]) => introClock != null && t > introClock && n === 'state:opening*')?.[1] ?? null;
   const shipPlayable = at('ship:playable');
   out.phases = {
     titleShownMs: at('title:shown'),

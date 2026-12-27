@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 export const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 
 export async function launch() {
+  if (process.env.CDP) return chromium.connectOverCDP(process.env.CDP);
   return chromium.launch({
     // This sandbox's own Chromium when the project's Playwright has no browser of its own downloaded.
     executablePath: process.env.PW_EXECUTABLE || (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined),

@@ -23,7 +23,7 @@ const LANE = 2;
 const CELL = 0.25;
 
 const browser = await openBrowser();
-const { page } = await board(browser.context, { beat: 'pilot', query: '&density' });
+const { page } = await board(browser.context, { beat: 'helmLog', query: '&density' });
 
 const found = await page.evaluate(({ zones }) => {
   const S = window.__DEBUG__.engine.getCurrentScene();

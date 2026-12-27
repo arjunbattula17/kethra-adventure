@@ -2,7 +2,7 @@
 // a GPU context the browser takes away mid-play, blocked storage, and a tab that goes hidden.
 //
 //   npx vite preview   (in another terminal)
-//   node tools/test-resilience.mjs [baseUrl]
+//   node tools/test-resilience.mjs [baseUrl] [number of a check ...]
 import { chromium } from 'playwright';
 
 const BASE = process.argv[2] || 'http://localhost:4173/kethra-adventure/';
@@ -34,7 +34,7 @@ async function meanBrightness(page) {
 const GL = ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
 
 // 1. WebGL disabled: a clear message, never a black screen, no uncaught errors.
-{
+if (!process.argv[3] || process.argv.slice(3).includes('1')) {
   // PW_CHANNEL=chrome runs the installed Chrome instead of Playwright's bundled browser.
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--disable-webgl', '--disable-3d-apis'] });
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
@@ -48,10 +48,12 @@ const GL = ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-backgrou
   await browser.close();
 }
 
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: GL });
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: GL });
+const ONLY = process.argv.slice(3).map(Number);
+const wanted = (n) => !ONLY.length || ONLY.includes(n);
 
 // 2. Context loss mid-play: the game keeps running and draws again after the restore.
-{
+if (wanted(2)) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -78,7 +80,7 @@ const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undef
 }
 
 // 3. Storage blocked: settings and saves degrade quietly.
-{
+if (wanted(3)) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
@@ -97,8 +99,37 @@ const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undef
   await context.close();
 }
 
+// 5. The same with the ship put aside and the outside on the screen (Engine.setScene's `keep`): both have to be
+// drawn again, the one at once and the other when it is come back to.
+if (wanted(5)) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${BASE}?beat=pods&tier=low&coach=off`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__DEBUG__?.flow.director?.free === true && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 240000, polling: 250 });
+  const aboard = await meanBrightness(page);
+  await page.evaluate(() => void window.__DEBUG__.flow.director.away('graveyard', () => {}).then(() => (window.__back = true)));
+  await page.waitForFunction(() => (window.__DEBUG__.engine.getCurrentScene()?.clock ?? 0) > 11, undefined, { timeout: 90000, polling: 100 });
+  const before = await meanBrightness(page);
+  await page.evaluate(() => {
+    window.__loseExt = window.__DEBUG__.engine.renderer.getContext().getExtension('WEBGL_lose_context');
+    window.__loseExt.loseContext();
+  });
+  await page.waitForTimeout(900);
+  await page.evaluate(() => window.__loseExt.restoreContext());
+  await page.waitForTimeout(3000);
+  const after = await meanBrightness(page);
+  check('the outside draws again after the context comes back', after > before * 0.5, `${before.toFixed(1)}, then ${after.toFixed(1)}`);
+  await page.waitForFunction(() => window.__back === true && !window.__DEBUG__.flow.isTransitioning(), undefined, { timeout: 120000, polling: 200 });
+  await page.waitForTimeout(2500);
+  const again = await meanBrightness(page);
+  check('and so does the ship, when it is come back to', again > aboard * 0.6, `${aboard.toFixed(1)}, then ${again.toFixed(1)}`);
+  check('context loss outside: no uncaught errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await page.close();
+}
+
 // 4. Hidden tab: the engine stops drawing while hidden.
-{
+if (wanted(4)) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await page.goto(`${BASE}?beat=doorA&tier=low`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 240000, polling: 500 });

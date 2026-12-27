@@ -5,18 +5,20 @@
 // that as three parts side by side. It counts; it does not time (tools/perf-wake.mjs does).
 //
 // It was written because the thirty views all fitted while 47 other places did not: from the arcade cabinet the
-// Watch Room, Electrical and the Flight Bay show at once through their doorways (DECISIONS D-58). The doors that
-// open by themselves stay shut here, so what shows through one of them is perf-wake's to measure. The guide trail
-// (D-61) is not in these counts: it goes when the player's controls do, and they are taken away here. In a view it
-// is in it adds one call.
+// Watch Room, Electrical and the Turret Bay show at once through their doorways (DECISIONS D-58). The doors that
+// open by themselves stay shut here, so what shows through one of them is perf-wake's to measure. ORION's Lantern
+// (D-64) is not in these counts: it goes when the player's controls do, and they are taken away here. In a view it
+// is in it adds two calls. --beat=home counts it with the crew aboard.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/budget-scan.mjs [low | high] [1/3]
+//   node tools/budget-scan.mjs [low | high] [1/3] [--beat=helmLog]
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
-const TIER = process.argv[2] === 'high' ? 'high' : 'low';
-const [PART, PARTS] = (process.argv[3] ?? '1/1').split('/').map(Number);
+const BEAT = process.argv.find((a) => a.startsWith('--beat='))?.slice(7) ?? 'helmLog';
+const words = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const TIER = words[0] === 'high' ? 'high' : 'low';
+const [PART, PARTS] = (words[1] ?? '1/1').split('/').map(Number);
 const MOST = TIER === 'low' ? { calls: 150, triangles: 150_000 } : { calls: 350, triangles: 300_000 };
 /** Metres between two places, and how far from a zone's walls the first stands. */
 const GRID = 2;
@@ -24,9 +26,9 @@ const EDGE = 0.8;
 const HEADINGS = 24;
 const EYE = 1.7;
 
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
-await page.goto(`${BASE}?beat=pilot&tier=${TIER}&coach=off&seed=7`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${BASE}?beat=${BEAT}&tier=${TIER}&coach=off&seed=7`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 300000, polling: 150 });
 
 const places = await page.evaluate(

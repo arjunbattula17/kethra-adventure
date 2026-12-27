@@ -59,10 +59,12 @@ const walledOff = (...cells) => ({ ...BOARD, scorched: [...BOARD.scorched, ...ce
   const taken = new Set([...BOARD.junction, ...BOARD.scorched, ...BOARD.wires.flatMap((w) => w.ends)].map(key));
   check('board: no terminal sits on the junction, a scorched cell or another terminal', taken.size === BOARD.junction.length + BOARD.scorched.length + BOARD.wires.length * 2);
   check('board: every tap is next to the junction', BOARD.wires.every((w) => BOARD.junction.some((j) => Math.abs(j[0] - w.ends[0][0]) + Math.abs(j[1] - w.ends[0][1]) === 1)));
-  const colours = { lights: '#3d8bfd', doors: '#f5c518', air: '#e5484d', consoles: '#46c27a', radio: '#a78bfa' };
-  check('board: the five circuits: commons lights blue, door locks yellow, air plant red, consoles green, radio violet', BOARD.wires.every((w) => w.color === colours[w.system]) && new Set(BOARD.wires.map((w) => w.system)).size === 5);
-  check('board: each wire has its own symbol as well as its colour', new Set(BOARD.wires.map((w) => w.symbol)).size === 5);
-  check('board: breakers CB-1 to CB-5 in order', BOARD.wires.map((w) => w.breaker).join() === 'CB-1,CB-2,CB-3,CB-4,CB-5');
+  const colours = { lights: '#3fa7ff', doors: '#ffd23f', air: '#ff5a5f', consoles: '#3ddc84', radio: '#b388ff' };
+  check('board: the five circuits: lights blue, doors yellow, air red, consoles green, radio violet', BOARD.wires.every((w) => w.color === colours[w.system]) && new Set(BOARD.wires.map((w) => w.system)).size === 5);
+  // Told apart without colour: by a word under each port, and by how light each colour is.
+  const { t } = await import('../src/content/strings.ts');
+  const words = BOARD.wires.map((w) => t(`relink.port.${w.system}`));
+  check('board: each circuit has a word of its own', new Set(words).size === 5 && words.every((w) => /^[A-Z]+$/i.test(w)), words.join());
   const blocked = new Set([...BOARD.junction, ...BOARD.scorched].map(key));
   check('board: each stored path runs tap to system through neighbours, off the junction and the scorch', BOARD.wires.every((w) => {
     const s = w.solution;

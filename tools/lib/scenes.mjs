@@ -1,12 +1,23 @@
-const FLYING = () => {
-  const d = window.__DEBUG__;
-  if (d?.engine.getCurrentScene()?.kind === 'ApproachScene') return d.flow.state === 'flight';
-  if (d?.flow.state === 'ship' && !d.flow.isTransitioning() && !window.__seated) {
-    window.__seated = true;
-    void d.flow.director.takeFlightSeat();
-  }
-  return false;
+// The cutscenes, as the tools that film and time them play them (tools/capture-cutscenes.mjs, perf-scenes.mjs):
+// where each begins, how it is started, how long it lasts, and the moments worth a picture.
+const ABOARD = () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning();
+/** What is outside the ship, made beforehand as it is in play. */
+const OUTSIDE = async () => {
+  const { prep } = await window.__DEBUG__.flow.prepareOutside();
+  await prep?.done;
 };
+/** A shot from outside (src/ship/outside/OutsideScene.ts), cut to from the ship at `beat`. These functions are sent to the page as text, so the shot's name is written into this one. */
+const shot = (name, beat, seconds, at) => ({
+  seconds,
+  query: `beat=${beat}`,
+  only: 'OutsideScene',
+  ready: ABOARD,
+  settle: 1500,
+  before: OUTSIDE,
+  start: new Function(`void window.__DEBUG__.flow.director.away('${name}', () => {});`),
+  at,
+  clock: () => window.__DEBUG__.engine.getCurrentScene()?.clock,
+});
 export const SCENES = {
   blackhole: {
     seconds: 6,
@@ -21,14 +32,28 @@ export const SCENES = {
     at: [0.3, 1.0, 1.25, 1.7, 2.65, 3.3, 4.1, 4.9, 5.5, 5.95],
     clock: () => window.__DEBUG__.engine.getCurrentScene()?.singularity?.t,
   },
-  intro: {
-    seconds: 20.4,
+  opening: {
+    seconds: 44,
     query: 'newGame=1',
-    ready: () => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'IntroScene' && window.__DEBUG__.flow.state === 'intro',
+    ready: () => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'OutsideScene' && window.__DEBUG__.flow.state === 'opening',
     start: () => {},
-    at: [0.2, 2, 4.5, 6.2, 6.6, 6.9, 7.4, 8.4, 10, 11.1, 12.2, 13.4, 14.6, 15.4, 15.8, 17, 19, 20.3],
-    clock: () => window.__DEBUG__.engine.getCurrentScene()?.elapsed,
+    at: [0.5, 5, 9, 14, 18, 21, 24, 26, 28.5, 32, 38, 43],
+    clock: () => window.__DEBUG__.engine.getCurrentScene()?.clock,
   },
+  strike: {
+    seconds: 14,
+    query: 'beat=coffee',
+    ready: ABOARD,
+    settle: 1500,
+    start: () => {
+      const { director } = window.__DEBUG__.flow;
+      director.tutorial?.dispose();
+      director.tutorial = null;
+      director.chapterOf('strike').strike();
+    },
+    at: [0.3, 0.9, 1.6, 2.2, 3.5, 5, 6.5, 8, 9.5, 11, 13],
+  },
+  adrift: shot('adrift', 'coffee', 20, [0.4, 1.5, 3, 5.5, 8, 11, 14, 18]),
   wake: {
     seconds: 8.5,
     query: 'beat=wake',
@@ -39,7 +64,7 @@ export const SCENES = {
   lights: {
     seconds: 4.5,
     query: 'beat=console',
-    ready: () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(),
+    ready: ABOARD,
     settle: 1500,
     start: () => {
       const { director } = window.__DEBUG__.flow;
@@ -53,78 +78,16 @@ export const SCENES = {
   },
   seat: {
     seconds: 1.6,
-    query: 'beat=flightSeat',
-    ready: () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(),
+    query: 'beat=turretSeat',
+    ready: ABOARD,
     settle: 1500,
-    start: () => void window.__DEBUG__.flow.director.takeFlightSeat(),
+    start: () => void window.__DEBUG__.flow.director.takeGunnerSeat(),
     at: [0.02, 0.5, 0.9, 1.2, 1.5],
   },
-  setoff: {
-    seconds: 3,
-    query: 'beat=flightSeat',
-    only: 'ApproachScene',
-    ready: FLYING,
-    start: () => {},
-    at: [0.05, 0.6, 1.0, 1.15, 1.3, 1.6, 2.2, 3.0, 4.0],
-  },
-  arrival: {
-    seconds: 4.2,
-    query: 'beat=flightSeat',
-    only: 'ApproachScene',
-    ready: FLYING,
-    start: async (step) => {
-      await step(200);
-      window.__kethra.solve('approach');
-    },
-    at: [0.05, 0.6, 1.2, 1.8, 2.4, 3.0, 3.6, 4.1],
-  },
-  landed: {
-    seconds: 2.3,
-    query: 'beat=flightSeat',
-    ready: () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(),
-    settle: 1500,
-    start: () => {
-      const { director } = window.__DEBUG__.flow;
-      const { ship } = window.__DEBUG__.engine.getCurrentScene();
-      const eye = ship.turret.seat.anchor;
-      director.standAt({ x: eye.x, z: eye.z, eye: 1.32, yaw: Math.PI / 2, pitch: 0 });
-      director.kethraReached();
-      void director.landed();
-    },
-    at: [0.02, 0.4, 0.8, 1.2, 1.5],
-  },
-  helm: {
-    seconds: 5.1,
-    query: 'beat=pilot',
-    ready: () => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(),
-    settle: 1500,
-    before: async () => void (await (await window.__DEBUG__.flow.prepareOutro()).done),
-    start: () => {
-      const d = window.__DEBUG__.flow.director;
-      d.standAt({ ...d.resumePose('pilot'), z: d.resumePose('pilot').z - 7 });
-      void d.takePilotSeat();
-    },
-    at: [0.05, 0.6, 1.2, 1.5, 1.9, 2.3, 2.8, 3.2, 3.6, 3.95, 4.05],
-  },
-  strike: {
-    seconds: 5,
-    query: 'ending=4',
-    ready: () => !!window.__DEBUG__?.flow.director?.atHelm,
-    start: () => {},
-    at: [0.02, 0.1, 0.2, 0.35, 0.6, 0.9, 1.5, 2.5, 3.5, 4.3],
-  },
-  ...Object.fromEntries(
-    ['rough', 'smooth', 'noHints', 'stranded'].map((name, i) => [
-      name,
-      {
-        seconds: 8.2,
-        query: `ending=${i + 1}`,
-        only: 'WakeOutroScene',
-        ready: () => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'WakeOutroScene',
-        start: () => {},
-        at: [0, 0.5, 1.2, 2, 3, 4, 4.8, 5.4, 6.2, 7.1, 8.5, 10],
-        clock: () => window.__DEBUG__.engine.getCurrentScene()?.elapsed,
-      },
-    ]),
-  ),
+  graveyard: shot('graveyard', 'pods', 22, [0.5, 2, 4, 7, 10, 13, 16, 20]),
+  crossing: shot('crossing', 'suit', 30, [0.5, 3, 7, 12, 18, 25]),
+  return: shot('return', 'suit', 18, [0.5, 3, 7, 12, 17]),
+  dock: shot('dock', 'dock', 12, [0.5, 2, 4, 6, 8, 11]),
+  jump: shot('jump', 'lever', 11, [0.2, 0.8, 1.5, 2.5, 4, 5.5, 7, 9]),
+  relay: shot('relay', 'home', 12, [0.5, 2, 4, 6, 8, 11]),
 };

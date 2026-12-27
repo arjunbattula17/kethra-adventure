@@ -1,20 +1,46 @@
-// The whole game with Reduced motion on (Settings, or the system's own setting): every camera move
+// The whole story with Reduced motion on (Settings, or the system's own setting): every camera move
 // aboard becomes a cut behind a short dissolve, and every beat must still end in the same place as
 // it does with motion (the brief's §3.1, §3.3, §6.1 and §11: reduced motion respected everywhere new).
+// The deck does not lean in the prologue or heel in the run, and the view never rolls.
 //
-//   node stress_tests/s03-reduced-motion.mjs
-import { launch, newPage, boot, aboard, view, atTerminal, atSeat, wait, check, done } from './wake-lib.mjs';
+//   node stress_tests/s03-reduced-motion.mjs [act1|act2|act3]
+import { launch, newPage, boot, aboard, view, atTerminal, atSeat, through, wait, check, done } from './wake-lib.mjs';
 import { SEATS, WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
 
 const browser = await launch();
 const settings = { kethra_settings_v2: JSON.stringify({ reducedMotion: true }) };
 const page = await newPage(browser, { storage: settings });
-const until = (test, seconds = 30) => page.waitForFunction(test, undefined, { timeout: seconds * 1000, polling: 100 });
+const only = process.argv.slice(2);
+const want = (name) => !only.length || only.includes(name);
+
+/** The most the view has rolled, from the first frame on. */
+await page.addInitScript(() => {
+  window.__roll = 0;
+  const look = () => {
+    const S = window.__DEBUG__?.engine.getCurrentScene();
+    if (S?.kind === 'ShipInteriorScene' && S.camera) window.__roll = Math.max(window.__roll, Math.abs(S.camera.rotation.z));
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+});
+const roll = async (where) => {
+  const most = await page.evaluate(() => { const r = window.__roll; window.__roll = 0; return r; });
+  check(`${where}: the view never rolls`, most < 0.002, `${((most * 180) / Math.PI).toFixed(2)}° at the most`);
+};
+
+if (want('act1')) {
+// The last quiet night, the strike, and lost in the dark: the same way to the same white.
+await boot(page, '?beat=coffee&tier=low&coach=off');
+await aboard(page, 'coffee');
+check('reduced motion is on for this run', await page.evaluate(() => window.__DEBUG__.motion.reduced));
+await through(page, (s) => s.beat === 'dark' && s.free, 60);
+await roll('the strike');
+await through(page, (s) => s.beat === 'console' && s.free && s.enabled, 120);
+check('the prologue ends on the deck of the Watch Room, awake', true);
 
 // Waking.
 await boot(page, '?beat=wake&tier=low');
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene', undefined, { timeout: 120000 });
-check('reduced motion is on for this run', await page.evaluate(() => window.__DEBUG__.motion.reduced));
 const rolled = await page.evaluate(() => Math.abs(window.__DEBUG__.engine.getCurrentScene().camera.rotation.z));
 check('wake: the view on the deck is not rolled (§3.1)', rolled < 0.001, `roll ${rolled.toFixed(3)}`);
 await aboard(page, 'console', 20);
@@ -30,45 +56,41 @@ await page.evaluate(() => window.__kethra.solve('wiring'));
 await aboard(page, 'doorA', 30);
 v = await view(page);
 check('lights: the ship is at full power and the view faces the doorway', v.power === 'full' && Math.abs(v.yaw + Math.PI / 2) < 0.2, `power ${v.power}, yaw ${v.yaw.toFixed(2)}`);
-// DECISIONS D-49: playtesters missed a still arrow, and Reduced motion follows the computer's own
-// setting, so the arrow keeps a small bounce (ARROW.BOUNCE × BOUNCE_REDUCED = 0.12 m) instead of none.
-const bounce = await page.evaluate(async () => {
-  const arrow = window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName('objective-arrow');
-  let low = Infinity;
-  let high = -Infinity;
-  const until = performance.now() + 1800;
-  while (performance.now() < until) {
-    low = Math.min(low, arrow.position.y);
-    high = Math.max(high, arrow.position.y);
-    await new Promise((r) => requestAnimationFrame(r));
-  }
-  return high - low;
-});
-check('the arrow still bounces, by no more than its reduced height', bounce > 0.04 && bounce <= 0.125, `${bounce.toFixed(3)} m`);
 
-// The flight seat, the flight, and back.
-await boot(page, '?beat=flightSeat&tier=low');
-await aboard(page, 'flightSeat');
+// The gunner's seat, the debris, and back on their feet.
+await boot(page, '?beat=turretSeat&tier=low&coach=off');
+await aboard(page, 'turretSeat');
 await atSeat(page, 'turret');
 await wait(page, 0.3);
 await page.keyboard.press('KeyE');
-await until(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'ApproachScene' && !window.__DEBUG__.flow.isTransitioning(), 120);
-await wait(page, 3);
-await page.evaluate(() => window.__kethra.solve('approach'));
+await page.waitForFunction(() => window.__DEBUG__.flow.director.beat === 'clearance', undefined, { timeout: 30000 });
+await wait(page, 2);
+await page.evaluate(() => window.__kethra.solve('clearance'));
 await aboard(page, 'doorB', 60);
 v = await view(page);
-check('flight: standing again behind the seat, facing the way out', Math.abs(v.x - SEATS.turret.stand.x) < 0.1 && Math.abs(v.z - SEATS.turret.stand.z) < 0.1 && Math.abs(v.yaw + Math.PI / 2) < 0.2, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}, yaw ${v.yaw.toFixed(2)}`);
+check('laser: standing again behind the seat, facing the way out', Math.abs(v.x - SEATS.turret.stand.x) < 0.1 && Math.abs(v.z - SEATS.turret.stand.z) < 0.1 && Math.abs(v.yaw + Math.PI / 2) < 0.2, `${v.x.toFixed(2)}, ${v.z.toFixed(2)}, yaw ${v.yaw.toFixed(2)}`);
+await through(page, (s) => s.beat === 'loop' && s.free && s.enabled, 120);
+check('and on, past the Bridge’s lock, the log and the pods, to the end of Act 1', true);
+await roll('Act 1');
+}
 
-// The pilot's seat, the last shot and the end card.
-await boot(page, '?beat=pilot&tier=low');
-await aboard(page, 'pilot');
-await atSeat(page, 'helm');
-await wait(page, 0.3);
-await page.keyboard.press('KeyE');
-await until(() => window.__DEBUG__.engine.getCurrentScene()?.kind === 'WakeOutroScene', 30);
-check('pilot: the helm hands over to the last shot', true);
-await page.waitForSelector('.end-card', { timeout: 20000 });
-check('the end card arrives', true);
+if (want('act2')) {
+  await boot(page, '?beat=loop&tier=low&coach=off');
+  await aboard(page, 'loop');
+  await through(page, (s) => s.beat === 'plan' && s.free && s.enabled, 300);
+  check('Act 2: Quill, Carrow and Mbeki are awake', await page.evaluate(() => ['quill_awake', 'carrow_awake', 'mbeki_awake'].every((f) => window.__DEBUG__.gameState.hasFlag(f))));
+  await roll('Act 2');
+}
+
+if (want('act3')) {
+  await boot(page, '?beat=plan&tier=low&coach=off');
+  await aboard(page, 'plan');
+  await through(page, (s) => s.beat === 'home' && s.free && s.enabled, 300);
+  check('Act 3: the run is run, and they are home', true);
+  await roll('Act 3');
+  await through(page, (s) => s.endCard, 120);
+  check('and the end card arrives', true);
+}
 
 await browser.close();
 done([page]);

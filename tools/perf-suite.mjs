@@ -1,5 +1,5 @@
 // `npm run perf` (KETHRA_PERFORMANCE_PROMPT.md §2.1, §3): the whole game, played by
-// tools/test-wake-flow.mjs as a median first-time player (--timing), on each test profile, with
+// tools/test-story-flow.mjs as a median first-time player (--timing), on each test profile, with
 // every frame recorded by tools/lib/perf-probe.mjs. Writes reports/perf/<date>/<profile>.json (the
 // per-beat summary, every hitch with what was in it, late shader programs, late texture uploads,
 // memory per playthrough) and appends a summary table to docs/PERF_LOG.md.
@@ -14,6 +14,7 @@
 //   high         1920×1080, DPR 1, no throttle, High tier, vsync off
 //   auto         1366×768, CPU 4× slower, tier picked by the game, vsync off
 //   low-vsync    as low, vsync on (pacing)
+//   as-is        1366×768 at this machine's own speed, vsync on, tier picked by the game: what a player here gets
 //   swiftshader  1366×768, software GPU, Low tier: only has to finish with no freeze over 1 s
 // --quick skips the median player's reading and puzzle time (a fast run for A/B checks).
 // Every run uses a fresh browser profile, so shader and HTTP caches start cold.
@@ -37,6 +38,7 @@ const PROFILE = {
   high: ['--size=1920x1080', '--tier', 'high', '--novsync'],
   auto: ['--size=1366x768', '--cpu=4', '--novsync'],
   'low-vsync': ['--size=1366x768', '--cpu=6', '--tier', 'low'],
+  'as-is': ['--size=1366x768'],
   swiftshader: ['--size=1366x768', '--tier', 'low', '--gpu=swiftshader', '--novsync'],
 };
 /** §2 targets per profile: median, p95, p99 (ms), frames > 50 ms per beat, draw calls, triangles. */
@@ -44,6 +46,7 @@ const TARGET = {
   low: { median: 22, p95: 33, p99: 40, over50: 1, calls: 150, tris: 150 },
   'low-vsync': { median: 22, p95: 33, p99: 40, over50: 1, calls: 150, tris: 150 },
   auto: { median: 22, p95: 33, p99: 40, over50: 1, calls: 150, tris: 150 },
+  'as-is': { median: 22, p95: 33, p99: 40, over50: 1, calls: 150, tris: 150 },
   high: { median: 16.7, p95: 18, p99: 25, over50: 0, calls: 350, tris: 300 },
   swiftshader: null,
 };
@@ -52,7 +55,7 @@ const results = {};
 for (const name of PROFILES) {
   const file = `${dir}/${name}-${LABEL}.raw.json`;
   const started = Date.now();
-  const run = spawnSync(process.execPath, ['tools/test-wake-flow.mjs', BASE, ...(QUICK ? [] : ['--timing']), `--perf=${file}`, `--loops=${LOOPS}`, ...PROFILE[name]], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 60 * 60 * 1000 });
+  const run = spawnSync(process.execPath, ['tools/test-story-flow.mjs', BASE, ...(QUICK ? [] : ['--timing']), `--perf=${file}`, `--loops=${LOOPS}`, ...PROFILE[name]], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 60 * 60 * 1000 });
   const out = run.stdout || '';
   const fails = out.split('\n').filter((l) => l.startsWith('FAIL'));
   console.log(`\n=== ${name}: ${((Date.now() - started) / 1000).toFixed(0)} s, ${fails.length ? fails.length + ' check(s) failed' : 'flow passed'}`);

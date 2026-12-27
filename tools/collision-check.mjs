@@ -1,6 +1,6 @@
-// Where a player can and cannot walk aboard the Wren (DECISIONS D-44, D-50, D-58), found by
-// flood-filling the deck from where the player stands with the player's own colliders and capsule, in
-// two states of the ship: every door shut (the three locked ones and the eight that open by
+// Where a player can and cannot walk aboard the Wren, the Thrush and the Anchorage (DECISIONS D-44, D-50,
+// D-58, D-64), found by flood-filling the deck from where the player stands with the player's own colliders
+// and capsule, in two states of the ship: every door shut (the three locked ones and the eight that open by
 // themselves), and every door open. It fails if
 //   - any reachable spot is outside every zone of the floor plan (a way through a wall, a shut door or
 //     the hull);
@@ -9,17 +9,19 @@
 //   - anything the game asks the player to walk to cannot be reached: the power board, each locked
 //     door, each hotwire box, each door that opens by itself, each seat, everything E does something
 //     with in the rooms nobody has to visit;
-//   - a spot a save or a seat stands the player on is inside a collider;
+//   - a spot a save or a seat stands the player on is inside a collider, or in the wrong place;
 //   - a player standing in a doorway when its door is shut on them cannot walk out of it;
 //   - any doorway is less than 2 m clear from side to side (the brief's §8);
-//   - a walk between two objectives is over 45 m or over 15 s at walking speed (the brief's §1).
+//   - a walk between two objectives of the first three levels is over 45 m or over 15 s at walking speed (the
+//     brief's §1), or one of the story's later walks, which run the length of the ship, over 90 m or 25 s.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/collision-check.mjs [--map]
 //
 // Every size comes from src/ship/interior/shipLayout.ts, the table the walls are built from.
 import { chromium } from 'playwright';
-import { AFT_WALL, AUTO_IDS, DOME, EXTENT, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONES, ZONE_IDS, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../src/ship/interior/shipLayout.ts';
+import { AFT_WALL, AUTO_IDS, AWAY_IDS, DOME, EXTENT, LOCKED_IDS, PORTALS, RELINK_TERMINAL, SEATS, WAKE_SPOT, WREN_IDS, ZONES, boxPoint, portal, portalApproach, portalPoint, zoneAt } from '../src/ship/interior/shipLayout.ts';
+import { CHECKPOINTS } from '../src/ship/wake/beats.ts';
 import { PLAYER } from '../src/content/tuning.ts';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
@@ -28,23 +30,35 @@ const RADIUS = 0.35;
 const MIN_DOORWAY = 2.0;
 const MAX_WALK_M = 45;
 const MAX_WALK_S = 15;
-const BOUNDS = { x0: EXTENT.x0 - 2.5, x1: EXTENT.x1 + 2.5, z0: EXTENT.z0 - 2, z1: EXTENT.z1 + 2 };
+/** The story's walks, from Act 1's Med Bay on, run the length of the ship: they have a limit of their own. */
+const MAX_LONG_M = 90;
+const MAX_LONG_S = 25;
+const round = (ids, by) => ({ x0: Math.min(...ids.map((id) => ZONES[id].x0)) - by, x1: Math.max(...ids.map((id) => ZONES[id].x1)) + by, z0: Math.min(...ids.map((id) => ZONES[id].z0)) - by, z1: Math.max(...ids.map((id) => ZONES[id].z1)) + by });
+const WREN = { x0: EXTENT.x0 - 2.5, x1: EXTENT.x1 + 2.5, z0: EXTENT.z0 - 2, z1: EXTENT.z1 + 2 };
+/** The two places the story goes to: which zones each is, the beat the player arrives at, and the way back off it. */
+const AWAY = [
+  { name: 'the Thrush', beat: 'wreck', ids: AWAY_IDS.filter((id) => id.startsWith('thrush')) },
+  { name: 'the Anchorage', beat: 'anchorage', ids: AWAY_IDS.filter((id) => id.startsWith('anchorage')) },
+];
 let failed = 0;
 function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  -- ${detail}` : ''}`);
   if (!ok) failed++;
 }
 
-/** Every spot the game stands the player on (WakeDirector.resumePose and the seats): [what, x, z]. */
+/** Every spot the game stands the player on that no save resumes at (the seats, and either side of a panel): [what, x, z]. Those a save does are read from the game. */
 const at = (what, p) => [what, p.x, p.z];
 const STANDS = [
   at('waking', WAKE_SPOT),
   at('at the power board', { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z }),
-  at('inside the Flight Bay’s port door', portalApproach(portal('turretPort'), -1, 1.6)),
-  at('out of the flight seat', SEATS.turret.stand),
+  at('inside the Turret Bay’s port door', portalApproach(portal('turretPort'), -1, 1.6)),
+  at('out of the gunner’s seat', SEATS.turret.stand),
   at('at the Bridge door', portalApproach(portal('bridge'), 1, 1.6)),
   at('out of the helm seat', SEATS.helm.stand),
 ];
+
+/** The beats a save resumes at, 'wake' aside: its cinematic stands the player up on the waking spot. */
+const RESUMES = [...new Set(CHECKPOINTS.map((c) => c.beat))].filter((beat) => beat !== 'wake');
 
 /** Doorways to measure: [id, axis, at, centre, width, planes through the wall]. */
 const DOORWAYS = PORTALS.map((p) => ({
@@ -56,18 +70,19 @@ const DOORWAYS = PORTALS.map((p) => ({
   planes: p.id === 'watchDoor' ? [AFT_WALL.face, p.at, AFT_WALL.back] : [p.at - 0.15, p.at, p.at + 0.15],
 }));
 
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 
 /**
  * Boots at `beat`, flood-fills from the player's feet, and measures what the checks below need. The doors
  * that open by themselves only do so for someone near them, so here they are held open or shut.
  */
-async function survey(beat, autosOpen) {
+async function survey(beat, autosOpen, BOUNDS = WREN) {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   await page.goto(`${BASE}?beat=${beat}&tier=low&coach=off`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free === true, undefined, { timeout: 180000, polling: 200 });
   await page.waitForTimeout(1500);
-  const result = await page.evaluate(({ STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED, autosOpen }) => {
+  const result = await page.evaluate(({ STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED, RESUMES, autosOpen }) => {
+    const { director } = window.__DEBUG__.flow;
     const scene = window.__DEBUG__.engine.getCurrentScene();
     const player = scene.player;
     const autos = scene.ship.autos.doors;
@@ -126,6 +141,8 @@ async function survey(beat, autosOpen) {
         queue.push([nx, nz]);
       }
     }
+
+    const poses = RESUMES.map((beat) => { const p = director.chapterOf(beat)?.stand(beat) ?? director.resumePose(beat); return { beat, x: p.x, z: p.z }; });
 
     // The walk from one spot to another over the reachable cells, in metres (straight and diagonal
     // steps, so within a few percent of the real line).
@@ -195,14 +212,16 @@ async function survey(beat, autosOpen) {
       colliders: boxes.length,
       stands: STANDS.map(([, x, z]) => blocked(x, z)),
       walks: STANDS.slice(0, -1).map((s, i) => walk([s[1], s[2]], [STANDS[i + 1][1], STANDS[i + 1][2]])),
+      // Where each checkpoint resumes, and the way from there to where the next one does.
+      resumes: poses.map((p) => ({ ...p, clear: walkable(p.x, p.z), reached: seen.has(cell(p.x, p.z).join(',')) })),
+      between: poses.slice(0, -1).map((p, i) => walk([p.x, p.z], [poses[i + 1].x, poses[i + 1].z])),
+      goal: director.lantern.senses.goal ? { x: director.lantern.goal.x, z: director.lantern.goal.z } : null,
       widths,
       escapes,
-      // The aft check's fixtures (wake/beats.ts, AFT_CHECKS): where each one's crosshair targets stand.
-      aft: Object.fromEntries(Object.entries(scene.ship.aft).map(([id, c]) => [id, c.targets.map((t) => ({ x: t.position.x, z: t.position.z }))])),
       // What E does something with in the optional rooms (zoneKit.ts, Use), and where each seat is got up from.
       uses: scene.ship.uses.map((u) => ({ id: u.id, x: u.target.position.x, z: u.target.position.z, range: u.range ?? 2.6, stand: u.settle ? u.settle.stand : null, clear: u.settle ? !blocked(u.settle.stand.x, u.settle.stand.z) : true })),
     };
-  }, { STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED: LOCKED_IDS, autosOpen });
+  }, { STEP, RADIUS, BOUNDS, STANDS, DOORWAYS, LOCKED: LOCKED_IDS, RESUMES, autosOpen });
   await page.close();
   return { ...result, reach: new Set(result.cells) };
 }
@@ -220,7 +239,7 @@ const where = (x, z) => {
 const near = (reach, p, range) => cellsOf(reach).some(([x, z]) => Math.hypot(x - p.x, z - p.z) <= range);
 const list = (pts) => pts.slice(0, 4).map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' | ');
 
-const [shut, open] = await Promise.all([survey('doorA', false), survey('pilot', true)]);
+const [shut, open, ...away] = await Promise.all([survey('doorA', false), survey('helmLog', true), ...AWAY.map(({ beat, ids }) => survey(beat, false, round(ids, 3)))]);
 
 const shutCells = cellsOf(shut.reach);
 const openCells = cellsOf(open.reach);
@@ -232,7 +251,7 @@ for (const id of ['turret', 'bridge', ...AUTO_IDS]) {
   const inside = shutCells.filter(([x, z]) => where(x, z) === id);
   check(`doors shut: nobody gets into ${id}`, inside.length === 0, list(inside));
 }
-for (const id of ZONE_IDS) {
+for (const id of WREN_IDS) {
   const area = openCells.filter(([x, z]) => where(x, z) === id).length * STEP * STEP;
   check(`${id} has deck to walk on (${area.toFixed(1)} m² reachable)`, area > 6);
 }
@@ -257,21 +276,39 @@ for (const u of open.uses) {
   if (u.stand) check(`${u.id}: getting up from it is onto clear deck that joins the rest`, u.clear && near(open.reach, u.stand, STEP));
 }
 for (const id of ['turret', 'helm']) check(`the ${id} seat can be reached (within 2.4 m)`, near(open.reach, SEATS[id], 2.4));
-// The aft check (DECISIONS D-51): each of its four things can be stood at with the Flight Bay still shut, well inside E's 3 m.
-for (const [id, targets] of Object.entries(shut.aft)) check(`aft check, ${id}: it can be reached (within 2.2 m)`, targets.some((p) => near(shut.reach, p, 2.2)));
-check('aft check: there are four things to look over', Object.keys(shut.aft).length === 4, Object.keys(shut.aft).join(', '));
 STANDS.forEach(([what, x, z], i) => check(`standing spot "${what}" (${x.toFixed(2)}, ${z.toFixed(2)}) is clear of every collider`, !open.stands[i]));
+
+// The two places the story goes to, each from where the player arrives in it.
+AWAY.forEach(({ name, beat, ids }, i) => {
+  const there = away[i];
+  const cells = cellsOf(there.reach);
+  const strays = cells.filter(([x, z]) => !ids.includes(where(x, z)));
+  check(`${name}: all ${cells.length} reachable spots are inside it`, cells.length > 0 && strays.length === 0, list(strays));
+  for (const id of ids) {
+    const area = cells.filter(([x, z]) => where(x, z) === id).length * STEP * STEP;
+    check(`${name}: ${id} has deck to walk on (${area.toFixed(1)} m² reachable)`, area > 6);
+  }
+  check(`${name}: the player arrives in it, on clear deck`, there.resumes.find((p) => p.beat === beat).reached);
+  check(`${name}: what they are sent to first can be walked to`, there.goal !== null && near(there.reach, there.goal, STEP * 2), JSON.stringify(there.goal));
+});
+
+// Every save, from the coffee to the last walk home.
+for (const p of open.resumes) {
+  const id = where(p.x, p.z);
+  const off = AWAY.find((a) => a.beat === p.beat);
+  check(`a save at "${p.beat}" stands the player on clear deck, in ${id}`, p.clear && (off ? off.ids.includes(id) : p.reached && WREN_IDS.includes(id)), `${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+}
 
 for (const d of DOORWAYS) {
   const w = open.widths[d.id];
   check(`doorway ${d.id} is ${w.toFixed(2)} m clear (at least ${MIN_DOORWAY} m)`, w >= MIN_DOORWAY - 0.02);
 }
 
-// The walks the three levels ask for, each from where the last one left the player.
+// The walks the first three levels ask for, each from where the last one left the player.
 const WALKS = [
   ['Level 1: waking to the power board', 0],
-  ['Level 2: the power board to the Flight Bay', 1],
-  ['Level 3: the flight seat to the Bridge door', 3],
+  ['Level 2: the power board to the Turret Bay', 1],
+  ['Level 3: the gunner’s seat to the Bridge door', 3],
   ['Level 3: the Bridge door to the helm', 4],
 ];
 for (const [name, i] of WALKS) {
@@ -280,11 +317,20 @@ for (const [name, i] of WALKS) {
   check(`${name}: ${m === null ? 'no way' : `${m.toFixed(1)} m, ${s.toFixed(1)} s at ${PLAYER.WALK_SPEED} m/s`} (at most ${MAX_WALK_M} m and ${MAX_WALK_S} s)`, m !== null && m <= MAX_WALK_M && s <= MAX_WALK_S);
 }
 
+// And the story's after that: from where one of its beats left the player to where the next one did.
+open.resumes.slice(0, -1).forEach((from, i) => {
+  const to = open.resumes[i + 1];
+  if (AWAY.some((a) => a.beat === from.beat || a.beat === to.beat)) return;
+  const m = open.between[i];
+  const s = m === null ? null : m / PLAYER.WALK_SPEED;
+  check(`the walk from "${from.beat}" to "${to.beat}": ${m === null ? 'no way' : `${m.toFixed(1)} m, ${s.toFixed(1)} s`} (at most ${MAX_LONG_M} m and ${MAX_LONG_S} s)`, m !== null && m <= MAX_LONG_M && s <= MAX_LONG_S);
+});
+
 if (process.argv.includes('--map')) {
   // The ship from above, bow at the top, port on the left: # reachable, . not.
-  for (let z = BOUNDS.z0; z <= BOUNDS.z1; z += STEP * 4) {
+  for (let z = WREN.z0; z <= WREN.z1; z += STEP * 4) {
     let row = '';
-    for (let x = BOUNDS.x0; x <= BOUNDS.x1; x += STEP * 2) row += open.reach.has(`${Math.round(x / STEP)},${Math.round(z / STEP)}`) ? '#' : '.';
+    for (let x = WREN.x0; x <= WREN.x1; x += STEP * 2) row += open.reach.has(`${Math.round(x / STEP)},${Math.round(z / STEP)}`) ? '#' : '.';
     console.log(row);
   }
 }

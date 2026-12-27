@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// The game aboard the Wren (DECISIONS D-44). The three-level game's scenarios are in ./archive/.
+// The story aboard the Wren (DECISIONS D-64). The three-level planet game's scenarios are in ./archive/.
 const SCENARIOS = ['s01-checkpoints', 's02-input', 's03-reduced-motion'];
 
 const results = [];

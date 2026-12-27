@@ -13,6 +13,8 @@ export function check(name, ok, detail = '') {
 }
 
 export async function launch() {
+  // CDP=http://127.0.0.1:9333 uses a Chrome already running with --remote-debugging-port, whose shaders are then compiled.
+  if (process.env.CDP) return chromium.connectOverCDP(process.env.CDP);
   return chromium.launch({
     channel: process.env.PW_CHANNEL || undefined,
     args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
@@ -84,6 +86,15 @@ export const view = (page) =>
       turretPort: scene.ship?.doors.turretPort.door.openness ?? null,
       bridge: scene.ship?.doors.bridge.door.openness ?? null,
       panel: document.querySelector('.panel-overlay.visible') !== null,
+      // The notes that can be picked up here and now, and of those the ones that can be seen.
+      notes: (() => {
+        const { story } = scene.ship ?? {};
+        const mesh = scene.scene.getObjectByName('datapads');
+        if (!story || !mesh || !d.flow.director) return null;
+        const there = story.pads.map((p, i) => [p.id, i]).filter(([id]) => d.flow.director.helpers.padThere(id));
+        const drawn = there.filter(([, i]) => mesh.visible && Math.hypot(...mesh.instanceMatrix.array.slice(i * 16, i * 16 + 3)) > 0.5);
+        return { there: there.map(([id]) => id), drawn: drawn.map(([id]) => id) };
+      })(),
     };
   });
 
@@ -120,6 +131,59 @@ export const atBox = (page, id) => {
 
 /** Behind a seat ('turret', 'helm'), where a player stands to take it, looking at it. */
 export const atSeat = (page, which) => standFacing(page, SEATS[which].stand.x, SEATS[which].stand.z, SEATS[which].x, 1.0, SEATS[which].z);
+
+/**
+ * Does whatever the game asks next, by standing at it, until `done` says so: E on the objective, the first answer it can give
+ * on a talk card, a puzzle solved from inside, a cutscene held away. The flow test walks and plays; this only goes through.
+ */
+export async function through(page, done, seconds = 60) {
+  const end = Date.now() + seconds * 1000;
+  let last = '';
+  let was = null;
+  for (;;) {
+    const s = await page.evaluate(() => {
+      const d = window.__DEBUG__;
+      const scene = d.engine.getCurrentScene();
+      const director = d.flow.director;
+      const goal = director?.lantern.senses.goal ? director.lantern.goal : null;
+      const at = director?.objectiveAt();
+      return {
+        kind: scene?.kind ?? null, showing: scene?.showing ?? null, busy: d.flow.isTransitioning(), flow: d.flow.state, beat: director?.beat ?? null,
+        free: director?.free ?? false, enabled: scene?.player?.enabled ?? false, going: scene?.crossing?.going ?? false,
+        goal: goal && [goal.x, goal.z], at: at && [at.x, at.y, at.z], prompt: document.querySelector('#interact-prompt.visible')?.textContent.trim() ?? null,
+        // The first answer there that can be given: two of the harbourmaster's need a stat.
+        talk: 1 + [...document.querySelectorAll('.talk-card.visible .talk-row')].findIndex((row) => !row.disabled), skip: document.querySelector('.hold-skip') !== null,
+        // What of the puzzles is up: a panel, the laser, the thaw, or a repair's check. Their solvers answer before they are.
+        puzzle: document.querySelector('.panel-overlay.visible') !== null ? ({ console: 'relink', bypassA: 'bypass', bypassB: 'bypass', loop: 'coolant', plan: 'craft' }[director?.beat] ?? '') : document.body.classList.contains('checking') ? 'check' : !director?.free && (director?.beat === 'clearance' || director?.beat === 'thaw') ? director.beat : '',
+        endCard: document.querySelector('.end-card') !== null,
+      };
+    });
+    last = `beat ${s.beat}, ${s.kind} ${s.showing ?? ''}, prompt ${s.prompt}, free ${s.free}`;
+    const at = s.kind === 'OutsideScene' ? s.showing : s.beat;
+    if (at && at !== was) console.log(`      … ${(was = at)}`);
+    if (done(s)) return s;
+    if (Date.now() > end) throw new Error(`stopped at: ${last}`);
+    if (!s.busy) {
+      if (s.talk) await page.keyboard.press(`Digit${s.talk}`);
+      else if (s.kind === 'OutsideScene' && s.going) await page.evaluate(() => window.__kethra.solve('eva'));
+      else if (s.kind === 'OutsideScene' && s.skip) {
+        await page.keyboard.down('Space');
+        await page.waitForTimeout(1100);
+        await page.keyboard.up('Space');
+      } else if (s.puzzle) {
+        await page.waitForTimeout(400);
+        await page.evaluate((name) => window.__kethra.solve(name), s.puzzle);
+        await page.waitForTimeout(500);
+      }
+      else if (s.free && s.enabled && s.goal && s.at) {
+        await standFacing(page, s.goal[0], s.goal[1], ...s.at);
+        await page.waitForTimeout(160);
+        if (await page.evaluate(() => document.querySelector('#interact-prompt.visible') !== null)) await page.keyboard.press('KeyE');
+      }
+    }
+    await page.waitForTimeout(140);
+  }
+}
 
 export const wait = (page, seconds) => page.waitForTimeout(seconds * 1000);
 

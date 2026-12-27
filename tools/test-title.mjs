@@ -2,7 +2,7 @@
 // over a turning Kethra, with or without a save; and the astronaut by ringed Isilthe, kept behind
 // ?title=isilthe: turning, rocks drifting, breathing, the camera leaning toward the pointer), keyboard
 // and mouse selection, Controls and Settings (and focus coming
-// back), a quality change made from the title, New game through its black hole into the intro, Continue into the Wren, an
+// back), a quality change made from the title, New game through its black hole into the opening, Continue into the Wren, an
 // unreadable save, reduced motion, and the menu held back until it can come in with the backdrop.
 //
 //   npx vite preview --port 4190 --strictPort   (in another terminal)
@@ -154,7 +154,7 @@ async function makeSave() {
   const dark = await page.waitForFunction(() => document.body.classList.contains('from-void'), null, { timeout: 15000 }).then(() => true, () => false);
   check('it ends on black, and the title is gone', dark && !(await page.$('.title-screen')));
   const intro = await page.waitForFunction(() => performance.getEntriesByName('intro:uncovered').length > 0, null, { timeout: 120000 }).then(() => true, () => false);
-  check('New game plays the intro', intro && (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene()?.kind)) === 'IntroScene');
+  check('New game plays the opening', intro && (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene()?.showing)) === 'cruise');
   check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
   await context.close();
 }

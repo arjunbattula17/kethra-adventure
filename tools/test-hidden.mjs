@@ -3,8 +3,8 @@
 //   1. No import chain from src/main.ts reaches src/archive/ (tools/reachable.mjs --check).
 //   2. No line of the archived game's code or text is in dist/: one string per archived module,
 //      each checked to exist in src/archive/ first, so a marker that has gone stale fails loudly
-//      instead of passing for nothing. Belt Run and the debris laser were deleted, not archived; their
-//      markers and the old boot flags are checked against dist/ alone.
+//      instead of passing for nothing. Belt Run was deleted, not archived; its markers and the old boot
+//      flags are checked against dist/ alone.
 //   3. No file under archive/public/ has a copy in dist/.
 //
 //   npm run build && node tools/test-hidden.mjs
@@ -55,6 +55,14 @@ const ARCHIVED = [
   ['the journal', 'Evidence board'],
   ['the dialogue system', 'End conversation.'],
   ['the repair interface', 'repair-row'],
+  // Retired with the story bible (DECISIONS D-64).
+  ['the opening "Cold Start"', 'intro-scrim'],
+  ['the flight to Kethra', 'approach-hud'],
+  ['ORION’s walking frame', 'orion-row'],
+  ['the guide trail', 'guide-trail'],
+  ['the bouncing arrows', 'objective-arrow'],
+  ['the chevron at the screen’s edge', 'edge-chevron'],
+  ['the endings’ last shot', 'outro-status'],
 ];
 /** Deleted outright, or boot flags that used to start the old levels. */
 const GONE = [
@@ -68,9 +76,8 @@ const GONE = [
   ['the old hull', 'wren-hull'],
   ['the old hull’s stencils', 'ARK LTD  SURVEY 9'],
   ['the freighter painted outside the Watch Room’s window', 'rgba(24,30,40,0.95)'],
-  ['the debris laser’s rules', 'SHIELD_LINE'],
-  ['the debris laser’s display', 'clearance-hud'],
-  ['the debris laser’s sign', 'DEBRIS LASER'],
+  ['?ending', "get('ending')"],
+  ['?idle', "has('idle')"],
 ];
 
 const archiveText = walk(join(ROOT, 'src', 'archive')).map((f) => readFileSync(f, 'utf8')).join('\n');

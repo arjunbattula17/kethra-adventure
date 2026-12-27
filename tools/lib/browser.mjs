@@ -25,7 +25,8 @@ export async function openBrowser() {
 }
 
 /** Opens the game aboard at a beat, waits until it is in the player's hands, and collects what goes wrong. */
-export async function board(context, { beat = 'pilot', tier = 'low', width = 960, height = 540, query = '' } = {}) {
+/** By default at the beat where the ship is all lit, every door is open, and nobody is about: the 02:14 log not yet played. */
+export async function board(context, { beat = 'helmLog', tier = 'low', width = 960, height = 540, query = '' } = {}) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 
 const url = process.argv[2] || 'http://localhost:5180';
 // GL and the anti-backgrounding flags: without them headless frames crawl and W barely moves.
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined, args: ['--use-gl=angle', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 // Past the title and the intro, straight into the Wren.

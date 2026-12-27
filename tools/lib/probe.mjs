@@ -95,7 +95,7 @@ export function pageProbe([nonce]) {
       lastScene = cur;
       ev(`scene:${kind(cur)}`);
     }
-    if (!introClock && cur && cur.kind === 'IntroScene' && cur.started) {
+    if (!introClock && cur && cur.kind === 'OutsideScene' && cur.rolling) {
       introClock = true;
       ev('intro:clock');
     }
