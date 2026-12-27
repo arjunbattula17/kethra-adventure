@@ -4,6 +4,20 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-27 · ORION's walking frame in the place of the drone (DECISIONS D-65)
+
+Counted aboard with the frame in view and then hidden: one draw call and 800 triangles, on Performance and on Quality (the drone took two calls). It casts no shadow. On top of the
+fullest places of the table below that is 148 calls and 147,100 triangles on Performance (budget 150 and 150,000), and 345 and 299,000 on Quality (350 and 300,000).
+
+The run, every frame recorded, `node tools/test-story-flow.mjs <address> --part=run --timing --perf=run.json --size=1366x768`, Intel UHD, alone on the machine:
+
+| Build | Seconds | Median | 95th | Longest | Over 50 ms | Over 100 ms |
+|---|---|---|---|---|---|---|
+| With the drone (2026-12-26) | 168.8 | 17.8 ms | 18.8 ms | 466 ms | 19 | 2 |
+| With the frame, running ahead of the player | 168.8 | 16.6 ms | 17.0 ms | 83 ms | 3 | 0 |
+
+Finding a way through the ship takes it 0.5 ms as a rule and 1.7 ms at the most, four times a second.
+
 ## 2026-12-26 · The story bible (DECISIONS D-64), against the budgets of DESIGN §7
 
 **Draw calls and triangles on Performance.** Counted, not timed: the same on any machine.

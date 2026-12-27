@@ -93,14 +93,14 @@ pause menu. While you play, the keys you need right now are also listed on the l
 Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 
 ## How to play
-**Follow the Lantern.** ORION, the ship's computer, has a small drone with a lamp in it. It floats about
-4 metres ahead of you along the way to whatever there is to do next, round the furniture and through the
-doorways. Stop and it waits, facing you. Walk past it and it floats round you and takes the lead again. Go
-another way and it lets you, and finds the way from there. At the thing itself it hovers beside it: look at
-the thing and press `E`. Look at the Lantern and press `E`, and it repeats what you are to do.
+**Follow ORION.** The ship's computer has a body: four steel slabs on one axle, with a lamp on one corner. It
+walks about 5 metres ahead of you to whatever there is to do next, round the furniture and through the doorways.
+Stop and it waits, facing you. Run and it runs. Go another way and it lets you, and comes back for you when it has
+lost sight of you. At the thing itself it stands beside it and points it out: look at the thing and press `E`.
+Stop and look at ORION and press `E` to ask it where to go or what happened, or to tell it to stay where it is.
 
 The line at the top left says what the objective is, and the map at the lower left shows the rooms round you,
-where you are, the Lantern, and which way the objective lies. If you have been on one objective for
+where you are, where ORION is, and which way the objective lies. If you have been on one objective for
 45 seconds, a small amber diamond fades in over it with the distance in metres (30 seconds in the last
 level); at the edge of the screen it points the way. There are no arrows.
 
@@ -116,13 +116,13 @@ at each, and between. **Levels** on the title screen starts again from any level
    middle of the screen, one at a time, and each waits until you have done it: click to look around and move
    the mouse; walk with `W` `A` `S` `D`.
 2. **Grab a coffee.** Talk to Mbeki, Quill and Carrow first, if you like. The mug is on the counter.
-3. **Lock out the helm.** The lights fail one stretch after another behind you: go forward, the way the
-   Lantern goes. When a bulkhead shuts in front of you it turns, and finds the way round.
+3. **Lock out the helm.** The lights fail one stretch after another behind you: go forward. When a
+   bulkhead shuts in front of you, turn: ORION's voice says which way is left.
 
 ### Level 1 · Blackout
 4. **Wake.** You come to on your back on the deck of the Watch Room, look round, push yourself up and stand
    (about ten seconds; hold `Space` to skip).
-5. **Find Electrical.** The ship is dark. Follow the Lantern's light through the Commons to the power board.
+5. **Find Electrical.** The ship is dark. Follow ORION's lamp through the Commons to the power board.
 6. **Relink (the power).** The board has pairs of ports, the two of a pair with the same colour and the same
    name on them: drag a wire from one to the other. Wires cannot cross or overlap, and cannot go through
    another pair's port; a wire can be as long as it needs to be. Drag back along a wire to shorten it;

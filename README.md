@@ -9,7 +9,7 @@ the next. The whole ship can be walked, twenty-four zones of it, with an arcade 
 
 The story follows the team's story bible (DECISIONS D-64) and is told by the ship the earlier work built: the
 whole ship (D-50), its engines and optional rooms (D-58), one hull inside and out (D-57), its cutscenes (D-62).
-What it replaced (the flight to Kethra, ORION's walking frame, the guide trail, the four endings) is kept in
+What it replaced (the flight to Kethra, the guide trail, the four endings) is kept in
 `src/archive/`, and so is the three-level planet game before that, which is also whole at the tag
 `archive/full-game-2026-12` and the branch `archive/full-game`.
 
@@ -30,9 +30,9 @@ and on, T in the turret for aim assist. **Levels** on the title starts again fro
 reached; `?level=1` to `7` in the address does the same for testing, and `?beat=` with a name from
 `src/ship/wake/beats.ts` starts at any moment of the story.
 
-ORION's Lantern, a small drone with a lamp, leads to the next thing to do (`src/ship/lantern/`). How far ahead it
-keeps, when it waits and how fast it goes are the `LANTERN` table in `src/content/tuning.ts`. Somebody who has been
-on one objective for 45 seconds gets a small amber marker over it (`MARKER`).
+ORION, the ship's computer, has a walking frame, four slabs on one axle, and leads to the next thing to do
+(`src/ship/orion/`). How far ahead it keeps, when it waits and how fast it walks are the `ORION` table in
+`src/content/tuning.ts`. Somebody who has been on one objective for 45 seconds gets a small amber marker over it (`MARKER`).
 
 ## Music
 The team's tracks go in `public/music/` and are listed in `public/music/tracks.json`; the README
@@ -49,9 +49,10 @@ npm run smoke -- http://localhost:4180/kethra-adventure/   # every scene boots w
 node tools/test-hidden.mjs      # none of the archived game is in the build
 node tools/test-relink.mjs      # a puzzle's rules, in Node (also test-bypass, test-clearance, test-coolant, and test-crossing for the spacewalk)
 node tools/test-story.mjs       # the story's data, in Node: beats, checkpoints, saves, lines, logs, recipes, the run's timetable
-node tools/test-lantern.mjs     # ORION's Lantern, in Node: it leads, waits, lets the player by, and never leaves or gets stuck, over the ship's own layout
+node tools/test-orion-walk.mjs  # ORION's walking frame, in Node: no foot slides, no joint leaves its range, and it finds its way wherever there is one; --part=1/4 for a share
+node tools/test-orion.mjs       # what it does with the player, in Node: it leads, waits, comes back, and is never seen to jump, over the ship's own layout; --part=1/4 for a share
 node tools/test-story-flow.mjs  # the whole story with real key presses; --part=night|turret|bridge|quill|carrow|mbeki|run|home plays one part, --timing at a person's pace
-node tools/test-lantern-flow.mjs   # the Lantern in the real ship: followed, stood behind, walked away from, run past; and when the amber marker comes up. --film=file.webm records it
+node tools/test-orion-flow.mjs  # ORION in the real ship: followed, stood behind, walked away from, run past, talked to; and when the amber marker comes up. --film=file.webm records it
 node tools/test-run-lost.mjs    # the last level going wrong: repairs by hand, one left too long, no hull left, the lever not reached
 node tools/test-hud-layout.mjs  # what the story puts on the screen, at five window sizes, two of them with the largest text: nothing overlaps, nothing is cut off
 node tools/test-ship.mjs        # one ship, the title screen's, wherever it is seen from outside; the graveyard, the Anchorage, the relay, the spacewalk
@@ -91,14 +92,14 @@ software renderer unless `--no-draw` is given, which leaves the drawing out and 
 | `src/galaxy/` | the title's backdrop and black hole, the Wren from outside (`title/titleShip.ts`), the sky |
 | `src/ship/` | the Wren: `ShipInteriorScene.ts` |
 | `src/ship/story/` | the story's chapters, one file each: `prologue`, `pods`, `weight`, `price`, `run`, `home`; `helpers.ts`, the robots' talk and the logs |
-| `src/ship/crew/`, `robots/`, `lantern/` | the people aboard, the five robots, and ORION's Lantern (`mind.ts` is its rules) |
+| `src/ship/crew/`, `robots/` | the people aboard and the five robots |
+| `src/ship/orion/` | ORION's walking frame: its body (`body.ts`), its walk (`gait.ts`), its way over the ship's own layout and colliders (`nav.ts`), and what it does with the player (`mind.ts`) |
 | `src/ship/outside/` | everything seen from outside, one scene with eight shots: the opening, adrift, the graveyard, the crossings, the Anchorage, the jump, the relay |
 | `src/ship/eva/`, `coolant/`, `thaw/`, `clearance/`, `craft/`, `check/` | the spacewalk, the coolant loop, the thaw, the debris laser, the workbench, the repair checks |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
 | `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight rooms behind doors that open by themselves; `away/`, the Thrush and the Anchorage; `storyPieces.ts`, what the story adds to the rooms |
 | `src/ship/rooms/` | what E does in the optional rooms: ORION's lines, sitting down and getting up |
 | `src/ship/wake/` | the beats aboard and the director that plays them; `cine/`, the cutscenes aboard: waking, every light returning, taking and leaving a seat |
-| `src/ship/guide/` | the way from one place to another over the ship's own layout and colliders (`nav.ts`), for the Lantern |
 | `src/ship/relink/`, `bypass/` | the puzzles: rules in one file, picture in another |
 | `src/ui/` | title and level select, level cards, pause, settings, HUD, captions and talk cards, story cards, logs, destination marker, the run's panel, minimap, controls panel, end card |
 | `src/rpg/` | the character sheet and stats |

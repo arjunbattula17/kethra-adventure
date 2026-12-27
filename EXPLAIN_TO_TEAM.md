@@ -282,7 +282,7 @@ from 500 to 334 (350) (DECISIONS D-40).
 ## The story (`src/ship/story/`, `src/ship/wake/beats.ts`)
 **What:** the prologue, the seven levels and the epilogue of the story bible (DECISIONS D-64). `beats.ts` is the list of what the
 player is doing, in order. Each chapter is one file: `prologue`, `pods` (Quill), `weight` (Carrow), `price` (Mbeki), `run`, `home`.
-**Why:** one list means that a save, the level select, the Lantern, the map and the tests all agree on where the player is.
+**Why:** one list means that a save, the level select, ORION, the map and the tests all agree on where the player is.
 - *"How does the game know where to put me when I continue?"* A save holds flags. The last checkpoint flag it has names a beat,
   and each beat knows where the player stands, which doors are open, who is awake and what is broken. `stress_tests/s01-checkpoints.mjs`
   continues from every one of them and looks.
@@ -291,15 +291,26 @@ player is doing, in order. Each chapter is one file: `prologue`, `pods` (Quill),
 - *"What do the levels have to do with each other?"* What you pick up in one is what you build the repair kit from in the last. How you talk in
   one decides whether you can talk Brask down. And half a core left aboard is more hull when you run.
 
-## ORION's Lantern (`src/ship/lantern/`)
-**What:** the little drone that goes ahead of you. `mind.ts` decides where it goes, `Lantern.ts` draws it, and `src/ship/guide/nav.ts` finds the way.
+## ORION's walking frame (`src/ship/orion/`)
+**What:** ORION, the ship's voice, has a body: four steel slabs on one axle. It walks a few metres ahead of you to whatever there is
+to do next. `body.ts` draws it, `gait.ts` walks it, `nav.ts` finds its way, `mind.ts` decides what it does, and `Orion.ts` joins them to the game.
 **Why:** an arrow tells you where to go; somebody a few steps ahead who waits for you does it without being read.
-- *"How does it know the way?"* Two maps. The rooms and doorways say which rooms to go through, and a grid read from the same solid boxes that
-  stop the player says how to cross each one. It looks again at most four times a second.
-- *"What if I go the wrong way?"* It lets you. It stops at about eight metres, turns to face you and pulses; if it cannot see you it comes back
-  until it can.
-- *"How do you know it never disappears?"* `tools/test-lantern-flow.mjs` follows it, stands still, walks off, turns back and runs past it, and checks
-  every frame that it is there, lit, and never moved faster than it can fly. `tools/test-lantern.mjs` does the same over the whole ship without drawing it.
+- *"How does it walk without its feet sliding?"* A pad that is on the deck is kept as a fixed place in the ship. Each frame the body moves,
+  and the leg's angle and length are worked out from the body back to that place. Playing a walk animation and sliding the body along does
+  it the other way round, which is why feet skate. The slabs take turns in pairs, outer and inner.
+- *"How does it know the way?"* From the data the ship is built from. The rooms and doorways in `shipLayout.ts` say which rooms to go through,
+  and a grid read from the same solid boxes that stop the player says how to cross each one. Nobody drew its paths. It looks again at most
+  four times a second.
+- *"What if I go the wrong way?"* It lets you. It stops at about eight metres, turns to face you and blinks; if it cannot see you it comes
+  back until it can.
+- *"What if I run?"* It runs too, faster than you can on the straight. At a sharp doorway it is slower, because it can only turn as fast
+  as it can plant its feet, so it gives up some of its lead there and makes it up after. If you do get past it, it may be put down again
+  farther on, but only somewhere you could not see it go or come.
+- *"How do you know it never disappears?"* `tools/test-orion-flow.mjs` follows it with real keys, stands still, walks off, turns back and
+  runs past it, and checks every frame. `tools/test-orion.mjs` does the same over the whole ship without drawing it, some of it at
+  random, and `tools/test-orion-walk.mjs` holds its feet to the deck.
+- *"What if it gets in the way?"* It is not solid, it steps aside when you walk at it, it does not stand about in doorways, and E on it
+  gives way to anything else you could use. While a puzzle or a scene has you, it stands still.
 
 ## What is outside the ship (`src/ship/outside/`)
 **What:** everything you see of the *Wren* from outside: the opening, adrift, the graveyard, the two crossings, the Anchorage, the jump, the relay.
@@ -319,28 +330,6 @@ the ship. So a cut between inside and outside loads nothing.
 - *"Is it random?"* The breakages are not: the same ones at the same seconds, so it can be tuned. The knocks on the hull are.
 - *"What did you test?"* `tools/test-story-flow.mjs --part=run` plays it going right; `tools/test-run-lost.mjs` plays it going wrong, and does all three kinds of
   repair with real keys, clumsily.
-
-## ORION's walking frame (`src/archive/ship/orion/`) *(archived with D-64: ORION's Lantern has its place)*
-**What:** ORION, the ship's voice, has a body: four steel slabs on one axle that walk the deck with
-the player. Asked (E on it, then 1, 2 or 3), it says which way the next thing is, leads there, or
-walks along. `body.ts` draws it, `gait.ts` walks it, `nav.ts` finds its way, `mind.ts` decides
-what it does, `lines.ts` what it may say, and `Orion.ts` joins them to the game.
-**Why:** the design asks for a companion that is in the room (DESIGN §10.5), and a first-time
-player who is lost has someone to ask. It is never needed, so it cannot break the game
-(DECISIONS D-56).
-- *"How does it walk without its feet sliding?"* A pad that is on the deck is kept as a fixed
-  place in the ship. Each frame the body moves, and the leg's angle and length are worked out from
-  the body back to that place. Playing a walk animation and sliding the body along does it the
-  other way round, which is why feet skate. The slabs take turns in pairs, outer and inner.
-- *"How does it know where to go?"* From the data the ship is built from: the rooms and doorways in
-  `shipLayout.ts` say which rooms to go through, and a grid laid over the player's own colliders
-  says how to cross each room without touching anything. Nobody drew its paths, so the arcade
-  cabinet, added later, needed no change to it: the cabinet's colliders are in the same list.
-- *"What if it gets in the way, or the player ignores it?"* It is not solid, it steps aside when
-  you walk at it, it does not stand about in doorways, and E on it gives way to anything else you
-  could use. While a puzzle, a cinematic or a prompt has you, it stands still and says nothing.
-  One section of its test does every objective from the first locked door to the helm without
-  once using it.
 
 ## The flight to Kethra (`src/archive/ship/approach/`) *(archived with D-64: the debris laser is back)*
 **What:** the second half of Level 2. From the seat in the Flight Bay the player flies the Wren, seen from

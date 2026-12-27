@@ -13,6 +13,21 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-27 (Claude Code, model Claude Opus 5.6): ORION's walking frame, back
+
+**What the team asked for:** "why did ORION's design change?", and then: "yes remove the lantern one and add back the original."
+
+**What had happened:** two days before, the AI built the guide the story bible describes, a small floating drone, and put ORION's walking
+frame in the archive to make room for it. The bible asks for the drone; that the frame had to go for it was the AI's own decision, written down and not asked about.
+
+**What the AI did (DECISIONS D-65):** brought the frame back as it was, taught it to lead the player the way the bible has the drone do, and
+put the drone in the archive. The rules for leading are new code (`src/ship/orion/mind.ts`); the body, its walk and its way-finding are the same files as before.
+
+**New assets:** none.
+
+**What the team should be able to explain:** why its feet do not slide (a foot on the deck is a fixed place, and the leg is worked out from it); and
+why it is slower than you at a sharp doorway (it can turn only as fast as it can plant its feet).
+
 ## Session 2026-12-25 (Claude Code, model Claude Opus 5.6): the story bible
 
 **What the team wrote:** the story. The bible, "Kessic Drift: Full Story Bible and Music Cues" (21 pages), is the team's document:
@@ -32,7 +47,7 @@ moved what the bible replaces to `src/archive/`. It wrote the tests that play th
 **What the AI could not do:** hear the game, or watch somebody play it for the first time. How hard the new games are was set with pretend players.
 
 **What the team should be able to explain:** which lines are the bible's and which the AI wrote round them (`src/content/strings.ts` against the
-document); why ORION's drone stops at eight metres and waits (so that it is never out of sight of somebody who is reading or lost); why nothing in
+document); why ORION stops at eight metres and waits (so that it is never out of sight of somebody who is reading or lost); why nothing in
 the run can end the game (the story needs everybody aboard); and why what is outside is one scene kept beside the ship (a cut that has to load is not a cut).
 
 ## Session 2026-12-24 (Claude Code): every cutscene

@@ -2768,7 +2768,7 @@ beginning, and IGNORE music cues for now." Errors in the document were to be ign
 - **People** (`src/ship/crew/`): Mbeki, Quill, Carrow, Teo, Brask, three dwellers and a child, built and posed in
   code, one skinned mesh each. They walk, run, sit, sit up in a pod, drink and point.
 - **Robots** (`src/ship/robots/`): SWEEP-3, BREW, HAUL-9, MEND and TICK, each with its job, its story and what it gives.
-- **ORION's Lantern** (`src/ship/lantern/`): the drone that leads. `mind.ts` is its rules, with nothing of the
+- **ORION's Lantern** (`src/ship/lantern/`; since D-65 ORION's walking frame, `src/ship/orion/`, leads instead): the drone that leads. `mind.ts` is its rules, with nothing of the
   picture in it, so Node can walk it round the ship's own floor plan (`tools/test-lantern.mjs`).
 - **The destination marker** (`src/ui/DestinationMarker.ts`): an amber diamond with the metres, after 45 seconds
   on one objective (30 in the run).
@@ -2788,7 +2788,7 @@ beginning, and IGNORE music cues for now." Errors in the document were to be ign
 
 **What went to the archive**, because the bible has something else in its place (`src/archive/`, `tools/archive/`):
 - the flight to Kethra (D-59). Level 2 is the turret and its laser again, as the bible has it;
-- ORION's walking frame (D-56), for the Lantern;
+- ORION's walking frame (D-56), for the Lantern: back in its place since D-65;
 - the guide trail, the bouncing arrow and the edge chevron (D-61), for the Lantern and the marker;
 - the four endings, the secret idle one and "Ending #2 of 3" (D-49, D-62): there is one ending;
 - the aft check (D-51): HAUL-9 has the hoist now;
@@ -2858,3 +2858,80 @@ Part by part: `docs/PLAYTEST_REPORT.md`.
 - **Playtests.** How hard the laser, the spacewalk and the run are was set with pretend players and by hand.
 - The new sounds were measured, not listened to.
 - **To undo:** `git revert` the commits after `7fa5483` up to the one that adds this entry, newest first.
+
+### D-65 · CHANGE · ORION walks again: its four-slab frame leads the player, and the drone is put away — *Built 2026-12-27 on `feat/story-bible`, on top of `6d8d0fe`; on `master` since the same day; reversible*
+
+The story bible gives ORION a guide that floats, "the Lantern". D-64 built it, and put ORION's walking frame (D-56) in the archive to
+make room: the builder's choice, not the owner's. Asked about it, the owner answered: "yes remove the lantern one and add back the
+original." So the frame is back aboard, and does what the bible asks of what leads the player.
+
+**What is as it was in D-56.** The body, its stencils and lamps, its sounds, how it walks and how it finds its way: `body.ts`, `rig.ts`,
+`gait.ts` and `nav.ts` are the same files, back in their place (`nav.ts` can now also say whether a spot can be walked out of). A foot on the deck stays where it
+was planted; the legs do the rest.
+
+**What is new: it leads** (`mind.ts`; every number is in the `ORION` table of `src/content/tuning.ts`).
+
+| The player | ORION |
+|---|---|
+| comes along | keeps about 4.6 m ahead at their pace, and up to 6 m ahead of somebody running, whom it can outrun on the straight |
+| stops, or falls 8 m behind | stops too, at the nearest place on the way that is in no doorway and in their sight, and turns to them |
+| goes out of its sight, or far off | comes back until it can see them; not for somebody already on their way to it |
+| runs past it | runs to be in front again. Out of their sight it may be put down farther on, only where they could see it neither go nor come |
+| gets there | stands beside the thing, off the line to it, points it out with one slab, and turns to them |
+| stops and looks at it | can be spoken to with E from where it waits: where do I go, what happened, stay here, lead me there |
+
+- **It takes corners without stopping.** In D-56 it stopped at a sharp one and turned on the spot. Now it makes for a point a little way
+  ahead on its way. Coming to a turn it works out the next second of its own walk, and slows down only as far as it takes to come round clear of
+  everything; where nothing would fit, it stops and turns as before. It can still turn only as fast as it can plant its feet, so at a right-angled
+  doorway it gives up about three metres of its lead and makes them up after. It says so itself: "I take corners slowly. It is the slabs."
+- **Somebody who comes to a doorway with it goes first.** On open deck it goes round them.
+- **"Stay here" lasts until there is something new to do.** Then it leads to that.
+- **In the blackout and in the run its lamp lights the deck** between it and the player. In the run it says "Follow me", and goes.
+- **It moves quicker than it did**: 7.5 m/s² where it was 3, and a turn on the spot of 3.3 rad/s where it was 2.6, the most the old test lets pass for a turn and not a snap.
+- **It does not make conversation.** What it used to say of its own (`src/archive/ship/orion/lines.ts`) stays put away: the story's lines are
+  ORION's voice now. The first time it is asked something it says what it is: "Most of me is in the walls. This part walks."
+- **The drone** is in `src/archive/ship/lantern/`, its tests in `tools/archive/`.
+
+**What building it found.**
+- Told to wait only where it may stand about, it went on through two doorways to find such a place, thirteen metres from somebody who had not moved, and came back, and
+  went again. It now picks the nearest place that is in their sight, on ahead or back.
+- It judged how tight the deck was by where it stood, not by the doorway it was coming to, and once cut the Bridge's doorpost. Told to stop at a run, it braked in a
+  straight line where its way went round a table. It looks ahead now, and brakes along its way.
+- Put down behind somebody in Electrical, it was in a pocket behind the racks that it could only leave through them. It is put down only on deck it can walk off.
+- E on it worked from 3.2 m, and it waited at 4.6: one could hardly ever speak to it. Somebody who has stopped can, from where it waits.
+- Its lamp, over its own head, burned the tops of the slabs white and left the deck dark.
+
+**Decisions to check.**
+- It is not about in the prologue, on the *Thrush*, at the Anchorage or in the last scene at the table, as the drone was not. ORION is a voice there.
+- The bible's guide is a drone, and this is not: that is the owner's choice. None of the lines the bible gives names it. Two of the lines written round them did, and now read
+  "Pulse in three minutes. Follow me." and, under the first objective, "Follow ORION."
+
+**Tests.** Run on 2026-12-27 on the build this entry describes, no more than two browser suites at a time, with no console error in any. Three checks failed in the
+round and pass run again by themselves: the change to Performance, the shadows painted again, and the arcade's clock, each of them a wait that ran out on a busy laptop.
+
+| Check | Result |
+|---|---|
+| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 667 pass |
+| `test-story-flow`: the whole story with real keys, ORION leading | all 82 pass |
+| `test-orion-flow`: ORION followed, left, passed, talked to and kept waiting; the blackout; the marker’s wait | all 35 pass |
+| `test-run-lost`: the three repairs by hand, one left too long, no hull left, the lever missed | all 20 pass |
+| `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 278 pass |
+| `test-interruptions`: menus, resets, held keys and Back in the middle of things | all 73 pass |
+| `test-ship`: one ship everywhere, the graveyard, the Anchorage, the relay, the spacewalk | all 48 pass |
+| `test-hud-layout`: what the story puts on the screen, at five window sizes | all 26 pass |
+| `test-opening-skip` | all 17 pass |
+| `test-title`, `test-levels` | all 113 pass |
+| `test-rooms`, `test-engine-room`, `test-arcade` | all 205 pass |
+| `collision-check`: the Wren, the *Thrush* and the Anchorage | all 185 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
+| `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
+
+Beside those, and not kept: ORION and a player who goes any way they like, for a hundred seconds at a time, 180 times over (60 on the bare floor plan, 120
+among the ship's own walls and furniture, taken from the running game). It never slid a foot, was never seen to jump, and came no nearer to anything than half a metre from its middle; it is 0.45 m to
+the end of its axle. Along the seven ways the story sends the player, it is in sight ahead of somebody walking for about nine tenths of the way, and of somebody running for about eight.
+
+**Performance.** One draw call and 800 triangles, on either setting; the drone took two calls. The fullest places come to 148 calls and 147,100 triangles on Performance (150 and
+150,000) and 345 and 299,000 on Quality (350 and 300,000). The run, recorded frame by frame on this laptop at a player's pace: median 16.6 ms, 95th 17.0, none over 100 ms in 169 seconds; the build
+before it 17.8, 18.8 and two.
+
+**To undo:** `git revert` the commits after `6d8d0fe` up to the one that adds this entry, newest first.

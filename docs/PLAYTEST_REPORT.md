@@ -25,15 +25,14 @@ the notes will be as quick; the story bible asks for 20 to 25 minutes.
 | **From New game to the end card** | **19:36** |
 
 ### What passes
-Run on 2026-12-26, no more than two browser suites at a time (more of them at once starve each other on this laptop, and fail for it), with no console error in any. What a later edit could touch was run again after it: the story, the run going
-wrong, the Lantern, the window sizes, the input, the smoke test. The rest stand from the build of a few hours before, which differs from the last one in where some pieces sit on the screen, sixteen rocks fewer past the windows on Quality, and unused
-names taken out.
+Run on 2026-12-27, with ORION's walking frame in the place of the drone (DECISIONS D-65); no more than two browser suites at a time (more of them at once starve each other on this
+laptop, and fail for it), with no console error in any.
 
 | Check | Result |
 |---|---|
-| The rules in Node: `test-story`, `test-lantern`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 560 pass |
-| `test-story-flow`: the whole story with real keys | all 82 pass |
-| `test-lantern-flow`: the Lantern followed, left, passed and kept waiting; the marker’s wait | all 29 pass |
+| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 667 pass |
+| `test-story-flow`: the whole story with real keys, ORION leading | all 82 pass |
+| `test-orion-flow`: ORION followed, left, passed, talked to and kept waiting; the blackout; the marker’s wait | all 35 pass |
 | `test-run-lost`: the three repairs by hand, one left too long, no hull left, the lever missed | all 20 pass |
 | `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 278 pass |
 | `test-interruptions`: menus, resets, held keys and Back in the middle of things | all 73 pass |
@@ -41,12 +40,12 @@ names taken out.
 | `test-hud-layout`: what the story puts on the screen, at five window sizes | all 26 pass |
 | `test-opening-skip` | all 17 pass |
 | `test-title`, `test-levels` | all 113 pass |
-| `test-rooms`, `test-engine-room`, `test-arcade` | all 200 pass |
+| `test-rooms`, `test-engine-room`, `test-arcade` | all 205 pass |
 | `collision-check`: the Wren, the *Thrush* and the Anchorage | all 185 pass |
-| `test-resilience`, `test-hidden`, `smoke` | all 68 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
 | `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
 
-1803 passed, 0 failed, 75 pieces.
+1922 passed, 0 failed.
 
 ### What to watch a first-time player for
 Who, set-up, what to say and the questions afterwards are as in the procedure further down (question 6 becomes: "Who did you want to get home, and why?").
@@ -59,7 +58,7 @@ The moments are these:
 | The strike | Do they know what they have been asked to do, and why them? | |
 | Lost in the dark | Do they turn when the bulkhead falls, or push at it? Seconds until they turn | |
 | "02:31." and waking | Do they say what they think happened? (They are meant to know they went somewhere, and not what they did) | |
-| The Lantern | Seconds until they follow it. Do they ever lose it? Do they press E on it? Is it ever in their way? | |
+| ORION's walking frame | Seconds until they follow it. Do they ever lose it? Do they press E on it, and what do they ask? Does the walk look right? Is it ever in their way? | |
 | The amber diamond | Does it ever come up? Where had they got stuck? | |
 | Relink | Seconds to solve. Do they read the line at the top? (The board was made plainer: is it?) | |
 | Clearance | Do they find T? Do they stop when the last one is not a rock? What do they say? | |

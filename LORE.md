@@ -33,7 +33,7 @@ not named in this story, and nor is anything that sends the signal: *a machine d
 - **Hollis Mbeki**, pilot, 54. Few words, gruff, warm underneath. Against the trip from the start, and flies you out of it.
 - **Ines Carrow**, drive engineer, 38. Fast and funny; mends everything with amber tape.
 - **Dr. Amara Quill**, medic and science officer, 31. Calm, precise, curious. Woken first.
-- **ORION**, the ship's computer. Twelve words or fewer. It has kept the order you gave it at 02:14. Its Lantern is how it walks with you.
+- **ORION**, the ship's computer. Twelve words or fewer. It has kept the order you gave it at 02:14. Its walking frame, four steel slabs on one axle, is how it goes with you.
 - **Teo.** Alive at the Anchorage for eight months, and mapping the way out. Stays, for the three hundred. Never given a pronoun.
 - **Harbourmaster Odile Brask**, who runs Vessek Anchorage. A hard bargainer, never cruel. Her daughter has never seen another sky.
 - **The robots:** SWEEP-3, who saw you run past at 02:12; BREW, who has made four coffees every hour since; HAUL-9, stuck

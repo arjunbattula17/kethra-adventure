@@ -6,6 +6,19 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## ORION walks with you again (2026-12-27)
+
+Details: DECISIONS D-65. On `master`.
+- **What changed for a player:** ORION has its old body back, the four steel slabs on one axle, and it is the one that leads now. It walks a few
+  metres ahead to whatever there is to do next, stops and turns to you when you stop, comes back if it loses you, runs when you run, and
+  points the thing out when you are there. In the blackout its lamp is the light you follow. Stop, look at it and press E to ask it something, or to tell it to stay.
+- **What went away:** the small floating drone the story bible has in that place. It was in the game for a day.
+- **How to change it:** how far ahead it keeps, when it waits and how fast it walks are the `ORION` table in `src/content/tuning.ts`.
+- **How to check it:** `node tools/test-orion-walk.mjs` (its walk), `node tools/test-orion.mjs` (how it leads), and `node tools/test-orion-flow.mjs` (in the real ship, with real keys).
+- **Rubric line:** design (a guide who is somebody, in place of an arrow), polish (its feet never slide, and it is never seen to jump).
+- **To a judge, in two sentences:** "Nobody animated that walk: a foot on the deck stays where it was planted, and the legs are worked out from there every
+  frame. It finds its own way from the same solid boxes that stop you, so when we move a table it walks round it."
+
 ## The story bible: from a four-minute ship to a twenty-minute story (2026-12-25)
 
 Details: DECISIONS D-64. On `master` since 2026-12-26.
@@ -14,13 +27,13 @@ Details: DECISIONS D-64. On `master` since 2026-12-26.
   tell you what you did in the seventeen minutes you cannot remember. Then you wake the others one at a time: a thaw held steady by
   hand, a walk across open space to a dead ship, a bargain at the Anchorage where somebody you know walks in. And then all of you
   run for the edge while the ship comes apart. Seven levels, a prologue and an epilogue.
-- **What leads the way:** ORION's Lantern, a small drone with a lamp. It stays a few steps ahead, waits when you stop, lets you pass, and
+- **What leads the way:** ORION's Lantern, a small drone with a lamp (since 2026-12-27 ORION's walking frame: see above). It stays a few steps ahead, waits when you stop, lets you pass, and
   comes round again. There are no arrows any more. If you have been on one thing for 45 seconds a small amber diamond says where it is.
 - **What is easier to read:** the first wiring puzzle. One dark board, plain squares, and pairs of round ports with the same colour and the same
   word. The rules are the same; the blueprint, the scorch marks, the voltages and the symbols are gone.
 - **What did not change:** the title screen, the black hole, the ship and all its rooms, the arcade cabinet, how you move, saves, and the music:
   no cue was added or moved. That part is the owner's.
-- **What was put away:** the flight to Kethra, ORION's walking frame, the arrows on the floor, the four endings and the optional check of the
+- **What was put away:** the flight to Kethra, ORION's walking frame (back since 2026-12-27), the arrows on the floor, the four endings and the optional check of the
   aft systems. The bible has something else where each of them was. They are whole, in `src/archive/`.
 - **How to change it:** every line anybody says is in `src/content/strings.ts`, by chapter. Every number (how long the thaw is, how often the
   hull is hit, when the marker comes up) is in `src/content/tuning.ts`. The chapters are one file each in `src/ship/story/`.
