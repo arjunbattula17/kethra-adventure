@@ -1,16 +1,15 @@
 import { AudioSystem } from './AudioSystem';
-import { ORION } from '../content/tuning';
+import { LANTERN } from '../content/tuning';
 
 /**
- * The sounds of ORION's walking frame: a pad coming down, a servo as a slab lifts or the frame
- * turns, a click as it comes to rest, two soft notes as it is hailed or speaks, and a faint hum
- * while it stands awake. Synthesized like the rest of the game's sound (no files), on the effects
- * bus, so the volume sliders and the sound button apply.
+ * The sounds of ORION's Lantern: a faint hum while it is about, a breath of air as it sets off or turns,
+ * and two soft notes as it speaks or is asked something. Synthesized like the rest of the game's sound (no
+ * files), on the effects bus, so the volume sliders and the sound button apply.
  *
  * Nothing is made while it plays. A handful of voices are built once, the first time a sound is
  * wanted with the audio running, and left running silent; a sound is an envelope written onto the
  * next voice in turn. Every voice goes out through one gain and one pan, set each frame from
- * where the frame stands relative to the listener, so it is heard where it is and fades with
+ * where the Lantern is relative to the listener, so it is heard where it is and fades with
  * distance.
  */
 
@@ -28,7 +27,7 @@ interface ToneVoice {
   gain: GainNode;
 }
 
-export class OrionSounds {
+export class LanternSounds {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private pan: StereoPannerNode | null = null;
@@ -124,12 +123,12 @@ export class OrionSounds {
   }
 
   /**
-   * Where the frame is from the listener: `distance` metres off, and `side` from -1 (hard to the
+   * Where the Lantern is from the listener: `distance` metres off, and `side` from -1 (hard to the
    * listener's left) to 1. `awake` lets the hum be heard.
    */
   place(distance: number, side: number, awake: boolean): void {
     if (!this.ready()) return;
-    const s = ORION.SOUND;
+    const s = LANTERN.SOUND;
     const level = distance >= s.HEAR_FAR ? 0 : (1 / (1 + (distance / s.HEAR_HALF) ** 2)) * Math.min(1, (s.HEAR_FAR - distance) / 4);
     const now = this.ctx!.currentTime;
     if (Math.abs(level - this.level) > 0.01) {
@@ -146,39 +145,23 @@ export class OrionSounds {
     }
   }
 
-  /** A pad, or a pair of them, comes down on the deck; `speed` is how fast the frame was walking. */
-  step(speed: number): void {
+  /** It sets off, or comes round: a short breath of air. */
+  puff(): void {
     if (!this.ready()) return;
-    const hard = Math.min(1, 0.35 + speed / 5);
-    this.burst(700, 180, 1.2, ORION.SOUND.STEP * hard, 0.07);
+    this.burst(1500, 700, 1.4, LANTERN.SOUND.PUFF, 0.16);
   }
 
-  /** A slab lifts: the short whirr of its servo. */
-  lift(): void {
+  /** It is waiting for somebody: one low note, in time with its light. */
+  wait(): void {
     if (!this.ready()) return;
-    this.sweep(196, 261.63, 'triangle', ORION.SOUND.SERVO * 0.7, 0.09);
-  }
-
-  /** The frame turns on its planted pads, or shifts where it stands: a longer servo, by how far. */
-  servo(amount: number): void {
-    if (!this.ready()) return;
-    const seconds = 0.16 + Math.min(0.3, amount * 0.4);
-    this.sweep(146.83, 220, 'triangle', ORION.SOUND.SERVO, seconds);
-    this.burst(2400, 1800, 6, ORION.SOUND.SERVO * 0.5, seconds);
-  }
-
-  /** It comes to rest: a soft click and the weight settling. */
-  click(): void {
-    if (!this.ready()) return;
-    this.burst(2600, 1400, 2, ORION.SOUND.CLICK, 0.025);
-    this.sweep(130.81, 98, 'sine', ORION.SOUND.CLICK * 0.7, 0.09, 0.01);
+    this.sweep(440, 440, 'sine', LANTERN.SOUND.CHIRP * 0.55, 0.22);
   }
 
   /** It has been hailed, or is about to speak: two soft rising notes. */
   chirp(): void {
     if (!this.ready()) return;
-    this.sweep(880, 880, 'sine', ORION.SOUND.CHIRP, 0.08);
-    this.sweep(1174.66, 1174.66, 'sine', ORION.SOUND.CHIRP, 0.11, 0.09);
+    this.sweep(880, 880, 'sine', LANTERN.SOUND.CHIRP, 0.08);
+    this.sweep(1174.66, 1174.66, 'sine', LANTERN.SOUND.CHIRP, 0.11, 0.09);
   }
 
   dispose(): void {

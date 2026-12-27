@@ -319,6 +319,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #cinematic-caption span {
   max-width: 34em;
   text-align: center;
+  /* No last word on a line of its own. */
+  text-wrap: balance;
   font-family: var(--font-body);
   font-size: calc(20px * var(--text-scale));
   line-height: 1.45;
@@ -334,74 +336,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--accent);
 }
 #cinematic-caption.visible { opacity: 1; }
-
-/* Opening cinematic exposition (IntroScene). One line at a time, lower-left inside the letterbox
-   picture area, sized against viewport height so it keeps its place in the frame from 720p to 4K
-   and 16:10 to 21:9. The scrim guarantees contrast whatever the hull or sky is doing behind it
-   (the white sky beat included). Only opacity and transform animate. */
-.intro-text {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 12vh;
-  height: clamp(120px, 26vh, 520px);
-  pointer-events: none;
-  z-index: 21;
-}
-.intro-scrim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 90% at 0% 100%, rgba(3, 5, 9, 0.72) 0%, rgba(3, 5, 9, 0.42) 38%, rgba(3, 5, 9, 0) 72%);
-  opacity: 0;
-  transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.intro-text.active .intro-scrim { opacity: 1; }
-/* While the sky is white: dark ink on it, and no scrim, which would lie across it like a hill. */
-.intro-text.on-white .intro-scrim { opacity: 0; transition-duration: 0.18s; }
-.intro-text.on-white .intro-line { color: #0b1220; text-shadow: none; }
-.intro-line {
-  position: absolute;
-  left: clamp(20px, 5vw, 110px);
-  bottom: clamp(18px, 4.5vh, 64px);
-  max-width: min(46em, 72vw);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(18px, 2.7vh, 48px);
-  line-height: 1.3;
-  letter-spacing: 0.02em;
-  color: var(--ink);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 18px rgba(0, 0, 0, 0.7);
-}
-.intro-line::before {
-  content: '';
-  display: block;
-  width: 2.2em;
-  height: 2px;
-  margin-bottom: 0.55em;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.intro-line.on::before { transform: none; }
-.intro-line.goal { color: var(--accent); }
-.intro-line span {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.4em);
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: calc(var(--w) * 45ms);
-}
-.intro-line.on span { opacity: 1; transform: none; }
-/* Exit: the whole line eases in (accelerates) upward and away, same family as the entrance. */
-.intro-line.out span,
-.intro-line.out::before {
-  opacity: 0;
-  transform: translateY(-0.25em);
-  transition: opacity 0.35s cubic-bezier(0.55, 0, 1, 0.45), transform 0.35s cubic-bezier(0.55, 0, 1, 0.45);
-  transition-delay: 0s;
-}
-.intro-text.skipped * { opacity: 0 !important; transition: opacity 0.2s ease-in !important; }
 
 /* Panels (dialogue, journal, map, repair, settings, documents): one panel for everything. */
 /* A scrim that darkens toward the edges instead of a backdrop blur, so the world stays visible. */
@@ -1126,8 +1060,8 @@ body.title-open .panel-overlay {
 .title-panel-note { margin: 18px 0 0; font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
 /* The level select (TitleScreen.showLevels): one row per level, its number, its name, and why it is off when it is. */
 .title-levels .title-panel-note { margin: 6px 0 0; }
-.level-list { display: grid; gap: 10px; margin: 16px 0 0; }
-.level-pick { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 16px; width: 100%; padding: 12px 18px; text-align: left; }
+.level-list { display: grid; gap: 6px; margin: 14px 0 0; }
+.level-pick { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 16px; width: 100%; padding: 9px 18px; text-align: left; }
 .level-pick .lp-number { font-family: var(--font-display); font-weight: 600; font-size: calc(13px * var(--text-scale)); letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
 .level-pick .lp-name { font-family: var(--font-display); font-weight: 700; font-size: calc(20px * var(--text-scale)); letter-spacing: 0.08em; text-transform: uppercase; }
 .level-pick .lp-note { font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
@@ -1178,7 +1112,7 @@ body:has(.panel-overlay.visible .relink-panel) #objective-tracker, body:has(.pan
    dimming scrim instead of under it (a puzzle's keys are the ones most needed while it is open). */
 .controls-panel > .hud-frame { background: rgba(6, 8, 12, 0.94); }
 .controls-panel .eyebrow { font-size: calc(15px * var(--text-scale)); color: var(--accent); }
-body:has(.panel-overlay.visible .relink-panel) .hud-left, body:has(.panel-overlay.visible .bypass-panel) .hud-left { z-index: 18; }
+body:has(.panel-overlay.visible .bypass-panel) .hud-left { z-index: 18; }
 .controls-panel-tab {
   position: absolute; left: 100%; top: 8px; width: 22px; min-height: 40px; margin-left: -1px; padding: 6px 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -1206,16 +1140,9 @@ body.reduced-motion .controls-panel, body.reduced-motion .controls-panel-tab .cp
 
 /* The end card (src/ui/EndCard.ts): the last shot fades to Void, the wordmark, one line, two buttons. */
 body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hidden; }
-/* The last shot stays faintly in view behind the screen: each ending's ship is still there. */
-.end-card { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(3, 5, 10, 0.86); overflow-y: auto; }
+/* The end card (src/ui/EndCard.ts): its own black, over whatever was last seen. */
+.end-card { position: absolute; inset: 0; display: grid; place-items: center; background: #020306; overflow-y: auto; }
 .end-card-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; text-align: center; }
-.end-name { margin: 6px 0 0; font-family: var(--font-display); font-weight: 700; font-size: calc(40px * var(--text-scale)); letter-spacing: 0.06em; line-height: 1.1; color: var(--ink-bright); }
-.end-unlocked { padding: 6px 18px; border: 2px solid var(--accent); border-radius: 999px; font-family: var(--font-display); font-weight: 700; font-size: calc(22px * var(--text-scale)); letter-spacing: 0.04em; color: var(--accent); }
-.end-why { margin: 0; max-width: 34em; font-size: calc(17px * var(--text-scale)); color: var(--ink); }
-.end-aft { font-size: calc(15px * var(--text-scale)); letter-spacing: 0.04em; color: var(--ink-dim); }
-.end-smooth .end-name { color: #9be29b; }
-.end-rough .end-name, .end-noHints .end-name { color: #ffc247; }
-.end-stranded .end-name { color: #ff8a7a; }
 
 /* The sound button (src/ui/SoundButton.ts): top right on every screen, over everything but a failure notice. */
 .sound-button {
@@ -1238,22 +1165,8 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hi
 .sound-button.muted { color: #ff9d3c; border-color: #ff9d3c; }
 .sound-button:hover, .sound-button:focus-visible { border-color: var(--accent); outline: none; }
 
-/* The ship's status readout (src/ui/StatusReadout.ts): a system and its state on each line. The state
-   is a word and a mark as well as a colour. */
-.ship-status { display: grid; gap: 6px; min-width: 300px; padding: 12px 16px; background: rgba(8, 10, 14, 0.82); border: 1px solid var(--line); border-radius: var(--r-panel); text-align: left; }
-.ship-status-title { font-family: var(--font-display); font-weight: 700; font-size: calc(15px * var(--text-scale)); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
-.ship-status-row { display: flex; justify-content: space-between; align-items: baseline; gap: 28px; font-size: calc(19px * var(--text-scale)); color: var(--ink); animation: ship-status-in 0.4s var(--ease-decelerate) both; }
-.ship-status-row b { display: inline-flex; align-items: baseline; gap: 8px; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; }
-.ship-status-row i { font-style: normal; }
-.st-ok b { color: #9be29b; }
-.st-warning b, .st-manual b { color: #ffc247; }
-.st-damaged b, .st-offline b { color: #ff9d3c; }
-.st-failed b { color: #ff6b5c; }
-@keyframes ship-status-in { from { opacity: 0; } to { opacity: 1; } }
-/* Over the last shot: on the left, clear of the ship in the middle of the frame. */
-.outro-status { position: absolute; left: 4vw; top: 50%; transform: translateY(-50%); }
-.end-wordmark { font-family: var(--font-display); font-weight: 700; font-size: clamp(56px, 11vw, 132px); letter-spacing: 0.22em; margin-right: -0.22em; line-height: 1; color: var(--ink); min-height: 1em; }
-.end-line { margin: 0; font-size: calc(24px * var(--text-scale)); color: var(--ink); }
+.end-wordmark { font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 8.4vw, 124px); letter-spacing: 0.2em; margin-right: -0.2em; line-height: 1; color: var(--ink); min-height: 1em; }
+.end-line { margin: 18px 0 22px; font-family: var(--font-display); font-size: calc(27px * var(--text-scale)); letter-spacing: 0.04em; color: var(--ink); }
 .end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
 .end-idle { min-height: 1.4em; font-size: calc(13px * var(--text-scale)); color: var(--ink-dim); }
 
@@ -1272,7 +1185,7 @@ body:has(.panel-overlay.visible) #cinematic-caption { bottom: auto; top: 3vh; ba
 body:has(.panel-overlay.visible .panel:not(.relink-panel):not(.bypass-panel)) #cinematic-caption { visibility: hidden; }
 /* Over a puzzle the controls panel is at the top left (see .hud-left): the caption is centred in the
    room between it and the sound button, so its longest lines run into neither. */
-body:has(.panel-overlay.visible .relink-panel) #cinematic-caption, body:has(.panel-overlay.visible .bypass-panel) #cinematic-caption { padding-left: calc(var(--safe-x) + 344px); padding-right: calc(var(--safe-x) + 84px); }
+body:has(.panel-overlay.visible .bypass-panel) #cinematic-caption { padding-left: calc(var(--safe-x) + 344px); padding-right: calc(var(--safe-x) + 84px); }
 
 /* Shown instead of the game where WebGL 2 is unavailable, or the game's code did not arrive (main.ts). */
 .no-webgl { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--void); }
@@ -1414,10 +1327,3 @@ body.from-void .scan-cover,
 body.from-void .loading-indicator { background: var(--abyss); }
 body.from-void .loading-indicator.visible > * { animation: void-late 0.9s 3.5s backwards; }
 @keyframes void-late { from { opacity: 0; } }
-
-/* The objective's chevron at the screen's edge, while the objective itself is out of sight
-   (src/ui/EdgeChevron.ts). The 3D arrow's yellow, with its dark outline. */
-.edge-chevron { position: fixed; left: 0; top: 0; width: var(--edge-size, 30px); height: var(--edge-size, 30px); margin: calc(var(--edge-size, 30px) / -2) 0 0 calc(var(--edge-size, 30px) / -2); pointer-events: none; opacity: 0; transition: opacity var(--dur-small) var(--ease-decelerate); z-index: 6; will-change: transform; }
-.edge-chevron.on { opacity: 1; }
-.edge-chevron svg { display: block; width: 100%; height: 100%; overflow: visible; }
-body.conducting .edge-chevron { opacity: 0; }

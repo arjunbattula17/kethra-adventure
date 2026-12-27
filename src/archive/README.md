@@ -1,8 +1,15 @@
 # The archived game
 
-Everything here was the game until the ship redesign (DECISIONS D-44, 2026-12-05): the opening
+Most of this was the game until the ship redesign (DECISIONS D-44, 2026-12-05): the opening
 tutorial, the galaxy reveal and Intercept, the course map and the cruise, Kethra with the canopy
 descent and the Hush, Vessek Anchorage, the old ending, the journal and the crew's finds.
+
+The rest was in the short game aboard the Wren until the story bible put something else in its place (D-64,
+2026-12-25): the opening and the last shot (`galaxy/IntroScene.ts`, `ship/WakeOutroScene.ts`, `ship/outro/`,
+`ship/wake/cine/`), the flight to Kethra (`ship/approach/`), ORION's walking frame (`ship/orion/`), the guide trail,
+the objective arrow and the edge chevron (`ship/guide/`, `ui/`), the four endings and the secret one (`debug/endings.ts`,
+`core/IdleWatch.ts`). These run against the ship as it is now, but for the names of its beats: of everything here they
+are the easiest to bring back.
 
 It is kept, not shipped. Nothing in `src/` outside this folder imports from it, `tsconfig.json`
 excludes it, and `node tools/test-hidden.mjs` fails the build's check if any of it reaches `dist/`.

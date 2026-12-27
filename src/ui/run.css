@@ -1,0 +1,40 @@
+/* The run's panel (src/ui/RunHud.ts). */
+/* In the middle, if there is room there between the objective (.hud-left) and the sound button; as near to it as there is, if not. */
+.run-hud {
+  --from: calc(20px + var(--safe-x) + min(400px, 40vw) + 12px);
+  --to: calc(84px + var(--safe-x));
+  --left: max(var(--from), calc(50% - 300px));
+  position: absolute;
+  top: 18px;
+  left: var(--left);
+  width: min(600px, calc(100% - var(--left) - var(--to)));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 240ms linear;
+  pointer-events: none;
+  z-index: 6;
+}
+.run-hud.visible { opacity: 1; }
+.run-top { position: static; display: flex; gap: 22px; padding: 7px 18px 9px; }
+.run-cell { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; }
+.run-cell .eyebrow { margin: 0; grid-column: 1 / -1; font-size: calc(12px * var(--text-scale)); white-space: nowrap; }
+.run-cell b { font-family: var(--font-display); font-weight: 700; font-size: calc(20px * var(--text-scale)); color: var(--ink-bright); white-space: nowrap; }
+.run-pulse b { font-size: calc(30px * var(--text-scale)); line-height: 1; }
+.run-bar { width: 120px; height: 6px; background: rgba(255, 255, 255, 0.12); overflow: hidden; border-radius: 3px; }
+.run-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.run-hull .run-bar i { background: var(--success); }
+.run-hud.thin .run-hull .run-bar i { background: var(--warn); }
+.run-hud.thin .run-hull b { color: #ff8a78; }
+.run-hud.late .run-pulse b { color: #ff8a78; }
+.run-alarms { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.run-alarm { position: static; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; padding: 6px 12px 8px; border-color: rgba(229, 72, 77, 0.8); background: rgba(48, 12, 12, 0.92); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.05em; font-size: calc(16px * var(--text-scale)); color: #ffd9d2; }
+.run-alarm .run-bar { grid-column: 1 / -1; width: 100%; }
+.run-alarm .run-bar i { background: #ff5a4f; }
+.run-alarm.late { animation: run-late 0.9s steps(1) infinite; }
+@keyframes run-late { 50% { border-color: #ffb0a4; background: rgba(92, 20, 18, 0.95); } }
+body.conducting .run-hud { visibility: hidden; }
+/* A narrow window: shorter bars; narrower still, under the objective and beside the controls panel. */
+@media (max-width: 1100px) { .run-top { gap: 14px; padding: 7px 12px 9px; } .run-bar { width: 72px; } }
+@media (max-width: 1000px) { .run-hud { --from: calc(342px + var(--safe-x)); --to: 12px; top: calc(40px + 50px * var(--text-scale)); } }

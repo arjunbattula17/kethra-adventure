@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ENGINE } from '../../content/tuning';
 import { buildShell } from '../interior/zoneShell';
-import type { AftCheck, Fixture, ZoneBuild } from '../interior/zoneKit';
+import type { Fixture, ZoneBuild } from '../interior/zoneKit';
 import { Bay, DRIVE, buildDrive } from './engine/drive';
 import { DriveClock, PISTONS } from './engine/clock';
 import type { ClockEvents } from './engine/clock';
@@ -24,7 +24,6 @@ export const ENGINE_KIT_PIECES = ['Prop_Light_Wide'];
 export interface EngineRoom {
   side: -1 | 1;
   clock: DriveClock;
-  check: AftCheck;
   /** The drive's middle, where its sound comes from. */
   centre: THREE.Vector3;
   /** What is to be heard as each thing happens (audio/engineSound.ts), in sight or not. */
@@ -169,7 +168,6 @@ export async function buildEngine(z: ZoneBuild, side: -1 | 1): Promise<EngineRoo
   const room: EngineRoom = {
     side,
     clock,
-    check: plant.check,
     centre: new THREE.Vector3(cx, DRIVE.y, b.s(7)),
     heard: {},
     advance: (dt) => clock.update(dt, events),

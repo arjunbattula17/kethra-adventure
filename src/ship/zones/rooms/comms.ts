@@ -12,13 +12,21 @@ import { mulberry32 } from '../../../core/rng';
 import { t } from '../../../content/strings';
 import { LivePicture, V, ceilingLight, deckPaint, plate, seat, solid, swivelChair, tiles, use, wallPanels, wallRun, wash } from './common';
 
+/** What the story does with the oscilloscope. */
+export interface Comms {
+  /** Home, out of the signal's reach: the trace lies flat. */
+  still(on: boolean): void;
+  /** And the signal's shape is on it, once, for about a second. */
+  flicker(): void;
+}
+
 /**
  * Comms (DECISIONS D-58), at the port end of the fore corridor: a small dark room with one tall lit thing
  * in it. The long range radio is still tuned to what it picked up on the twenty-second day, and has
  * not been told to stop: the oscilloscope draws it, the printer has printed it down onto the floor, and
  * anyone who puts on the headset can hear it.
  */
-export async function buildComms(z: ZoneBuild): Promise<void> {
+export async function buildComms(z: ZoneBuild): Promise<Comms> {
   const { zone: r, kit, group } = z;
   const { f, s } = kit;
   await buildShell(z, { lamps: false, seams: false });
@@ -53,7 +61,16 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
   // The middle bay: the oscilloscope, its knobs, and a shelf to write on.
   slab(g, 1.72, 1.3, 0.12, f.black, 0, SCOPE, face + 0.04, 0.04);
   slab(g, 1.54, 1.12, 0.02, f.steelDark, 0, SCOPE, face + 0.105, 0.012);
-  const scope = new LivePicture(z, 320, 224, 4, paintScope);
+  // How much of the signal is on the trace: all of it, until the ship is home.
+  let heard = 1;
+  let flick = -1;
+  const scope = new LivePicture(z, 320, 224, 4, (c, seconds) => paintScope(c, seconds, flick >= 0 ? Math.sin(Math.min(1, flick / 1.15) * Math.PI) ** 0.5 : heard));
+  z.ticks.push((dt, elapsed) => {
+    if (flick < 0) return;
+    flick += dt;
+    if (flick > 1.15) flick = -1;
+    scope.repaint(elapsed);
+  });
   scope.quad(g, 1.4, 0.98, 0, 0, 320, 224).position.set(0, SCOPE, face + 0.118);
   await z.kit.pause();
   for (let i = 0; i < 7; i++) {
@@ -182,6 +199,13 @@ export async function buildComms(z: ZoneBuild): Promise<void> {
     press: () => ShipSounds.signal(3),
     settle: seat(r.x0 + 2.3, R.z + 0.1, 1.32, Math.PI / 2, [r.x0 + 3.1, R.z + 0.6], { pitch: 0.24, reach: 1.7 }),
   });
+  return {
+    still(on) {
+      heard = on ? 0 : 1;
+      scope.repaint(0);
+    },
+    flicker: () => void (flick = 0),
+  };
 }
 
 /** The height of the oscilloscope's middle: a little over a sitter's eye. */
@@ -198,7 +222,7 @@ function level(k: number): number {
   return on ? rise : 0.24 * rise * Math.sin(at * Math.PI);
 }
 
-function paintScope(g: CanvasRenderingContext2D, seconds: number): void {
+function paintScope(g: CanvasRenderingContext2D, seconds: number, heard: number): void {
   const w = 320;
   const h = 224;
   g.fillStyle = '#021410';
@@ -219,7 +243,7 @@ function paintScope(g: CanvasRenderingContext2D, seconds: number): void {
     g.lineWidth = width;
     g.beginPath();
     for (let x = 0; x <= w; x += 2) {
-      const y = y0 - height * wave((x / w) * across + now * rate);
+      const y = y0 - height * heard * wave((x / w) * across + now * rate);
       if (x) g.lineTo(x, y);
       else g.moveTo(x, y);
     }

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { ZONES, portal } from '../interior/shipLayout';
 import { backing, buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
-import { aimTarget, block, box3, deckStripe, extinguisher, metricBox, pipe, place, stencil } from '../interior/zoneKit';
-import type { AftCheck, ZoneBuild } from '../interior/zoneKit';
+import { block, box3, deckStripe, extinguisher, metricBox, pipe, place, stencil } from '../interior/zoneKit';
+import type { ZoneBuild } from '../interior/zoneKit';
 import { buildStencilTextTexture } from '../interior/wallsTextures';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { t } from '../../content/strings';
@@ -59,7 +59,7 @@ function netTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
+export async function buildCargo(z: ZoneBuild): Promise<void> {
   const r = ZONES.cargo;
   const { kit, group, colliders } = z;
   const { m, dark } = kit;
@@ -292,6 +292,4 @@ export async function buildCargo(z: ZoneBuild): Promise<AftCheck> {
 
   await Promise.all(jobs);
   dressCargo(z);
-  // The hanging case, from its foot to the hook over it.
-  return { targets: [aimTarget(z, 'aft-check-cargo', 1.2, 2.3, 1.2, hoistX, 1.15, doorZ)], x: hoistX, z: doorZ };
 }

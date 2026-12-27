@@ -167,6 +167,12 @@ export class EngineSounds {
     }
   }
 
+  /** Nobody is aboard to hear them: both go quiet, until the next update. */
+  rest(): void {
+    const ctx = AudioSystem.effectsOutput()?.ctx;
+    if (ctx) for (const v of this.voices) this.stop(ctx, v);
+  }
+
   /** What is sounding: for the tools in tools/. */
   probe(): { side: number; on: boolean; cutoff: number; level: number }[] {
     return this.voices.map((v) => ({ side: v.room.side, on: v.nodes !== null, cutoff: v.nodes?.walls.frequency.value ?? 0, level: v.nodes?.level.gain.value ?? 0 }));

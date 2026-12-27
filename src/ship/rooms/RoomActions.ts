@@ -3,7 +3,7 @@ import type { ShipInteriorScene } from '../ShipInteriorScene';
 import type { Settle, Use } from '../interior/zoneKit';
 import { InputManager } from '../../core/InputManager';
 import { UIManager } from '../../ui/UIManager';
-import { orionSays } from '../../ui/orion';
+import { orionSays } from '../../ui/say';
 import { t } from '../../content/strings';
 import { ShipSounds } from '../../audio/shipSounds';
 import { motion, ease } from '../../motion';
@@ -26,7 +26,7 @@ interface Pose {
 /**
  * What E does in the rooms nobody has to visit (DECISIONS D-58). Each room names its own uses
  * (zoneKit.ts, Use); this gives them the prompt, ORION's lines and the sitting down. None of it is on
- * the way to the helm: it is there for a player who goes looking, and nothing here changes a beat.
+ * the story's way: it is there for a player who goes looking, and nothing here changes a beat.
  *
  * Settling (into a seat, over a table, up to a screen) moves the eye there over most of a second and
  * leaves the player to look about. E, or any key that would walk, gets them up again.
@@ -34,8 +34,10 @@ interface Pose {
 export class RoomActions {
   private readonly scene: ShipInteriorScene;
   private readonly unhook: (() => void)[] = [];
-  /** How often each use has been pressed, and each group of them. */
+  /** How often each use has been pressed. */
   private readonly pressed = new Map<string, number>();
+  /** Uses the story has for itself for now, by id: E does nothing of its own there. */
+  readonly held = new Set<string>();
   private at: { use: Use; to: Settle; from: Pose; k: number; phase: 'down' | 'held' | 'up'; glides: boolean } | null = null;
 
   /** @param open whether E answers here at all: the ship has power and no cinematic is playing */
@@ -47,7 +49,7 @@ export class RoomActions {
           object: use.target,
           label: t(use.prompt),
           range: use.range ?? 2.6,
-          enabled: () => open() && !this.at,
+          enabled: () => open() && !this.at && !this.held.has(use.id),
           onInteract: () => this.press(use),
         }),
       );
@@ -67,8 +69,9 @@ export class RoomActions {
 
   private press(use: Use): void {
     const n = this.count(use.id);
-    const third = use.third && this.count(`group:${use.third.group}`) % 3 === 0;
-    if (use.third && third) orionSays(use.third.line);
+    const { again } = use;
+    const heard = again && this.scene.ship.uses.every((u) => u.again?.group !== again.group || (this.pressed.get(u.id) ?? 0) > (u === use ? 1 : 0));
+    if (again && heard) orionSays(again.line);
     else if (use.lines && !use.settle) orionSays(use.lines[Math.min(n, use.lines.length) - 1]);
     if (use.settle) this.settle(use, use.settle);
     else {

@@ -1,7 +1,7 @@
-import { BOW, CONSOLE, DOME, LANDMARKS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, zoneAt } from '../ship/interior/shipLayout';
+import { AWAY_IDS, BOW, CONSOLE, DOME, LANDMARKS, PORTALS, RELINK_TERMINAL, SEATS, STATUS_COLUMN, ZONES, ZONE_IDS, zoneAt } from '../ship/interior/shipLayout';
 import type { LockedId, Portal, ZoneId } from '../ship/interior/shipLayout';
 import { BINDINGS } from '../content/controls';
-import { ARROW } from '../content/tuning';
+import { MARKER } from '../content/tuning';
 import { bus } from '../core/EventBus';
 import { motion } from '../motion';
 import { PanelManager } from './PanelManager';
@@ -22,21 +22,19 @@ export interface MapView {
   open: ReadonlySet<LockedId>;
   /** False in a cinematic or a puzzle: the map is away. */
   free: boolean;
-  /** The aft check's four places (ship/wake/beats.ts): marked once the ship has power and their room has been seen. */
-  checks: readonly { zone: ZoneId; x: number; z: number; done: boolean }[];
-  /** ORION's walking frame (ship/orion), or null while there is none to mark. */
-  orion: { x: number; z: number } | null;
-  /** The way ORION has just told the player, as `count` corners, x then z; null once it has faded. */
-  way: { points: ArrayLike<number>; count: number } | null;
+  /** ORION's Lantern (ship/lantern), or null while it is not about. */
+  lantern: { x: number; z: number } | null;
+  /** What is broken in the run (ship/story/run.ts): never more than two. */
+  alarms: readonly { x: number; z: number }[];
 }
 
 /** How much of the ship the map shows: this many metres from the player to each edge. */
 const REACH = 24;
-const COLORS = { wall: '#5d666f', floor: 'rgba(93, 102, 111, 0.16)', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${ARROW.COLOR.toString(16).padStart(6, '0')}`, orion: '#cfe4ff' };
+const COLORS = { wall: '#5d666f', floor: 'rgba(93, 102, 111, 0.16)', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${MARKER.COLOR.toString(16).padStart(6, '0')}`, alarm: '#ff4a3f' };
 
 /** Each zone's outline in plan, as the walls between its openings: [x0, z0, x1, z1] runs. */
 const WALLS = new Map<ZoneId, [number, number, number, number][]>();
-for (const id of ZONE_IDS) {
+for (const id of [...ZONE_IDS, ...AWAY_IDS.filter((a) => !ZONE_IDS.includes(a))]) {
   const r = ZONES[id];
   const runs: [number, number, number, number][] = [];
   const side = (axis: 'x' | 'z', at: number, lo: number, hi: number, cuts: [number, number][]) => {
@@ -79,10 +77,9 @@ for (const id of ZONE_IDS) {
  * what it is known by (shipLayout.ts, LANDMARKS). Once the ship has power, a locked door is a red bar
  * with a padlock, an opened one a gap with the padlock standing open, and a door that opens by itself
  * two short bars with a gap between them: they differ in shape as well as colour. Before that every
- * shut door is plain wall. The player is an amber arrow; the objective is a pulsing dot in the 3D arrow's
- * yellow, held at the map's edge while it is further away than the map reaches. ORION's walking frame is
- * four short cool-white bars (Settings can leave it off), and a way it has just told the player is a
- * dotted line; both are drawn only in rooms the player has seen.
+ * shut door is plain wall. The player is an amber arrow; the objective is a pulsing amber dot, held at the
+ * map's edge while it is further away than the map reaches. ORION's Lantern is a small lamp with a halo.
+ * What breaks in the run is a red triangle, beating.
  *
  * M hides and shows it, as does Settings; it is away during cinematics and puzzles.
  */
@@ -250,28 +247,7 @@ export class Minimap {
       g.stroke();
     }
 
-    // The aft check: a diamond where each thing to look over is, hollow until it has been.
-    if (view.powered) {
-      g.lineWidth = 1.2;
-      for (const c of view.checks) {
-        if (!view.seen.has(c.zone)) continue;
-        const [px, py] = at(c.x, c.z);
-        g.beginPath();
-        g.moveTo(px, py - 4);
-        g.lineTo(px + 4, py);
-        g.lineTo(px, py + 4);
-        g.lineTo(px - 4, py);
-        g.closePath();
-        g.strokeStyle = c.done ? COLORS.open : COLORS.ink;
-        g.stroke();
-        if (c.done) {
-          g.fillStyle = COLORS.open;
-          g.fill();
-        }
-      }
-    }
-
-    // The objective: a dot in the 3D arrow's yellow, pulsing (a steady ring under reduced motion).
+    // The objective: an amber dot, pulsing (a steady ring under reduced motion).
     // Further off than the map reaches, it waits on the edge in its direction.
     if (view.objective) {
       const pulse = motion.reduced ? 0.6 : 0.5 + 0.5 * Math.sin(motion.clocks.ui.time * 5);
@@ -294,42 +270,49 @@ export class Minimap {
       g.globalAlpha = 1;
     }
 
-    // The way ORION told: dots along it, in the objective's yellow, through the rooms seen so far.
-    if (view.way && view.way.count > 1) {
-      const { points, count } = view.way;
-      g.strokeStyle = COLORS.objective;
-      g.lineWidth = 1.6;
-      g.lineCap = 'round';
-      g.setLineDash([0.1, 5]);
-      g.beginPath();
-      let drawing = false;
-      for (let i = 0; i < count; i++) {
-        const zone = zoneAt(points[2 * i], points[2 * i + 1]);
-        const [px, py] = at(points[2 * i], points[2 * i + 1]);
-        if (zone === null || !view.seen.has(zone)) drawing = false;
-        else if (drawing) g.lineTo(px, py);
-        else {
-          g.moveTo(px, py);
-          drawing = true;
-        }
+    // The Lantern: a small amber lamp with a halo, in the rooms seen so far.
+    if (view.lantern) {
+      const zone = zoneAt(view.lantern.x, view.lantern.z);
+      const [cx, cy] = at(view.lantern.x, view.lantern.z);
+      if (zone !== null && view.seen.has(zone) && Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2)) < size / 2 - 6) {
+        g.fillStyle = 'rgba(255, 196, 104, 0.28)';
+        g.beginPath();
+        g.arc(cx, cy, 5.5, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffdca0';
+        g.fillRect(Math.round(cx) - 2.5, Math.round(cy) - 1, 5, 2);
       }
-      g.stroke();
-      g.setLineDash([]);
-      g.lineCap = 'butt';
     }
 
-    // ORION's walking frame: four bars side by side, as it stands, on whole pixels so they stay four.
-    if (view.orion && SettingsPanel.hud('orionMarker')) {
-      const zone = zoneAt(view.orion.x, view.orion.z);
-      const [cx, cy] = at(view.orion.x, view.orion.z);
-      if (zone !== null && view.seen.has(zone) && Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2)) < size / 2 - 8) {
-        const mx = Math.round(cx);
-        const my = Math.round(cy);
-        g.fillStyle = '#07080a';
-        g.fillRect(mx - 7, my - 5, 13, 9);
-        g.fillStyle = COLORS.orion;
-        for (let bar = 0; bar < 4; bar++) g.fillRect(mx - 6 + bar * 3, my - 4, 2, 7);
+    // What is broken: a red triangle, beating, held at the edge like the objective while it is further off.
+    for (const alarm of view.alarms) {
+      const beat = motion.reduced ? 0.5 : 0.5 + 0.5 * Math.sin(motion.clocks.ui.time * 7);
+      let [cx, cy] = at(alarm.x, alarm.z);
+      const edge = size / 2 - 11;
+      const off = Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2));
+      if (off > edge) {
+        cx = size / 2 + ((cx - size / 2) * edge) / off;
+        cy = size / 2 + ((cy - size / 2) * edge) / off;
       }
+      const r = 7 + 2.2 * beat;
+      g.globalAlpha = 0.35 * (1 - beat);
+      g.fillStyle = COLORS.alarm;
+      g.beginPath();
+      g.arc(cx, cy, r + 6 * beat, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = '#07080a';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(cx, cy - r);
+      g.lineTo(cx + r * 0.95, cy + r * 0.75);
+      g.lineTo(cx - r * 0.95, cy + r * 0.75);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#fff';
+      g.fillRect(cx - 1, cy - r * 0.35, 2, r * 0.55);
+      g.fillRect(cx - 1, cy + r * 0.38, 2, 2);
     }
 
     // The player: an amber arrowhead pointing where the view points.

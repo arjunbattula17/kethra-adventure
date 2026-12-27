@@ -1,7 +1,6 @@
 /**
- * Relink's board: the ship's power bus, on the wall panel in Electrical, drawn as a blueprint of the
- * whole ship with the bow at the top (art.ts lays the floor plan of interior/shipLayout.ts under the
- * grid). An even grid of 6 columns by 8 rows; cells are [row, column], counted from the top left.
+ * Relink's board: the ship's power bus, on the wall panel in Electrical. An even grid of 6 columns by 8
+ * rows, laid out as the ship is with the bow at the top; cells are [row, column], counted from the top left.
  *
  *        c0 c1 c2 c3 c4 c5          the stored solution
  *   r0    R  .  .  .  C  .          V  V  V  .  G  G
@@ -32,15 +31,14 @@
  * rules.ts and must be run after any change here. The stored paths are what the hints show; the
  * rules accept any joined board.
  *
- * A breaker's port and its system's port are drawn identically (art.ts): the same round connector,
- * the same colour ring, the same symbol, so a player sees two matching ports. Every wire has a symbol
- * as well as a colour, so the board reads without colour vision.
+ * A breaker's port and its system's port are drawn by the same call (art.ts), so a player sees two
+ * matching ports. Each has its circuit's one word under it as well as its colour, so the board reads
+ * without colour vision; the five colours are apart in lightness too.
  *
  * Plain data with no imports, so the test loads it straight into Node.
  */
 export type WireId = 'R' | 'G' | 'B' | 'Y' | 'V';
-export type WireSymbol = 'triangle' | 'circle' | 'square' | 'star' | 'diamond';
-/** The hardware a wire powers, which decides how the panel draws it. */
+/** What a circuit powers: the word under its two ports. */
 export type SystemKind = 'consoles' | 'radio' | 'lights' | 'air' | 'doors';
 /** A cell as [row, column]. */
 export type Cell = readonly [number, number];
@@ -49,9 +47,6 @@ export interface WireDef {
   id: WireId;
   /** The wire's colour, as a CSS hex colour. */
   color: string;
-  symbol: WireSymbol;
-  /** The breaker's number. */
-  breaker: string;
   system: SystemKind;
   /** Its two terminals: the breaker's tap first, then the system. */
   ends: readonly [Cell, Cell];
@@ -66,7 +61,7 @@ export interface Board {
   junction: readonly Cell[];
   /** Burnt-through cells. */
   scorched: readonly Cell[];
-  /** In breaker order, CB-1 first. */
+  /** In breaker order. */
   wires: readonly WireDef[];
   /** The order the hints offer wires in, the wire with the least room first: the door locks (ORION's hint names them). */
   hintOrder: readonly WireId[];
@@ -80,45 +75,35 @@ export const BOARD: Board = {
   wires: [
     {
       id: 'G',
-      color: '#46c27a',
-      symbol: 'circle',
-      breaker: 'CB-1',
+      color: '#3ddc84',
       system: 'consoles',
       ends: [[5, 3], [0, 4]],
       solution: [[5, 3], [6, 3], [6, 4], [6, 5], [5, 5], [4, 5], [3, 5], [2, 5], [1, 5], [0, 5], [0, 4]],
     },
     {
       id: 'V',
-      color: '#a78bfa',
-      symbol: 'diamond',
-      breaker: 'CB-2',
+      color: '#b388ff',
       system: 'radio',
       ends: [[3, 2], [0, 0]],
       solution: [[3, 2], [2, 2], [1, 2], [0, 2], [0, 1], [0, 0]],
     },
     {
       id: 'B',
-      color: '#3d8bfd',
-      symbol: 'square',
-      breaker: 'CB-3',
+      color: '#3fa7ff',
       system: 'lights',
       ends: [[4, 4], [2, 3]],
       solution: [[4, 4], [3, 4], [2, 4], [2, 3]],
     },
     {
       id: 'Y',
-      color: '#f5c518',
-      symbol: 'star',
-      breaker: 'CB-4',
+      color: '#ffd23f',
       system: 'doors',
       ends: [[4, 1], [1, 1]],
       solution: [[4, 1], [3, 1], [2, 1], [1, 1]],
     },
     {
       id: 'R',
-      color: '#e5484d',
-      symbol: 'triangle',
-      breaker: 'CB-5',
+      color: '#ff5a5f',
       system: 'air',
       ends: [[5, 2], [2, 0]],
       solution: [[5, 2], [6, 2], [6, 1], [6, 0], [5, 0], [4, 0], [3, 0], [2, 0]],

@@ -32,8 +32,8 @@ export const BINDINGS = {
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
   hideControls: { action: 'Hide or show the controls panel', keys: ['H', 'Click its tab'], codes: ['KeyH'], note: 'The tab on the panel’s edge folds it to the screen’s left edge and back.' },
   minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
-  // ORION's walking frame (src/ship/orion): the card E puts up on it.
-  orionChoose: { action: 'ORION: choose from its card', keys: ['1', '2', '3'], codes: ['Digit1', 'Digit2', 'Digit3'], note: 'Look at ORION’s walking frame and press E to ask it something. E again puts the card away. It never has to be used.' },
+  // A talk card (src/ui/TalkCard.ts): somebody aboard, a robot or ORION's Lantern has been spoken to.
+  talkChoose: { action: 'Talking: choose an answer', keys: ['1', '2', '3', '4', 'Click'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], note: 'E talks to whoever you are looking at. Walking away ends it.' },
   // Relink, the cabin power bus at the navigation console (src/ship/relink).
   relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.' },
   relinkCursor: { action: 'Power bus: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
@@ -45,10 +45,19 @@ export const BINDINGS = {
   coachNext: { action: 'Tips in a puzzle: next', keys: ['Enter', 'Space', 'Click'], codes: ['Enter', 'NumpadEnter', 'Space'], note: 'The ? in the panel’s corner shows the tips again.' },
   coachSkip: { action: 'Tips in a puzzle: skip', keys: ['Esc'], codes: ['Escape'] },
   bypassSpark: { action: 'Door lock: spark the wire', keys: ['Space', 'E', 'Click'], codes: ['Space', 'KeyE'], note: 'When the needle is in the green.' },
-  // Approach, the flight to Kethra from the seat in the Flight Bay (src/ship/approach).
-  approachSteer: { action: 'Flight: steer the ship', keys: ['Mouse', 'W', 'A', 'S', 'D', '←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'Up is up. The ship follows the mouse, or goes the way a key is held.' },
-  approachGuide: { action: 'Flight: ORION’s guidance on or off', keys: ['T', 'Click its button'], codes: ['KeyT'], note: 'With guidance on, blue rings mark the gaps ahead. You still steer.' },
-  approachRetry: { action: 'Flight: try again after too many hits', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter', 'NumpadEnter', 'Mouse0'] },
+  // Clearance, the debris laser in the gunner's turret (src/ship/clearance).
+  turretAim: { action: 'Debris laser: aim', keys: ['Mouse', 'W', 'A', 'S', 'D', '←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'The turret does not walk, so the movement keys turn it.' },
+  turretFire: { action: 'Debris laser: fire', keys: ['Click', 'Space'], codes: ['Mouse0', 'Space'], note: 'Hold to keep firing.' },
+  turretAssist: { action: 'Debris laser: aim assist on or off', keys: ['T', 'Click its button'], codes: ['KeyT'], note: 'With aim assist on the turret turns to the nearest rock by itself. Press Space to fire.' },
+  // The coolant loop in Life Support (src/ship/coolant), and the thaw at Quill's pod (src/ship/thaw).
+  coolantTurn: { action: 'Coolant loop: turn a pipe', keys: ['Click', 'Space'], codes: ['Space', 'Enter'], note: 'The arrow keys move the cursor from pipe to pipe.' },
+  coolantReset: { action: 'Coolant loop: reset', keys: ['R'], codes: ['KeyR'] },
+  thawHeat: { action: 'Thaw: heat (hold)', keys: ['Space', 'W', '↑', 'Mouse button'], codes: ['Space', 'KeyW', 'ArrowUp'], note: 'Let go to cool.' },
+  // The spacewalk (src/ship/eva).
+  evaSteer: { action: 'Spacewalk: steer round the tether', keys: ['W', 'A', 'S', 'D', '←', '→', '↑', '↓', 'Mouse'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD'], note: 'Up is up. The tether pulls you along by itself.' },
+  // The workbench (src/ship/craft) and the check a repair ends in (src/ship/check).
+  craftBuild: { action: 'Workbench: build', keys: ['Click', '1', '2', '3'], codes: ['Digit1', 'Digit2', 'Digit3'] },
+  checkPress: { action: 'Repairs: press, or hold', keys: ['E', 'Space', 'Click'], codes: ['KeyE', 'Space'], note: 'One of three short checks: press in the green, press the lit key, or hold and let go.' },
   // OFF-WATCH, the crew's arcade cabinet in the Commons (src/arcade, DECISIONS D-55). Optional.
   arcadePlay: { action: 'Arcade: step up to the screen', keys: ['E'], codes: ['KeyE'], note: 'At the crew’s arcade cabinet in the Commons, once the ship has power. It is optional and never on the way.' },
   arcadeMove: { action: 'Arcade: move the choice, steer, aim', keys: ['W', 'A', 'S', 'D', '←', '→', '↑', '↓', 'Mouse'], codes: ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
@@ -84,10 +93,29 @@ export const CONTROL_CONTEXTS = {
     { keys: ['Space', 'E'], word: 'controls.word.spark' },
     { keys: ['Esc'], word: 'controls.word.close' },
   ],
-  approach: [
-    { keys: ['Mouse', 'WASD', 'Arrows'], word: 'controls.word.steer' },
-    { keys: ['T'], word: 'controls.word.guide' },
+  clearance: [
+    { keys: ['Mouse', 'WASD', 'Arrows'], word: 'controls.word.aim' },
+    { keys: ['Click', 'Space'], word: 'controls.word.fire' },
+    { keys: ['T'], word: 'controls.word.assist' },
     { keys: ['Esc'], word: 'controls.word.pause' },
+  ],
+  coolant: [
+    { keys: ['Click', 'Space'], word: 'controls.word.turn' },
+    { keys: ['←', '→', '↑', '↓'], word: 'controls.word.cursor' },
+    { keys: ['R'], word: 'controls.word.reset' },
+    { keys: ['Esc'], word: 'controls.word.close' },
+  ],
+  thaw: [
+    { keys: ['Space', 'W'], word: 'controls.word.heat' },
+    { keys: ['Esc'], word: 'controls.word.pause' },
+  ],
+  eva: [
+    { keys: ['WASD', 'Arrows', 'Mouse'], word: 'controls.word.steer' },
+    { keys: ['Esc'], word: 'controls.word.pause' },
+  ],
+  craft: [
+    { keys: ['Click', '1–3'], word: 'controls.word.build' },
+    { keys: ['Esc'], word: 'controls.word.close' },
   ],
   arcade: [
     { keys: ['WASD', 'Arrows', 'Mouse'], word: 'controls.word.move' },
@@ -101,4 +129,4 @@ export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'orionChoose', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'approachSteer', 'approachGuide', 'approachRetry', 'arcadePlay', 'arcadeMove', 'arcadeChoose', 'arcadeUndo', 'arcadeBack'];
+export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'talkChoose', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist', 'coolantTurn', 'coolantReset', 'thawHeat', 'evaSteer', 'craftBuild', 'checkPress', 'arcadePlay', 'arcadeMove', 'arcadeChoose', 'arcadeUndo', 'arcadeBack'];

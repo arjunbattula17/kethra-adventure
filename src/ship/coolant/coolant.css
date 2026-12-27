@@ -1,0 +1,12 @@
+/* The coolant loop (src/ship/coolant): the wiring board's calm look, for pipes. */
+.panel-overlay:has(.coolant-panel) { background: #0e1217; }
+#ui-root .coolant-panel, .coolant-panel { background: none; border: 0; border-radius: 0; box-shadow: none; clip-path: none; max-width: none; padding: 0; display: grid; justify-items: center; gap: 16px; max-height: none; overflow: visible; }
+.coolant-panel::before, .coolant-panel::after { content: none; }
+.coolant-show[hidden] { display: none; }
+.coolant-head { font-family: var(--font-display); font-weight: 600; font-size: calc(22px * var(--text-scale)); color: var(--ink); text-align: center; }
+.coolant-head b { color: var(--ink-bright); letter-spacing: 0.04em; }
+.coolant-head.solved { color: #3ddc84; }
+.coolant-head.solved b { color: #3ddc84; }
+.coolant-panel canvas { cursor: pointer; outline: none; touch-action: none; }
+.coolant-foot { display: flex; align-items: center; gap: 20px; font-size: calc(14px * var(--text-scale)); color: var(--ink-dim); min-height: 36px; }
+body:has(.panel-overlay.visible .coolant-panel) :is(.hud-left, #status-bar, #minimap, #toast-stack, .sound-button, #crosshair, .level-card) { visibility: hidden; }

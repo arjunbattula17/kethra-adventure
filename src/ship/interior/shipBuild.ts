@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { LOCKED_IDS, PORTALS, ZONES, ZONE_IDS, portal } from './shipLayout';
+import { AWAY_IDS, LOCKED_IDS, PORTALS, ZONES, ZONE_IDS, portal } from './shipLayout';
+import { buildSheets } from './fittings';
 import type { LockedId, ZoneId } from './shipLayout';
 import { buildShipKit, batchGroup, countThings, finishZone, forgetStencils, startZone } from './zoneKit';
-import type { AftCheck, ShipKit, Use, ZoneBuild } from './zoneKit';
-import type { AftCheckId } from '../wake/beats';
+import type { ShipKit, Use, ZoneBuild } from './zoneKit';
 import { SHELL_KIT_PIECES } from './zoneShell';
 import { buildAutoFrame, buildFrame, buildLockedDoor } from './doorway';
 import type { HotwireBox, ShipDoor } from './doorway';
@@ -16,6 +16,7 @@ import { buildElectrical, ELECTRICAL_KIT_PIECES } from '../zones/electrical';
 import type { RelinkTerminal } from '../zones/electrical';
 import { buildCommons, COMMONS_KIT_PIECES } from '../zones/commons';
 import type { StatusColumn } from '../zones/commons';
+import type { CrewTable } from '../zones/roundTable';
 import type { ArcadeCabinet } from '../zones/arcadeCabinet';
 import { buildCargo, CARGO_KIT_PIECES } from '../zones/cargo';
 import { buildEngine, ENGINE_KIT_PIECES } from '../zones/engines';
@@ -31,7 +32,15 @@ import { buildCrewQuarters } from '../zones/rooms/crewQuarters';
 import { buildSurvey } from '../zones/rooms/survey';
 import { buildLifeSupport } from '../zones/rooms/lifeSupport';
 import { buildComms } from '../zones/rooms/comms';
+import type { Comms } from '../zones/rooms/comms';
 import { buildDeflectors } from '../zones/rooms/deflectors';
+import { buildThrush, deadKit } from '../zones/away/thrush';
+import type { Thrush } from '../zones/away/thrush';
+import { buildAnchorage } from '../zones/away/anchorage';
+import type { Anchorage } from '../zones/away/anchorage';
+import { buildStoryPieces } from '../zones/storyPieces';
+import type { StoryPieces } from '../zones/storyPieces';
+import { buildBrew, buildHaul, buildMend, buildSweep } from '../robots/robots';
 import { t } from '../../content/strings';
 
 /**
@@ -54,13 +63,21 @@ export interface Ship {
   bridge: Bridge;
   terminal: RelinkTerminal;
   column: StatusColumn;
+  /** The crew's round table and the big screen across from it (zones/roundTable.ts). */
+  table: CrewTable;
   /** OFF-WATCH, the crew's arcade cabinet in the Commons (DECISIONS D-55). */
   arcade: ArcadeCabinet;
   core: DriveCore;
   medBay: MedBay;
+  comms: Comms;
   engines: { port: EngineRoom; stbd: EngineRoom };
-  /** The four things aft that can be looked over once the power is back (wake/beats.ts, AFT_CHECKS). */
-  aft: Record<AftCheckId, AftCheck>;
+  /** The four robots aboard (robots/robots.ts); the fifth is out on the hull. */
+  robots: { sweep: ReturnType<typeof buildSweep>; brew: ReturnType<typeof buildBrew>; haul: ReturnType<typeof buildHaul>; mend: ReturnType<typeof buildMend> };
+  /** What the story needs that is nobody's furniture: what breaks, the bulkheads, the datapads (zones/storyPieces.ts). */
+  story: StoryPieces;
+  /** The two places that are not the Wren's. */
+  thrush: Thrush;
+  anchorage: Anchorage;
   /** What E does something with in the rooms nobody has to visit (ship/rooms/RoomActions.ts). */
   uses: Use[];
   /** Everything a player cannot walk through, the doors' own colliders among them. */
@@ -81,7 +98,13 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   const { pause } = sets;
   const kit = await buildShipKit(sets, floorLedMats);
   const zones = {} as Record<BuiltZone, ZoneBuild>;
-  for (const id of ZONE_IDS) if (id !== 'watch') zones[id] = startZone(ZONES[id], kit);
+  // The Thrush and the Anchorage paint on sheets of their own: the Wren's are full of the Wren.
+  const theirs = buildSheets(true);
+  kit.animated.add(theirs.lightMat);
+  kit.withLamps.push((level) => theirs.lightMat.color.setScalar(level));
+  const away: ShipKit = { ...kit, s: theirs };
+  const dead = deadKit(away);
+  for (const id of ZONE_IDS) if (id !== 'watch') zones[id] = startZone(ZONES[id], id.startsWith('thrush') ? dead : AWAY_IDS.includes(id) ? away : kit);
 
   // The rooms and halls themselves. Each waits only on its own kit pieces, so they build together.
   let turret!: TurretBay;
@@ -89,9 +112,12 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   let terminal!: RelinkTerminal;
   let column!: StatusColumn;
   let arcade!: ArcadeCabinet;
+  let table!: CrewTable;
   let core!: DriveCore;
-  let hoist!: AftCheck;
+  let thrush!: Thrush;
+  let anchorage!: Anchorage;
   let medBay!: MedBay;
+  let comms!: Comms;
   const engines = {} as Ship['engines'];
   const builders: Record<BuiltZone, (z: ZoneBuild) => Promise<unknown>> = {
     watchPass: buildHall,
@@ -101,11 +127,11 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     aftSpine: buildHall,
     portLink: buildHall,
     stbdLink: buildHall,
-    commons: async (z) => ({ column, arcade } = await buildCommons(z)),
+    commons: async (z) => ({ column, arcade, table } = await buildCommons(z)),
     bridge: async (z) => (bridge = await buildBridge(z)),
     turret: async (z) => (turret = await buildTurretBay(z)),
     electrical: async (z) => (terminal = await buildElectrical(z)),
-    cargo: async (z) => (hoist = await buildCargo(z)),
+    cargo: buildCargo,
     portEngine: async (z) => (engines.port = await buildEngine(z, -1)),
     stbdEngine: async (z) => (engines.stbd = await buildEngine(z, 1)),
     driveCore: async (z) => (core = await buildDriveCore(z)),
@@ -115,8 +141,14 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     crewQuarters: buildCrewQuarters,
     survey: buildSurvey,
     lifeSupport: buildLifeSupport,
-    comms: buildComms,
+    comms: async (z) => (comms = await buildComms(z)),
     deflectors: buildDeflectors,
+    // Each of these two builds all of its rooms at once.
+    thrushSpine: async (z) => (thrush = await buildThrush(z, zones.thrushBerths, zones.thrushBridge)),
+    thrushBerths: async () => {},
+    thrushBridge: async () => {},
+    anchorageLock: async (z) => (anchorage = await buildAnchorage(z, zones.anchorage)),
+    anchorage: async () => {},
   };
   const ids = Object.keys(zones) as BuiltZone[];
   const things: Ship['things'] = new URLSearchParams(location.search).has('density') ? {} : undefined;
@@ -151,6 +183,10 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   }
   const autos = new AutoDoors(kit, colliders);
   await pause();
+  const robots = { sweep: buildSweep(zones.commons), brew: buildBrew(zones.commons), haul: buildHaul(zones.cargo), mend: buildMend(zones.medBay) };
+  await pause();
+  const story = buildStoryPieces(zones, kit, colliders);
+  await pause();
 
   // Batched without regard to shadows: the ship's one shadow-casting light covers the Watch Room
   // alone (lighting.ts), so out here a mesh's shadow flags only split what would merge, and on the
@@ -169,6 +205,5 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   }
   const ladders = ids.flatMap((id) => zones[id].ladders);
   const uses = ids.flatMap((id) => zones[id].uses);
-  const aft = { cargo: hoist, portEngine: engines.port.check, stbdEngine: engines.stbd.check, driveCore: core.check };
-  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, arcade, core, engines, medBay, aft, uses, colliders, floors, ladders, things };
+  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, arcade, table, core, engines, medBay, comms, robots, story, thrush, anchorage, uses, colliders, floors, ladders, things };
 }

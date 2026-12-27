@@ -129,6 +129,9 @@ export interface GameScene {
   /** Empty the levels' asset caches once this scene is on screen (levelCaches.ts): the hub, which
    * nothing but the Wren's own assets has to stay loaded for. */
   releasesLevelCaches?: boolean;
+  /** Nothing in it is lit by a light that casts shadows, so its programs are the same whether shadows are drawn
+   * or not: put aside, it holds nothing back, and coming back it has nothing to be made again. */
+  unshadowed?: boolean;
   /** Opt out of waiting for the shared environment map before init. For a scene whose first frame
    * draws nothing lit (the title backdrop, which brings its lit hull in later, see TitleScene). */
   needsEnvironment?: boolean;
@@ -280,7 +283,7 @@ export class Engine {
       this.restores++;
       if (getSharedEnvironment()) {
         const env = rebuildSharedEnvironment(this.renderer);
-        for (const s of [this.current, this.aside?.scene]) if (s?.scene.environment) s.scene.environment = env;
+        for (const s of [this.current, ...this.asides.keys()]) if (s?.scene.environment) s.scene.environment = env;
       }
       this.paintShadows();
       this.handleResize(true);
@@ -656,7 +659,7 @@ export class Engine {
     if (!outgoing.length) return [];
     const keep = new Set(texturesOf(next.scene));
     for (const s of this.inPreparation) for (const t of texturesOf(s.scene)) keep.add(t);
-    if (this.aside) for (const t of texturesOf(this.aside.scene.scene)) keep.add(t);
+    for (const s of this.asides.keys()) for (const t of texturesOf(s.scene)) keep.add(t);
     // Copies of one image share its upload (three.js counts their users), so freeing one copy leaves
     // the image on the GPU for as long as a kept copy uses it.
     return outgoing.filter((t) => !keep.has(t) && !(t as { isRenderTargetTexture?: boolean }).isRenderTargetTexture);
@@ -666,7 +669,7 @@ export class Engine {
   private releaseLevelCaches(): void {
     const geometries = new Set<THREE.BufferGeometry>();
     const images = new Set<unknown>();
-    for (const s of [this.current, this.aside?.scene, ...this.inPreparation]) {
+    for (const s of [this.current, ...this.asides.keys(), ...this.inPreparation]) {
       if (!s) continue;
       s.scene.traverse((o) => {
         const g = (o as THREE.Mesh).geometry;
@@ -756,10 +759,11 @@ export class Engine {
   private compileTarget = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
 
   /**
-   * A scene put aside whole by setScene's `keep`, to come back to: its programs and its textures stay on
-   * the GPU. With it, what its programs were compiled for when it went.
+   * Scenes put aside whole by setScene's `keep`, to come back to: their programs and their textures stay on
+   * the GPU. With each, what its programs were compiled for when it went. The Wren is one while the outside
+   * is on screen, and the outside the other while the player is aboard.
    */
-  private aside: { scene: GameScene; shadows: boolean; restores: number } | null = null;
+  private readonly asides = new Map<GameScene, { shadows: boolean; restores: number }>();
   /** How many times the browser has given the graphics context back: all that was on the GPU was lost each time. */
   private restores = 0;
 
@@ -774,20 +778,17 @@ export class Engine {
     return this.readyFor.get(scene) !== this.programsFor();
   }
 
-  /** Lets go of the scene put aside, which will not be come back to after all. */
-  dropAside(): void {
-    if (!this.aside) return;
-    const { scene } = this.aside;
-    this.aside = null;
+  /** Lets go of a scene put aside, which will not be come back to after all. */
+  dropAside(scene: GameScene): void {
+    if (!this.asides.delete(scene)) return;
     const textures = texturesOf(scene.scene);
     scene.dispose();
     if (this.current) this.releaseTextures(textures, this.current);
   }
 
-  async dropAsideSlowly(): Promise<void> {
-    const scene = this.aside?.scene;
-    if (!scene || !this.current) return;
-    this.aside = null;
+  /** The same a few pieces a frame, for one let go of while another is being watched. */
+  async dropAsideSlowly(scene: GameScene): Promise<void> {
+    if (!this.current || !this.asides.delete(scene)) return;
     scene.leave?.();
     const pieces = new Set<{ dispose(): void }>();
     scene.scene.traverse((o) => {
@@ -824,7 +825,7 @@ export class Engine {
       let outgoing: THREE.Texture[] = [];
       if (this.current) {
         if (this.capVerdict || this.scaleTrial !== 'off') this.verdicts.set(kindOf(this.current), { cap: this.capVerdict, trial: this.scaleTrial });
-        if (opts.keep) this.aside = { scene: this.current, shadows: this.renderer.shadowMap.enabled, restores: this.restores };
+        if (opts.keep) this.asides.set(this.current, { shadows: this.renderer.shadowMap.enabled, restores: this.restores });
         else {
           outgoing = texturesOf(this.current.scene);
           this.current.dispose();
@@ -832,15 +833,16 @@ export class Engine {
         this.current = null;
       }
       const scene = await factory();
-      const back = this.aside?.scene === scene ? this.aside : null;
-      if (back) this.aside = null;
+      const back = this.asides.get(scene) ?? null;
+      this.asides.delete(scene);
+      const alone = [...this.asides.keys()].every((s) => s.unshadowed);
       // A safe moment when the screen is covered: the new scene's shaders are about to compile anyway. Not
       // with a scene put aside, or coming back: its own would have to be compiled again.
-      if (this.fullPresetPending && !this.aside && !back && (loading || UIManager.isCovered())) this.applyFullPreset(this.tier);
-      if (!this.aside && !back) this.wantShadows(this.shadowsWanted);
+      if (this.fullPresetPending && alone && !back && (loading || UIManager.isCovered())) this.applyFullPreset(this.tier);
+      if (alone && !back) this.wantShadows(this.shadowsWanted);
       // Shadows switched on or off in Settings meanwhile, or the graphics context lost: then they must be,
       // behind the loading bar as they first were.
-      const remade = back !== null && (back.shadows !== this.renderer.shadowMap.enabled || back.restores !== this.restores);
+      const remade = back !== null && ((back.shadows !== this.renderer.shadowMap.enabled && !scene.unshadowed) || back.restores !== this.restores);
       if (remade) {
         loading = true;
         UIManager.showLoading();
@@ -891,7 +893,7 @@ export class Engine {
       // aside were painted with the whole of it in place, and painted again now would hold only what is in
       // sight from where it was left. From the flight seat that is nothing of the Watch Room. New, lost, or never
       // painted, they are painted now, with what casts them put in place for it.
-      const paint = (!back || remade) && !this.aside && this.renderer.shadowMap.enabled;
+      const paint = (back ? remade : alone) && this.renderer.shadowMap.enabled;
       if (paint) this.renderer.shadowMap.needsUpdate = true;
       if (paint) scene.showCasters?.(true);
       this.handleResize();

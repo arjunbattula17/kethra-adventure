@@ -3,12 +3,12 @@ import { PAINT_CONTEXT } from '../../../core/paintCanvas';
 import { mulberry32 } from '../../../core/rng';
 import { block } from '../../interior/zoneKit';
 import type { ShipKit } from '../../interior/zoneKit';
-import { Fused, cable, decal, lettering, paintedLight, piping } from '../../interior/fittings';
+import { Fused, cable, chamferBox, decal, lettering, paintedLight, piping } from '../../interior/fittings';
 import { drumOf, rod, slab } from '../../interior/furniture';
 import { V } from './common';
 
 /**
- * A cold-sleep capsule (DECISIONS D-58), built once and stood three times in the Med Bay: a tub on a
+ * A cryo pod (DECISIONS D-58), built once and stood four times in the Med Bay: a tub on a
  * heavy pedestal, tilted back so that whoever is in it is seen lying there from across the room, under
  * a curved canopy in a chamfered steel frame, with coolant running from the pedestal into the deck.
  *
@@ -51,6 +51,30 @@ export function canopyShape(n = 14, m = 1, out = 0): THREE.BufferGeometry {
   return geo;
 }
 
+/** The canopy's steel as one shape, for the ones that open (medBay.ts): the same ribs and rails as the one that stands open. */
+export function canopySteel(kit: ShipKit): THREE.BufferGeometry {
+  const { f } = kit;
+  const L = BED.long - 0.24;
+  const half = BED.wide / 2 - 0.05;
+  const a = new Fused();
+  const arch = (x: number, r: number, mat: THREE.MeshStandardMaterial, sides: number) => {
+    const pts = Array.from({ length: 11 }, (_, i) => {
+      const k = (i / 10) * Math.PI;
+      const c = Math.cos(k);
+      return V(x, (BED.arch + 0.012) * Math.abs(Math.sin(k)) ** 0.72, Math.sign(c) * Math.abs(c) ** 0.86 * (half + 0.012));
+    });
+    a.add(cable(pts, r, sides, 1), mat);
+  };
+  arch(-L / 2, 0.034, f.steel, 6);
+  arch(L / 2, 0.034, f.steel, 6);
+  arch(-L * 0.17, 0.018, f.steelDark, 5);
+  for (const s of [-1, 1]) a.add(chamferBox(L + 0.1, 0.06, 0.07, 0.016), f.steel, 0, 0.012, s * (half + 0.004));
+  return a.geometry();
+}
+
+/** How far the canopy swings up on its hinge at the head end, and that hinge, in the bed's frame. */
+export const HINGE = { x: -BED.long / 2 + 0.1, y: 0.02, angle: 1.12 } as const;
+
 /** The canopy's steel: a rib at each end, one over the shoulders, and a rail along each side. */
 function canopyFrame(kit: ShipKit, g: THREE.Object3D): void {
   const { f } = kit;
@@ -75,7 +99,7 @@ export interface CapsuleOpts {
   /** The name on its frame, and its number. */
   name: string;
   number: number;
-  /** Its canopy stands open and nobody is in it. */
+  /** Its canopy stands open and nobody is in it. Otherwise it is built without one: the canopy that opens is medBay.ts's. */
   empty: boolean;
 }
 
@@ -168,11 +192,11 @@ export function buildCapsule(kit: ShipKit, o: CapsuleOpts): { g: THREE.Group; be
       rod(bed, a, a.clone().lerp(b, 0.55), 0.02, f.black, 8);
       rod(bed, a, b, 0.011, f.bright, 6);
     }
-  } else bed.add(canopy);
-  canopyFrame(kit, canopy);
-  const glass = new THREE.Mesh(canopyShape(), kit.glass);
-  glass.renderOrder = 3;
-  canopy.add(glass);
+    canopyFrame(kit, canopy);
+    const glass = new THREE.Mesh(canopyShape(), kit.glass);
+    glass.renderOrder = 3;
+    canopy.add(glass);
+  }
 
   if (o.empty) {
     // The shape of whoever last lay here, pressed into the padding, and the blanket they threw back.

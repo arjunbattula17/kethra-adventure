@@ -2,14 +2,15 @@ import { bus } from '../core/EventBus';
 import { t } from '../content/strings';
 import { LEVELS } from '../content/tuning';
 import { PanelManager } from './PanelManager';
+import type { Level } from '../ship/wake/beats';
 
 export interface LevelCardEvent {
   kind: 'start' | 'complete';
-  level: 1 | 2 | 3;
+  level: Level;
 }
 
 /**
- * The three levels' cards: "LEVEL 1 · BLACKOUT" as a level starts, "LEVEL 1 · COMPLETE" as it ends.
+ * The seven levels' cards: "LEVEL 1 · BLACKOUT" as a level starts, "LEVEL 1 · COMPLETE" as it ends.
  * The director says when (the 'level:card' event, WakeDirector.card); this shows them one at a time,
  * in the order they came, so a level's end and the next one's start read as one card and then the
  * other. A card never shows over a panel (a puzzle, the pause menu): it waits for the panel to close,

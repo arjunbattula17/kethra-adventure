@@ -1,0 +1,11 @@
+/* The thaw at Quill's pod (src/ship/thaw/Thaw.ts). */
+.thaw-card { left: 50%; bottom: max(5vh, 34px); transform: translate(-50%, 8px); padding: 10px 14px 12px; opacity: 0; transition: opacity 180ms linear, transform 180ms var(--ease-decelerate); z-index: 23; pointer-events: none; }
+.thaw-card.visible { opacity: 1; transform: translate(-50%, 0); }
+.thaw-card canvas { display: block; width: min(620px, 88vw); height: auto; border-radius: var(--r-panel); }
+.thaw-how { margin-bottom: 8px; font-family: var(--font-display); font-weight: 600; font-size: calc(18px * var(--text-scale)); color: var(--ink); text-align: center; }
+.thaw-how b { color: var(--ink-bright); letter-spacing: 0.04em; }
+.thaw-card.won .thaw-how { color: #3ddc84; }
+body:has(.thaw-card.visible) #cinematic-caption { bottom: auto; top: 12vh; }
+/* The strip in the corner steps aside for it, and news comes up above it. */
+body:has(.thaw-card.visible) #status-bar { opacity: 0; }
+body:has(.thaw-card.visible) #toast-stack { bottom: calc(max(5vh, 34px) + 240px + 20px * var(--text-scale)); }

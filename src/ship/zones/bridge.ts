@@ -1,25 +1,34 @@
 import * as THREE from 'three';
-import { BOW, SEATS, ZONES } from '../interior/shipLayout';
+import { BOW, DRIVE_LEVER, SEATS, ZONES } from '../interior/shipLayout';
 import { buildShell, lampLightY } from '../interior/zoneShell';
 import { aimTarget, block, box3, chair, extinguisher, glazed, metricBox, place, screen, stencil } from '../interior/zoneKit';
 import type { Screen, ZoneBuild } from '../interior/zoneKit';
 import { lamp } from '../interior/roomKit';
 import type { Lamp } from '../interior/roomKit';
+import { Fused, bar, chamferBox, fusedMaterial, lettering } from '../interior/fittings';
 import { t } from '../../content/strings';
 import { dressBridge } from './dressing';
 
+/** How one of the crew is, on the helm's list of them. */
+export type CrewState = 'sleep' | 'critical' | 'awake';
+export type CrewStates = Record<'quill' | 'carrow' | 'mbeki', CrewState>;
+
 /**
  * The Bridge (DECISIONS D-50): the old pilot room's helm, chair and canopy at the ship's bow, in a
- * room cut to a wedge, with a navigation and a sensors station either side. The game aboard ends in
- * its chair. Every size comes from shipLayout.ts.
+ * room cut to a wedge, with a navigation and a sensors station either side. The 02:14 log is on its desk,
+ * and the drive's lever stands beside it. Every size comes from shipLayout.ts.
  */
 export interface Bridge {
   seat: { target: THREE.Object3D; anchor: THREE.Vector3 };
-  /** The helm's screens: 0 reads HELM LOCKED, and they come alive one by one as k goes to 1. */
-  setHelm(k: number): void;
-  /** The crew status on the desk's starboard wing: whether the two asleep are shown as critical. */
-  setCrew(critical: boolean): void;
-  /** The middle of the canopy glass, which the last shot pushes out through. */
+  /** The helm's screens: 0 reads HELM LOCKED, and they come alive one by one as k goes to 1. `mode` is what they say then. */
+  setHelm(k: number, mode?: 'live' | 'cold' | 'jump'): void;
+  /** The crew status on the desk's starboard wing: how each of the three is shown to be. */
+  setCrew(states: CrewStates): void;
+  /** The recorder on the desk's port wing, with the 02:14 log on it: what the crosshair finds, and where it is. */
+  recorder: { target: THREE.Object3D; anchor: THREE.Vector3 };
+  /** The drive's lever: what the crosshair finds, where it is, and how far it is thrown, 0 to 1. */
+  lever: { target: THREE.Object3D; anchor: THREE.Vector3; set(k: number, armed: boolean): void };
+  /** The middle of the canopy glass. */
   canopy: THREE.Vector3;
 }
 
@@ -99,6 +108,7 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   await z.kit.pause();
   // The three screens. Locked, they read HELM LOCKED in amber; live, each draws its own readout.
   const live = [false, false, false];
+  let helmMode: 'live' | 'cold' | 'jump' = 'live';
   const screens: Screen[] = [-1.15, 0, 1.15].map((x, i) => {
     const back = block(desk, metricBox(1.0, 0.6, 0.07, [1, 1]), dark, x, 1.34, 0.32);
     back.rotation.x = -0.16;
@@ -118,7 +128,8 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = '700 50px Rajdhani, sans-serif';
-        g.fillText(t(on ? 'helm.live' : 'helm.locked').toUpperCase(), w / 2, h * 0.3);
+        g.font = `700 ${on && helmMode === 'cold' ? 38 : 50}px Rajdhani, sans-serif`;
+        g.fillText(t(on ? `helm.${helmMode}` : 'helm.locked').toUpperCase(), w / 2, h * 0.3);
         if (!on) {
           g.strokeRect(w / 2 - 34, h * 0.56, 68, 52);
           g.beginPath();
@@ -177,8 +188,8 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   recorder.material.emissiveIntensity = 0.9;
 
   await z.kit.pause();
-  // The crew's status, on its starboard wing: three names, and how each of them is.
-  let critical = false;
+  // The crew's status, on its starboard wing: four names, and how each of them is.
+  let states: CrewStates = { quill: 'sleep', carrow: 'sleep', mbeki: 'sleep' };
   const crew = screen(
     z,
     desk,
@@ -197,21 +208,18 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
       g.font = '700 34px Rajdhani, sans-serif';
       g.fillText(t('bridge.crew.title'), 26, 38);
       g.fillRect(26, 62, w - 52, 3);
-      const asleep = t(critical ? 'bridge.crew.critical' : 'bridge.crew.sleep');
-      const rows: [string, string, string][] = [
-        [t('bridge.crew.carrow'), asleep, critical ? '#ff6a5a' : '#7fb8ff'],
-        [t('bridge.crew.mbeki'), asleep, critical ? '#ff6a5a' : '#7fb8ff'],
-        [t('bridge.crew.lead'), t('bridge.crew.watch'), ink],
-      ];
+      const tint = { sleep: '#7fb8ff', critical: '#ff6a5a', awake: ink } as const;
+      const rows: [string, string, string][] = (['mbeki', 'quill', 'carrow'] as const).map((who) => [t(`bridge.crew.${who}`), t(`bridge.crew.${states[who]}`), tint[states[who]]]);
+      rows.push([t('bridge.crew.lead'), t('bridge.crew.watch'), ink]);
       rows.forEach(([name, state, colour], i) => {
-        const y = 104 + i * 66;
+        const y = 94 + i * 52;
         g.fillStyle = '#cfe9e2';
         g.textAlign = 'left';
-        g.font = '700 30px Rajdhani, sans-serif';
+        g.font = '700 28px Rajdhani, sans-serif';
         g.fillText(name, 26, y);
         g.fillStyle = colour;
         g.textAlign = 'right';
-        g.font = '700 28px Rajdhani, sans-serif';
+        g.font = '700 25px Rajdhani, sans-serif';
         g.fillText(state, w - 26, y);
       });
     },
@@ -310,27 +318,71 @@ export async function buildBridge(z: ZoneBuild): Promise<Bridge> {
   kit.ownLight.add(helmLamp.material);
   kit.animated.add(helmLamp.material);
 
-  let shown = -1;
+  await z.kit.pause();
+  // The drive's lever, on a pedestal within reach of the chair: a yellow bar as long as a forearm, in a gate.
+  const { f, s } = kit;
+  const D = DRIVE_LEVER;
+  const stand = new THREE.Group();
+  stand.position.set(D.x, 0, D.z);
+  group.add(stand);
+  block(stand, chamferBox(0.42, 0.72, 0.46, 0.04), f.greyDark, 0, 0.38, 0);
+  block(stand, chamferBox(0.48, 0.06, 0.52, 0.014), f.steelDark, 0, 0.03, 0);
+  block(stand, chamferBox(0.44, 0.09, 0.5, 0.02), f.black, 0, 0.78, 0);
+  for (const side of [-1, 1]) block(stand, chamferBox(0.03, 0.1, 0.44, 0.008), f.amber, side * 0.12, 0.86, 0);
+  const label = lettering(s, t('sign.core.label'), 0.045, { opacity: 0.95, plain: true });
+  label.position.set(0, 0.6, 0.2325);
+  stand.add(label);
+  const throwBar = new Fused()
+    .add(bar(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.44, 0), 0.022, 10), f.bright)
+    .add(new THREE.CylinderGeometry(0.036, 0.036, 0.24, 16), f.amber, 0, 0.45, 0, 0, 0, Math.PI / 2)
+    .add(new THREE.SphereGeometry(0.036, 12, 8), f.black, 0.12, 0.45, 0)
+    .add(new THREE.SphereGeometry(0.036, 12, 8), f.black, -0.12, 0.45, 0)
+    .add(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 16), f.steelDark, 0, 0, 0, 0, 0, Math.PI / 2);
+  const { material: leverMat } = fusedMaterial();
+  const lever = new THREE.Mesh(throwBar.geometry(), leverMat);
+  lever.name = 'drive-lever';
+  lever.position.set(D.x, 0.84, D.z);
+  group.add(lever);
+  kit.noMerge.add(lever);
+  const armedLamp: Lamp = lamp(group, new THREE.BoxGeometry(0.3, 0.03, 0.02), D.x, 0.845, D.z + 0.255);
+  kit.noMerge.add(armedLamp.mesh);
+  kit.ownLight.add(armedLamp.material);
+  kit.animated.add(armedLamp.material);
+  colliders.push(box3(D.x - 0.26, 0, D.z - 0.28, D.x + 0.26, 1.0, D.z + 0.28));
+
+  let shown = '';
+  const wing = new THREE.Vector3(cx - 1.95, 1.2, r.z0 + 0.45);
   return {
+    recorder: { target: aimTarget(z, 'helm-log-target', 0.95, 0.75, 0.6, wing.x, 1.15, wing.z + 0.1), anchor: wing },
+    lever: {
+      target: aimTarget(z, 'drive-lever-target', 0.6, 1.3, 0.7, D.x, 0.75, D.z),
+      anchor: new THREE.Vector3(D.x, 1.25, D.z),
+      set(k, armed) {
+        lever.rotation.x = THREE.MathUtils.lerp(0.62, -0.72, k);
+        armedLamp.set(armed ? 0xff5a3c : null, armed ? 2.6 : 0);
+      },
+    },
     seat: { target: aimTarget(z, 'helm-seat-target', 1.1, 1.6, 1.1, seat.x, 0.8, seat.z), anchor: new THREE.Vector3(seat.x, 1.5, seat.z) },
     canopy: new THREE.Vector3(cx, (BOW.top + BOW.sill) / 2, r.z0),
-    setCrew(on) {
-      if (on === critical) return;
-      critical = on;
+    setCrew(next) {
+      states = next;
       crew.repaint();
     },
-    setHelm(k) {
+    setHelm(k, mode = 'live') {
       // Light travels: the screens come alive left to right, a third of the way apart.
       const lit = Math.min(3, Math.floor(k * 3 + 1e-6));
-      if (lit === shown) return;
-      shown = lit;
+      const key = `${lit}${mode}`;
+      if (key === shown) return;
+      shown = key;
+      const changed = mode !== helmMode;
+      helmMode = mode;
       screens.forEach((sc, i) => {
-        if (live[i] === i < lit) return;
+        if (live[i] === i < lit && !(changed && live[i])) return;
         live[i] = i < lit;
         sc.material.emissiveIntensity = live[i] ? 1.25 : 0.7;
         sc.repaint();
       });
-      helmLamp.set(lit >= 3 ? 0x5cd1b0 : 0xd9a441, lit >= 3 ? 2.4 : 1.2);
+      helmLamp.set(lit >= 3 ? (mode === 'jump' ? 0xff8a4a : 0x5cd1b0) : 0xd9a441, lit >= 3 ? 2.4 : 1.2);
     },
   };
 }

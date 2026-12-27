@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { t } from '../../../content/strings';
-import { aimTarget, box3, deckStripe, extinguisher, metricBox, pipe, place } from '../../interior/zoneKit';
-import type { AftCheck } from '../../interior/zoneKit';
+import { box3, deckStripe, extinguisher, metricBox, pipe, place } from '../../interior/zoneKit';
 import { SKIN, lampLightY, wallLines, wallPoint } from '../../interior/zoneShell';
 import { Fused, Loose, bar, cable, chamferBox, contactShadow, hanging, lettering, paintedLight, print } from '../../interior/fittings';
 import { barrel, bench, bottleRack, bundle, cabinet, cart, clipboard, crate, deckLight, drumOf, junctionBox, monitor, mount, mug, onDeck, onWall, rod, screenGround, slab, stand, stool, stripLamp, wallLight } from '../../interior/furniture';
@@ -25,7 +24,6 @@ export const CATWALK = { in: 10.4, out: 11.8, fore: 2.75, cross: 10.4, aft: 11.7
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 export interface Plant {
-  check: AftCheck;
   /** Shakes what is loose, as hard as the drive is knocking. */
   rattle(clock: DriveClock): void;
 }
@@ -536,17 +534,7 @@ export async function buildPlant(b: Bay, drive: Drive): Promise<Plant> {
   stand(z, cup, U(0.42), S(10.12), 1, { y: 0.92, ghost: true, bare: true });
 
   await Promise.all(jobs);
-  // The core is looked over from either walkway, or from its desk (the aft check).
-  const coreS = (DRIVE.core + DRIVE.nozzle) / 2;
   return {
-    check: {
-      targets: [
-        aimTarget(z, `aft-check-${r.id}`, 0.3, 3.2, 2.8, U(RAIL.in), 1.6, S(coreS)),
-        aimTarget(z, `aft-check-${r.id}-outboard`, 0.3, 3.2, 2.8, U(RAIL.out), 1.6, S(coreS)),
-      ],
-      x: U(RAIL.in - 0.2),
-      z: S(coreS),
-    },
     rattle(clock) {
       const T = clock.seconds;
       const knock = clock.knock();

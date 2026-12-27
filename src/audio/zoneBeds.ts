@@ -384,6 +384,14 @@ export class ZoneBeds {
     if (bed.kind === 'cargo' || this.powered) ONE_OFF[bed.kind]!(ctx, bed);
   }
 
+  /** Nobody is aboard to hear it: whatever is sounding goes, and is begun again by the next update. */
+  rest(): void {
+    const ctx = AudioSystem.musicOutput()?.ctx;
+    if (ctx && this.bed) this.fadeOut(ctx, this.bed, 0.4);
+    this.bed = null;
+    this.started = false;
+  }
+
   /** What is sounding, as the audio graph has it: for the tools in tools/. */
   probe(): { kind: BedKind | null; level: number; cutoff: number; live: number; fade: number } {
     const b = this.bed;

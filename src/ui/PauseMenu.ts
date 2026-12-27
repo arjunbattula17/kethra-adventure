@@ -2,14 +2,16 @@ import { PanelManager } from './PanelManager';
 import { InputManager } from '../core/InputManager';
 import { gameState } from '../core/GameState';
 import { AudioSystem } from '../audio/AudioSystem';
+import { Logs } from './Logs';
 import { SettingsPanel } from './SettingsPanel';
 import { TitleScreen } from './TitleScreen';
 import { t } from '../content/strings';
+import { LOGS } from '../content/logs';
 
 interface PauseOptions {
   /** Whether pausing makes sense right now (not on the title, not mid-cinematic). */
   canPause: () => boolean;
-  /** Whether "Restart from checkpoint" applies (aboard or on the flight to Kethra, with no scene change running). */
+  /** Whether "Restart from checkpoint" applies (aboard or away from the ship, with no scene change running). */
   canRestart: () => boolean;
   restart: () => void;
   /** Saves and leaves for the title. If the save fails it stays and returns false, unless
@@ -62,6 +64,7 @@ export const PauseMenu = {
       return b;
     };
     add('Resume', 'primary', () => PanelManager.close());
+    add(`${t('logs.title')} · ${t('logs.count', { n: String(Logs.found), of: String(LOGS.length) })}`, 'secondary', () => Logs.open(() => this.open())).dataset.action = 'logs';
     add('Settings', 'secondary', () => SettingsPanel.open());
     add('Controls', 'secondary', () => TitleScreen.showControls());
     if (opts.canRestart()) add(t('pause.restart'), 'secondary', () => {

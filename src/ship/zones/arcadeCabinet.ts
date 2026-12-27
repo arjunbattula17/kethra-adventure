@@ -308,6 +308,10 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
   buttonMesh.castShadow = true;
   cab.add(buttonMesh);
   kit.noMerge.add(buttonMesh);
+  // From across the room the stick, the buttons and the glass are a few pixels, and a draw call each.
+  const eye = new THREE.Vector3();
+  const own = new THREE.Vector3();
+  const near = (camera: THREE.Camera) => (joystick.visible = buttonMesh.visible = pane.visible = eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(own.setFromMatrixPosition(cab.matrixWorld)) < 8);
 
   // The screen: its bezel, the strip round it, the picture and the glass in front.
   const bez = (w: number, h: number, x: number, s: number) => {
@@ -346,6 +350,7 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
   screen.name = 'arcade-screen';
   screen.position.copy(onFace(0, 0, 0.004));
   screen.rotation.x = -TILT;
+  screen.onBeforeRender = (_r, _s, camera) => void near(camera);
   cab.add(screen);
   kit.noMerge.add(screen);
   kit.animated.add(screenMat);
@@ -355,6 +360,7 @@ export function buildArcadeCabinet(z: ZoneBuild): ArcadeCabinet {
   pane.rotation.x = -TILT;
   pane.renderOrder = 2;
   cab.add(pane);
+  kit.noMerge.add(pane);
 
   // The marquee: OFF-WATCH, lit from behind.
   const mq = document.createElement('canvas');

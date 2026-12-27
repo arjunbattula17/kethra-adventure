@@ -104,6 +104,8 @@ export class PlayerController {
    * already scaled for the setting. Added to the view after everything else, and to nothing but the view.
    */
   readonly rumble = { x: 0, y: 0, roll: 0 };
+  /** The deck itself leaning, or shuddering, under somebody who still has their feet: the story's (ship/story), added the same way. */
+  readonly heel = { x: 0, y: 0, roll: 0 };
   /**
    * Set while the player is settled somewhere (a seat, a table leaned over): they look about, up to
    * `reach` radians either side of `yaw`, and nothing here moves them. Whoever set it places the rig and the eye.
@@ -500,9 +502,9 @@ export class PlayerController {
       this.cameraShakeTrauma = Math.max(0, this.cameraShakeTrauma - dt * 1.6);
     }
 
-    const { rumble } = this;
-    this.camera.position.set(bobX + shakeX + rumble.x, EYE_HEIGHT + bobY + shakeY + rumble.y - this.landDip * amount - CROUCH_DROP * this.crouchAmount, 0);
-    this.camera.rotation.z = this.lean + rumble.roll;
+    const { rumble, heel } = this;
+    this.camera.position.set(bobX + shakeX + rumble.x + heel.x, EYE_HEIGHT + bobY + shakeY + rumble.y + heel.y - this.landDip * amount - CROUCH_DROP * this.crouchAmount, 0);
+    this.camera.rotation.z = this.lean + rumble.roll + heel.roll;
   }
 
   addShake(amount: number): void {

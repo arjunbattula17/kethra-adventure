@@ -1,49 +1,53 @@
 import * as THREE from 'three';
 import { CAPSULES } from '../../interior/shipLayout';
-import type { ZoneId } from '../../interior/shipLayout';
 import { buildShell, wallLines } from '../../interior/zoneShell';
 import { block, chair, glazed } from '../../interior/zoneKit';
 import type { ZoneBuild } from '../../interior/zoneKit';
-import { bar, cable, chamferBox, decal, fusedMaterial, lettering, paintedLight, piping, print, stillScreen } from '../../interior/fittings';
+import { Fused, bar, cable, chamferBox, decal, fusedMaterial, lettering, paintedLight, piping, print, stillScreen } from '../../interior/fittings';
 import { bin, bottleRack, cart, clipboard, drumOf, mount, mug, onDeck, onWall, rod, screenGround, slab, stand, stripLamp } from '../../interior/furniture';
 import { Vapour } from '../engine/vapour';
 import { PAINT_CONTEXT } from '../../../core/paintCanvas';
 import { motion } from '../../../motion';
 import { t } from '../../../content/strings';
-import { Frost, blanketShape, buildCapsule, canopyShape, sleeper } from './capsule';
+import { Frost, HINGE, blanketShape, buildCapsule, canopyShape, canopySteel, sleeper } from './capsule';
 import { LivePicture, V, ceilingLight, deckPaint, finish, hangingCloth, plate, seat, solid, tiles, use, wallPanels, wallRun, wash } from './common';
 
 /**
- * The Med Bay (DECISIONS D-58), off the aft spine: a pale, quiet, cool-lit room, and across its far end
- * the three cold-sleep capsules. The middle one and the one to starboard of the door have the ship's
- * other two in them, asleep under frosted glass; the third is the player's own, empty since their watch
- * began. Nothing in here can be opened or mended: the ship can only keep them, and its panels say for
- * how much longer.
+ * The Med Bay (DECISIONS D-58, D-64), off the aft spine: a pale, quiet, cool-lit room, and across its far
+ * end the four cryo pods. Quill, Carrow and Mbeki are in theirs, under frosted glass, from the surge until
+ * each is woken (ship/story); the fourth is the player's own, and empty.
  *
- * It is told gently. The two are shapes under a blanket that rises and falls every eight seconds, with no
+ * It is told gently. The three are shapes under a blanket that rises and falls every eight seconds, with no
  * faces and no injuries, and the amber lamp over each breathes rather than flashes.
  */
 export const MED_KIT_PIECES: string[] = [];
 
+export type Sleeper = 'quill' | 'carrow' | 'mbeki';
+export const SLEEPERS: readonly Sleeper[] = ['quill', 'carrow', 'mbeki'];
+/** Whoever is in a pod is in danger, is being thawed, or has got up out of it. */
+export type PodState = 'critical' | 'thawing' | 'awake';
+
 export interface MedBay {
-  /** Whether someone looking through `camera` has one of the two sleepers in view: the first time, the Bridge hears of it. */
-  seenBy(camera: THREE.Camera, visible: ReadonlySet<ZoneId>): boolean;
+  /** What a pod's panel says, and whether there is anybody under its canopy. */
+  setPod(who: Sleeper, state: PodState): void;
+  /** Swings a pod's canopy up: 0 shut, 1 as far as it goes. */
+  open(who: Sleeper, k: number): void;
+  /** The bed in a pod, in the world: its middle, head toward its own -X. For a figure to lie on. */
+  bed(who: Sleeper): THREE.Matrix4;
+  /** What the crosshair finds of a pod. */
+  target(who: Sleeper | 'lead'): THREE.Object3D;
 }
 
-const CREW = ['lead', 'carrow', 'mbeki'] as const;
+const CREW = ['lead', 'quill', 'carrow', 'mbeki'] as const;
 /** The capsules are built at life size and stood a little over it: they are what is seen from the far end of the room. */
 const SIZE = 1.1;
 /** What each capsule's panel reads: the reserve left in it, a cold body's temperature, and how slowly the heart goes. */
-const VITALS = { carrow: { reserve: 40, temp: '9.4 °C', beat: 2.7, off: 0 }, mbeki: { reserve: 34, temp: '10.1 °C', beat: 3.1, off: 1.3 } } as const;
+const VITALS = { quill: { reserve: 37, temp: '8.8 °C', beat: 2.9, off: 0.7 }, carrow: { reserve: 40, temp: '9.4 °C', beat: 2.7, off: 0 }, mbeki: { reserve: 34, temp: '10.1 °C', beat: 3.1, off: 1.3 } } as const;
 /** The frost's canvas. */
 const ICE = { w: 512, h: 272 } as const;
-/** The live picture: three panels side by side, and the clock along the bottom. */
+/** The live picture: four panels side by side, and the clock along the bottom. */
 const PANEL = { w: 336, h: 408 } as const;
-const SHEET = { w: 1024, h: 512 } as const;
-
-const _to = new THREE.Vector3();
-const _look = new THREE.Vector3();
-const _eye = new THREE.Vector3();
+const SHEET = { w: 1366, h: 512 } as const;
 
 export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   const { zone: r, kit, group } = z;
@@ -81,7 +85,6 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     g.position.set(CAPSULES.x, 0, CAPSULES.z[i]);
     g.scale.setScalar(SIZE);
     group.add(g);
-    if (who !== 'lead') bed.add(sleeper(kit, who === 'carrow' ? f.compositeDark : f.black));
     z.props.push({ x0: CAPSULES.x - 1.4, x1: CAPSULES.x + 1.2, y0: 0, y1: 1.9, z0: CAPSULES.z[i] - 0.6, z1: CAPSULES.z[i] + 0.6 });
     // Solid from the wall to its foot: nobody goes behind one.
     solid(z, r.x0, CAPSULES.z[i] - 0.74, CAPSULES.x + 1.32, CAPSULES.z[i] + 0.74, 2.1);
@@ -89,15 +92,15 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     onDeck(z, cold, CAPSULES.x + 0.5, CAPSULES.z[i], 0, 0.019);
     return bed;
   });
-  const [zLead, zCarrow, zMbeki] = CAPSULES.z;
+  const zLead = CAPSULES.z[0];
   await z.kit.pause();
-  for (const zz of [42.45, 45.55]) kit.fixtures.push({ zone: r.id, x: -28.1, y: 2.9, z: zz, color: 0x8cc2ff, intensity: 2.3, distance: 7, keep: zz < 44 ? 7 : 6 });
+  for (const zz of [42.4, 45.6]) kit.fixtures.push({ zone: r.id, x: -28.1, y: 2.9, z: zz, color: 0x8cc2ff, intensity: 2.3, distance: 7, keep: zz < 44 ? 7 : 6 });
   await z.kit.pause();
   // Each stands in an alcove of its own: dark ribbed plate between deep fins, a line of cold light down
-  // each fin, so that the three are what the room is seen to be about from its door.
+  // each fin, so that the four are what the room is seen to be about from its door.
   const night = plate(kit, 0.8, 0.95, 1.15, true);
   wallPanels(z, L.w, r.z0 + 0.3, r.z1 - 0.3, 0.08, 3.28, night, 1.55, 0.035);
-  for (const zz of [39.35, 42.45, 45.55, 48.65]) {
+  for (const zz of [38.6, 41.3, 44, 46.7, 49.4]) {
     slab(group, 0.62, 3.36, 0.2, f.steelDark, -30.79, 1.68, zz, 0.03);
     slab(group, 0.1, 3.36, 0.26, f.grey, -30.44, 1.68, zz, 0.024);
     slab(group, 0.02, 2.9, 0.05, f.ledBlue, -30.384, 1.72, zz, 0.004);
@@ -109,20 +112,20 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   }
   await z.kit.pause();
   // A lintel across them all, under the glass, with the name on it.
-  slab(group, 0.5, 0.26, 9.6, f.steelDark, -30.85, 3.24, 44, 0.03);
-  slab(group, 0.03, 0.03, 9.5, f.amber, -30.595, 3.13, 44, 0.005);
+  slab(group, 0.5, 0.26, 11.1, f.steelDark, -30.85, 3.24, 44, 0.03);
+  slab(group, 0.03, 0.03, 11, f.amber, -30.595, 3.13, 44, 0.005);
   for (const zz of CAPSULES.z) wash(z, L.w, zz, 1.9, 2.9, 2.7, 0x4f9dff, 0.3, 0.05);
   // The pad they stand on, edged and marked.
-  slab(group, 3.6, 0.012, 10.6, f.greyDark, -29.3, 0.006, 44, 0.004);
-  slab(group, 0.07, 0.006, 10.6, f.amber, -27.46, 0.014, 44, 0.002);
+  slab(group, 3.6, 0.012, 11.2, f.greyDark, -29.3, 0.006, 44, 0.004);
+  slab(group, 0.07, 0.006, 11.2, f.amber, -27.46, 0.014, 44, 0.002);
   await z.kit.pause();
-  for (const [zz, w] of [[(zLead + zCarrow) / 2, 1.3], [(zCarrow + zMbeki) / 2, 1.3]] as const) {
+  for (const [zz, w] of [[46.7, 1.05], [44, 1.05], [41.3, 1.05]] as const) {
     const mark = lettering(s, t('sign.med.cryo'), 0.085, { color: 0xe0a63a, opacity: 0.85 });
     mark.scale.setScalar(Math.min(1, w / 1.25));
     onDeck(z, mark, -27.72, zz, Math.PI / 2, 0.02);
   }
-  for (let i = 0; i < 27; i++) {
-    const dash = slab(group, 0.13, 0.004, 0.055, i % 2 ? f.amber : f.black, -27.32, 0.012, 38.9 + i * 0.392, 0.001);
+  for (let i = 0; i < 28; i++) {
+    const dash = slab(group, 0.13, 0.004, 0.055, i % 2 ? f.amber : f.black, -27.32, 0.012, 38.7 + i * 0.392, 0.001);
     dash.rotation.y = 0.75;
   }
 
@@ -130,7 +133,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   // The coolant main along the wall behind them, tapped once for each.
   for (const [y, rad, mat] of [[0.34, 0.095, f.enamelDim], [0.62, 0.07, f.steel]] as const) {
     block(group, bar(V(-30.78, y, 38.7), V(-30.78, y, 49.3), rad, 10), mat, 0, 0, 0);
-    for (let zz = 39.2; zz < 49.4; zz += 1.7) block(group, new THREE.CylinderGeometry(rad + 0.022, rad + 0.022, 0.08, 10).rotateX(Math.PI / 2), f.steelDark, -30.78, y, zz);
+    for (let zz = 39.1; zz < 49.4; zz += 1.35) block(group, new THREE.CylinderGeometry(rad + 0.022, rad + 0.022, 0.08, 10).rotateX(Math.PI / 2), f.steelDark, -30.78, y, zz);
   }
   for (const zz of [38.7, 49.3]) for (const [y, rad] of [[0.34, 0.095], [0.62, 0.07]] as const) block(group, piping([V(-30.78, y, zz), V(-30.78, y, zz + (zz < 44 ? -0.25 : 0.25)), V(-30.78, 0, zz + (zz < 44 ? -0.25 : 0.25))], rad, 0.14, 8), f.steel, 0, 0, 0);
   for (const zz of CAPSULES.z) {
@@ -149,7 +152,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     group.add(sign);
   });
 
-  // ---- what lives: the frost on the two shut canopies, breath under the blankets, the lamps over them.
+  // ---- what lives: the three canopies and the frost on them, breath under the blankets, the lamps over them.
   const frost = new Frost(ICE.w, ICE.h);
   const ice = document.createElement('canvas');
   ice.width = ICE.w;
@@ -158,44 +161,64 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   const iceTex = new THREE.CanvasTexture(ice);
   iceTex.colorSpace = THREE.SRGBColorSpace;
   const iceMat = new THREE.MeshBasicMaterial({ map: iceTex, transparent: true, opacity: 0.85, depthWrite: false });
-  const shut = [beds[1], beds[2]];
-  const iceMesh = new THREE.InstancedMesh(canopyShape(14, 1, 0.006), iceMat, 2);
+  const n = SLEEPERS.length;
+  const iceMesh = new THREE.InstancedMesh(canopyShape(14, 1, 0.006), iceMat, n);
   iceMesh.name = 'frost';
   iceMesh.renderOrder = 4;
   const { material: cloth } = fusedMaterial();
   await z.kit.pause();
   // Seen by the cold light it lies in.
   cloth.color.setRGB(0.66, 0.84, 1.05);
-  const blankets = new THREE.InstancedMesh(blanketShape(kit), cloth, 2);
+  const blankets = new THREE.InstancedMesh(blanketShape(kit), cloth, n);
   blankets.name = 'blankets';
+  const { material: plain } = fusedMaterial();
+  const steel = new THREE.InstancedMesh(canopySteel(kit), plain, n);
+  steel.name = 'canopies';
+  const panes = new THREE.InstancedMesh(canopyShape(), kit.glass, n);
+  panes.name = 'canopy-glass';
+  panes.renderOrder = 3;
+  await z.kit.pause();
   group.updateWorldMatrix(true, true);
-  const rest = shut.map((bed) => bed.matrixWorld.clone());
-  rest.forEach((m, i) => {
-    iceMesh.setMatrixAt(i, m);
-    blankets.setMatrixAt(i, m);
+  // Each of the three: where their bed is, their head on its pillow, and how far their canopy is up.
+  const pods = SLEEPERS.map((who, i) => {
+    const bed = beds[i + 1];
+    const shape = sleeper(kit, who === 'carrow' ? f.compositeDark : who === 'quill' ? f.black : f.enamelDim);
+    shape.updateMatrixWorld(true);
+    const all = new Fused();
+    shape.traverse((o) => {
+      const part = o as THREE.Mesh;
+      if (!part.isMesh) return;
+      const geo = part.geometry.clone().applyMatrix4(part.matrixWorld);
+      all.add(geo, part.material as THREE.MeshStandardMaterial);
+      geo.dispose();
+      part.geometry.dispose();
+    });
+    const head = new THREE.Mesh(all.geometry(), cloth);
+    head.name = `asleep-${who}`;
+    head.matrixAutoUpdate = false;
+    head.matrix.copy(bed.matrixWorld);
+    group.add(head);
+    kit.noMerge.add(head);
+    return { who, rest: bed.matrixWorld.clone(), head, up: 0, state: 'critical' as PodState };
   });
   await z.kit.pause();
-  for (const mesh of [iceMesh, blankets]) {
+  for (const mesh of [iceMesh, blankets, steel, panes]) {
     mesh.frustumCulled = false;
     group.add(mesh);
     kit.noMerge.add(mesh);
-    kit.animated.add(mesh.material as THREE.Material);
+    if (mesh !== panes) kit.animated.add(mesh.material as THREE.Material);
   }
   kit.withLamps.push((level) => iceMat.color.setRGB(0.68, 0.86, 1).multiplyScalar(0.35 + 0.65 * level));
 
   const alarm = new THREE.MeshStandardMaterial({ color: 0x2a1c08, roughness: 0.35, metalness: 0, emissive: 0xffa024, emissiveIntensity: 0.6 });
-  const domes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-Math.PI / 2), alarm, 2);
+  const domes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-Math.PI / 2), alarm, n);
   domes.name = 'alarm-lamps';
   const halo = new THREE.MeshBasicMaterial({ map: s.lightMat.map, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true });
   const haloShape = paintedLight(s, 'halo', 2.6, 1.7, 0xffa838, 0.7).geometry.rotateY(Math.PI / 2);
-  const halos = new THREE.InstancedMesh(haloShape, halo, 2);
+  const halos = new THREE.InstancedMesh(haloShape, halo, n);
   halos.name = 'alarm-halos';
   halos.renderOrder = 2;
-  [zCarrow, zMbeki].forEach((zz, i) => {
-    drumOf(group, 0.12, 0.05, f.black, -30.6, 3.27, zz, 14).rotation.z = Math.PI / 2;
-    domes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-30.57, 3.27, zz));
-    halos.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-30.56, 3.2, zz));
-  });
+  SLEEPERS.forEach((_who, i) => (drumOf(group, 0.12, 0.05, f.black, -30.6, 3.27, CAPSULES.z[i + 1], 14).rotation.z = Math.PI / 2));
   await z.kit.pause();
   for (const mesh of [domes, halos]) {
     mesh.frustumCulled = false;
@@ -204,6 +227,22 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     kit.animated.add(mesh.material as THREE.Material);
     kit.ownLight.add(mesh.material as THREE.Material);
   }
+  /** Puts a pod's canopy, frost, sleeper and lamp where its state has them. */
+  const settle = (i: number): void => {
+    const pod = pods[i];
+    const here = pod.state !== 'awake';
+    _m.copy(pod.rest).multiply(_scale.makeTranslation(HINGE.x, HINGE.y * pod.up, 0)).multiply(_turn.makeRotationZ(HINGE.angle * pod.up)).multiply(_scale.makeTranslation(-HINGE.x, 0, 0));
+    steel.setMatrixAt(i, _m);
+    panes.setMatrixAt(i, _m);
+    // The frost goes as the canopy lifts: cracked off it, and gone.
+    iceMesh.setMatrixAt(i, here && pod.up < 0.04 ? _m : _gone);
+    pod.head.visible = here && pod.up < 0.5;
+    const zz = CAPSULES.z[i + 1];
+    domes.setMatrixAt(i, here ? _m.makeTranslation(-30.57, 3.27, zz) : _gone);
+    halos.setMatrixAt(i, here ? _m.makeTranslation(-30.56, 3.2, zz) : _gone);
+    for (const mesh of [steel, panes, iceMesh, domes, halos]) mesh.instanceMatrix.needsUpdate = true;
+  };
+  pods.forEach((_pod, i) => settle(i));
   await z.kit.pause();
   // The empty one's is a plain green light: ready.
   drumOf(group, 0.12, 0.05, f.black, -30.6, 3.27, zLead, 14).rotation.z = Math.PI / 2;
@@ -233,11 +272,16 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
       frost.paint(iceG, elapsed, motion.reduced);
       iceTex.needsUpdate = true;
     }
-    rest.forEach((m, i) => {
+    pods.forEach((pod, i) => {
+      if (!pod.head.visible) {
+        // Thrown back, once they are up.
+        blankets.setMatrixAt(i, _m.copy(pod.rest).multiply(_scale.makeTranslation(0.36, 0, 0)).multiply(_turn.makeScale(0.55, 0.5, 1)));
+        return;
+      }
       // One breath every eight seconds: in over three, out over the rest.
       const k = ((elapsed + i * 3.1) % 8) / 8;
       const breath = k < 0.38 ? THREE.MathUtils.smoothstep(k, 0, 0.38) : 1 - THREE.MathUtils.smoothstep(k, 0.38, 1);
-      blankets.setMatrixAt(i, _m.copy(m).multiply(_scale.makeScale(1, 1 + (motion.reduced ? 0.02 : 0.075 * breath), 1)));
+      blankets.setMatrixAt(i, _m.copy(pod.rest).multiply(_scale.makeScale(1, 1 + (motion.reduced ? 0.02 : 0.075 * breath), 1)));
     });
     blankets.instanceMatrix.needsUpdate = true;
     // A lamp that breathes once in four seconds. Never quicker, never off.
@@ -247,7 +291,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     puff += dt;
     if (puff > 0.42 && camera) {
       puff = 0;
-      const zz = CAPSULES.z[Math.floor(Math.random() * 3)];
+      const zz = CAPSULES.z[Math.floor(Math.random() * 4)];
       mist.add({ x: rnd(-29.4, -28.4), y: rnd(0.12, 0.22), z: zz + (Math.random() < 0.5 ? -1 : 1) * rnd(0.45, 0.6), vx: rnd(0.05, 0.22), vy: 0, vz: rnd(-0.12, 0.12), life: rnd(4, 6.5), from: 0.3, to: rnd(0.9, 1.4), alpha: 0.13, drag: 0.15, lift: -0.004 });
     }
     if (camera) mist.update(dt, camera, mistLight, tint);
@@ -255,8 +299,9 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   frost.paint(iceG, 0, false);
 
   await z.kit.pause();
-  // ---- the panels, and the same three pictures large at the workstation.
-  const live = new LivePicture(z, SHEET.w, SHEET.h, 4, paintVitals());
+  // ---- the panels, and the same four pictures large at the workstation.
+  const vitals = paintVitals();
+  const live = new LivePicture(z, SHEET.w, SHEET.h, 4, vitals.paint);
   CREW.forEach((_who, i) => {
     const arm = new THREE.Group();
     arm.position.set(CAPSULES.x - 0.86, 0, CAPSULES.z[i] - 0.8);
@@ -278,7 +323,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   });
 
   await z.kit.pause();
-  // ---- the medical workstation, against the after wall, where all three can be watched from one chair.
+  // ---- the medical workstation, against the after wall, where all of them can be watched from one chair.
   const desk = new THREE.Group();
   slab(desk, 2.9, 0.05, 0.78, pale, 0, 0.765, 0.39, 0.016);
   slab(desk, 2.84, 0.05, 0.7, f.steelDark, 0, 0.72, 0.37, 0.01);
@@ -291,15 +336,16 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
     slab(desk, 0.5, 0.06, 0.6, f.black, x, 0.03, 0.34, 0.006);
   }
   slab(desk, 2.7, 1.36, 0.06, f.steelDark, 0, 1.5, 0.03, 0.014);
-  const lean = 0.72;
-  [-1, 0, 1].forEach((k) => {
+  const lean = 0.6;
+  [-1.5, -0.5, 0.5, 1.5].forEach((k, i) => {
     const head = new THREE.Group();
-    head.position.set(k * 0.77, 1.4, k ? 0.33 : 0.24);
-    head.rotation.y = -k * 0.24;
+    const wide = Math.abs(k) > 1;
+    head.position.set(k * 0.655, 1.4, wide ? 0.36 : 0.25);
+    head.rotation.y = -k * 0.19;
     desk.add(head);
     slab(head, lean + 0.05, lean * (PANEL.h / PANEL.w) + 0.05, 0.05, f.black, 0, 0, -0.03, 0.014);
-    rod(head, V(0, 0, -0.05), V(0, 0, k ? -0.27 : -0.18), 0.035, f.steelDark, 8);
-    live.quad(head, lean, lean * (PANEL.h / PANEL.w), 2 + (k + 1) * 341, 0, PANEL.w, PANEL.h);
+    rod(head, V(0, 0, -0.05), V(0, 0, wide ? -0.3 : -0.19), 0.035, f.steelDark, 8);
+    live.quad(head, lean, lean * (PANEL.h / PANEL.w), 2 + i * 341, 0, PANEL.w, PANEL.h);
   });
   slab(desk, 1.36, 0.24, 0.06, f.black, 0, 2.02, 0.09, 0.012);
   live.quad(desk, 1.28, 1.28 * (92 / 1000), 12, 416, 1000, 92).position.set(0, 2.02, 0.123);
@@ -424,7 +470,7 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   for (const [w, a, len] of [[L.n, -19.35, 1.4], [L.s, -20.9, 2.4], [L.s, -25, 2.4]] as const) mount(z, w, stripLamp(kit, len, f.lensCool), a, 2.66, { ghost: true, bare: true });
   await z.kit.pause();
   for (const [w, a, len] of [[L.n, -19.35, 1.9], [L.s, -20.9, 3.0], [L.s, -25, 3.0]] as const) onWall(z, w, paintedLight(s, 'cone', len, 1.7, 0xdcecff, 0.26), a, 1.78, 0.045);
-  // Lines on the floor from the door, as a ward has them: teal to the table, blue to the capsules, amber to the desk.
+  // Lines on the floor from the door, as a ward has them: teal to the table, blue to the pods, amber to the desk.
   const line = (mat: THREE.Material, pts: [number, number][]) => {
     for (let i = 0; i < pts.length - 1; i++) {
       const [[ax, az], [bx, bz]] = [pts[i], pts[i + 1]];
@@ -444,38 +490,49 @@ export async function buildMedBay(z: ZoneBuild): Promise<MedBay> {
   }, 0xc9d3d6, 0.5), -18.7, 45.35, 0, 0.014);
 
   // ---- what E does here.
-  CREW.forEach((who, i) => {
+  const targets = CREW.map((who, i) =>
     use(z, `med-${who}`, V(CAPSULES.x + 0.05, 1.1, CAPSULES.z[i]), [2.5, 1.9, 1.35], {
       prompt: 'prompt.med.pod',
       range: 2.7,
       lines: [`orion.med.${who}`],
-      third: who === 'lead' ? undefined : { group: 'pods', line: 'orion.med.third' },
+      again: who === 'lead' ? undefined : { group: 'pods', line: 'orion.med.again' },
       press: () => {},
-    });
-  });
+    }),
+  );
   use(z, 'med-table', V(T.x, 0.9, T.z), [2.1, 0.7, 0.9], { prompt: 'prompt.med.table', settle: seat(-24.35, T.z, 1.5, Math.PI / 2, [-25.45, 41.3], { pitch: -0.06 }) });
   await z.kit.pause();
-  // Leaning in until the three of them fill the view.
+  // Leaning in until the four of them fill the view.
   use(z, 'med-station', V(-25, 1.35, 49.6), [2.6, 1.3, 0.5], { prompt: 'prompt.med.station', range: 2.4, settle: seat(-25, 48.26, 1.45, Math.PI, [-25, 48.05], { reach: 0.6 }) });
 
   return {
-    seenBy(cam, visible) {
-      if (!visible.has('medBay')) return false;
-      cam.getWorldPosition(_eye);
-      cam.getWorldDirection(_look);
-      return [zCarrow, zMbeki].some((zz) => {
-        const d = _to.set(CAPSULES.x, 1.1, zz).sub(_eye).length();
-        return d < 12.6 && _to.dot(_look) / d > 0.93;
-      });
+    setPod(who, state) {
+      const i = SLEEPERS.indexOf(who);
+      pods[i].state = state;
+      pods[i].up = state === 'awake' ? 1 : 0;
+      settle(i);
+      vitals.set(who, state);
+      const u = targets[i + 1];
+      u.lines = [state === 'awake' ? 'orion.med.empty' : `orion.med.${who}`];
+      u.again = state === 'awake' ? undefined : { group: 'pods', line: 'orion.med.again' };
     },
+    open(who, k) {
+      const i = SLEEPERS.indexOf(who);
+      pods[i].up = k;
+      settle(i);
+    },
+    bed: (who) => pods[SLEEPERS.indexOf(who)].rest,
+    target: (who) => targets[CREW.indexOf(who)].target,
   };
 }
 
 const _m = new THREE.Matrix4();
 const _scale = new THREE.Matrix4();
+const _turn = new THREE.Matrix4();
+const _gone = new THREE.Matrix4().makeScale(0, 0, 0);
 
-/** Three capsules' readouts and the clock, on one canvas. What does not move is drawn once and kept. */
-function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
+/** The four pods' readouts and the clock, on one canvas. What does not move is drawn once for each state and kept. */
+function paintVitals(): { paint: (g: CanvasRenderingContext2D, seconds: number) => void; set: (who: Sleeper, state: PodState) => void } {
+  const states: Record<Sleeper, PodState> = { quill: 'critical', carrow: 'critical', mbeki: 'critical' };
   const still = document.createElement('canvas');
   still.width = SHEET.w;
   still.height = SHEET.h;
@@ -485,12 +542,15 @@ function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
   const CALM = '#6fd0c0';
   const RED = '#ff5f52';
   const AMBER = '#f0b040';
-  CREW.forEach((who, i) => {
+  const draw = (who: (typeof CREW)[number], i: number): void => {
     const x = 2 + i * 341;
     const { w, h } = PANEL;
+    const up = who === 'lead' || states[who] === 'awake';
     g.save();
     g.translate(x, 0);
-    screenGround(g, w, h, who === 'lead' ? CALM : '#7fb4d8');
+    g.fillStyle = '#02070a';
+    g.fillRect(0, 0, w, h);
+    screenGround(g, w, h, up ? CALM : '#7fb4d8');
     g.textBaseline = 'middle';
     g.textAlign = 'left';
     const text = (words: string, px: number, tx: number, ty: number, colour: string, align: CanvasTextAlign = 'left') => {
@@ -503,9 +563,9 @@ function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
     text(t(`sign.med.${who}`), 30, 18, 32, '#e6f2f6');
     g.fillStyle = '#7fb4d8';
     g.fillRect(18, 54, w - 36, 2);
-    if (who === 'lead') {
+    if (up) {
       text(`${t('med.occupant')}:`, 24, 18, 88, CALM);
-      text(t('med.none'), 40, 18, 128, '#e6f2f6');
+      text(t(who === 'lead' ? 'med.none' : 'med.awake'), 40, 18, 128, '#e6f2f6');
       // The outline of nobody.
       g.strokeStyle = 'rgba(111,208,192,0.5)';
       g.lineWidth = 3;
@@ -519,15 +579,16 @@ function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
       text(t('med.ready'), 28, w / 2, 366, CALM, 'center');
     } else {
       const v = VITALS[who];
+      const thaw = states[who] === 'thawing';
       text(t('med.pulse'), 18, 18, 76, '#7fb4d8');
       g.strokeStyle = 'rgba(127,180,216,0.35)';
       g.lineWidth = 1;
       g.strokeRect(18, 88, w - 36, 78);
       text(t('med.temp'), 20, 18, 190, '#7fb4d8');
       text(v.temp, 34, w - 18, 192, '#bfe0ff', 'right');
-      g.fillStyle = 'rgba(255,70,56,0.2)';
+      g.fillStyle = thaw ? 'rgba(240,176,64,0.2)' : 'rgba(255,70,56,0.2)';
       g.fillRect(12, 214, w - 24, 44);
-      text(`${t('med.condition')}: ${t('med.critical')}`, 30, w / 2, 237, RED, 'center');
+      text(`${t('med.condition')}: ${t(thaw ? 'med.thawing' : 'med.critical')}`, 30, w / 2, 237, thaw ? AMBER : RED, 'center');
       text(t('med.damaged'), 24, w / 2, 282, AMBER, 'center');
       text(t('med.reserve'), 20, 18, 312, '#7fb4d8');
       text(`${v.reserve} %`, 24, w - 18, 312, AMBER, 'right');
@@ -540,7 +601,8 @@ function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
       text(t('med.shut'), 28, w / 2, 378, '#e6f2f6', 'center');
     }
     g.restore();
-  });
+  };
+  CREW.forEach(draw);
   g.fillStyle = '#04141a';
   g.fillRect(12, 416, 1000, 92);
   g.strokeStyle = CALM;
@@ -554,11 +616,11 @@ function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
 
   /** One slow heartbeat, 0 to 1 through it: a small rise, the beat, a small one after. */
   const beat = (k: number): number => 0.09 * Math.exp(-(((k - 0.12) / 0.025) ** 2)) - 0.14 * Math.exp(-(((k - 0.185) / 0.009) ** 2)) + Math.exp(-(((k - 0.205) / 0.011) ** 2)) - 0.24 * Math.exp(-(((k - 0.228) / 0.01) ** 2)) + 0.17 * Math.exp(-(((k - 0.36) / 0.04) ** 2));
-  return (out, seconds) => {
+  const paint = (out: CanvasRenderingContext2D, seconds: number): void => {
     out.drawImage(still, 0, 0);
     const WINDOW = 7;
     CREW.forEach((who, i) => {
-      if (who === 'lead') return;
+      if (who === 'lead' || states[who] === 'awake') return;
       const v = VITALS[who];
       const x0 = 2 + i * 341 + 20;
       const w = PANEL.w - 40;
@@ -581,13 +643,21 @@ function paintVitals(): (g: CanvasRenderingContext2D, seconds: number) => void {
       }
     });
     // Ship time runs on from where it stood when the power came back.
-    const T = 6 * 3600 + 12 * 60 + Math.floor(seconds);
+    const T = 11 * 3600 + 41 * 60 + Math.floor(seconds);
     const two = (n: number) => String(n).padStart(2, '0');
     out.fillStyle = '#d8fff4';
     out.font = '700 60px Rajdhani, sans-serif';
     out.textAlign = 'right';
     out.textBaseline = 'middle';
     out.fillText(`23 · ${two(Math.floor(T / 3600) % 24)}:${two(Math.floor(T / 60) % 60)}:${two(T % 60)}`, 976, 466);
+  };
+  return {
+    paint,
+    set(who, state) {
+      if (states[who] === state) return;
+      states[who] = state;
+      draw(who, CREW.indexOf(who));
+    },
   };
 }
 

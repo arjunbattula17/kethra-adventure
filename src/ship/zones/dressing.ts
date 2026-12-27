@@ -57,21 +57,6 @@ export async function dressCommons(z: ZoneBuild): Promise<void> {
   block(can, cable([V(-0.08, 0.04, 0), V(-0.16, 0.12, 0), V(-0.06, 0.2, 0)], 0.01, 5, 3), f.teal, 0, 0, 0);
   stand(z, can, x - 2.1, zz + 0.35, 0.5, { bare: true, ghost: true });
 
-  await kit.pause();
-  const round = new THREE.Group();
-  drumOf(round, 0.46, 0.035, f.composite, 0, 0.74, 0, 28);
-  drumOf(round, 0.04, 0.72, f.steelDark, 0, 0.37, 0, 10);
-  drumOf(round, 0.26, 0.03, f.steelDark, 0, 0.015, 0, 20);
-  for (const [dx, dz, mat] of [[-0.14, 0.1, f.ceramic], [0.2, -0.06, f.clothBlue]] as const) {
-    const cup = mug(mat);
-    cup.position.set(dx, 0.758, dz);
-    round.add(cup);
-  }
-  slab(round, 0.17, 0.012, 0.24, f.black, 0.0, 0.764, -0.22, 0.004).rotation.y = 0.5;
-  const tx = -9.25;
-  stand(z, round, tx, zz - 0.4, 0, { bare: true });
-  for (const a of [0.5, 2.6, 4.6]) stand(z, stool(kit, a > 4 ? f.clothRust : f.clothBlue, 0.47), tx + Math.cos(a) * 0.82, zz - 0.4 + Math.sin(a) * 0.82, 0, { bare: true });
-
   // ---- the port quarter, where the lockers used to run to: somewhere to keep fit on a year-long flight.
   const mat = new THREE.Group();
   slab(mat, 3.0, 0.03, 2.5, f.navy, 0, 0.015, 0, 0.01);
@@ -298,7 +283,7 @@ export async function dressBridge(z: ZoneBuild): Promise<void> {
   use(z, 'bridge-plot', V(-19.7, 0.95, -3.6), [1.6, 0.5, 1.6], { prompt: 'prompt.bridge.plot', range: 2.1, lines: ['orion.bridge.plot'] });
 }
 
-/** The Flight Bay: what the thrusters run on, the star tracker's lens under repair, and who is winning. */
+/** The Turret Bay: what the turret's drive runs on, the laser's spare lens under repair, and who is winning. */
 export function dressTurret(z: ZoneBuild): void {
   const { kit } = z;
   const { f, s } = kit;
@@ -608,16 +593,16 @@ function paintPlot(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.fillText('?', w * 0.7, h * 0.32);
 }
 
-/** Rocks dodged, in fives, in three hands. */
+/** Rocks cleared, in fives, in four hands. */
 function paintTally(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.fillStyle = '#d5d9d4';
   g.fillRect(0, 0, w, h);
   handwritten(g, t('turret.tally.title'), 12, h * 0.17, h * 0.13, '#22262a', 9);
   g.fillStyle = '#22262a';
   g.fillRect(12, h * 0.22, w - 24, 2);
-  ([['staff.photo.carrow', 19, '#1f4f9a'], ['staff.photo.mbeki', 23, '#a3322a'], ['staff.photo.lead', 11, '#1d6b46']] as const).forEach(([key, n, ink], i) => {
-    const y = h * (0.42 + i * 0.22);
-    handwritten(g, t(key), 12, y, h * 0.095, ink, 40 + i * 9);
+  ([['staff.photo.carrow', 19, '#1f4f9a'], ['staff.photo.mbeki', 23, '#a3322a'], ['staff.photo.quill', 8, '#6a3f8a'], ['staff.photo.lead', 11, '#1d6b46']] as const).forEach(([key, n, ink], i) => {
+    const y = h * (0.38 + i * 0.17);
+    handwritten(g, t(key), 12, y, h * 0.085, ink, 40 + i * 9);
     g.strokeStyle = ink;
     g.lineWidth = 2.4;
     for (let k = 0; k < n; k++) {

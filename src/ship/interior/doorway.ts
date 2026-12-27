@@ -150,7 +150,9 @@ export interface ShipDoor {
   target: THREE.Object3D;
   /** The status lamp over the frame, one on each side that has a zone: dark until power returns. */
   setLamp(color: number | null, intensity?: number): void;
-  /** Where the objective arrow points, on the low side and the high side. */
+  /** The tape somebody put across it, or null: the story says when it is there. */
+  tape: THREE.Object3D | null;
+  /** Where the objective is marked, on the low side and the high side. */
   anchors: { low: THREE.Vector3; high: THREE.Vector3 };
 }
 
@@ -199,6 +201,7 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
     names.push(name);
   }
   if (names.length === 2) join(names[0], names[1]);
+  let bandsMesh: THREE.Object3D | null = null;
   if (tape) {
     // Two bands of amber tape across the leaf, crossed, with the words along each.
     const material = new THREE.MeshBasicMaterial({ map: tapeTexture(tape.text), transparent: true, depthWrite: false });
@@ -212,6 +215,7 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
       return band;
     });
     join(bands[0], bands[1]);
+    bandsMesh = bands[0];
   }
   parent.add(leaf);
   atOnce(mergeSurfaces(leaf.children.filter((o): o is THREE.Mesh => (o as THREE.Mesh).isMesh && !o.userData.keepApart), kit.animated, kit.noMerge, false));
@@ -249,6 +253,7 @@ function leafAndLamps(parent: THREE.Object3D, kit: ShipKit, th: Through, nameKey
 
   return {
     door,
+    tape: bandsMesh,
     target,
     setLamp: (color, intensity) => {
       for (const l of lamps) l.set(color, intensity);
@@ -261,7 +266,7 @@ export interface HotwireBox {
   /** What the crosshair aims at. */
   target: THREE.Object3D;
   lamp: Lamp;
-  /** Where the objective arrow points. */
+  /** Where the objective is marked. */
   anchor: THREE.Vector3;
 }
 
@@ -295,7 +300,7 @@ export function buildLockedDoor(kit: ShipKit, p: Portal, boxZone: ZoneBuild, col
   const built = leafAndLamps(group, kit, th, nameKey, slide * (p.width + 0.02), tape ? { side: box.side === 'high' ? 1 : -1, text: tape } : null);
   colliders.push(built.door.collider);
   for (const side of th.sides) nameOver(group, kit, th, side, nameKey, p.height + 0.62);
-  return { door: { id: p.id, portal: p, door: built.door, target: built.target, setLamp: built.setLamp, anchors: built.anchors }, box: hotwireBox(boxZone, th, burned), group };
+  return { door: { id: p.id, portal: p, door: built.door, target: built.target, setLamp: built.setLamp, tape: built.tape, anchors: built.anchors }, box: hotwireBox(boxZone, th, burned), group };
 }
 
 function tapeTexture(text: string): THREE.CanvasTexture {

@@ -46,7 +46,6 @@ import { buildInteriorColliders } from './interior/collision';
 import { gameState } from '../core/GameState';
 import { ShipPower, powerStageFor } from './interior/power';
 import { buildThrottle } from './interior/throttle';
-import type { Throttle } from './interior/throttle';
 import { timed, timedAsync } from '../core/perfMarks';
 import { ENGINE } from '../content/tuning';
 import { motion } from '../motion';
@@ -73,7 +72,7 @@ const LOW_PART_SIZE = 0.04;
 const FOG_WATCH = 0.045;
 const FOG_SHIP = 0.02;
 /** The zones with glass to the outside: the sky is drawn while one of them is. */
-const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons', 'staffRoom', 'medBay'];
+const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons', 'staffRoom', 'medBay', 'thrushSpine', 'thrushBridge', 'anchorage'];
 const TURN = Math.PI * 2;
 const _look = new THREE.Vector3();
 const _eye = new THREE.Vector3();
@@ -135,8 +134,6 @@ export class ShipInteriorScene implements GameScene {
   readonly grade: GradeProfile = { ...GRADES.interior };
   /** The ShipPower.blackout that `grade` was last worked out for. */
   private gradedFor = 0;
-  /** The drive throttle and its pod lamps: set dressing at the helm. */
-  throttle!: Throttle;
   /** The desk nav chart texture. */
   deskChart: THREE.CanvasTexture | null = null;
   /** The centre console screen's live layer: the lighting fault it shows until Relink is solved. */
@@ -154,7 +151,7 @@ export class ShipInteriorScene implements GameScene {
   private readonly cabin = new THREE.Group();
   /**
    * The stars beyond the ship's glass; drawn only while a room with a window is. It moves with the
-   * camera, so what the director hangs in it (Kethra) keeps its place among them.
+   * camera, so what the director hangs in it keeps its place among them.
    */
   readonly sky: SpaceSky = buildSpaceSky({ seed: 0x2b3 });
   /**
@@ -235,7 +232,7 @@ export class ShipInteriorScene implements GameScene {
           this.deskChart = ctx.deskChart;
           this.navScreen = ctx.navScreen;
           this.consoleTarget = ctx.consoleTarget;
-          this.throttle = buildThrottle(ctx);
+          buildThrottle(ctx);
         },
       ],
       ['ship:suspendedDisplay', () => buildSuspendedDisplay(ctx)],
@@ -302,7 +299,7 @@ export class ShipInteriorScene implements GameScene {
       if (z.detail) this.scene.add(z.detail);
     }
     for (const id of LOCKED_IDS) this.scene.add(this.ship.doorGroups[id]);
-    this.scene.add(this.ship.autos.mesh);
+    this.scene.add(this.ship.autos.mesh, ...this.ship.story.loose);
     this.ship.autos.onMove = (_door, opening) => ShipSounds.doorSlide(opening);
     this.floorMeshes.push(...this.ship.floors);
     this.sky.group.visible = false;
@@ -370,7 +367,7 @@ export class ShipInteriorScene implements GameScene {
   }
 
   /**
-   * What hangs in the sky to one side of the ship (Kethra: approach/outlook.ts), drawn only while a zone with glass is
+   * What hangs in the sky to one side of the ship (outside/outlook.ts), drawn only while a zone with glass is
    * in sight that way: its bearing, as the player's yaw is measured, and how far it reaches to either side (radians).
    */
   hung: { readonly object: THREE.Object3D; readonly bearing: number; readonly reach: number } | null = null;
@@ -426,6 +423,11 @@ export class ShipInteriorScene implements GameScene {
       // A room's small parts, only from near enough to make them out.
       if (detail) detail.visible = group.visible && (all || Math.hypot(Math.max(zone.x0 - p.x, 0, p.x - zone.x1), Math.max(zone.z0 - p.z, 0, p.z - zone.z1)) <= lod!.within);
     }
+    // Two things too far off to make out from most of the rooms their own can be seen from.
+    const { here } = this.sight;
+    this.ship.turret.near(all || here === 'turret' || here === 'portPassage' || here === 'foreCorridor');
+    this.ship.table.near(all || here !== 'watch');
+    this.ship.story.near(all || here === 'electrical');
     for (const id of LOCKED_IDS) {
       const { low, high } = doors[id].portal;
       this.ship.doorGroups[id].visible = all || seen.has(low!) || seen.has(high!);

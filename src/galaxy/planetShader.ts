@@ -157,7 +157,7 @@ export function buildPlanetInstance(
   position: THREE.Vector3,
   sunPosition: THREE.Vector3,
   camera: THREE.Camera,
-  /** A world with no files of its own (galaxy/outroSystem.ts paints them): its maps, given outright. */
+  /** A world with no files of its own (src/archive/galaxy/outroSystem.ts paints them): its maps, given outright. */
   maps?: { day: THREE.Texture; night: THREE.Texture; ring?: THREE.Texture },
   /** What its ground's colours are multiplied by: white leaves them as they are. */
   tint: THREE.ColorRepresentation = 0xffffff,

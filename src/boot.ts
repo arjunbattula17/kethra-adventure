@@ -7,7 +7,6 @@ import { CharacterPanel } from './rpg/CharacterPanel';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { gameState } from './core/GameState';
 import { bus } from './core/EventBus';
-import { installEndingShortcuts } from './debug/endings';
 import { SoundButton } from './ui/SoundButton';
 import { Music } from './audio/Music';
 import { SaveSystem } from './core/SaveSystem';
@@ -21,7 +20,7 @@ import { motion } from './motion';
 import { activeMiniGame, solve } from './debug/hooks';
 import { ControlsPanel } from './ui/ControlsPanel';
 import { InputManager } from './core/InputManager';
-import { BEAT_ORDER, CHECKPOINTS, LEVEL_STARTS, reached } from './ship/wake/beats';
+import { BEAT_ORDER, CHECKPOINTS, LEVELS_ALL, LEVEL_STARTS, levelOf, reached } from './ship/wake/beats';
 import type { Beat } from './ship/wake/beats';
 import { mark, timed } from './core/perfMarks';
 import { THEME_STATS } from './content/tuning';
@@ -69,6 +68,12 @@ function reachBeat(beat: Beat): void {
     gameState.setFlag(c.flag);
     if (c.award && THEME_STATS) gameState.addAttributeXp(c.award, 1);
   }
+  // The levels before it, with the skill point each was worth.
+  for (const n of LEVELS_ALL) {
+    if (n >= levelOf(beat)) continue;
+    gameState.setFlag(`level_${n}`);
+    gameState.grantPoint();
+  }
 }
 
 /**
@@ -79,8 +84,7 @@ function enterLevel(level: Level): Beat {
   const beat = LEVEL_STARTS[level];
   SaveSystem.clear();
   reachBeat(beat);
-  // Level 1 starts before the first checkpoint: there is nothing to save yet.
-  if (beat !== 'wake') SaveSystem.save();
+  SaveSystem.save();
   return beat;
 }
 
@@ -112,20 +116,17 @@ export function startGame(): void {
 
   // The test and capture tools boot with these flags and skip the title screen; so does New Game
   // from the title itself, which reboots with ?newGame=1 when a save is loaded.
-  const bootFlags = ['newGame', 'beat', 'level', 'ending'].some((k) => params.has(k));
+  const bootFlags = ['newGame', 'beat', 'level'].some((k) => params.has(k));
   // load() returns false on unreadable JSON. It used to be called for its side effect and the success
   // toast shown regardless, so a corrupt save told the player their journey had been restored and
   // then dropped them into a fresh game. The toast now waits for the player to press Continue.
   let savedJourney: 'none' | 'loaded' | 'unreadable' = 'none';
   // ?beat=<name> starts a fresh game aboard at that beat (src/ship/wake/beats.ts), with the state a
   // save would hold there: for the tools in tools/, which test one beat without playing up to it.
-  // ?level=1 to 3 starts a fresh game at that level's first beat, saved as its checkpoint: what the
+  // ?level=1 to 7 starts a fresh game at that level's first beat, saved as its checkpoint: what the
   // title's level select does when a save is loaded, and a shortcut for the tools.
-  // ?ending=1 to 4 goes straight to that ending (the same as the key shortcut in debug/endings.ts),
-  // from a fresh game at the pilot room.
-  const levelParam = ([1, 2, 3] as const).find((n) => String(n) === params.get('level')) ?? null;
-  const endingParam = (['rough', 'smooth', 'noHints', 'stranded'] as const)[Number(params.get('ending')) - 1] ?? null;
-  const beatParam = endingParam ? 'pilot' : params.get('beat');
+  const levelParam = LEVELS_ALL.find((n) => String(n) === params.get('level')) ?? null;
+  const beatParam = params.get('beat');
   const startBeat = levelParam ? LEVEL_STARTS[levelParam] : (BEAT_ORDER.find((b) => b === beatParam) ?? null);
   if (params.get('newGame') || startBeat) {
     if (levelParam) enterLevel(levelParam);
@@ -137,7 +138,6 @@ export function startGame(): void {
     params.delete('newGame');
     params.delete('beat');
     params.delete('level');
-    params.delete('ending');
     history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : '') + location.hash);
   } else if (SaveSystem.hasSave()) {
     savedJourney = SaveSystem.load() ? 'loaded' : 'unreadable';
@@ -198,7 +198,6 @@ export function startGame(): void {
     });
     // A read-only probe for the test tools (tools/*.mjs). The interactive harness only loads with ?debug.
     (window as any).__DEBUG__ = { engine, flow, gameState, bus, audio: AudioSystem, music: Music, motion, miniGame: activeMiniGame };
-    installEndingShortcuts(flow);
     if (params.has('debug')) void import('./debug/DebugHarness').then(({ startDebugHarness }) => startDebugHarness(engine, flow));
     // The performance readout for any machine (debug/PerfOverlay.ts): the backquote key toggles it,
     // ?fps opens it at load. Loaded on first use; closed, it costs nothing.
@@ -213,9 +212,7 @@ export function startGame(): void {
   if (bootFlags) {
     ensureEngine();
     if (savedJourney === 'loaded') UIManager.toast(t('toast.continue'));
-    void flow.start(startBeat).then(() => {
-      if (endingParam) flow.jumpToEnding(endingParam);
-    });
+    void flow.start(startBeat);
   } else {
     document.body.classList.add('title-open');
     TitleScreen.show({

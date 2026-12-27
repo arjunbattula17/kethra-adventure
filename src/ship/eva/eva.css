@@ -1,0 +1,23 @@
+/* The spacewalk's display (src/ship/eva/Crossing.ts): a visor's edge, how far there is to go, the suit. */
+/* `--mid`: the middle of the window, or as near it as the objective and the controls panel at the left let it be. */
+.eva-hud { --mid: max(50%, calc(572px + var(--safe-x))); position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 260ms linear; z-index: 4; }
+.eva-hud.visible { opacity: 1; }
+.eva-visor { position: absolute; inset: 0; background: radial-gradient(118% 104% at 50% 47%, transparent 61%, rgba(4, 8, 12, 0.55) 74%, rgba(2, 4, 7, 0.94) 88%); }
+.eva-hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(80% 76% at 50% 50%, transparent 46%, rgba(214, 52, 38, 0.5)); }
+.eva-top { top: 22px; left: var(--mid); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 8px; width: 276px; padding: 7px 18px 11px; }
+.eva-top .num { min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: calc(30px * var(--text-scale)); line-height: 1; color: var(--ink-bright); }
+.eva-to { font-family: var(--font-display); font-weight: 600; font-size: calc(17px * var(--text-scale)); color: var(--ink); }
+.eva-top .eva-bar { flex: 0 0 240px; margin-top: 6px; }
+.eva-bar { height: 5px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
+.eva-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.eva-suit { left: 24px; bottom: 24px; width: 190px; padding: 8px 14px 12px; }
+.eva-suit .eyebrow { margin: 0 0 5px; }
+.eva-suit .eva-bar { height: 8px; }
+.eva-suit i { background: var(--success); transition: transform 220ms var(--ease-decelerate); }
+.eva-hud.thin .eva-suit i { background: var(--warn); }
+.eva-how { position: absolute; top: 104px; left: var(--mid); transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; padding: 8px 20px 10px; border-radius: var(--r-panel); background: rgba(6, 9, 13, 0.72); text-align: center; font-family: var(--font-display); transition: opacity 500ms linear; }
+.eva-how b { font-weight: 700; font-size: calc(21px * var(--text-scale)); color: var(--ink-bright); }
+.eva-how span { font-size: calc(15px * var(--text-scale)); color: var(--ink-dim); }
+.eva-how.gone { opacity: 0; }
+/* There is no ship round the player to have a map of, nor a rank to look at. */
+body:has(.eva-hud) :is(#minimap, #status-bar, #crosshair, .look-prompt-inner) { visibility: hidden; }

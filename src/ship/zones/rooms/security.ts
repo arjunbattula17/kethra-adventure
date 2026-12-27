@@ -280,7 +280,7 @@ function paintRoster(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.textAlign = 'left';
   g.fillText(t('sec.roster.title'), 12, h * 0.085);
   const top = h * 0.2;
-  const rows = 3;
+  const rows = 4;
   const cols = 7;
   const left = w * 0.31;
   const cw = (w - left - 8) / cols;
@@ -291,8 +291,8 @@ function paintRoster(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.font = `700 ${Math.round(rh * 0.26)}px Rajdhani, sans-serif`;
   g.textAlign = 'center';
   for (let c = 0; c < cols; c++) g.fillText(String(17 + c), left + cw * (c + 0.5), top + rh * 0.28);
-  const inks = ['#1f4f9a', '#a3322a', '#1d6b46'];
-  (['bridge.crew.carrow', 'bridge.crew.mbeki', 'bridge.crew.lead'] as const).forEach((key, i) => {
+  const inks = ['#1f4f9a', '#a3322a', '#6a3f8a', '#1d6b46'];
+  (['bridge.crew.carrow', 'bridge.crew.mbeki', 'bridge.crew.quill', 'bridge.crew.lead'] as const).forEach((key, i) => {
     const y = top + rh * (0.6 + i);
     g.fillStyle = '#26303a';
     g.textAlign = 'left';

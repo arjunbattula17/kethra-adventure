@@ -9,6 +9,7 @@ import { WAKE } from '../content/tuning';
 import { AudioSystem } from '../audio/AudioSystem';
 import { motion, DUR, EXIT_FACTOR } from '../motion';
 import { playKineticTitle } from './KineticTitle';
+import './story.css';
 
 /** Seconds of no change before a HUD frame dims to 35% opacity. */
 const HUD_QUIET_AFTER = 6;
@@ -161,7 +162,7 @@ class UIManagerImpl {
 
   /**
    * The key strip (bottom right): the character's rank with an XP bar (never called a level on
-   * screen: a level is one of the ship's three, ui/LevelCard.ts), then the three keys a player needs
+   * screen: a level is one of the story's seven, ui/LevelCard.ts), then the three keys a player needs
    * mid-game. The XP figure counts up to its new value instead of jumping (STYLE_BIBLE.md, Motion).
    */
   refreshStatusBar(): void {
@@ -224,6 +225,8 @@ class UIManagerImpl {
     if (!target || (target.textContent === text && (noteEl?.textContent ?? '') === note)) return;
     target.textContent = text;
     if (noteEl) noteEl.textContent = note;
+    // Between one and the next there is nothing to say.
+    this.objectiveTracker.style.visibility = text ? '' : 'hidden';
     this.wake(this.objectiveTracker, 'objective');
     // A changed objective gets a brief amber edge so the eye finds it, then settles.
     this.objectiveTracker.classList.remove('updated');
@@ -392,10 +395,21 @@ class UIManagerImpl {
     this.crosshair.classList.toggle('hidden', !v);
   }
 
-  showCaption(text: string, duration = 3200): void {
+  /** A caption is on screen. */
+  get captionUp(): boolean {
+    return this.captionEl.classList.contains('visible');
+  }
+
+  /** `who`: the speaker, whose name stands in front of the line in their own colour (ui/say.ts). */
+  showCaption(text: string, duration = 3200, who?: { name: string; id: string }): void {
     this.captionEl.innerHTML = '';
     const span = el('span');
-    span.textContent = text;
+    if (who) {
+      const name = el('b', `who-${who.id}`);
+      name.textContent = `${who.name}:`;
+      span.append(name, ' ');
+    }
+    span.append(text);
     this.captionEl.appendChild(span);
     this.captionEl.classList.add('visible');
     this.captionTimer?.cancel();

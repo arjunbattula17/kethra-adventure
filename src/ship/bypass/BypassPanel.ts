@@ -1,7 +1,7 @@
 import './bypass.css';
 import { PanelManager } from '../../ui/PanelManager';
 import { ControlsPanel } from '../../ui/ControlsPanel';
-import { orionSays } from '../../ui/orion';
+import { orionSays } from '../../ui/say';
 import { coachSeen, coachShowing, replayButton, showCoach } from '../../ui/CoachMark';
 import type { CoachStep, CoachTour } from '../../ui/CoachMark';
 import { t } from '../../content/strings';

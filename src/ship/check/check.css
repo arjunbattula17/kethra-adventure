@@ -1,0 +1,24 @@
+/* The short check a repair ends in (src/ship/check/Check.ts). */
+.check-card {
+  left: 50%;
+  bottom: max(15vh, calc(60px + 40px * var(--text-scale)));
+  transform: translate(-50%, 8px);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 18px 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms linear, transform 140ms var(--ease-decelerate);
+  z-index: 23;
+}
+.check-card.visible { opacity: 1; transform: translate(-50%, 0); }
+.check-keys canvas { margin: -34px 0; }
+.check-how { font-family: var(--font-display); font-weight: 600; font-size: calc(17px * var(--text-scale)); color: var(--ink); }
+.check-card.won { border-color: var(--success); }
+.check-card.won .check-how { color: var(--success); }
+/* The prompt that began it is not a prompt any more. */
+body.checking :is(#interact-prompt, #crosshair, .look-prompt-inner) { visibility: hidden; }
+/* Whoever is talking is read under it: over it are the run's own readings. The strip in the corner makes room for them. */
+body.checking #cinematic-caption { bottom: 0; padding-bottom: 14px; }
+body.checking #status-bar { opacity: 0; }

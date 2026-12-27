@@ -571,7 +571,7 @@ function paintRota(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.stroke();
 }
 
-/** Three framed portraits, as shapes against the light: nobody's face, and everybody's shoulders. */
+/** Four framed portraits, as shapes against the light: nobody's face, and everybody's shoulders. */
 function paintCrew(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.fillStyle = '#6e5638';
   g.fillRect(0, 0, w, h);
@@ -585,30 +585,30 @@ function paintCrew(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(t('staff.photo.title'), w / 2, h * 0.085);
-  const names: StringKey[] = ['staff.photo.carrow', 'staff.photo.mbeki', 'staff.photo.lead'];
+  const names: StringKey[] = ['staff.photo.carrow', 'staff.photo.mbeki', 'staff.photo.quill', 'staff.photo.lead'];
   names.forEach((key, i) => {
-    const pw = w * 0.27;
-    const ph = h * 0.64;
-    const x = w * (0.045 + i * 0.32);
+    const pw = w * 0.212;
+    const ph = h * 0.6;
+    const x = w * (0.03 + i * 0.243);
     const y = h * (0.17 + (i === 1 ? 0.012 : 0));
     g.save();
     g.translate(x + pw / 2, y + ph / 2);
-    g.rotate([-0.02, 0.014, -0.008][i]);
+    g.rotate([-0.02, 0.014, 0.004, -0.012][i]);
     g.fillStyle = 'rgba(0,0,0,0.35)';
     g.fillRect(-pw / 2 + 3, -ph / 2 + 4, pw, ph);
     // Not white: this close under the picture lamp, white paper glares.
     g.fillStyle = '#b3ab9a';
     g.fillRect(-pw / 2, -ph / 2, pw, ph);
     const sky = g.createLinearGradient(0, -ph / 2, 0, ph / 2);
-    sky.addColorStop(0, ['#e0b878', '#8fb4c8', '#c79aa0'][i]);
-    sky.addColorStop(1, ['#a8713f', '#4c7790', '#7a5468'][i]);
+    sky.addColorStop(0, ['#e0b878', '#8fb4c8', '#8ec4b8', '#c79aa0'][i]);
+    sky.addColorStop(1, ['#a8713f', '#4c7790', '#3f7a72', '#7a5468'][i]);
     g.fillStyle = sky;
     const m = 6;
     g.fillRect(-pw / 2 + m, -ph / 2 + m, pw - m * 2, ph * 0.8 - m);
     g.beginPath();
     g.rect(-pw / 2 + m, -ph / 2 + m, pw - m * 2, ph * 0.8 - m);
     g.clip();
-    g.fillStyle = ['#2c1f17', '#16242c', '#271a22'][i];
+    g.fillStyle = ['#2c1f17', '#16242c', '#132320', '#271a22'][i];
     const cy = -ph * 0.09;
     const head = pw * 0.17;
     // Shoulders, neck, head; then what tells each from the others.
@@ -620,23 +620,33 @@ function paintCrew(g: CanvasRenderingContext2D, w: number, h: number): void {
     g.ellipse(0, cy, head, head * 1.22, 0, 0, Math.PI * 2);
     g.fill();
     if (i === 0) {
-      // A cap, and ear defenders round the neck.
-      g.fillRect(-head * 1.05, cy - head * 1.25, head * 2.1, head * 0.72);
-      g.fillRect(-head * 1.05, cy - head * 0.66, head * 2.75, head * 0.2);
+      // Hair in a bun, and goggles pushed up.
       g.beginPath();
-      g.arc(-head * 1.1, cy + head * 1.7, head * 0.42, 0, Math.PI * 2);
-      g.arc(head * 1.1, cy + head * 1.7, head * 0.42, 0, Math.PI * 2);
+      g.ellipse(head * 0.2, cy - head * 1.5, head * 0.5, head * 0.46, 0, 0, Math.PI * 2);
       g.fill();
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.arc(side * head * 0.46, cy - head * 0.86, head * 0.4, 0, Math.PI * 2);
+        g.fill();
+      }
     } else if (i === 1) {
-      // Hair tied up high, a collar turned up.
+      // A beard, and a collar turned up.
       g.beginPath();
-      g.ellipse(0, cy - head * 1.45, head * 0.62, head * 0.56, 0, 0, Math.PI * 2);
+      g.ellipse(0, cy + head * 0.62, head * 0.98, head * 0.92, 0, 0, Math.PI * 2);
       g.fill();
       g.beginPath();
-      g.moveTo(-pw * 0.2, ph * 0.18);
-      g.lineTo(-pw * 0.06, ph * 0.04);
-      g.lineTo(pw * 0.06, ph * 0.04);
-      g.lineTo(pw * 0.2, ph * 0.18);
+      g.moveTo(-pw * 0.24, ph * 0.18);
+      g.lineTo(-pw * 0.08, ph * 0.05);
+      g.lineTo(pw * 0.08, ph * 0.05);
+      g.lineTo(pw * 0.24, ph * 0.18);
+      g.fill();
+    } else if (i === 2) {
+      // Hair cut square at the jaw.
+      g.beginPath();
+      g.moveTo(-head * 1.3, cy + head * 1.15);
+      g.quadraticCurveTo(-head * 1.55, cy - head * 1.5, 0, cy - head * 1.42);
+      g.quadraticCurveTo(head * 1.55, cy - head * 1.5, head * 1.3, cy + head * 1.15);
+      g.closePath();
       g.fill();
     } else {
       // A hood, down over the brow: whoever was holding the camera got the light wrong.
@@ -646,7 +656,7 @@ function paintCrew(g: CanvasRenderingContext2D, w: number, h: number): void {
     }
     g.restore();
     g.fillStyle = '#d3cab3';
-    g.font = `700 ${Math.round(h * 0.07)}px Rajdhani, sans-serif`;
+    g.font = `700 ${Math.round(h * 0.062)}px Rajdhani, sans-serif`;
     g.textAlign = 'center';
     g.fillText(t(key), x + pw / 2, h * 0.92);
     g.fillStyle = '#c9402f';

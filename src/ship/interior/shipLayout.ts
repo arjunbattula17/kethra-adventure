@@ -18,7 +18,7 @@
  *   +-------+      |  BRIDGE   |
  *   | COMMS A======+----L----A-+
  *   +-------+----L---+   |fore| DEFLECTORS
- *           | FLIGHT |   |spine--+  +---------+
+ *           | TURRET |   |spine--+  +---------+
  *   +-------+----L---+   |          |  WATCH  |
  *   | LIFE  A==port====+-+------+---+   ROOM  |
  *   |SUPPORT|          |        |pass+-------+
@@ -36,8 +36,12 @@
  *             +--=  CORE    =--+
  *                +----------+
  *
- * L is a locked door, A one that opens by itself once the ship has power, = a plain doorway. The
- * eight rooms behind the A's (DECISIONS D-58) are off the way to the helm: nothing needs them.
+ * L is a locked door, A one that opens by itself once the ship has power, = a plain doorway.
+ *
+ * Two other places are built the same way, a long way off to starboard where nothing of the Wren can see
+ * them (DECISIONS D-64): what is left of the freighter Thrush, and the docking hall of Vessek Anchorage. The
+ * player gets to either through a scene of its own, never on foot. WREN_IDS leaves them out: the ship's
+ * map, its plans, its status board and the Lantern's way-finding are the Wren's alone.
  *
  * Plain data with no imports, so the tools load it straight into Node.
  */
@@ -66,7 +70,12 @@ export type ZoneId =
   | 'survey'
   | 'lifeSupport'
   | 'comms'
-  | 'deflectors';
+  | 'deflectors'
+  | 'thrushSpine'
+  | 'thrushBerths'
+  | 'thrushBridge'
+  | 'anchorageLock'
+  | 'anchorage';
 
 export interface Zone {
   id: ZoneId;
@@ -92,7 +101,6 @@ export const AFT_WALL = { face: 7.565, upper: 7.914, back: 8.77, step: 3.02 } as
 
 const HALL_H = 4;
 
-/** `turret` is the Flight Bay: its id is from when it had a turret (until D-59), and saves and the tools hold it. */
 export const ZONES: Record<ZoneId, Zone> = {
   watch: { id: 'watch', kind: 'room', name: 'room.watch', x0: CABIN.x0, x1: CABIN.x1, z0: CABIN.z0, z1: CABIN.z1, height: CABIN.height },
   watchPass: { id: 'watchPass', kind: 'hall', name: 'room.hall', x0: -5.2, x1: -1.2, z0: AFT_WALL.back, z1: 12, height: HALL_H },
@@ -118,16 +126,26 @@ export const ZONES: Record<ZoneId, Zone> = {
   lifeSupport: { id: 'lifeSupport', kind: 'room', name: 'room.lifeSupport', x0: -45.2, x1: -33.2, z0: 12, z1: 20, height: 6 },
   comms: { id: 'comms', kind: 'room', name: 'room.comms', x0: -41.2, x1: -33.2, z0: -4, z1: 4, height: 5 },
   deflectors: { id: 'deflectors', kind: 'room', name: 'room.deflectors', x0: -13.2, x1: -6.8, z0: 4, z1: 12, height: 6 },
+  // The Thrush, bow to -Z: in at the hatch in its spine, through the berths, to its bridge.
+  thrushSpine: { id: 'thrushSpine', kind: 'hall', name: 'room.thrushSpine', x0: 82, x1: 86, z0: 20, z1: 28, height: HALL_H },
+  thrushBerths: { id: 'thrushBerths', kind: 'room', name: 'room.thrushBerths', x0: 78, x1: 90, z0: 12, z1: 20, height: HALL_H },
+  thrushBridge: { id: 'thrushBridge', kind: 'room', name: 'room.thrushBridge', x0: 78, x1: 90, z0: 4, z1: 12, height: HALL_H },
+  // Vessek Anchorage: the lock the Wren is moored at, and the hall it opens into.
+  anchorageLock: { id: 'anchorageLock', kind: 'hall', name: 'room.hall', x0: 120, x1: 124, z0: 20, z1: 28, height: HALL_H },
+  anchorage: { id: 'anchorage', kind: 'room', name: 'room.anchorage', x0: 110, x1: 134, z0: 0, z1: 20, height: 8 },
 };
 
 export const ZONE_IDS = Object.keys(ZONES) as ZoneId[];
+/** The places that are not the Wren's. */
+export const AWAY_IDS: readonly ZoneId[] = ['thrushSpine', 'thrushBerths', 'thrushBridge', 'anchorageLock', 'anchorage'];
+export const WREN_IDS = ZONE_IDS.filter((id) => !AWAY_IDS.includes(id));
 
-/** The whole ship's extent in plan. */
+/** The whole ship's extent in plan: the Wren's. */
 export const EXTENT = {
-  x0: Math.min(...ZONE_IDS.map((id) => ZONES[id].x0)),
-  x1: Math.max(...ZONE_IDS.map((id) => ZONES[id].x1)),
-  z0: Math.min(...ZONE_IDS.map((id) => ZONES[id].z0)),
-  z1: Math.max(...ZONE_IDS.map((id) => ZONES[id].z1)),
+  x0: Math.min(...WREN_IDS.map((id) => ZONES[id].x0)),
+  x1: Math.max(...WREN_IDS.map((id) => ZONES[id].x1)),
+  z0: Math.min(...WREN_IDS.map((id) => ZONES[id].z0)),
+  z1: Math.max(...WREN_IDS.map((id) => ZONES[id].z1)),
 };
 
 /** The ship's centreline: the spine's middle, which the bridge, the hold and the drive core sit on. */
@@ -144,7 +162,7 @@ export type PortalKind = 'open' | 'wide' | 'locked' | 'auto';
 
 /** The doors that open by themselves, each called after the room behind it. */
 export type AutoId = 'comms' | 'deflectors' | 'lifeSupport' | 'staffRoom' | 'survey' | 'crewQuarters' | 'medBay' | 'security';
-/** The three that open to Bypass. The Flight Bay's two doors share one lock circuit. */
+/** The three that open to Bypass. The Turret Bay's two doors share one lock circuit. */
 export type LockedId = 'turretFore' | 'turretPort' | 'bridge';
 
 export interface Portal {
@@ -204,6 +222,9 @@ export const PORTALS: Portal[] = [
   auto('crewQuarters', 'x', -25.2, 30.2, 'crewQuarters', 'commons'),
   auto('medBay', 'x', -17.2, 44, 'medBay', 'aftSpine'),
   auto('security', 'x', -13.2, 44, 'aftSpine', 'security'),
+  open('thrushAft', 'z', 20, 84, 'thrushBerths', 'thrushSpine', 2.4, 2.6),
+  open('thrushFore', 'z', 12, 84, 'thrushBridge', 'thrushBerths', 2.4, 2.6),
+  open('anchorageLock', 'z', 20, 122, 'anchorage', 'anchorageLock'),
 ];
 
 export const AUTO_IDS: AutoId[] = ['comms', 'deflectors', 'lifeSupport', 'staffRoom', 'survey', 'crewQuarters', 'medBay', 'security'];
@@ -276,13 +297,13 @@ export interface Seat {
   stand: { x: number; z: number };
 }
 
-/** The flight seat looks out to port through the Flight Bay's dome; the helm looks over the bow. */
+/** The gunner's seat looks out to port through the Turret Bay's dome; the helm looks over the bow. */
 export const SEATS: { turret: Seat; helm: Seat } = {
   turret: { x: -32.63, z: 8, yaw: Math.PI / 2, eyeY: 1.32, stand: { x: -31.1, z: 8 } },
   helm: { x: CENTRELINE_X, z: -10.13, yaw: 0, eyeY: 1.26, stand: { x: CENTRELINE_X, z: -8.7 } },
 };
 
-/** The Flight Bay's dome, in plan, as the old gunner room's bay was: where it leaves the port wall
+/** The Turret Bay's dome, in plan: where it leaves the port wall
  * and how far out its flat centre pane stands. */
 export const DOME = { halfMouth: 2.8, halfCentre: 1.5, depth: 0.98, sill: 0.45, top: 4.4 } as const;
 
@@ -292,8 +313,8 @@ export const BOW = { cut: 4, sill: 1.0, top: 3.3 } as const;
 /** Relink's terminal: a wall panel on Electrical's port wall, facing the doorway. */
 export const RELINK_TERMINAL = { x: ZONES.electrical.x0, z: 22, y: 1.6, approachX: ZONES.electrical.x0 + 2.2 } as const;
 
-/** The Med Bay's three cold-sleep capsules, side by side along its port wall: where each one's middle is. The first is the player's own. */
-export const CAPSULES = { x: -29.05, z: [47.1, 44, 40.9] } as const;
+/** The Med Bay's four cryo pods, side by side along its port wall: where each one's middle is. The player's own, then Quill's, Carrow's and Mbeki's. */
+export const CAPSULES = { x: -29.05, z: [48.05, 45.35, 42.65, 39.95] } as const;
 /** The Security desk: the middle of its curve, which its sitter is near, and how far out the desk's far edge is. */
 export const SECURITY_DESK = { x: -5.7, z: 44, radius: 2.15 } as const;
 /** The Staff Room's sofa, looking out of its window. */
@@ -334,3 +355,39 @@ export const STATUS_COLUMN = { x: -13.2, z: 24, radius: 1.1 } as const;
  * own: 0 faces +Z, -PI/2 faces -X). `x` is the middle of its footprint, 0.45 m out from the wall.
  */
 export const ARCADE = { x: ZONES.commons.x1 - 0.1 - 0.45, z: 28.2, yaw: -Math.PI / 2 } as const;
+
+/** The crew's round table in the Commons, and its four chairs: whose each is, by where it is round the table (0 toward +X, a quarter turn toward +Z). */
+export const ROUND_TABLE = { x: -9.0, z: 28.6, radius: 0.78, seat: 1.02 } as const;
+export const TABLE_SEATS = { player: 2.62, mbeki: 5.5, quill: 4.05, carrow: 0.95 } as const;
+export type TableSeat = keyof typeof TABLE_SEATS;
+/** Where somebody at the table sits, and the way they face (0 looks down +Z, as the ship's furniture does). */
+export function tableSeat(who: TableSeat): { x: number; z: number; yaw: number } {
+  const a = TABLE_SEATS[who];
+  const { x, z, seat } = ROUND_TABLE;
+  return { x: x + Math.cos(a) * seat, z: z + Math.sin(a) * seat, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) };
+}
+/** The big screen on the Commons' starboard wall, between the staff and survey doors: its middle along the wall and up it, and its size. */
+export const WALL_SCREEN = { z: 21.5, y: 2.55, w: 3.7, h: 1.72 } as const;
+/** The mug on the galley's serving counter that is the player's, and where they stand to take it; where it ends up on the deck; and where somebody stands at the coffee machine behind. */
+export const COFFEE = { x: -4.62, y: 1.0, z: 33.02, stand: { x: -4.62, z: 32.1 }, spill: { x: -5.35, z: 31.6 }, machine: { x: -2.62, z: 34.5 } } as const;
+/** Life Support's coolant manifold, on its starboard wall beside the door. */
+export const MANIFOLD = { x: ZONES.lifeSupport.x1, y: 1.62, z: 15.95, stand: { x: -34.5, z: 15.95 } } as const;
+/** The suit locker on the Bridge's aft wall. */
+export const SUIT_LOCKER = { x: -19.6, z: -0.36, stand: { x: -19.0, z: -1.35 } } as const;
+/** The drive lever, on the helm's starboard side, and where somebody stands to pull it. */
+export const DRIVE_LEVER = { x: -13.55, z: -10.12, stand: { x: -13.75, z: -9.2 } } as const;
+/** Carrow's workbench in Electrical, where the breaker is being mended, and where she stands at it. */
+export const WORKBENCH = { x: -29.3, y: 0.9, z: 24.75, stand: { x: -29.3, z: 23.7 }, hers: { x: -28.75, z: 25.62 } } as const;
+/**
+ * What breaks in the run (ship/story/run.ts), and where somebody stands to mend it: a torn seal on the hold's
+ * loading door, the vents and then the breakers in Electrical, a coolant main in the Drive Core, and a fuse
+ * box in each of two passages.
+ */
+export const RUN_SPOTS = {
+  breach: { zone: 'cargo', x: -7.5, y: 1.4, z: 61.75, stand: { x: -8.25, z: 61.7 } },
+  vents: { zone: 'electrical', x: -25.32, y: 1.4, z: 19.25, stand: { x: -26.3, z: 19.3 } },
+  breakers: { zone: 'electrical', x: RELINK_TERMINAL.x + 0.6, y: 1.5, z: RELINK_TERMINAL.z, stand: { x: RELINK_TERMINAL.approachX, z: RELINK_TERMINAL.z } },
+  coolant: { zone: 'driveCore', x: -22.85, y: 1.35, z: 71.4, stand: { x: -21.75, z: 71.3 } },
+  dark: { zone: 'portPassage', x: -30.55, y: 1.5, z: 15.86, stand: { x: -30.5, z: 14.85 } },
+} as const;
+export type RunSpot = keyof typeof RUN_SPOTS;

@@ -6,28 +6,18 @@ import { SaveSystem } from './SaveSystem';
 import { mark, timedAsync } from './perfMarks';
 import { BackgroundPrep } from './BackgroundPrep';
 import { inSteps, PACE } from './prepare';
-import { beatFromSave, LEVEL_STARTS, levelOf } from '../ship/wake/beats';
+import { beatFromSave, LEVEL_STARTS, levelOf, reached } from '../ship/wake/beats';
 import type { Beat } from '../ship/wake/beats';
 import { WakeDirector } from '../ship/wake/WakeDirector';
-import { Orion } from '../ship/orion/Orion';
-import type { WakeOutroScene } from '../ship/WakeOutroScene';
-import type { ApproachScene } from '../ship/approach/ApproachScene';
+import type { AwayShot } from '../ship/wake/WakeDirector';
+import { Lantern } from '../ship/lantern/Lantern';
+import type { OutsideScene } from '../ship/outside/OutsideScene';
 // Its styles come with the page's own, though its code comes later: a style sheet that fails to load on the way
-// is not asked for again, and the flight would have a display nobody could read.
-import '../ship/approach/approach.css';
+// is not asked for again, and the crossing would have a display nobody could read.
+import '../ship/eva/eva.css';
 import { EndCard } from '../ui/EndCard';
 import { bus } from './EventBus';
-import { IdleWatch } from './IdleWatch';
-import { ENDINGS } from '../content/tuning';
-import { t } from '../content/strings';
-import type { StringKey } from '../content/strings';
-import { chooseEnding, performanceFor, shipStatus, smoothAllowance } from '../ship/wake/performance';
-import { AFT_CHECKS, aftChecked } from '../ship/wake/beats';
-import type { EndingId } from '../ship/wake/performance';
-import { coachShowing } from '../ui/CoachMark';
-import { PanelManager } from '../ui/PanelManager';
 import { PauseMenu } from '../ui/PauseMenu';
-import { GuideTrail } from '../ui/GuideTrail';
 import { LevelCard } from '../ui/LevelCard';
 import type { LevelCardEvent } from '../ui/LevelCard';
 import { ZoneBeds } from '../audio/zoneBeds';
@@ -35,7 +25,6 @@ import { EngineSounds } from '../audio/engineSound';
 import { LevelsReached } from './LevelsReached';
 
 const BOX_UP_MS = 500;
-const IDLE_LEAD_SECONDS = 60;
 
 /** A scene's preparation stages, each with its share of the loading bar and what the bar says. */
 const STAGES = {
@@ -57,26 +46,30 @@ function stagedProgress(building: string, from = 0.05, to = 0.97): (fraction: nu
   };
 }
 const shipLoadingProgress = stagedProgress('Waking the Wren');
-const flightLoadingProgress = stagedProgress('Warming the engines');
-const outroLoadingProgress = stagedProgress('Waking the Wren');
+const outsideLoadingProgress = stagedProgress('Starting the engines');
+
+/** Scenes outside that come on by a cut, not from under the black: the way in to each is over the screen already. */
+const CUT: ReadonlySet<AwayShot> = new Set(['adrift', 'graveyard', 'jump']);
+/** The beats from which the outside will be wanted soon, for a game that did not begin with the opening. */
+const outsideSoon = (beat: Beat): boolean => beat === 'coffee' || reached(beat, 'doorB');
 
 /**
- * Scene-level states of a playthrough (DECISIONS D-44): the cinematic after the title's black hole,
- * the Wren, the flight to Kethra, the pull-out to the whole ship, and the end card. Everything aboard
- * the Wren is one state; its beats (waking, the puzzles, the doors) are the ship's own, in ship/wake.
- * The flight (D-59) leaves from aboard and comes back there: the ship is put aside whole meanwhile.
- * One transition runs at a time, and only along EDGES, so a double click or a stale callback can't
- * start a second or out-of-place transition.
+ * Scene-level states of a playthrough (DECISIONS D-44, D-64): the opening after the title's black hole, the
+ * Wren, the outside, and the end card. Everything aboard the Wren is one state, and so are the wreck and the
+ * Anchorage, which are rooms of the same scene; its beats are the ship's own, in ship/wake and ship/story.
+ *
+ * Whatever is seen from outside is one scene too (ship/outside), made for the opening and then put aside
+ * whole, as the ship is while the outside is on the screen: neither is built twice. One transition runs at a
+ * time, and only along EDGES, so a double click or a stale callback can't start a second or out-of-place one.
  */
-export type FlowState = 'boot' | 'intro' | 'ship' | 'flight' | 'outro' | 'endcard';
+export type FlowState = 'boot' | 'opening' | 'ship' | 'away' | 'endcard';
 
 const EDGES: Record<FlowState, FlowState[]> = {
-  boot: ['intro', 'ship'],
-  intro: ['ship'],
-  // ship → ship is "Restart from checkpoint" in the pause menu, and so is flight → ship before Kethra.
-  ship: ['ship', 'flight', 'outro'],
-  flight: ['ship'],
-  outro: ['endcard'],
+  boot: ['opening', 'ship'],
+  opening: ['ship'],
+  // ship → ship is "Restart from checkpoint" in the pause menu, and so is away → ship from a crossing.
+  ship: ['ship', 'away', 'endcard'],
+  away: ['ship'],
   // The end card leaves by reloading the page onto the title.
   endcard: [],
 };
@@ -84,97 +77,47 @@ const EDGES: Record<FlowState, FlowState[]> = {
 export class GameFlow {
   private engine: Engine;
   private shipScene: ShipInteriorScene | null = null;
-  /** The Wren, preparing itself behind the intro cinematic; consumed at the handover. */
+  /** The Wren, preparing itself behind the opening; consumed at the handover. */
   private shipPrep: BackgroundPrep<ShipInteriorScene> | null = null;
   /** The opening ended (a held skip) while it was still being uncovered; start() goes aboard once that is done. */
-  private introEndedEarly = false;
+  private openingEndedEarly = false;
   /** Plays the beats aboard (ship/wake). Public so the tools in tools/ can read it through __DEBUG__. */
   director: WakeDirector | null = null;
   /** The levels' title cards and the ship's background sound: made and removed with the director. Public for the tools, like it. */
   levelCard: LevelCard | null = null;
   beds: ZoneBeds | null = null;
   engineSounds: EngineSounds | null = null;
-  /** ORION's walking frame (ship/orion): made and removed with the director, and public for the tools like it. */
-  orion: Orion | null = null;
 
   state: FlowState = 'boot';
   private busy = false;
 
-  /** The flight to Kethra, preparing itself while the player works on the lock of its door. */
-  private flightPrep: Promise<BackgroundPrep<ApproachScene>> | null = null;
-
-  /** The last shot, preparing itself while the player works on the Bridge's lock. */
-  private outroPrep: Promise<BackgroundPrep<WakeOutroScene>> | null = null;
-
-  /** The idle timer behind the secret ending. ?idle=10 in the address starts it at ten seconds. */
-  private readonly idle = new IdleWatch(new URLSearchParams(location.search).has('idle') ? ENDINGS.IDLE_SECONDS_SHORT : ENDINGS.IDLE_SECONDS, () => void this.strand());
+  /** The outside, once it is made: on the screen, or aside. Public for the tools. */
+  outside: OutsideScene | null = null;
+  /** The same, being made while the player is aboard. */
+  private outsidePrep: Promise<BackgroundPrep<OutsideScene>> | null = null;
 
   constructor(engine: Engine) {
     this.engine = engine;
-    let near = false;
-    this.idle.watch(() => {
-      const counts = this.idleCounts();
-      const was = near;
-      near = counts && this.idle.seconds - this.idle.elapsed < IDLE_LEAD_SECONDS;
-      if (near && !was) this.prepareOutro().catch(() => {});
-      return counts;
-    });
     bus.on('wake:beat', (beat: Beat) => {
       // The title's level select offers every level reached in any run (LevelsReached).
       LevelsReached.mark(levelOf(beat));
-      if (beat === 'flightSeat') this.prepareFlight().catch(() => {});
-      if (beat === 'pilot') this.prepareOutro().catch(() => {});
+      if (outsideSoon(beat)) this.prepareOutside().catch(() => {});
     });
-    // The flight is made ready while its door's lock is worked on, and the last shot while the Bridge's is:
-    // the panel is up and no frame of the game is drawn, so it costs none. The cut to either then has
-    // nothing to wait for, and the doors open and the seats are taken with nothing else going on.
+    // The Bridge's lock is worked on with its panel up, and no frame of the game drawn: whatever is made ready
+    // then costs none.
     bus.on('wake:box', (board: 'A' | 'B') => {
-      const prepare = () => (board === 'A' ? this.prepareFlight() : this.prepareOutro());
-      setTimeout(() => void prepare().catch(() => {}), BOX_UP_MS);
+      if (board === 'B') setTimeout(() => void this.prepareOutside().catch(() => {}), BOX_UP_MS);
     });
   }
 
-  private prepareFlight(): Promise<BackgroundPrep<ApproachScene>> {
-    this.flightPrep ??= import('../ship/approach/ApproachScene').then(({ ApproachScene }) => new BackgroundPrep(this.engine, new ApproachScene(), PACE.background));
-    // One that could not load is not kept: taking the seat asks for it again.
-    this.flightPrep.then((prep) => prep.done).catch(() => (this.flightPrep = null));
-    return this.flightPrep;
-  }
-
-  private prepareOutro(): Promise<BackgroundPrep<WakeOutroScene>> {
-    this.outroPrep ??= import('../ship/WakeOutroScene').then(({ WakeOutroScene }) => new BackgroundPrep(this.engine, new WakeOutroScene(), PACE.background));
-    this.outroPrep.then((prep) => prep.done).catch(() => (this.outroPrep = null));
-    return this.outroPrep;
-  }
-
-  /**
-   * Whether a moment of no input counts toward the secret ending: aboard, with the game in the
-   * player's hands. Not in a cinematic, not while a tutorial prompt or a coach mark waits for the
-   * player, not with the pause menu or a menu opened from it up. A puzzle left open does count.
-   */
-  private idleCounts(): boolean {
-    const director = this.director;
-    if (this.state !== 'ship' || this.busy || !director || director.cinematic || director.teaching || coachShowing()) return false;
-    return !PanelManager.isOpen || PanelManager.activeId === 'relink' || PanelManager.activeId === 'bypass';
-  }
-
-  /** The ending shortcuts (debug/endings.ts): the idle timer at ten seconds, or back at five minutes. */
-  toggleShortIdle(): void {
-    const short = this.idle.seconds !== ENDINGS.IDLE_SECONDS_SHORT;
-    this.idle.seconds = short ? ENDINGS.IDLE_SECONDS_SHORT : ENDINGS.IDLE_SECONDS;
-    this.idle.touch();
-    UIManager.toast(short ? t('debug.idle.short', { n: String(ENDINGS.IDLE_SECONDS_SHORT) }) : t('debug.idle.normal', { n: String(ENDINGS.IDLE_SECONDS / 60) }));
-  }
-
-  /**
-   * The ending shortcuts: plays `ending` from where the game stands, with a performance record that
-   * earns it. Aboard and in the player's hands only (not during a cinematic or a scene change).
-   */
-  jumpToEnding(ending: EndingId): void {
-    if (this.state !== 'ship' || this.busy || !this.director || this.director.cinematic) return;
-    gameState.data.performance = performanceFor(ending);
-    if (ending === 'stranded') void this.strand();
-    else this.director.toHelm();
+  /** The outside, made ready behind whatever is on the screen. */
+  private async prepareOutside(): Promise<{ scene: OutsideScene; prep: BackgroundPrep<OutsideScene> | null }> {
+    if (this.outside) return { scene: this.outside, prep: null };
+    this.outsidePrep ??= import('../ship/outside/OutsideScene').then(({ OutsideScene }) => new BackgroundPrep(this.engine, new OutsideScene(), PACE.background));
+    // One that could not load is not kept: the next to need it asks again.
+    this.outsidePrep.then((prep) => prep.done).then((scene) => (this.outside = scene), () => (this.outsidePrep = null));
+    const prep = await this.outsidePrep;
+    return { scene: prep.scene, prep };
   }
 
   /**
@@ -205,7 +148,7 @@ export class GameFlow {
     } finally {
       this.busy = false;
       // Whoever has switched to another window meanwhile comes back to a menu, as at any other time
-            // (boot.ts, blur): during the change of scene there was none to open.
+      // (boot.ts, blur): during the change of scene there was none to open.
       if (this.state === to && !document.hasFocus()) PauseMenu.request();
     }
   }
@@ -218,16 +161,16 @@ export class GameFlow {
 
   /**
    * While the title screen waits for a click: start the downloads the next scene needs, whichever
-   * button it is (the Wren follows New game and Continue alike; the intro only New game). Only
+   * button it is (the Wren follows New game and Continue alike; the opening only New game). Only
    * fetching, parsing and off-thread decoding: nothing here draws, compiles or paints, so the title
    * stays responsive. Asset prep that does (building the room) waits for the click.
    */
   prefetchWhileTitleWaits(likely: 'continue' | 'newGame'): void {
     // One after the other, in the order the likely click needs them: on a slow connection, fetching
-    // both at once delayed the intro's first frame by the Wren's downloads (5.9 s at 10 Mbps).
-    const intro = () => import('../galaxy/IntroScene').then((m) => m.preloadIntro());
+    // both at once delayed the opening's first frame by the Wren's downloads (5.9 s at 10 Mbps).
+    const opening = () => import('../ship/outside/OutsideScene').then((m) => m.preloadOutside());
     const ship = () => ShipInteriorScene.preload();
-    const [first, second] = likely === 'continue' ? [ship, intro] : [intro, ship];
+    const [first, second] = likely === 'continue' ? [ship, opening] : [opening, ship];
     void first()
       .catch(() => {})
       .then(second)
@@ -235,8 +178,8 @@ export class GameFlow {
   }
 
   /**
-   * A new game plays the cinematic and wakes on the deck; a saved one resumes aboard at its last
-   * checkpoint. `at` is for the tools in tools/ (?beat=): straight aboard at that beat.
+   * A new game plays the opening and begins at the table in the Commons; a saved one resumes aboard at its
+   * last checkpoint. `at` is for the level select and the tools in tools/ (?beat=): straight aboard at that beat.
    */
   async start(at: Beat | null = null): Promise<void> {
     if (this.state !== 'boot') return;
@@ -245,50 +188,53 @@ export class GameFlow {
       await this.go('ship', () => this.boardAt(beat));
       return;
     }
-    let introLoaded = true;
-    await this.go('intro', async () => {
-      introLoaded = await this.bootIntro();
+    let loaded = true;
+    await this.go('opening', async () => {
+      loaded = await this.open();
     });
-    // If the intro chunk failed to load, go straight to the ship so the screen isn't left black. The
-    // same if the opening was skipped while it was still being uncovered: the skip is offered from
-    // its first frame, and a transition asked for during another is refused.
-    if (!introLoaded || this.introEndedEarly) await this.go('ship', () => this.wakeAboard());
+    // If the opening's code failed to load, go straight to the ship so the screen isn't left black. The
+    // same if it was skipped while it was still being uncovered: the skip is offered from its first frame,
+    // and a transition asked for during another is refused.
+    if (!loaded || this.openingEndedEarly) await this.go('ship', () => this.aboardAfterOpening());
   }
 
   /**
-   * Fresh game: plays the intro scene first. It is the cheapest scene to build, so the first frame
-   * appears sooner. Returns false if the intro chunk failed to load.
+   * Fresh game: the opening first. It is the cheapest scene to build, so the first frame appears sooner.
+   * Returns false if its code failed to load.
    */
-  private async bootIntro(): Promise<boolean> {
-    let IntroScene;
+  private async open(): Promise<boolean> {
+    let scene: OutsideScene;
     try {
-      ({ IntroScene } = await import('../galaxy/IntroScene'));
+      const { OutsideScene } = await import('../ship/outside/OutsideScene');
+      scene = new OutsideScene();
     } catch {
       return false;
     }
-    const intro = new IntroScene();
-    intro.onDone = () => {
-      if (this.busy) this.introEndedEarly = true;
-      else void this.go('ship', () => this.wakeAboard());
-    };
-    // The intro goes up first: one hull, two starfields and a handful of programs, about a second
-    // behind the loading bar. The Wren then prepares itself while the intro plays: its build (geometry
-    // and painted textures) in pieces of a few milliseconds that fit between the intro's frames
+    // The opening goes up first: one hull, two starfields and a handful of programs, about a second
+    // behind the loading bar. The Wren then prepares itself while it plays: its build (geometry
+    // and painted textures) in pieces of a few milliseconds that fit between the opening's frames
     // (Pacer.pause), then its GPU work (programs, uploads, first draws), paced to stay inside them too
-    // (prepare.ts). The first time this overlapped the intro, all of the Wren's programs were compiled at
+    // (prepare.ts). The first time this overlapped the opening, all of the Wren's programs were compiled at
     // once and froze it for ~11 s; that is what the pacing prevents (docs/PERF_LOG.md, 2026-09-28).
-    // Whatever is left when the intro ends finishes behind the handover's loading bar.
+    // Whatever is left when the opening ends finishes behind the handover's loading bar.
     void UIManager.fadeToBlack();
-    await this.engine.setScene(() => intro, { onProgress: stagedProgress('Starting the engines') });
+    await this.engine.setScene(() => scene, { onProgress: outsideLoadingProgress });
+    this.outside = scene;
+    // The last of the opening is held, at the table, until the ship is there to wake up in.
+    scene.until = () => this.shipPrep?.finished ?? true;
     this.engine.start();
     mark('intro:uncovered');
+    void scene.play().then(() => {
+      if (this.busy) this.openingEndedEarly = true;
+      else void this.go('ship', () => this.aboardAfterOpening());
+    });
     await UIManager.fadeFromBlack();
     this.shipPrep = new BackgroundPrep(this.engine, this.newShip(), PACE.playing);
     return true;
   }
 
-  /** The intro-to-interior handover: the ship, built behind the intro, comes up as the player wakes. */
-  private async wakeAboard(): Promise<void> {
+  /** The opening's end: the ship, built behind it, comes up as the player finds themself at the table. */
+  private async aboardAfterOpening(): Promise<void> {
     const prep = this.shipPrep;
     this.shipPrep = null;
     await UIManager.fadeToBlack();
@@ -306,38 +252,34 @@ export class GameFlow {
         scene = await prep.done;
         await this.fitShipToMachine(scene);
       } catch {
-        // Preparation failed (a kit fetch died mid-intro) — fall through to the direct build,
-        // which surfaces its own failure the same way the pre-preload boot did.
+        // Preparation failed (a kit fetch died behind the opening): fall through to the direct build,
+        // which surfaces its own failure the same way.
         scene = null;
       }
     }
     this.shipScene = scene ?? this.newShip();
-    await this.engine.setScene(() => this.shipScene!, { prepared: scene !== null, onProgress: shipLoadingProgress });
+    await this.engine.setScene(() => this.shipScene!, { prepared: scene !== null, keep: this.outside !== null, onProgress: shipLoadingProgress });
+    this.outside?.strikeSet();
     this.engine.start();
-    // The intro left its letterbox up, and waking on the deck is the cinematic that uses it next.
     // Still behind the cover: the puzzle panels' first draw (WakeDirector.warmPanels).
-    await this.director!.warmPanels('wake');
-    this.director!.begin('wake');
-    this.orion!.begin();
+    await this.director!.warmPanels('coffee');
+    this.director!.begin('coffee');
     await UIManager.fadeFromBlack();
     mark('ship:playable');
   }
 
   /**
-   * A new Wren, with its director made as soon as the room is built: what the director draws (the
-   * arrow, the rocks outside) is then compiled with the room, behind the same cover.
+   * A new Wren, with its director made as soon as the room is built: what the director draws (the crew, the
+   * Lantern, what is outside the glass) is then compiled with the room, behind the same cover.
    */
   private newShip(): ShipInteriorScene {
     const scene = new ShipInteriorScene();
     scene.onBuilt = async (pause) => {
       this.leaveShip();
-      const trailNav = GuideTrail.nav();
+      const nav = Lantern.nav();
       await pause();
-      this.director = new WakeDirector(scene, {
-        onHelm: () => void this.go('outro', () => this.pullOut()),
-        onFlight: (line) =>
-          void this.go('flight', () => this.takeOff(line)),
-      }, trailNav);
+      const director = new WakeDirector(scene, { away: (shot, back, up) => this.away(shot, back, up), finish: () => void this.go('endcard', () => this.theEnd()) }, nav);
+      this.director = director;
       this.levelCard = new LevelCard();
       const beds = new ZoneBeds();
       this.beds = beds;
@@ -348,21 +290,15 @@ export class GameFlow {
         engines.update(scene.camera, scene.sight.here);
       });
       await pause();
-      await this.director.prepare();
+      await director.prepare(pause);
       await pause();
-      const orionNav = Orion.nav();
-      await pause();
-      const orion = new Orion(scene, this.director, this.levelCard, () => this.state !== 'ship' || this.busy, orionNav);
-      this.orion = orion;
-      await inSteps(orion.warm(), pause);
+      await inSteps(director.lantern.warm(), pause);
     };
     return scene;
   }
 
-  /** What ran with a ship that is going: ORION's walking frame, the director, the level cards, the background sound. */
+  /** What ran with a ship that is going: the director, the level cards, the background sound. */
   private leaveShip(): void {
-    this.orion?.dispose();
-    this.orion = null;
     this.director?.dispose();
     this.director = null;
     this.levelCard?.dispose();
@@ -374,131 +310,96 @@ export class GameFlow {
   }
 
   /**
-   * From the flight seat to the ship's outside, to fly it to Kethra (ship/approach). The rooms aboard are
-   * put aside whole, and land() comes back to them. `line` is what ORION says as it begins.
+   * Out of the ship's rooms, for one of the scenes seen from outside, and back into them. The rooms are put
+   * aside whole meanwhile. `up` runs as the outside is first on the screen, for whatever the caller has over
+   * it; `back` once it has gone again, under the black, before the rooms are seen: told whether it was seen
+   * to its end or skipped, and waited for. Settles when they are.
    */
-  private async takeOff(line: StringKey): Promise<void> {
-    const ready = this.prepareFlight();
-    let finished = false;
-    void ready.then((prep) => (finished = prep.finished), () => {});
-    await UIManager.fadeToBlack();
-    // The seat was reached before it was ready, or before its code has come down: the rest at full pace,
-    // behind the loading bar.
-    if (!finished) UIManager.showLoading();
-    const prep = await ready;
-    if (!finished) {
-      prep.pacer.pace = PACE.loading;
-      prep.onProgress = flightLoadingProgress;
-      flightLoadingProgress(prep.fraction, prep.stage);
+  private async away(shot: AwayShot, back: (whole: boolean) => void | Promise<void>, up?: () => void): Promise<void> {
+    const from = this.shipScene;
+    let scene: OutsideScene | null = null;
+    const went = await this.go('away', async () => {
+      const ready = this.prepareOutside();
+      let made = this.outside !== null;
+      void ready.then(({ prep }) => (made ||= prep?.finished ?? true), () => {});
+      await Promise.resolve();
+      const cut = CUT.has(shot) && made;
+      if (!cut) await UIManager.fadeToBlack();
+      const { scene: outside, prep } = await ready;
+      made = prep?.finished ?? true;
+      if (prep && !made) {
+        // Reached before it was ready: the rest of it at full pace, behind the loading bar.
+        UIManager.showLoading();
+        prep.pacer.pace = PACE.loading;
+        prep.onProgress = outsideLoadingProgress;
+        outsideLoadingProgress(prep.fraction, prep.stage);
+      }
+      if (prep) await prep.done;
+      this.outside = scene = outside;
+      this.outsidePrep = null;
+      outside.cue(shot);
+      await this.engine.setScene(() => outside, { prepared: true, quiet: made, keep: true });
+      this.beds?.rest();
+      this.engineSounds?.rest();
+      this.director?.vent(false);
+      up?.();
+      if (!cut) void UIManager.fadeFromBlack();
+    });
+    if (!went || !scene) {
+      // Nothing to see out there after all: the story goes on without it.
+      up?.();
+      await back(false);
+      return;
     }
-    const flight = await prep.done;
-    this.flightPrep = null;
-    flight.line = line;
-    flight.onReached = () => this.director?.kethraReached();
-    flight.onDone = () => void this.go('ship', () => this.land());
-    await this.engine.setScene(() => flight, { prepared: true, quiet: finished, keep: true });
-    await UIManager.fadeFromBlack();
-  }
-
-  /** Kethra reached: back aboard, in the flight seat, with the ship as it was left. */
-  private async land(): Promise<void> {
-    await UIManager.fadeToBlack();
-    await this.engine.setScene(() => this.shipScene!, { prepared: true, quiet: true, onProgress: shipLoadingProgress });
-    void this.director!.landed();
-    await UIManager.fadeFromBlack();
-  }
-
-  /**
-   * The pull-out: the helm wakes and the view pushes out through the canopy aboard, then the cut to
-   * the outside, where the camera pulls away to show the whole ship. The end card follows the shot.
-   */
-  private async pullOut(): Promise<void> {
-    const ending = chooseEnding(gameState.data.performance, false, this.smoothMistakes());
-    const ready = this.prepareOutro();
-    const sky = ready
-      .then((prep) => prep.done)
-      .then((outro) => {
-        outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
-        return outro.heavens();
-      });
-    // Whatever stops it being ready is the cut's to report, not the sky's.
-    sky.catch(() => {});
-    await this.director?.helmWakes(ending, sky);
-    await this.cutToOutro(ready, ending);
-  }
-
-  /** How much of the aft check this run did (ship/wake/beats.ts, AFT_CHECKS). */
-  private aftDone(): number {
-    return aftChecked((flag) => gameState.hasFlag(flag));
-  }
-
-  /** The mistakes Smooth Ride allows this run: one more with all of the aft checked. */
-  private smoothMistakes(): number {
-    return smoothAllowance(ENDINGS.SMOOTH_MAX_MISTAKES, this.aftDone() === AFT_CHECKS.length, ENDINGS.AFT_CHECK_FORGIVES);
-  }
-
-  /**
-   * The secret ending: no input at all for the idle time (IdleWatch), from anywhere aboard. The
-   * asteroid strike plays in the ship, then the same last shot as every ending, staged dark and adrift.
-   */
-  private strand(): Promise<boolean> {
-    return this.go('outro', async () => {
-      const ready = this.prepareOutro();
-      let prep: BackgroundPrep<WakeOutroScene> | null = null;
-      void ready.then((made) => (prep = made), () => {});
-      await this.director?.strike();
+    const outside = scene as OutsideScene;
+    const whole = await outside.play();
+    await this.go('ship', async () => {
       await UIManager.fadeToBlack();
-      const waiting = !(prep as BackgroundPrep<WakeOutroScene> | null)?.finished;
-      if (waiting) UIManager.showLoading();
-      await this.cutToOutro(ready, chooseEnding(gameState.data.performance, true, this.smoothMistakes()), waiting);
+      UIManager.showLetterbox(false);
+      await back(whole);
+      await this.engine.setScene(() => from!, { prepared: true, quiet: true, keep: true, onProgress: shipLoadingProgress });
+      outside.strikeSet();
       await UIManager.fadeFromBlack();
     });
   }
 
-  /** The cut to the outside, with the last shot staged for `ending`; `behindBar` if a loading bar is up over it. The end screen follows the shot. */
-  private async cutToOutro(ready: Promise<BackgroundPrep<WakeOutroScene>>, ending: EndingId, behindBar = false): Promise<void> {
-    const prep = await ready;
-    // The player is waiting on it now, if it is not done: at the pace a cinematic allows, unless none is on screen.
-    prep.pacer.pace = behindBar ? PACE.loading : PACE.playing;
-    if (behindBar) {
-      prep.onProgress = outroLoadingProgress;
-      outroLoadingProgress(prep.fraction, prep.stage);
-    }
-    const outro = await prep.done;
-    outro.stage(ending, shipStatus(ending, gameState.data.performance, ENDINGS.ROUGH_MISTAKES));
-    outro.onDone = () => void this.go('endcard', () => this.showEndCard(outro, ending));
-    await this.engine.setScene(() => outro, { prepared: true, quiet: !behindBar, keep: true });
-    void this.engine.dropAsideSlowly();
-    setTimeout(() => this.leaveShip(), 100);
-    this.shipScene = null;
-  }
-
-  /** The end screen, over the last shot. The save goes: Continue must not reopen a finished game. */
-  private async showEndCard(outro: WakeOutroScene, ending: EndingId): Promise<void> {
+  /** The end card, on black. The save goes: Continue must not reopen a finished game. */
+  private async theEnd(): Promise<void> {
+    await UIManager.fadeToBlack();
     SaveSystem.clear();
-    outro.quiet();
     UIManager.showLetterbox(false);
-    EndCard.show(ending, gameState.data.performance, { done: this.aftDone(), of: AFT_CHECKS.length });
+    this.beds?.rest();
+    this.engineSounds?.rest();
+    this.director?.vent(false);
+    // The card is its own black: the cover comes off it.
+    EndCard.show();
+    this.engine.setPaused(true);
+    await UIManager.fadeFromBlack();
   }
 
-  /** Straight aboard at a beat: Continue, a restart from the checkpoint, and the tools' ?beat=. `at` may be asked for once the screen is covered. */
+  /** Straight aboard at a beat: Continue, a restart from the checkpoint, the level select, and the tools' ?beat=. `at` may be asked for once the screen is covered. */
   private async boardAt(at: Beat | (() => Beat)): Promise<void> {
     await UIManager.fadeToBlack();
     const beat = typeof at === 'function' ? at() : at;
-    // Begun again from the flight: the rooms it left aside go, as new ones are built.
-    this.engine.dropAside();
+    // Begun again from a crossing: the rooms it left aside go, as new ones are built, and the outside is kept.
+    const old = this.shipScene;
+    const outside = this.outside !== null && this.engine.getCurrentScene() === this.outside;
     this.shipScene = this.newShip();
-    await this.engine.setScene(() => this.shipScene!, { onProgress: shipLoadingProgress, onReady: () => this.fitShipToMachine(this.shipScene!) });
+    if (outside && old) {
+      this.leaveShip();
+      this.engine.dropAside(old);
+    }
+    await this.engine.setScene(() => this.shipScene!, { keep: outside, onProgress: shipLoadingProgress, onReady: () => this.fitShipToMachine(this.shipScene!) });
+    if (outside) this.outside!.strikeSet();
     this.engine.start();
     await this.director!.warmPanels(beat);
     this.director!.begin(beat);
-    this.orion!.begin();
     await UIManager.fadeFromBlack();
     mark('ship:playable');
-    // Boarding where a level starts (Continue, a restart, the title's level select): its title card.
-    // Level 1's comes from the director, after the wake.
+    // Boarding where one of the first levels starts (Continue, a restart, the title's level select): its
+    // title card. The first comes after the wake, and the later chapters put up their own.
     const level = levelOf(beat);
-    if (beat !== 'wake' && beat === LEVEL_STARTS[level]) bus.emit<LevelCardEvent>('level:card', { kind: 'start', level });
+    if ((level === 2 || level === 3 || level === 4) && beat === LEVEL_STARTS[level]) bus.emit<LevelCardEvent>('level:card', { kind: 'start', level });
   }
 
   /**
@@ -527,8 +428,8 @@ export class GameFlow {
     const saved = () => beatFromSave((f) => gameState.hasFlag(f));
     const beat = saved();
     if (!beat) return;
-    // The save is read once the screen is covered: until then the scene goes on, and a rock that hit the ship
-    // under the fade would be put down to the player's record as it was at the checkpoint.
+    // The save is read once the screen is covered: until then the scene goes on, and whatever happened under the
+    // fade would be put down to the player's record as it was at the checkpoint.
     await this.go('ship', () =>
       this.boardAt(() => {
         SaveSystem.load();
@@ -538,6 +439,6 @@ export class GameFlow {
   }
 
   canRestartCheckpoint(): boolean {
-    return (this.state === 'ship' || this.state === 'flight') && !this.busy;
+    return (this.state === 'ship' || this.state === 'away') && !this.busy;
   }
 }

@@ -8,15 +8,15 @@ import { AudioSystem } from '../audio/AudioSystem';
 
 // Each description names where the stat actually matters, so the sheet teaches the player what a
 // point buys. Keep these true to the code: Engineering and Perception are read by the puzzles
-// aboard (ship/bypass, ship/approach, the theme layer of DECISIONS D-44); the other four have no
-// use until the story that needs them is written, and say so.
+// (ship/bypass, ship/clearance, ship/thaw, ship/check), Persuasion and Insight by Brask
+// (ship/story/price.ts); the other two have no use yet, and say so.
 const ATTRIBUTE_INFO: Record<AttributeKey, { label: string; description: string }> = {
-  insight: { label: 'Insight', description: 'Puts what you have learned together. Nothing aboard asks for it yet.' },
+  insight: { label: 'Insight', description: 'Puts what you have learned together, and tells when somebody is bluffing. At 3 it opens an answer nobody else has.' },
   archaeology: { label: 'Archaeology', description: 'Reads what others left behind. Nothing aboard asks for it yet.' },
-  engineering: { label: 'Engineering', description: 'Reads machines. At 2 the tester names each wire in a lock’s bypass box and the spark’s green band is wider; at 3 a torn label is pencilled in.' },
+  engineering: { label: 'Engineering', description: 'Reads machines. At 2 the tester names each wire in a lock’s bypass box and the spark’s green band is wider; at 3 a torn label is pencilled in, and the thaw and every repair allow you more.' },
   traversal: { label: 'Traversal', description: 'Climbs and squeezes. Nothing aboard asks for it yet.' },
-  persuasion: { label: 'Persuasion', description: 'Finds the words. Nothing aboard asks for it yet.' },
-  perception: { label: 'Perception', description: 'Notices things. At 2 the rock that will hit the ship if you stay where you are is marked in red.' },
+  persuasion: { label: 'Persuasion', description: 'Finds the words. At 3 it can bring a price down.' },
+  perception: { label: 'Perception', description: 'Notices things. At 2 the rock that will reach the hull first is marked in red.' },
 };
 
 const ATTRIBUTE_ICON: Record<AttributeKey, string> = {

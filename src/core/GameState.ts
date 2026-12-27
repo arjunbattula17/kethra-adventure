@@ -78,8 +78,24 @@ export interface GameStateData {
   playerPosition: { x: number; y: number; z: number } | null;
   /** The course locked by Belt Run (MG1), with `points` as flat x,y,z triples in Mkm. */
   course: PlottedCourse | null;
-  /** How each puzzle went: mistakes, hints used, hints offered (ship/wake/performance.ts). Dialogue and the endings both read this. */
+  /** How each puzzle went: mistakes, hints used, hints offered (ship/wake/performance.ts). ORION's lines read this. */
   performance: Performance;
+  /** What the story has put in the player's hands (ship/story): the repair kit, the bargain, and the hull in the run. */
+  story: StoryState;
+}
+
+/** The three things built at Carrow's workbench (ship/craft). */
+export type KitPart = 'patch' | 'fuse' | 'sealant';
+export const KIT_PARTS: readonly KitPart[] = ['patch', 'fuse', 'sealant'];
+/** Not built, built, or built with better salvage. */
+export type KitGrade = 0 | 1 | 2;
+
+export interface StoryState {
+  kit: Record<KitPart, KitGrade>;
+  /** What the stabiliser cost: nothing yet, half of the spare drive core, or all of it. */
+  paid: 'none' | 'half' | 'whole';
+  /** The hull's strength at the start of the stretch of the run being flown, 0 to 100 and a little over. */
+  hull: number;
 }
 
 export interface PlottedCourse {
@@ -123,20 +139,21 @@ function defaultState(): GameStateData {
     playerPosition: null,
     course: null,
     performance: newPerformance(),
+    story: { kit: { patch: 0, fuse: 0, sealant: 0 }, paid: 'none', hull: 100 },
   };
 }
 
 /**
- * How the player did at the debris laser, which stood where the flight to Kethra does now (DECISIONS D-59),
- * from a save made then, under the flight's names. The next lock's line and the ending go by it, so a save
- * past it keeps it. One left part-way through has nothing the flight can use, and starts it clean.
+ * How the player did on the flight that stood where the debris laser does (DECISIONS D-59, undone by D-64),
+ * from a save made then, under the laser's names. The next lock's line goes by it. One left part-way
+ * through has nothing the laser can use, and starts it clean.
  */
-function fromClearance(performance: Record<string, unknown>): Record<string, unknown> | undefined {
-  const old = performance.clearance as Record<string, unknown> | null | undefined;
+function fromFlight(performance: Record<string, unknown>): Record<string, unknown> | undefined {
+  const old = performance.approach as Record<string, unknown> | null | undefined;
   if (old?.solved !== true) return undefined;
-  // Aim assist was its one hint, as guidance is the flight's.
-  const helped = Array.isArray(old.hintsUsed) && old.hintsUsed.includes('assist');
-  return { mistakes: old.mistakes, hintsUsed: helped ? ['guide'] : [], solved: true };
+  // Guidance was its one hint, as aim assist is the laser's.
+  const helped = Array.isArray(old.hintsUsed) && old.hintsUsed.includes('guide');
+  return { mistakes: old.mistakes, hintsUsed: helped ? ['assist'] : [], solved: true };
 }
 
 /**
@@ -212,7 +229,7 @@ function migrateSave(raw: unknown): GameStateData {
 
   const savedPerformance = (saved.performance ?? {}) as Record<string, unknown>;
   for (const id of PUZZLE_ORDER) {
-    const entry = (savedPerformance[id] ?? (id === 'approach' ? fromClearance(savedPerformance) : undefined)) as Record<string, unknown> | undefined;
+    const entry = (savedPerformance[id] ?? (id === 'clearance' ? fromFlight(savedPerformance) : undefined)) as Record<string, unknown> | undefined;
     if (!entry || typeof entry !== 'object') continue;
     const record = base.performance[id];
     record.mistakes = Math.max(0, Math.floor(num(entry.mistakes, 0)));
@@ -220,6 +237,12 @@ function migrateSave(raw: unknown): GameStateData {
     record.hintsUsed = HINTS[id].filter((name) => strs(entry.hintsUsed, []).includes(name));
     record.solved = entry.solved === true;
   }
+
+  const savedStory = (saved.story ?? {}) as Record<string, unknown>;
+  const savedKit = (savedStory.kit ?? {}) as Record<string, unknown>;
+  for (const part of KIT_PARTS) if (savedKit[part] === 1 || savedKit[part] === 2) base.story.kit[part] = savedKit[part];
+  if (savedStory.paid === 'half' || savedStory.paid === 'whole') base.story.paid = savedStory.paid;
+  base.story.hull = Math.min(200, Math.max(1, num(savedStory.hull, base.story.hull)));
 
   return base;
 }
@@ -276,6 +299,23 @@ export class GameState {
     this.data.attributes[key] += 1;
     bus.emit('attribute:changed', { key, value: this.data.attributes[key] });
     return true;
+  }
+
+  /** A skill point for a level finished. It comes with its rank, so the sheet's bar starts again. */
+  grantPoint(): void {
+    this.gainXp(this.data.level * 100 - this.data.xp);
+  }
+
+  /** Something picked up, traded for or given, by its name in content/strings.ts (`item.*`). True the first time. */
+  addItem(id: string): boolean {
+    if (this.data.inventory.includes(id)) return false;
+    this.data.inventory.push(id);
+    bus.emit('item:added', id);
+    return true;
+  }
+
+  hasItem(id: string): boolean {
+    return this.data.inventory.includes(id);
   }
 
   gainXp(amount: number): void {

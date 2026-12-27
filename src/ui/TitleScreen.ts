@@ -14,6 +14,7 @@ import { createTitleFade } from './titleDevour';
 import { prepareSingularitySound, startSingularitySound } from '../audio/singularitySound';
 import { UIManager } from './UIManager';
 import type { Level } from '../core/LevelsReached';
+import { LEVELS_ALL } from '../ship/wake/beats';
 
 /**
  * The title screen: the first thing a judge sees. The menu is plain DOM and CSS, and the first click
@@ -28,7 +29,7 @@ import type { Level } from '../core/LevelsReached';
  * sky alone. Nothing on the menu loops.
  *
  * Continue / New game / Levels / Controls / Settings. Continue is shown but disabled when there is no save to go
- * back to, with the reason under it. Levels lists the game's three levels and starts a fresh game at any
+ * back to, with the reason under it. Levels lists the game's seven levels and starts a fresh game at any
  * the player has reached before (showLevels). Controls opens in the shared panel system and prints
  * src/content/controls.ts, the same table the player code reads its keys from. Arrow keys (or W/S) move
  * through the menu; Enter or Space picks. The credits, including the attribution the CC BY assets
@@ -449,7 +450,7 @@ export const TitleScreen = {
   },
 
   /**
-   * The level select: the three levels, each a button that starts a fresh game at its first beat. A level
+   * The level select: the seven levels, each a button that starts a fresh game at its first beat. A level
    * the player has not reached in any earlier run is listed, disabled, with the reason. Up and Down (or
    * W and S) move between the ones that can be picked.
    */
@@ -464,7 +465,7 @@ export const TitleScreen = {
     const list = document.createElement('div');
     list.className = 'level-list';
     let picked = false;
-    const picks = ([1, 2, 3] as const).map((level) => {
+    const picks = LEVELS_ALL.map((level) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn level-pick';

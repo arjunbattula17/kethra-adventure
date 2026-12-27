@@ -35,14 +35,10 @@ interface Settings {
   minimap: boolean;
   /** The minimap keeps the bow at the top, and does not turn with the view. */
   minimapNorth: boolean;
-  /** The minimap marks where ORION's walking frame is. */
-  orionMarker: boolean;
-  /** Arrows on the deck lead to the objective (ui/GuideTrail.ts). */
-  guideTrail: boolean;
 }
 
 /** The settings other parts of the HUD read and flip (ControlsPanel, Minimap, GuideTrail). */
-export type HudSetting = 'controlsPanel' | 'controlsCollapsed' | 'minimap' | 'minimapNorth' | 'orionMarker' | 'guideTrail';
+export type HudSetting = 'controlsPanel' | 'controlsCollapsed' | 'minimap' | 'minimapNorth';
 
 // Mirrors Engine.ts's TIERS (shadows) and PostProcessing.ts's setQuality() (ao/bloom) — the
 // preset each tier applies before a toggle is allowed to override it individually.
@@ -80,8 +76,6 @@ function defaults(): Settings {
     controlsCollapsed: false,
     minimap: true,
     minimapNorth: false,
-    orionMarker: true,
-    guideTrail: true,
   };
 }
 
@@ -117,8 +111,6 @@ function loadSettings(): Settings | null {
       controlsCollapsed: bool(p.controlsCollapsed, d.controlsCollapsed),
       minimap: bool(p.minimap, d.minimap),
       minimapNorth: bool(p.minimapNorth, d.minimapNorth),
-      orionMarker: bool(p.orionMarker, d.orionMarker),
-      guideTrail: bool(p.guideTrail, d.guideTrail),
     };
   } catch {
     return null;
@@ -290,14 +282,12 @@ class SettingsPanelImpl {
     a11y.appendChild(this.slider(t('settings.cameraShake'), s.cameraShake, 0, 1, 0.05, (v) => this.change({ cameraShake: v }), (v) => `${Math.round(v * 100)}%`, t('settings.cameraShake.hint')));
     panel.appendChild(a11y);
 
-    // The trail to the objective, and the HUD's two optional parts, each of those with its own key as well.
+    // The HUD's two optional parts, each with its own key as well.
     const hud = el('section', 'settings-section');
     hud.appendChild(el('div', 'eyebrow', 'On screen'));
-    hud.appendChild(this.switchRow(t('settings.guideTrail'), s.guideTrail, (v) => this.change({ guideTrail: v }), t('settings.guideTrail.hint')));
     hud.appendChild(this.switchRow(t('settings.controlsPanel'), s.controlsPanel, (v) => this.change({ controlsPanel: v }), 'The list of keys on the left. H folds it away while you play.'));
     hud.appendChild(this.switchRow(t('settings.minimap'), s.minimap, (v) => this.change({ minimap: v }), 'The map of the ship in the lower left. M hides it while you play.'));
     hud.appendChild(this.switchRow(t('settings.minimapNorth'), s.minimapNorth, (v) => this.change({ minimapNorth: v }), 'Off, the map turns so that the way you face is up. On, the bow of the ship stays at the top.'));
-    hud.appendChild(this.switchRow(t('settings.orionMarker'), s.orionMarker, (v) => this.change({ orionMarker: v }), 'Four small bars on the map where ORION’s walking frame stands.'));
     panel.appendChild(hud);
 
     const foot = el('div', 'panel-foot');

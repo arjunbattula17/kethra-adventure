@@ -1,13 +1,15 @@
 import * as THREE from 'three';
-import { BOW, CENTRELINE_X, STATUS_COLUMN, ZONES, ZONE_IDS } from '../interior/shipLayout';
+import { BOW, CENTRELINE_X, STATUS_COLUMN, ZONES, WREN_IDS } from '../interior/shipLayout';
 import { SKIN, buildShell, wallBox, wallFacing, wallLines, wallPoint } from '../interior/zoneShell';
 import type { WallLine } from '../interior/zoneShell';
-import { block, box3, chair, extinguisher, metricBox, nameplate, place, screen, stencil } from '../interior/zoneKit';
+import { block, box3, extinguisher, metricBox, nameplate, place, screen, stencil } from '../interior/zoneKit';
 import type { ZoneBuild } from '../interior/zoneKit';
 import { PAINT_CONTEXT } from '../../core/paintCanvas';
 import { motion } from '../../motion';
 import { t } from '../../content/strings';
 import { dressCommons } from './dressing';
+import { buildCrewTable, signalAt } from './roundTable';
+import type { CrewTable } from './roundTable';
 import type { StringKey } from '../../content/strings';
 import type { ArcadeCabinet } from './arcadeCabinet';
 
@@ -23,10 +25,10 @@ import type { ArcadeCabinet } from './arcadeCabinet';
  */
 export interface StatusColumn {
   /**
-   * What the column shows: 'fault' flickers red (the blackout), and 'lit' draws the ship's outline
-   * with `k` of its sections powered, 0 to 1, bow to stern.
+   * What the column shows: 'fault' flickers red (the blackout), 'lit' draws the ship's outline with `k` of
+   * its sections powered, 0 to 1, bow to stern, and 'signal' the wave every screen shows as it surges.
    */
-  set(state: 'fault' | 'lit', k?: number): void;
+  set(state: 'fault' | 'lit' | 'signal', k?: number): void;
 }
 
 export const COMMONS_KIT_PIECES = ['Prop_Crate3'];
@@ -121,7 +123,7 @@ function poster(parent: THREE.Object3D, w: number, h: number, px: number, paint:
   parent.add(mesh);
 }
 
-export async function buildCommons(z: ZoneBuild): Promise<{ column: StatusColumn; arcade: ArcadeCabinet }> {
+export async function buildCommons(z: ZoneBuild): Promise<{ column: StatusColumn; arcade: ArcadeCabinet; table: CrewTable }> {
   await buildShell(z);
   const loose = {
     ceramic: new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.5, metalness: 0 }),
@@ -144,10 +146,12 @@ export async function buildCommons(z: ZoneBuild): Promise<{ column: StatusColumn
   await pause();
   await dressCommons(z);
   await pause();
+  const table = buildCrewTable(z);
+  await pause();
   // In a chunk of its own, fetched here behind the ship's loading cover: not part of the first download.
   const { buildArcadeCabinet } = await import('./arcadeCabinet');
   const arcade = buildArcadeCabinet(z);
-  return { column, arcade };
+  return { column, arcade, table };
 }
 
 type Loose = Record<'ceramic' | 'cloth' | 'coffee', THREE.MeshStandardMaterial>;
@@ -155,7 +159,7 @@ type Loose = Record<'ceramic' | 'cloth' | 'coffee', THREE.MeshStandardMaterial>;
 const mug = (): THREE.BufferGeometry => new THREE.CylinderGeometry(0.042, 0.036, 0.095, 10);
 
 /** Bow to stern: the order the column's sections light in. */
-const SECTIONS = [...ZONE_IDS].sort((a, b) => ZONES[a].z0 + ZONES[a].z1 - (ZONES[b].z0 + ZONES[b].z1));
+const SECTIONS = [...WREN_IDS].sort((a, b) => ZONES[a].z0 + ZONES[a].z1 - (ZONES[b].z0 + ZONES[b].z1));
 
 function statusColumn(z: ZoneBuild): StatusColumn {
   const { kit, group, colliders } = z;
@@ -197,8 +201,9 @@ function statusColumn(z: ZoneBuild): StatusColumn {
 
   // The display: one picture of the ship's plan, bow up as the minimap has it north-up, repeated
   // four times round the band so it reads from every doorway.
-  let state: 'fault' | 'lit' = 'lit';
+  let state: 'fault' | 'lit' | 'signal' = 'lit';
   let lit = SECTIONS.length;
+  let phase = 0;
   const zMin = Math.min(...SECTIONS.map((id) => ZONES[id].z0));
   const zMax = Math.max(...SECTIONS.map((id) => ZONES[id].z1));
   const sc = screen(
@@ -207,7 +212,7 @@ function statusColumn(z: ZoneBuild): StatusColumn {
     (Math.PI * 2 * BAND.radius) / 4,
     BAND.y1 - BAND.y0,
     (g, w, h) => {
-      const fault = state === 'fault';
+      const fault = state !== 'lit';
       const ink = fault ? '#ff5a4f' : '#5cd1b0';
       g.fillStyle = fault ? '#170606' : '#04141a';
       g.fillRect(0, 0, w, h);
@@ -221,7 +226,20 @@ function statusColumn(z: ZoneBuild): StatusColumn {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = '700 42px Rajdhani, sans-serif';
-      g.fillText(t('sign.commons.status'), w / 2, 48);
+      g.fillText(t(state === 'signal' ? 'commons.status.drill' : 'sign.commons.status'), w / 2, 48);
+      if (state === 'signal') {
+        g.lineWidth = 5;
+        g.beginPath();
+        for (let x = 16; x <= w - 16; x += 4) {
+          const y = h * 0.52 - signalAt((x / w) * 9 + phase) * h * 0.27;
+          if (x === 16) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke();
+        g.font = '700 44px Rajdhani, sans-serif';
+        g.fillText('02:09', w / 2, h - 46);
+        return;
+      }
 
       const top = 84;
       const bottom = h - 78;
@@ -276,7 +294,17 @@ function statusColumn(z: ZoneBuild): StatusColumn {
   map.needsUpdate = true;
 
   // In the blackout the band breathes, slowly: one swell every three seconds, never a flash.
-  z.ticks.push((_dt, elapsed) => {
+  let painted = 0;
+  z.ticks.push((dt, elapsed) => {
+    if (state === 'signal') {
+      phase += dt * 3.4;
+      sc.material.emissiveIntensity = 1;
+      if ((painted += dt) > 0.09) {
+        painted = 0;
+        sc.repaint();
+      }
+      return;
+    }
     if (state !== 'fault') return;
     sc.material.emissiveIntensity = motion.reduced ? 0.7 : 0.62 + 0.2 * Math.sin(elapsed * 2.1) + 0.08 * Math.sin(elapsed * 0.83 + 1);
   });
@@ -284,7 +312,7 @@ function statusColumn(z: ZoneBuild): StatusColumn {
   let shown = 'lit1';
   return {
     set(next, k = 1) {
-      const n = next === 'fault' ? 0 : Math.min(SECTIONS.length, Math.floor(k * SECTIONS.length + 1e-6));
+      const n = next !== 'lit' ? 0 : Math.min(SECTIONS.length, Math.floor(k * SECTIONS.length + 1e-6));
       const key = `${next}${n}`;
       if (key === shown) return;
       shown = key;
@@ -519,12 +547,12 @@ function noticeCorner(z: ZoneBuild, loose: Loose): void {
   poster(group, 3.0, 1.5, 1024, (g, cw, ch) => {
     g.fillStyle = '#2b2a27';
     g.fillRect(0, 0, cw, ch);
-    sheet(g, 40, 40, 560, ch - 80, -0.012, '#e3ddcc', 34, [t('commons.rota.1'), t('commons.rota.2'), t('commons.rota.3')], t('commons.rota.title'));
+    sheet(g, 40, 40, 560, ch - 80, -0.012, '#e3ddcc', 34, [t('commons.rota.1'), t('commons.rota.2'), t('commons.rota.3'), t('commons.rota.4')], t('commons.rota.title'));
     sheet(g, 640, 50, 340, 190, 0.03, '#d9a441', 34, [t('commons.notice.2')]);
     sheet(g, 660, 280, 310, 150, -0.025, '#e3ddcc', 34, [t('commons.notice.1')]);
   }, wallPoint(w, bx, 1.7, 0.045), wallFacing(w));
 
-  // The duty desk beside it, hard against the lockers, its lamp, and the chair somebody left in a hurry.
+  // The duty desk beside it, hard against the lockers, and its lamp.
   const dx = -23.76;
   put(wallBox(w, 1.4, 0.72, 0.6, [2, 2]), m.panel, dx, 0.36, 0.3);
   put(wallBox(w, 1.5, 0.04, 0.66, [1, 1]), m.rail, dx, 0.74, 0.33);
@@ -534,17 +562,6 @@ function noticeCorner(z: ZoneBuild, loose: Loose): void {
   put(new THREE.BoxGeometry(0.22, 0.012, 0.3), loose.ceramic, dx - 0.2, 0.767, 0.3).rotation.y = 0.2;
   colliders.push(box3(dx - 0.75, 0, S - 0.68, dx + 0.75, 0.8, S));
   extinguisher(z, -21.8, S, 0, -1);
-
-  const fallen = chair(kit);
-  fallen.position.set(-21.3, 0.36, 33.0);
-  fallen.rotation.set(0, 0.5, Math.PI / 2);
-  group.add(fallen);
-  colliders.push(box3(-22.8, 0, 32.6, -20.95, 0.72, 34.05));
-  const spill = block(group, new THREE.CircleGeometry(0.26, 20), loose.coffee, -20.45, 0.011, 34.45);
-  spill.rotation.x = -Math.PI / 2;
-  spill.castShadow = false;
-  const dropped = block(group, mug(), loose.ceramic, -20.2, 0.042, 34.35);
-  dropped.rotation.set(0, 0.7, Math.PI / 2);
 }
 
 function signs(z: ZoneBuild): void {
@@ -562,7 +579,7 @@ function signs(z: ZoneBuild): void {
   nameplate(group, kit, t('sign.way.aft'), 2.2, CENTRELINE_X, 3.3, S - 0.012, Math.PI);
   nameplate(group, kit, t('room.turret'), 1.8, W + 0.012, 3.3, 14, Math.PI / 2);
 
-  // Two boards for someone standing in the room: on the forward wall, the Flight Bay is to the
+  // Two boards for someone standing in the room: on the forward wall, the Turret Bay is to the
   // left; on the port wall between its doorways, Electrical is to the left.
   const board = (w: WallLine, key: StringKey, a: number) => {
     const back = wallPoint(w, a, 2.5, 0.015);

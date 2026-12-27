@@ -7,6 +7,7 @@ import { Fused, bar, chamferBox, fusedMaterial, lettering, paintedLight, print }
 import { bin, bookRow, drumOf, mount, mug, onDeck, onWall, plant, rod, slab, stand, stool, stripLamp, wallShelf } from '../../interior/furniture';
 import { ShipSounds } from '../../../audio/shipSounds';
 import { ease, motion } from '../../../motion';
+import { paintHalfShip } from '../away/thrush';
 import { mulberry32 } from '../../../core/rng';
 import { t } from '../../../content/strings';
 import { V, deckPaint, finish, handwritten, hangingCloth, planks, plate, seat, solid, tiles, use, wallPanels, wallRun, wash } from './common';
@@ -359,6 +360,14 @@ function cabin(z: ZoneBuild, who: Owner, cx: number, z0: number, z1: number, wal
     g.add(thing);
   };
   if (who === 'carrow') {
+    // Two people's cabin: a line of amber tape down the deck and up the wall, and on the far side of it everything squared away.
+    slab(g, 0.05, 0.003, z1 - z0 - 0.2, f.amber, cx - 0.5, 0.0245, (z0 + z1) / 2, 0.001);
+    slab(g, 0.05, 2.1, 0.004, f.amber, cx - 0.5, 2.18, z1 - LINING - 0.012, 0.001);
+    slab(g, 0.4, 0.06, 0.3, f.teal, west + 0.5, 0.05, z1 - 1.5, 0.02);
+    const neat = bookRow(kit, 0.34, 0x77, 0.21);
+    neat.position.set(west + 0.5, 0.085, z1 - 1.5);
+    neat.rotation.y = Math.PI / 2;
+    g.add(neat);
     hang(print(s, 'crew:engine', 1.05, 0.66, 260, paintEngine), 1.72, dz + 0.08, 0.012);
     hang(print(s, 'crew:engine2', 0.44, 0.52, 120, paintGears), 1.62, dz + 0.98, -0.05);
     for (const [y, zz] of [[2.02, dz - 0.4], [2.04, dz + 0.56], [1.42, dz - 0.4], [1.41, dz + 0.55]] as const) slab(g, 0.004, 0.05, 0.13, f.amber, east - 0.033, y, zz, 0.001).rotation.x = 0.5;
@@ -425,6 +434,15 @@ function cabin(z: ZoneBuild, who: Owner, cx: number, z0: number, z1: number, wal
     badge.position.z = 0.0315;
     patch.add(badge);
     mount(z, L.s, patch, cx - 0.98, 1.66, { ghost: true, bare: true, out: LINING });
+    // Taped up under the shelf, where they can see it lying down: the stern half of the drawing in the Thrush
+    // (away/thrush.ts), and a photograph of the two who drew it.
+    const half = print(s, 'crew:drawing', 0.4, 0.3, 260, (g2, w, h) => paintHalfShip(g2, w, h, true));
+    half.rotation.z = -0.05;
+    onWall(z, L.s, half, cx - 0.02, 1.33, LINING + 0.02);
+    const photo = print(s, 'crew:photo', 0.17, 0.21, 120, paintTwo);
+    photo.rotation.z = 0.07;
+    onWall(z, L.s, photo, cx - 0.38, 1.3, LINING + 0.02);
+    for (const [ox, y] of [[-0.2, 1.47], [0.17, 1.48], [-0.38, 1.4]] as const) onWall(z, L.s, slab(new THREE.Group(), 0.09, 0.03, 0.002, f.amber, 0, 0, 0, 0.0005), cx + ox, y, LINING + 0.023);
     // A theodolite on its legs, a drone's case, instruments squared up on the desk.
     const tripod = new THREE.Group();
     for (let i = 0; i < 3; i++) {
@@ -678,9 +696,10 @@ function paintLetter(g: CanvasRenderingContext2D, w: number, h: number): void {
   };
   write(t('crew.letter.to'));
   y += 6;
-  write(t('crew.letter.1'));
-  y += 8;
-  write(t('crew.letter.2'));
+  for (const line of t('log.letter.body').replace(/^[^:]*: /, '').split('. ')) {
+    write(line.endsWith('.') ? line : `${line}.`);
+    y += 4;
+  }
   y += 14;
   handwritten(g, t('crew.letter.from'), w * 0.52, y, px * 1.2, ink, 400);
   // Stamped, by whoever found it.
@@ -695,6 +714,46 @@ function paintLetter(g: CanvasRenderingContext2D, w: number, h: number): void {
   g.textBaseline = 'middle';
   g.fillText(t('crew.letter.unsent'), 0, 0);
   g.restore();
+}
+
+/** A photograph with a white edge: two children in the last of the sun, one a head taller, an arm round the other. */
+function paintTwo(g: CanvasRenderingContext2D, w: number, h: number): void {
+  g.fillStyle = '#efe9dc';
+  g.fillRect(0, 0, w, h);
+  const [x0, y0, pw, ph] = [w * 0.07, h * 0.06, w * 0.86, h * 0.76];
+  const sky = g.createLinearGradient(0, y0, 0, y0 + ph);
+  sky.addColorStop(0, '#8fb0c4');
+  sky.addColorStop(0.62, '#f3cf97');
+  sky.addColorStop(0.63, '#8a7a4c');
+  sky.addColorStop(1, '#5f5534');
+  g.fillStyle = sky;
+  g.fillRect(x0, y0, pw, ph);
+  const child = (x: number, tall: number, shirt: string, hair: string) => {
+    const foot = y0 + ph * 0.95;
+    const r = w * 0.062;
+    g.fillStyle = '#3b3f4a';
+    g.fillRect(x - r, foot - tall * 0.4, r * 0.85, tall * 0.4);
+    g.fillRect(x + r * 0.15, foot - tall * 0.4, r * 0.85, tall * 0.4);
+    g.fillStyle = shirt;
+    g.fillRect(x - r * 1.25, foot - tall * 0.78, r * 2.5, tall * 0.42);
+    g.fillStyle = '#d9a27c';
+    g.beginPath();
+    g.arc(x, foot - tall * 0.89, r, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = hair;
+    g.beginPath();
+    g.arc(x, foot - tall * 0.92, r * 1.08, Math.PI, Math.PI * 2);
+    g.fill();
+  };
+  child(w * 0.39, h * 0.58, '#c9552f', '#3a261b');
+  child(w * 0.6, h * 0.46, '#4d86a8', '#4a3020');
+  g.strokeStyle = '#c9552f';
+  g.lineWidth = w * 0.045;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(w * 0.44, h * 0.4);
+  g.lineTo(w * 0.61, h * 0.47);
+  g.stroke();
 }
 
 function paintChart(g: CanvasRenderingContext2D, w: number, h: number): void {

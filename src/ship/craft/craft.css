@@ -1,0 +1,19 @@
+/* Carrow's workbench (src/ship/craft/CraftPanel.ts): three parts, side by side. */
+.craft-panel { width: min(880px, 95vw); }
+.craft-head { font-family: var(--font-display); font-weight: 600; font-size: calc(21px * var(--text-scale)); }
+.craft-head b { color: var(--ink-bright); letter-spacing: 0.04em; }
+.craft-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+.craft-card { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 18px 14px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); text-align: center; }
+.craft-card.built { border-color: var(--success); }
+.craft-card h3 { margin: 4px 0 0; font-family: var(--font-display); font-weight: 700; font-size: calc(20px * var(--text-scale)); }
+.craft-what { margin: 0; min-height: 3em; color: var(--ink-dim); font-size: calc(14px * var(--text-scale)); }
+.craft-card dl { width: 100%; margin: 6px 0 4px; text-align: left; font-size: calc(14px * var(--text-scale)); }
+.craft-card dt { color: var(--ink-dim); font-size: calc(12.5px * var(--text-scale)); }
+.craft-card dd { margin: 0 0 6px; color: var(--ink-dim); }
+.craft-card dd.have { color: var(--ink); }
+.craft-card dd small { display: block; margin-left: 1.25em; color: var(--ink-dim); font-size: calc(12.5px * var(--text-scale)); }
+.craft-grade { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: calc(14px * var(--text-scale)); color: var(--ink-dim); }
+.craft-grade.strong { color: var(--grove); }
+.craft-card .btn { position: relative; overflow: hidden; justify-content: center; width: 100%; margin-top: 6px; }
+.craft-fill { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.25); transform: scaleX(0); transform-origin: left; }
+@media (max-width: 720px) { .craft-row { grid-template-columns: 1fr; } .craft-what { min-height: 0; } }

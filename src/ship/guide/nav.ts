@@ -1,22 +1,22 @@
 /**
- * How ORION finds its way about the ship. Nothing here is drawn by hand: the rooms and the openings
+ * How ORION's Lantern finds the way about the ship. Nothing here is drawn by hand: the rooms and the openings
  * between them are the ship's own (ship/interior/shipLayout.ts), the solid things are the player's
  * colliders, and a locked door counts as open only while the game says so. A door that opens by itself
- * is never in the way: it parts for the frame as it does for the player (Orion.ts).
+ * is never in the way: it parts for the Lantern as it does for the player (lantern/Lantern.ts).
  *
  * A way is found in two parts. Which rooms to go through, and by which openings, comes from the
  * rooms and openings alone; a shut door is never one of them. How to cross each room comes from a
  * grid laid over the deck, each square knowing how far it is from the nearest solid thing, so the
  * way keeps its distance from walls and furniture and goes through a doorway on its centre line.
  *
- * No imports, so tools/test-orion.mjs loads it straight into Node; the numbers come in as the ORION
+ * No imports, so tools/test-lantern.mjs loads it straight into Node; the numbers come in as the NAVIGATE
  * table (content/tuning.ts). Once built, nothing here allocates.
  */
-import type { ORION } from '../../content/tuning';
+import type { NAVIGATE } from '../../content/tuning';
 import type { Portal, Zone } from '../interior/shipLayout';
 
-/** The ORION table, or one like it with other numbers: the guide trail's is the player's body (ship/guide/route.ts). */
-export type NavConfig = { readonly [K in keyof typeof ORION]: (typeof ORION)[K] extends number ? number : (typeof ORION)[K] };
+/** The NAVIGATE table, or one like it with other numbers. */
+export type NavConfig = { readonly [K in keyof typeof NAVIGATE]: number };
 
 /** A solid thing's box: the shape of a collider's `box`. */
 export interface NavBox {
@@ -702,7 +702,7 @@ export class OrionNav {
    * `pz`): it keeps `PASS` off them where it keeps `CLEAR_TIGHT` off a wall, and more where it
    * has the room. False when there is no such way; `out` is then empty. Someone in the mouth of an
    * opening is not gone round: the way is straight through it, and through them, and it is for the
-   * walk to stop short (OrionMind.inWay).
+   * walk to stop short.
    */
   round(sx: number, sz: number, gx: number, gz: number, px: number, pz: number, out: NavPath): boolean {
     const c = this.cfg;

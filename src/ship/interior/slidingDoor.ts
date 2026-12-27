@@ -66,6 +66,14 @@ export class SlidingDoor {
     }
   }
 
+  /** Shut again, at once: behind a cover, or out of sight. */
+  shut(): void {
+    this.opening = false;
+    this.slide = 0;
+    this.shudderLeft = 0;
+    this.place();
+  }
+
   /** A locked door, tried: it gives a short shudder and stays shut. */
   shudder(): void {
     if (!this.opening) this.shudderLeft = WAKE.DOOR_SHUDDER_SECONDS;

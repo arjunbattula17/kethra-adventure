@@ -107,8 +107,8 @@ export interface Use {
   range?: number;
   /** ORION's line for each press: the first, the second, and so on; the last is said from then on. */
   lines?: StringKey[];
-  /** Said by the third press of any use in the same group, however they were shared out. */
-  third?: { group: string; line: StringKey };
+  /** Said by any use of a group from then on, once each of them has said its own line. */
+  again?: { group: string; line: StringKey };
   settle?: Settle;
   /** What it does, as it is pressed; for something to sit at, once the player is settled. */
   press?: () => void;
@@ -470,17 +470,6 @@ export function aimTarget(z: ZoneBuild, name: string, w: number, h: number, d: n
   z.group.add(target);
   z.kit.noMerge.add(target);
   return target;
-}
-
-/**
- * Something aft for the player to look over (ship/wake/beats.ts, AFT_CHECKS): what the crosshair
- * finds, and where it stands on the map. Each is a fixture its room already had; nothing is drawn
- * for it.
- */
-export interface AftCheck {
-  targets: THREE.Object3D[];
-  x: number;
-  z: number;
 }
 
 /**
