@@ -58,11 +58,13 @@ const ARCHIVED = [
   // Retired with the story bible (DECISIONS D-64).
   ['the opening "Cold Start"', 'intro-scrim'],
   ['the flight to Kethra', 'approach-hud'],
-  ['ORION’s walking frame', 'orion-row'],
+  ['the card ORION’s frame used to show', 'orion-row'],
   ['the guide trail', 'guide-trail'],
   ['the bouncing arrows', 'objective-arrow'],
   ['the chevron at the screen’s edge', 'edge-chevron'],
   ['the endings’ last shot', 'outro-status'],
+  // The drone that led for a day (D-65).
+  ['ORION’s Lantern', 'lantern-pool'],
 ];
 /** Deleted outright, or boot flags that used to start the old levels. */
 const GONE = [

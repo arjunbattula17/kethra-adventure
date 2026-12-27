@@ -2,7 +2,7 @@
 // blackout, open as a player walks up once the ship has power, let them through and close behind; that
 // everything E does something with can be stood at, says what it should and lets go again; that the
 // three asleep in the Med Bay are each spoken of, and after that all together; and
-// that nothing in there touches the objective or the levels. And that ORION's Lantern (D-64) goes through
+// that nothing in there touches the objective or the levels. And that ORION (D-65) goes through
 // those doors as a player does: they part for it on the way it is leading, and it is never in one that is shut.
 // Four pages at once, each with its share of the rooms. They do not wait for the engine to finish
 // compiling behind the scenes (tools/lib/browser.mjs, settled): four at once starve each other of it.
@@ -115,35 +115,35 @@ async function useOf(page, u) {
   check(`${u.id}: a step gets them up, on clear deck`, up.free && !up.stuck && Math.abs(up.eye - 1.7) < 0.05, JSON.stringify(up));
 }
 
-/** The Lantern leading through two of those doors: into the hall from the Med Bay, and into Life Support, with the player a few steps behind it. */
-async function lantern() {
+/** ORION leading through two of those doors: into the hall from the Med Bay, and into Life Support, with the player a few steps behind it. */
+async function orion() {
   if (!rooms.includes('medBay') || !rooms.includes('lifeSupport')) return;
   const { page, errors } = await board(browser.context, { beat: 'loop' });
   const play = player(page, { width: 960, height: 540 });
   await page.evaluate(() => {
     const S = window.__DEBUG__.engine.getCurrentScene();
-    const { lantern } = window.__DEBUG__.flow.director;
-    const seen = (window.__lantern = { doors: {}, through: [], solid: 0, far: 0 });
+    const { orion } = window.__DEBUG__.flow.director;
+    const seen = (window.__orion = { doors: {}, far: 0 });
     S.addFrameHook(() => {
-      const { mind } = lantern;
-      if (!lantern.here) return;
+      const { gait } = orion;
+      if (!orion.here) return;
       for (const door of S.ship.autos.doors) {
         const { axis, at, centre, width } = door.portal;
-        const n = axis === 'z' ? mind.z - at : mind.x - at;
-        const across = axis === 'z' ? mind.x - centre : mind.z - centre;
+        const n = axis === 'z' ? gait.z - at : gait.x - at;
+        const across = axis === 'z' ? gait.x - centre : gait.z - centre;
         if (Math.abs(n) > 0.22 || Math.abs(across) > width / 2) continue;
         seen.doors[door.id] = Math.min(seen.doors[door.id] ?? 1, door.slide);
       }
-      seen.far = Math.max(seen.far, Math.hypot(mind.x - S.player.rig.position.x, mind.z - S.player.rig.position.z));
+      seen.far = Math.max(seen.far, Math.hypot(gait.x - S.player.rig.position.x, gait.z - S.player.rig.position.z));
     });
   });
   await play.capture();
   await play.toObjective();
   await page.waitForTimeout(1500);
-  const seen = await page.evaluate(() => ({ ...window.__lantern, state: window.__DEBUG__.flow.director.lantern.mind.state }));
-  check('the Lantern leads out of the Med Bay and into Life Support, and stands by the manifold', 'medBay' in seen.doors && 'lifeSupport' in seen.doors && seen.state === 'park', JSON.stringify(seen));
+  const seen = await page.evaluate(() => ({ ...window.__orion, state: window.__DEBUG__.flow.director.orion.mind.state }));
+  check('ORION leads out of the Med Bay and into Life Support, and stands by the manifold', 'medBay' in seen.doors && 'lifeSupport' in seen.doors && seen.state === 'park', JSON.stringify(seen));
   check('and no door is shut on it', Object.values(seen.doors).every((slide) => slide > 0.5), JSON.stringify(seen.doors));
-  check('the Lantern: no console errors', errors.length === 0, [...new Set(errors)].slice(0, 2).join(' | '));
+  check('ORION: no console errors', errors.length === 0, [...new Set(errors)].slice(0, 2).join(' | '));
   await page.close();
 }
 
@@ -174,7 +174,7 @@ async function lit(ids, beat) {
 const share = (list) => list.filter((id) => rooms.includes(id));
 await Promise.all([
   dark(),
-  lantern(),
+  orion(),
   lit(share(['medBay', 'security', 'commons', 'electrical']), 'doorA'),
   lit(share(['staffRoom', 'crewQuarters', 'survey']), 'doorA'),
   lit(share(['lifeSupport', 'comms', 'deflectors', 'cargo', 'turret', 'bridge']), 'helmLog'),

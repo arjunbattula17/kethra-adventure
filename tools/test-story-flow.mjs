@@ -2,7 +2,7 @@
 // opening, the last quiet night and the strike, waking on the deck, the seven levels, and home, to the end
 // card and back to the title. Real key presses walk the route and press E, and the mouse turns the view. The
 // way from one objective to the next is found over the player's own colliders as the rooms stand in the build,
-// to where the game itself says the objective is used from (the place the Lantern leads to): so that every one
+// to where the game itself says the objective is used from (the place ORION leads to): so that every one
 // of them can be walked to, and E works from there, is what this checks. The puzzles' insides are finished
 // through their debug solvers (window.__kethra.solve): their rules have unit tests of their own.
 //
@@ -16,7 +16,7 @@
 // beat is printed, and the whole must come to between 18 and 27 minutes (the story bible's 20 to 25).
 //
 // It fails on: a beat out of order, an objective with no words or nowhere to walk to, a prompt that is not
-// there, the Lantern not being about when it should, and any console error or warning or missing file.
+// there, ORION not being about when it should, and any console error or warning or missing file.
 //
 // CDP=... uses a browser already running. Measuring (tools/perf-suite.mjs, `npm run perf`, passes these):
 //   --perf=<file.json>   record every frame with tools/lib/perf-probe.mjs and write it out
@@ -168,16 +168,17 @@ async function say(n, what) {
 /** The card between two acts, watched for from now on: read back later, whichever moment of the cutscene it came up in. */
 const actCard = () => page.waitForSelector('.act-card', { timeout: 120000 * SLOW }).then((h) => h.textContent(), () => null);
 
-/** The Lantern is about, lit, and near enough to follow. */
-async function lantern(where) {
+/** ORION is about, up, and near enough to follow. In the blackout it has been asleep, and takes a moment to get up. */
+async function orion(where) {
+  await page.waitForFunction(() => window.__DEBUG__.flow.director.orion.mind.awake === 1, undefined, { timeout: 8000 * SLOW, polling: 100 }).catch(() => {});
   await hold(1.2);
   const l = await page.evaluate(() => {
     const d = window.__DEBUG__.flow.director;
     const p = d.scene.player.rig.position;
-    const { mind } = d.lantern;
-    return { here: d.lantern.here, state: mind.state, far: Math.hypot(mind.x - p.x, mind.z - p.z), shown: mind.shown };
+    const { gait, mind } = d.orion;
+    return { here: d.orion.here, state: mind.state, far: Math.hypot(gait.x - p.x, gait.z - p.z), awake: mind.awake };
   });
-  check(`the Lantern leads, ${where}`, l.here && l.shown > 0.9 && l.far < 13, JSON.stringify(l));
+  check(`ORION leads, ${where}`, l.here && l.awake > 0.9 && l.far < 13, JSON.stringify(l));
 }
 
 // ---------------------------------------------------------------------------------- the story
@@ -253,7 +254,7 @@ async function night() {
   }
   await atBeat('console', 40);
   lap('adrift and the wake');
-  await lantern('in the blackout');
+  await orion('in the blackout');
   await read();
   await toObjective();
   await use(/power|board|console/i);
@@ -265,7 +266,7 @@ async function night() {
 /** Level 2: the Turret Bay's lock, the debris, and what comes last. */
 async function turret() {
   await atBeat('doorA', 40);
-  await lantern('with the power back');
+  await orion('with the power back');
   await read();
   await toObjective();
   await use(/door/i);

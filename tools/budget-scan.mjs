@@ -6,9 +6,9 @@
 //
 // It was written because the thirty views all fitted while 47 other places did not: from the arcade cabinet the
 // Watch Room, Electrical and the Turret Bay show at once through their doorways (DECISIONS D-58). The doors that
-// open by themselves stay shut here, so what shows through one of them is perf-wake's to measure. ORION's Lantern
-// (D-64) is not in these counts: it goes when the player's controls do, and they are taken away here. In a view it
-// is in it adds two calls. --beat=home counts it with the crew aboard.
+// open by themselves stay shut here, so what shows through one of them is perf-wake's to measure. ORION's frame
+// (D-65) is not in these counts: it goes when the player is moved, as they are here from view to view. In a view it
+// is in it adds one call and eight hundred triangles. --beat=home counts it with the crew aboard.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/budget-scan.mjs [low | high] [1/3] [--beat=helmLog]

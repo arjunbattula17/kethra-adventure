@@ -161,7 +161,7 @@ if (want('tether')) {
   await boot(page, '?beat=suit&tier=low&coach=off');
   await aboard(page, 'suit');
   const out = async () => {
-    const [x, z, at] = await page.evaluate(() => { const { director } = window.__DEBUG__.flow; const a = director.objectiveAt(); return [director.lantern.goal.x, director.lantern.goal.z, [a.x, a.y, a.z]]; });
+    const [x, z, at] = await page.evaluate(() => { const { director } = window.__DEBUG__.flow; const a = director.objectiveAt(); return [director.orion.goal.x, director.orion.goal.z, [a.x, a.y, a.z]]; });
     await standFacing(page, x, z, ...at);
     await wait(page, 0.3);
     await page.keyboard.press('KeyE');
@@ -194,7 +194,7 @@ if (want('talk')) {
   pages.push(page);
   await boot(page, '?beat=anchorage&tier=low&coach=off');
   await aboard(page, 'anchorage');
-  const [x, z, at] = await page.evaluate(() => { const { director } = window.__DEBUG__.flow; const a = director.objectiveAt(); return [director.lantern.goal.x, director.lantern.goal.z, [a.x, a.y, a.z]]; });
+  const [x, z, at] = await page.evaluate(() => { const { director } = window.__DEBUG__.flow; const a = director.objectiveAt(); return [director.orion.goal.x, director.orion.goal.z, [a.x, a.y, a.z]]; });
   await standFacing(page, x, z, ...at);
   await wait(page, 0.3);
   await page.keyboard.press('KeyE');

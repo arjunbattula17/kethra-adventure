@@ -181,7 +181,7 @@ if (PART !== 'title') {
   await page.evaluate(() => {
     const s = window.__DEBUG__.engine.getCurrentScene();
     const d = window.__DEBUG__.flow.director;
-    const { goal } = d.lantern;
+    const { goal } = d.orion;
     s.player.rig.position.set(goal.x, 0, goal.z);
     s.player.yaw = Math.atan2(goal.x - goal.tx, goal.z - goal.tz);
     s.player.rig.rotation.set(0, s.player.yaw, 0);

@@ -215,7 +215,7 @@ async function survey(beat, autosOpen, BOUNDS = WREN) {
       // Where each checkpoint resumes, and the way from there to where the next one does.
       resumes: poses.map((p) => ({ ...p, clear: walkable(p.x, p.z), reached: seen.has(cell(p.x, p.z).join(',')) })),
       between: poses.slice(0, -1).map((p, i) => walk([p.x, p.z], [poses[i + 1].x, poses[i + 1].z])),
-      goal: director.lantern.senses.goal ? { x: director.lantern.goal.x, z: director.lantern.goal.z } : null,
+      goal: director.orion.senses.goal ? { x: director.orion.goal.x, z: director.orion.goal.z } : null,
       widths,
       escapes,
       // What E does something with in the optional rooms (zoneKit.ts, Use), and where each seat is got up from.

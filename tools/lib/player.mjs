@@ -130,10 +130,10 @@ const state = () =>
         const t = director?.objectiveAt();
         return t ? [t.x, t.y, t.z] : null;
       })(),
-      /** Where the player is to stand for it: what the Lantern leads to. */
+      /** Where the player is to stand for it: what ORION leads to. */
       stand: (() => {
-        const g = director?.lantern.goal;
-        return director?.lantern.senses.goal ? [g.x, g.z] : null;
+        const g = director?.orion.goal;
+        return director?.orion.senses.goal ? [g.x, g.z] : null;
       })(),
       prompt: document.querySelector('#interact-prompt.visible')?.textContent.trim() ?? null,
       talk: [...document.querySelectorAll('.talk-card.visible .talk-row')].map((b) => b.textContent),

@@ -145,7 +145,7 @@ export async function through(page, done, seconds = 60) {
       const d = window.__DEBUG__;
       const scene = d.engine.getCurrentScene();
       const director = d.flow.director;
-      const goal = director?.lantern.senses.goal ? director.lantern.goal : null;
+      const goal = director?.orion.senses.goal ? director.orion.goal : null;
       const at = director?.objectiveAt();
       return {
         kind: scene?.kind ?? null, showing: scene?.showing ?? null, busy: d.flow.isTransitioning(), flow: d.flow.state, beat: director?.beat ?? null,

@@ -135,7 +135,7 @@ const hush = (page) => page.evaluate(() => { clearInterval(window.held); documen
 async function use(page) {
   await page.evaluate(() => {
     const { director } = window.__DEBUG__.flow;
-    const { goal } = director.lantern;
+    const { goal } = director.orion;
     const at = director.objectiveAt();
     director.standAt({ x: goal.x, z: goal.z, eye: 1.7, yaw: Math.atan2(goal.x - at.x, goal.z - at.z), pitch: Math.atan2(at.y - 1.7, Math.hypot(at.x - goal.x, at.z - goal.z)) });
     window.__DEBUG__.engine.getCurrentScene().player.enabled = true;

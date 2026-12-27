@@ -42,7 +42,7 @@ const make = (page, body) => page.evaluate((body) => new Function('run', 'direct
 async function hands(page) {
   await page.evaluate(() => {
     const { director } = window.__DEBUG__.flow;
-    const g = director.lantern.goal;
+    const g = director.orion.goal;
     const at = director.objectiveAt();
     const S = window.__DEBUG__.engine.getCurrentScene();
     const eye = 1.7;

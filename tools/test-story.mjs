@@ -10,7 +10,7 @@ const { STRINGS, t, wordCount } = await import('../src/content/strings.ts');
 const { BEAT_ORDER, CHECKPOINTS, LEVELS_ALL, LEVEL_STARTS, beatFromSave, levelOf, reached } = await import('../src/ship/wake/beats.ts');
 const { LOGS } = await import('../src/content/logs.ts');
 const { RECIPES, ALWAYS } = await import('../src/ship/craft/recipes.ts');
-const { RUN, MARKER, LANTERN, THAW, EVA, CHECK, PROLOGUE } = await import('../src/content/tuning.ts');
+const { RUN, MARKER, ORION, THAW, EVA, CHECK, PROLOGUE } = await import('../src/content/tuning.ts');
 const { check, done } = checks();
 const all = Object.entries(STRINGS);
 const said = new Set(all.map(([, v]) => v));
@@ -59,7 +59,7 @@ const LINES = [
 for (const line of LINES) check(`said: ${line.slice(0, 60)}`, said.has(line) || all.some(([, v]) => v.includes(line)));
 
 // ---- ORION
-const orion = all.filter(([k]) => /^(orion|pro\.orion|lantern)\./.test(k));
+const orion = all.filter(([k]) => /^(orion|pro\.orion)\./.test(k));
 const long = orion.filter(([, v]) => wordCount(v) > 12);
 check('ORION never says more than twelve words', long.length === 0, long.slice(0, 4).map(([k, v]) => `${k} (${wordCount(v)})`).join());
 check('and has something to say', orion.length > 40, `${orion.length} lines`);
@@ -107,7 +107,7 @@ check('missing one is never the end', RUN.MISS < RUN.HULL / 2);
 
 // ---- the numbers the bible gives
 check('the marker waits 45 s, and 30 in the run, and takes 3 to come', MARKER.AFTER === 45 && MARKER.AFTER_RUN === 30 && MARKER.FADE === 3);
-check('the Lantern: 1.4 m up, 3 to 5 ahead, 8 behind, stuck for 3 s, four looks a second at most', LANTERN.HEIGHT === 1.4 && LANTERN.AHEAD >= 3 && LANTERN.AHEAD <= 5 && LANTERN.LEASH === 8 && LANTERN.STUCK === 3 && LANTERN.REPLAN >= 0.25);
+check('ORION: 3 to 5 ahead, 8 behind, four looks a second at most', ORION.LEAD_GAP >= 3 && ORION.LEAD_GAP <= 5 && ORION.LEASH_FAR === 8 && ORION.LOOK >= 0.25);
 check('the thaw is held for thirty seconds', THAW.SECONDS === 30);
 check('the Thrush is four hundred metres off', EVA.LENGTH === 400);
 check('a check is short', CHECK.PRESS.NEED <= 4 && CHECK.KEYS.NEED <= 6 && CHECK.HOLD.NEED <= 5);
