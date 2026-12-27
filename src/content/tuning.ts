@@ -340,78 +340,273 @@ export const CLEARANCE = {
 } as const;
 
 /**
- * How ORION's Lantern finds its way (src/ship/guide/nav.ts), as a person's body: it leads where the player
- * can walk. The deck is read in squares `CELL` across; `CLEAR` is the room it likes between its middle and
- * anything solid, `CLEAR_TIGHT` the least it takes.
+ * ORION's walking frame (src/ship/orion): four slabs on one axle. Lengths are metres, angles radians,
+ * times seconds of game time. The leaf modules there take this table as an argument, so
+ * tools/test-orion-walk.mjs and tools/test-orion.mjs run them in Node on these same numbers.
  */
-export const NAVIGATE = {
+export const ORION = {
+  /** The body at rest: four slabs side by side, each `SLAB_W` wide with `SLAB_GAP` between, `SLAB_D` deep and `HEIGHT` tall. */
+  HEIGHT: 1.56,
+  SLAB_W: 0.2,
+  SLAB_D: 0.26,
+  SLAB_GAP: 0.012,
+  /** The shared axle's height over the deck with every leg at its rest length. */
+  AXLE: 1.26,
+  /** How much shorter and longer than `AXLE` a leg can telescope. */
+  LEG_IN: 0.19,
+  LEG_OUT: 0.24,
+  /** A pad's side play under its leg, and how far its turntable turns either way. */
+  PAD_FLOAT: 0.04,
+  PAD_TURN: 1.05,
+
+  /** Walking. Half a stride is `STRIDE_BASE + STRIDE_PER_SPEED * speed`, kept between the two limits. */
+  STRIDE_BASE: 0.25,
+  STRIDE_PER_SPEED: 0.1,
+  STRIDE_MIN: 0.25,
+  STRIDE_MAX: 0.64,
+  /** The share of the pendulum's rise and fall the axle keeps; the legs telescope for the rest. */
+  VAULT: 0.5,
+  /** A swinging pad's height at mid-swing: this, plus this much for each metre of stride. */
+  LIFT: 0.045,
+  LIFT_PER_STRIDE: 0.03,
+  /** The share of a step, at each end, with both pairs on the deck. */
+  DOUBLE_SUPPORT: 0.1,
+  /** The least time (seconds) a walking step may have its pads off the deck. Where a halt leaves less than that for its closing step, it comes to rest over the pads as they are and sets them square standing. */
+  STEP_LEAST: 0.08,
+  ACCEL: 7.5,
+  DECEL: 7,
+  /** The speed it never drops under while a step is unfinished, so a stride always completes. */
+  CREEP: 0.1,
+  /** Told to stop in mid-step, the least pace it finishes that step at. */
+  STEP_PACE: 0.9,
+  /** Closer than this to where it was told to stop counts as there. */
+  ARRIVE: 0.04,
+  /** Turning on the move, round the pair that carries it: the rate at most, how fast that rate may change (rad/s²), and the sideways pull (m/s²) a turn may ask of it at speed; the side play a pad may spend, and how far one pad of a pair may sit ahead of the other. */
+  TURN_RATE: 3.2,
+  TURN_GAIN: 6,
+  TURN_SLEW: 20,
+  TURN_ACCEL: 6,
+  WALK_FLOAT: 0.034,
+  WALK_SKEW: 0.13,
+  /** A step begun `TURN_STEP_AT` or more off its way is this share of its usual length. */
+  TURN_STEP: 0.7,
+  TURN_STEP_AT: 0.5,
+  /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, and the widest it may be. A twist takes a tenth of a second more than its angle at `PIVOT_RATE` would, and `PIVOT_SECONDS` at least; it is eased, so at its quickest it turns at up to about one and a half times `PIVOT_RATE`. Then the lift. */
+  PIVOT_FLOAT: 0.03,
+  PIVOT_MAX: 0.7,
+  PIVOT_RATE: 3.3,
+  PIVOT_SECONDS: 0.22,
+  PIVOT_LIFT: 0.035,
+  /** It turns on the spot before setting off when it faces more than this far off its way, and stops to do so when a turn on the move falls this far behind. */
+  PIVOT_FIRST: 0.42,
+  PIVOT_STOP: 0.85,
+  /** The small bounce as it comes to rest. */
+  SETTLE: { omega: 17, zeta: 0.42 },
+  SETTLE_KICK: 0.05,
+  /** Standing taller or shorter (speaking, parked): how fast the axle follows. */
+  RISE_RATE: 7,
+
+  /** Its lamps (body.ts): their two colours, how bright one at full is (under what blooms), and how fast one changes. */
+  LAMP_AMBER: 0xd9a441,
+  LAMP_COOL: 0xcfe4ff,
+  LAMP_GAIN: 1.5,
+  LAMP_RATE: 5,
+  /** Each lamp's level in each state: the corner lamp, the side markers, the collar bar, the display's three lines, its cursor. */
+  LAMPS: {
+    sleep: [0.2, 0, 0, 0, 0, 0, 0],
+    idle: [0.7, 0, 0.16, 0.3, 0, 0, 0.45],
+    talk: [0.3, 0, 0.7, 0.85, 0.85, 0.85, 0.8],
+    lead: [0.8, 0.7, 0.45, 0.55, 0.55, 0, 0.45],
+    wait: [0.9, 0.7, 0.16, 0.3, 0, 0, 0.45],
+  },
+  /** Waiting, the corner lamp blinks this often, down to this share of its level; talking, the display's lines step this often. */
+  WAIT_BLINK_HZ: 0.8,
+  WAIT_BLINK_LOW: 0.25,
+  TALK_STEP_HZ: 4,
+  /** Farther from the eye than this, its body is stood and posed only this often (seconds), all of it at once. */
+  LOD_FAR: 14,
+  LOD_SECONDS: 0.05,
+
+  /**
+   * Its sounds (audio/orionSounds.ts), all quieter than the player's own footstep (0.06). How loud
+   * each is close by: a pad coming down at a walk, a servo, the click as it comes to rest, the two
+   * notes as it is hailed or speaks, the hum of it standing awake. They fall to half at `HEAR_HALF`
+   * metres and are silent beyond `HEAR_FAR`; `PAN` is how far to one side a sound from that side sits.
+   */
+  SOUND: { STEP: 0.045, SERVO: 0.016, CLICK: 0.04, CHIRP: 0.028, HUM: 0.004, HEAR_HALF: 4.5, HEAR_FAR: 24, PAN: 0.7 },
+
+  /** Its corner lamp in the dark ship: a light of its own (Orion.ts), its colour, strength and reach, and where that is: this high, and this far out from the slabs toward the player, so that it falls on the deck between them and on the slabs alike. */
+  LIGHT: { COLOR: 0xffb45a, STRENGTH: 11, REACH: 9, HEIGHT: 1.3, OUT: 1.15 },
+  /** Nearer the eye than this it is not drawn. */
+  CLOSE: 0.55,
+
+  /** In the game (Orion.ts). Put down by the player, it stands between these distances from them, for choice this far. */
+  BOARD_NEAR: 2.5,
+  BOARD_FAR: 6,
+  BOARD_WANT: 4,
+  /** It does not stand about within this of anything the player walks up to and uses. */
+  KEEP_OFF: 1.3,
+  /** E is offered on it from this far, and from farther to a player who has stopped, on a box this much bigger all round than the body. */
+  TALK_RANGE: 3.2,
+  TALK_FAR: 7.5,
+  TALK_PAD: 0.08,
+
+  /** Finding its way (nav.ts). The deck is read in squares this far across. */
   CELL: 0.25,
-  CLEAR: 0.6,
-  CLEAR_TIGHT: 0.36,
-  /** A way from a tight place begins with the straight walk, this clear of everything, to the nearest roomy one, no farther off than START_FAR. */
-  START_WALK: 0.25,
-  START_FAR: 3,
-  STEP_OVER: PLAYER.STEP_OVER,
-  HEIGHT: PLAYER.PLAYER_HEIGHT,
-  HEADROOM: 0,
-  /** How far out from a doorway, on its centre line, a way lines up to go through; how far along the wall from a shut one it stops. */
+  /** The room it likes between its middle and anything solid, and the least it accepts in a tight place. Its own half-width is 0.42 to the face of an outer slab and 0.45 to the cap on the axle's end. */
+  CLEAR: 0.8,
+  CLEAR_TIGHT: 0.56,
+  /** A way asked for from where it could not stand itself (a player between the tables) begins with the straight walk, this clear of everything, to the nearest place it could: no farther off than this. A way to such a place ends at the nearest it could stand, as near as this too. */
+  START_WALK: 0.2,
+  START_FAR: 6,
+  /** What it can step over, and how much more than its own height it wants overhead. */
+  STEP_OVER: 0.05,
+  HEADROOM: 0.14,
+  /** How far out from a doorway, on its centre line, it lines up to go through; how far along the wall from a shut door's edge it waits. */
   DOOR_LINEUP: 0.9,
   DOOR_BESIDE: 0.9,
-  /** Where it will not stand about: this far out from any doorway (less before a door that opens by itself), this far to each side of it, and this close to the line between two of a room's doorways. */
+  /** Where it will not stand about: this far out from any doorway and this far to each side of it, and this close to the straight line between two of a room's doorways. */
   MOUTH: 2.2,
+  /** The same before a door that opens by itself: nobody's way goes through one, and in the passages a full mouth before each would leave it nowhere to stand. */
   MOUTH_AUTO: 1.1,
   MOUTH_SIDE: 0.5,
   LANE: 0.9,
-  /** Choosing a place to stand: what a place against a wall is worth, and what one off those lines is, in metres of extra distance. */
-  SPOT_WALL: 0.5,
+  /** Choosing a place to stand: what a place against a wall is worth, and what one off the doorway-to-doorway lines is, in metres of extra distance. */
+  SPOT_WALL: 1.5,
   SPOT_LANE: 2.5,
-  /** Corners: sharper than CORNER and up to CORNER_ROLL is rounded, from ROLL_LEAD short of it, given ROLL_SPARE more of straight way and ROLL_ROOM more room. */
-  CORNER: 0.35,
-  CORNER_ROLL: 1.65,
-  ROLL_LEAD: 0.8,
-  ROLL_SPARE: 0.2,
-  ROLL_ROOM: 0.1,
-  /** How far it keeps off somebody standing in its way. */
-  PASS: 0.9,
-} as const;
 
-/** ORION's Lantern (src/ship/lantern): the drone that goes ahead of the player. Metres, seconds, radians. */
-export const LANTERN = {
-  /** Where it hovers, and its slow bob. */
-  HEIGHT: 1.4,
-  BOB: 0.045,
-  BOB_HZ: 0.4,
-  /** It keeps this far ahead along the way; the player this far behind and it stops, turns to them and waits, until they are this near again. */
-  AHEAD: 4,
-  LEASH: 8,
-  LEASH_BACK: 5,
-  /** Its pace leading, and at most when the player has passed it and it is floating alongside to take the lead again. */
-  SPEED: 4.6,
-  SPEED_CATCH: 7.2,
-  ACCEL: 8,
-  /** How fast it comes round to face another way. */
-  TURN: 5,
-  /** How far to one side of a player it floats as it goes by, and how much higher. */
-  ASIDE: 0.95,
-  RISE: 0.35,
-  /** It looks for the way again no more often than this. */
-  REPLAN: 0.25,
-  /** No nearer where it is going for this long, it fades out and comes back at the nearest place behind the player. */
-  STUCK: 3,
-  FADE: 0.3,
-  BEHIND: 2.6,
-  /** At the objective it stands this far off it, to one side. */
-  PARK: 1.15,
-  /** Its band of light: at rest, speaking, and the slow pulse as it waits (a second). */
-  GLOW: 0.75,
-  GLOW_SPEAK: 1.7,
-  WAIT_HZ: 0.7,
-  /** Its lamp: colour, strength and reach, and how much stronger in the blackout. */
-  LIGHT: { COLOR: 0xffb45a, STRENGTH: 7, REACH: 8, DARK: 1.7 },
-  /** How far off E asks it something. */
-  TALK_RANGE: 2.8,
-  /** Its sounds, all quieter than the player's own footstep: how loud each is close by; they fall to half at HEAR_HALF metres and are silent beyond HEAR_FAR; PAN is how far to one side a sound from that side sits. */
-  SOUND: { PUFF: 0.012, CHIRP: 0.028, HUM: 0.004, HEAR_HALF: 4.5, HEAR_FAR: 24, PAN: 0.7 },
+  /** What it does (mind.ts). How fast it walks at most: leading, ahead of a player who runs or has passed it, catching them up, getting out of their way, on its own errands, and where the deck is tight. */
+  SPEED_LEAD: 5,
+  SPEED_RUN: 7.4,
+  SPEED_FOLLOW: 5,
+  SPEED_MEET: 2.6,
+  SPEED_STROLL: 1.7,
+  SPEED_TIGHT: 2.4,
+  /** An errand longer than this is walked at the leading pace. */
+  STROLL_WITHIN: 9,
+  /** A corner sharper than this it stops at and turns on; a gentler one it takes on the move, from this far short of it if the way across is clear. */
+  CORNER: 0.5,
+  CORNER_REACH: 0.6,
+  /** A corner up to this sharp is rounded where there is room, `ROLL_ROOM` more than a way needs, round it and as far again past it: it leaves one leg `ROLL_LEAD` short of the corner and joins the other as far past it, given `ROLL_SPARE` more of straight way at each end. It slows to `SPEED_ROLL` for that, braking this hard (m/s²), and keeps to it until it faces within `ROLL_OFF` of its way. */
+  CORNER_ROLL: 0.95,
+  ROLL_LEAD: 1,
+  ROLL_SPARE: 0.3,
+  ROLL_ROOM: 0.15,
+  SPEED_ROLL: 1.7,
+  ROLL_BRAKE: 3,
+  ROLL_OFF: 0.25,
+  /** A turn on the move swings it wide of the line it turns onto, on the side it was going: at most `SWING` for each radian turned, and for each m/s it is doing `SWING_LAG` more and `SWING_TURN` more again for each radian. It looks this many seconds' walking down the new line. A turn that swings it under `SWING_FREE` needs no more room than its way has. */
+  SWING: 0.3,
+  SWING_LAG: 0.19,
+  SWING_TURN: 0.5,
+  SWING_SECONDS: 1.3,
+  SWING_FREE: 0.1,
+  /** A way found while it is walking it takes up only if the deck is clear that wide along it, and it can stop for the first sharp corner in it with this to spare. Till then it keeps to the way it has, looking again this often. */
+  JOIN_SPARE: 0.3,
+  JOIN_LOOK: 0.3,
+  /** Standing this close to a corner, or to the end of its way, counts as at it. */
+  CORNER_AT: 0.25,
+  ARRIVE_BAND: 0.1,
+  /** A player is in its way when its way comes nearer them than `PASS`, or than it stands now if that is nearer still, less `PASS_SPARE`: looked for this far ahead, and farther at a pace it needs more room to stop from. One standing still in its way it finds a way round, `PASS` off them; one walking, or with no room to go round, it stops `GIVE_WAY` short of. */
+  GIVE_WAY_AHEAD: 3,
+  PASS: 1,
+  PASS_SPARE: 0.1,
+  GIVE_WAY: 1.3,
+  /** Seconds between looking again for the way to a player who keeps moving, and without getting nearer before it looks for another way. */
+  REPLAN: 0.6,
+  STUCK_SECONDS: 3,
+  /** Asleep it sits this much lower; waking takes this long. */
+  CROUCH: 0.16,
+  WAKE_SECONDS: 2.6,
+  /** Spoken to, it turns to the player when they are more than this off the way it faces; and stands this much taller. */
+  ATTEND_ANGLE: 0.25,
+  TALK_RISE: 0.03,
+  /** Following: it sets off when the player is farther than `FOLLOW_FAR` and stops `FOLLOW_NEAR` short of them, `FOLLOW_SIDE` to one side of the way they came where there is room, so that turning back they pass it. */
+  FOLLOW_NEAR: 2.1,
+  FOLLOW_FAR: 3.4,
+  FOLLOW_SIDE: 0.9,
+  /**
+   * Leading: about `LEAD_GAP` ahead of a player who is coming along, `LEAD_MORE` more for each m/s they run, making up what it is short of that
+   * `LEAD_PULL` m/s faster for each metre. It stops and turns to look when they drop `LEASH_FAR` back, and goes on once they are within
+   * `LEASH_NEAR`; it goes back for them when it has not seen them for `LOST_SECONDS`. With them within `THERE` of the thing it goes and stands by it.
+   */
+  LEAD_GAP: 4.6,
+  LEAD_MORE: 1.5,
+  LEAD_PULL: 1.7,
+  /** Stopped, it is off again when they are within `LEAD_GAP` and as far besides as they come in this many seconds. */
+  HEAD_START: 0.55,
+  LEASH_FAR: 8,
+  LEASH_NEAR: 5,
+  LOST_SECONDS: 1.4,
+  /** Stopping for them, it does not come nearer than this to do it. */
+  HOLD_NEAR: 2.2,
+  THERE: 4.5,
+  /** Seconds between looking for the player's way again. */
+  LOOK: 0.25,
+  /**
+   * Leading, it does not stop at corners (mind.ts, `stride`): it makes for a point `SIGHT` on along its way, and `SIGHT_MORE` more for each m/s, no
+   * farther than it has a clear line to. It looks `TURN_AHEAD` on for the next turn, and as far again as it takes to slow: past one sharper than
+   * `TURN_GENTLE`, or than `TURN_SHARP`, no quicker than these, and slower yet where at that pace it would swing within `CLEAR_LEAST` of something:
+   * striding, it turns `TURN_MOST` rad/s at most, and at speed `TURN_FAST` less `TURN_LOSS` for each m/s. With less than `ROOMY` round its
+   * middle, as in a doorway, it does not try to go round the player. More than `STRAY` off its way it looks for another.
+   */
+  SIGHT: 1,
+  SIGHT_MORE: 0.35,
+  TURN_AHEAD: 1.4,
+  TURN_GENTLE: 0.4,
+  TURN_SHARP: 0.95,
+  SPEED_GENTLE: 3.8,
+  SPEED_SHARP: 3,
+  SPEED_PINCH: 2,
+  SPEED_SLOW: 1.3,
+  ROOMY: 0.8,
+  CLEAR_LEAST: 0.58,
+  TURN_MOST: 1.05,
+  TURN_FAST: 1.42,
+  TURN_LOSS: 0.15,
+  STRAY: 1.5,
+  /** Less than `PASSED` ahead of the player for `PASSED_SECONDS`, it is put down farther on, between these distances from them, if there is a place there that nobody could see; `VIEW` is half of what a wide window shows of what is before them. */
+  PASSED: 0.8,
+  PASSED_SECONDS: 0.5,
+  SLIP_NEAR: 4,
+  SLIP_FAR: 18,
+  VIEW: 1.05,
+  /** Where it stops on bringing the player to something: this far from where they will stand, and this far off the line from there to the thing. */
+  STOP_NEAR: 1.2,
+  STOP_FAR: 3.2,
+  STOP_WANT: 1.8,
+  STOP_OFF: 0.8,
+  /** Pointing something out: how far the raised slab swings and shortens, for how long, and how long it tries to get turned first. */
+  SHOW_PITCH: 0.5,
+  SHOW_SHORTEN: 0.1,
+  SHOW_SECONDS: 2.2,
+  SHOW_PATIENCE: 4,
+  /** In a doorway or the like, it looks this far for a better place to stand. */
+  STAY_FAR: 5,
+  /** It steps aside for a player walking faster than `YIELD_SPEED` whose line passes within `YIELD_SIDE` of it, once they are `YIELD` metres off plus `YIELD_LEAD` seconds of their walking. */
+  YIELD: 1.7,
+  YIELD_LEAD: 1.4,
+  YIELD_SPEED: 0.8,
+  YIELD_SIDE: 0.8,
+  /** Having stepped aside it does not again for this long, so a player walking up to it gets there. */
+  YIELD_AGAIN: 4,
+  /** Where it steps to, and anywhere else it chooses to stand: this far clear of the player's line as far ahead as they walk in `YIELD_AHEAD` seconds. */
+  YIELD_AHEAD: 1.2,
+  YIELD_TO: 1.1,
+  /** It turns to a player who has been within `GLANCE`, and slower than `GLANCE_SLOW`, for `GLANCE_AFTER` seconds; and again once they are `GLANCE_ANGLE` off the way it faces. */
+  GLANCE: 5,
+  GLANCE_AFTER: 0.8,
+  GLANCE_SLOW: 1.2,
+  GLANCE_ANGLE: 0.6,
+  /** Standing about, a small adjustment every so many seconds: a slight turn and back, or a slab eased up and set down. */
+  FIDGET_MIN: 7,
+  FIDGET_MAX: 16,
+  FIDGET_SWAY: 0.1,
+  FIDGET_PITCH: 0.16,
+  FIDGET_SHORTEN: 0.05,
+  FIDGET_SECONDS: 1.4,
+  /** How often, standing about, it takes stock of where the player is. */
+  CHECK_EVERY: 1,
 } as const;
 
 /** The destination marker (src/ui/DestinationMarker.ts): shown only to somebody who has not got there by now. */

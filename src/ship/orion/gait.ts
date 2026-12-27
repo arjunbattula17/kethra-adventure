@@ -9,7 +9,7 @@
  * Yaw is the game's: 0 looks down -Z, positive turns left. The frame is the same front and back,
  * so `lead` says which broad face is going first.
  *
- * No imports, so tools/test-orion.mjs loads it straight into Node; the numbers come in as the ORION
+ * No imports, so tools/test-orion-walk.mjs loads it straight into Node; the numbers come in as the ORION
  * table (content/tuning.ts). step() allocates nothing.
  */
 import type { ORION } from '../../content/tuning';

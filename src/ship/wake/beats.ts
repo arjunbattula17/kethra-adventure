@@ -144,7 +144,7 @@ export function darkAt(beat: Beat): boolean {
   return reached(beat, 'strike') && !reached(beat, 'lights');
 }
 
-/** The beats that are not aboard the Wren: ORION's Lantern, the ship's map and its rooms are elsewhere. */
+/** The beats that are not aboard the Wren: ORION's frame, the ship's map and its rooms are elsewhere. */
 export function aboard(beat: Beat): boolean {
   return beat !== 'eva' && beat !== 'wreck' && beat !== 'anchorage';
 }

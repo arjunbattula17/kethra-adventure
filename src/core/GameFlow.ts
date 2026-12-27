@@ -10,7 +10,7 @@ import { beatFromSave, LEVEL_STARTS, levelOf, reached } from '../ship/wake/beats
 import type { Beat } from '../ship/wake/beats';
 import { WakeDirector } from '../ship/wake/WakeDirector';
 import type { AwayShot } from '../ship/wake/WakeDirector';
-import { Lantern } from '../ship/lantern/Lantern';
+import { Orion } from '../ship/orion/Orion';
 import type { OutsideScene } from '../ship/outside/OutsideScene';
 // Its styles come with the page's own, though its code comes later: a style sheet that fails to load on the way
 // is not asked for again, and the crossing would have a display nobody could read.
@@ -269,14 +269,14 @@ export class GameFlow {
   }
 
   /**
-   * A new Wren, with its director made as soon as the room is built: what the director draws (the crew, the
-   * Lantern, what is outside the glass) is then compiled with the room, behind the same cover.
+   * A new Wren, with its director made as soon as the room is built: what the director draws (the crew,
+   * ORION, what is outside the glass) is then compiled with the room, behind the same cover.
    */
   private newShip(): ShipInteriorScene {
     const scene = new ShipInteriorScene();
     scene.onBuilt = async (pause) => {
       this.leaveShip();
-      const nav = Lantern.nav();
+      const nav = Orion.nav();
       await pause();
       const director = new WakeDirector(scene, { away: (shot, back, up) => this.away(shot, back, up), finish: () => void this.go('endcard', () => this.theEnd()) }, nav);
       this.director = director;
@@ -292,7 +292,7 @@ export class GameFlow {
       await pause();
       await director.prepare(pause);
       await pause();
-      await inSteps(director.lantern.warm(), pause);
+      await inSteps(director.orion.warm(), pause);
     };
     return scene;
   }

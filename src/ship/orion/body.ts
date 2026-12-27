@@ -225,7 +225,7 @@ function sides(shell: Shell, piece: number, w: number, d: number, y0: number, y1
 /** Eight points round a circle of radius 1, for the axle and the caps on its ends. */
 const ROUND = Array.from({ length: 8 }, (_, k): [number, number] => [Math.cos((k + 0.5) * (Math.PI / 4)), Math.sin((k + 0.5) * (Math.PI / 4))]);
 
-/** The whole mesh, unposed: tools/test-orion.mjs measures it from here. */
+/** The whole mesh, unposed: tools/test-orion-walk.mjs measures it from here. */
 export function buildShell(): Shell {
   const shell = new Shell();
   const w = ORION.SLAB_W / 2;

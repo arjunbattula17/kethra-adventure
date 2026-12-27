@@ -22,15 +22,15 @@ export interface MapView {
   open: ReadonlySet<LockedId>;
   /** False in a cinematic or a puzzle: the map is away. */
   free: boolean;
-  /** ORION's Lantern (ship/lantern), or null while it is not about. */
-  lantern: { x: number; z: number } | null;
+  /** ORION's walking frame (ship/orion), or null while it is not about. */
+  orion: { x: number; z: number } | null;
   /** What is broken in the run (ship/story/run.ts): never more than two. */
   alarms: readonly { x: number; z: number }[];
 }
 
 /** How much of the ship the map shows: this many metres from the player to each edge. */
 const REACH = 24;
-const COLORS = { wall: '#5d666f', floor: 'rgba(93, 102, 111, 0.16)', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${MARKER.COLOR.toString(16).padStart(6, '0')}`, alarm: '#ff4a3f' };
+const COLORS = { wall: '#5d666f', floor: 'rgba(93, 102, 111, 0.16)', ink: '#eae2d0', amber: '#d9a441', sealed: '#e5484d', open: '#46c27a', objective: `#${MARKER.COLOR.toString(16).padStart(6, '0')}`, alarm: '#ff4a3f', orion: '#cfe4ff' };
 
 /** Each zone's outline in plan, as the walls between its openings: [x0, z0, x1, z1] runs. */
 const WALLS = new Map<ZoneId, [number, number, number, number][]>();
@@ -78,7 +78,8 @@ for (const id of [...ZONE_IDS, ...AWAY_IDS.filter((a) => !ZONE_IDS.includes(a))]
  * with a padlock, an opened one a gap with the padlock standing open, and a door that opens by itself
  * two short bars with a gap between them: they differ in shape as well as colour. Before that every
  * shut door is plain wall. The player is an amber arrow; the objective is a pulsing amber dot, held at the
- * map's edge while it is further away than the map reaches. ORION's Lantern is a small lamp with a halo.
+ * map's edge while it is further away than the map reaches. ORION's walking frame is four short
+ * cool-white bars (Settings can leave it off).
  * What breaks in the run is a red triangle, beating.
  *
  * M hides and shows it, as does Settings; it is away during cinematics and puzzles.
@@ -270,17 +271,17 @@ export class Minimap {
       g.globalAlpha = 1;
     }
 
-    // The Lantern: a small amber lamp with a halo, in the rooms seen so far.
-    if (view.lantern) {
-      const zone = zoneAt(view.lantern.x, view.lantern.z);
-      const [cx, cy] = at(view.lantern.x, view.lantern.z);
-      if (zone !== null && view.seen.has(zone) && Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2)) < size / 2 - 6) {
-        g.fillStyle = 'rgba(255, 196, 104, 0.28)';
-        g.beginPath();
-        g.arc(cx, cy, 5.5, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = '#ffdca0';
-        g.fillRect(Math.round(cx) - 2.5, Math.round(cy) - 1, 5, 2);
+    // ORION's walking frame: four bars side by side, as it stands, on whole pixels so they stay four.
+    if (view.orion && SettingsPanel.hud('orionMarker')) {
+      const zone = zoneAt(view.orion.x, view.orion.z);
+      const [cx, cy] = at(view.orion.x, view.orion.z);
+      if (zone !== null && view.seen.has(zone) && Math.max(Math.abs(cx - size / 2), Math.abs(cy - size / 2)) < size / 2 - 8) {
+        const mx = Math.round(cx);
+        const my = Math.round(cy);
+        g.fillStyle = '#07080a';
+        g.fillRect(mx - 7, my - 5, 13, 9);
+        g.fillStyle = COLORS.orion;
+        for (let bar = 0; bar < 4; bar++) g.fillRect(mx - 6 + bar * 3, my - 4, 2, 7);
       }
     }
 

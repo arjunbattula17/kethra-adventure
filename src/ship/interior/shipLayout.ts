@@ -41,7 +41,7 @@
  * Two other places are built the same way, a long way off to starboard where nothing of the Wren can see
  * them (DECISIONS D-64): what is left of the freighter Thrush, and the docking hall of Vessek Anchorage. The
  * player gets to either through a scene of its own, never on foot. WREN_IDS leaves them out: the ship's
- * map, its plans, its status board and the Lantern's way-finding are the Wren's alone.
+ * map, its plans, its status board and ORION's way-finding are the Wren's alone.
  *
  * Plain data with no imports, so the tools load it straight into Node.
  */

@@ -8,7 +8,7 @@ import { later, orionSays, says, speak } from '../../ui/say';
 import { gameState } from '../../core/GameState';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
-import { COFFEE_SECONDS, LANTERN, SPEECH } from '../../content/tuning';
+import { COFFEE_SECONDS, ORION, SPEECH } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import { runCheck } from '../check/Check';
 import { converse, talkTo } from './talk';
@@ -29,7 +29,7 @@ const ROOM_LINES: Partial<Record<ZoneId, StringKey>> = {
 
 /**
  * What is there for a player who looks (the story bible's optional layer): the robots and what each has to
- * tell and to give, the datapads, and ORION's Lantern being asked something. None of it is needed to follow
+ * tell and to give, the datapads, and ORION being asked something. None of it is needed to follow
  * the story, and all of it is remembered in the save.
  */
 export class Helpers {
@@ -49,7 +49,7 @@ export class Helpers {
     d.on(robots.brew.target, talkTo('brew'), open, () => void this.brew(), 3);
     d.on(robots.haul.target, () => (gameState.hasFlag('haul_free') ? talkTo('haul') : t('prompt.haul')), open, () => void this.haul(), 3);
     d.on(robots.mend.target, talkTo('mend'), () => open() && reached(d.beat, 'loop'), () => void this.mend(), 2.4);
-    d.on(d.lantern.proxy, talkTo('orion'), () => d.lantern.here && !this.talking && !running(d.beat), () => void this.lantern(), LANTERN.TALK_RANGE, true);
+    d.on(d.orion.proxy, talkTo('orion'), () => d.orion.here && d.orion.mind.hears(d.orion.senses) && !this.talking && !running(d.beat), () => void this.orion(), ORION.TALK_FAR, true);
     for (const pad of story.pads) d.on(pad.target, () => t('prompt.log', { title: t(`log.${pad.id}.title`) }), () => this.padThere(pad.id) && pad.id !== 'last' && !(pad.id === 'tape' && d.beat === 'plan'), () => {
       Logs.read(pad.id);
       this.pads();
@@ -178,29 +178,37 @@ export class Helpers {
 
   // ------------------------------------------------------------------ ORION, asked
 
-  private async lantern(): Promise<void> {
+  private async orion(): Promise<void> {
     const { d } = this;
-    const { mind } = d.lantern;
+    const { gait, mind } = d.orion;
     const p = d.scene.player.rig.position;
-    const near = () => !d.disposed && d.idle() && d.lantern.here && Math.hypot(mind.x - p.x, mind.z - p.z) < LANTERN.TALK_RANGE + 3;
+    const near = () => !d.disposed && d.idle() && d.orion.here && Math.hypot(gait.x - p.x, gait.z - p.z) < ORION.TALK_FAR + SPEECH.LEAVE;
     this.talking = true;
-    const what: StringKey = !reached(d.beat, 'doorA') ? 'lantern.what.1' : !reached(d.beat, 'pods') ? 'lantern.what.2' : 'lantern.what.3';
+    d.orion.talk(true);
+    // What it is, the first time; after that it only listens.
+    const met = gameState.hasFlag('orion_met');
+    gameState.setFlag('orion_met');
+    const what: StringKey = !reached(d.beat, 'doorA') ? 'orion.what.1' : !reached(d.beat, 'pods') ? 'orion.what.2' : 'orion.what.3';
     try {
-      await converse('orion', 'lantern.ask', [
+      await converse('orion', met ? 'orion.ask' : 'orion.body.wake', [
         {
-          say: 'you.lantern.where',
+          say: 'you.orion.where',
           reply: [],
           ends: true,
           then: () => {
             const n = d.showWay();
-            if (n !== null) orionSays('lantern.where', { n: String(n) });
+            if (n !== null) orionSays('orion.where', { n: String(n) });
           },
         },
-        { say: 'you.lantern.what', reply: [what] },
-        { say: 'you.lantern.nothing', reply: ['lantern.nothing'], ends: true },
+        { say: 'you.orion.what', reply: [what] },
+        mind.stayed
+          ? { say: 'you.orion.lead', reply: ['orion.lead.go'], ends: true, then: () => mind.stay(false) }
+          : { say: 'you.orion.stay', reply: ['orion.stay'], ends: true, then: () => mind.stay(true) },
+        { say: 'you.orion.nothing', reply: ['orion.nothing'], ends: true },
       ], near);
     } finally {
       this.talking = false;
+      d.orion.talk(false);
     }
   }
 
@@ -215,7 +223,7 @@ export class Helpers {
     this.dwell += dt;
     const line = ROOM_LINES[here];
     if (!line || this.dwell < 1.1 || this.dwell - dt >= 1.1) return;
-    if (!this.d.lantern.here || !this.d.quiet || this.talking || running(this.d.beat) || gameState.hasFlag(`said_${here}`)) return;
+    if (!this.d.orion.here || !this.d.quiet || this.talking || running(this.d.beat) || gameState.hasFlag(`said_${here}`)) return;
     gameState.setFlag(`said_${here}`);
     says('orion', line);
   }

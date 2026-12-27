@@ -9,7 +9,7 @@ const _eye = new THREE.Vector3();
  * The mark on the final destination, for a player who is lost: a small amber diamond with the distance in
  * metres, over the thing itself, or at the edge of the screen on that side while it is out of the picture.
  * It is away until the objective has stood for MARKER.AFTER seconds, comes up over MARKER.FADE, and goes
- * again when the objective changes. ORION's Lantern can be asked for it sooner.
+ * again when the objective changes. ORION can be asked for it sooner.
  */
 export class DestinationMarker {
   private readonly el = document.createElement('div');

@@ -6,10 +6,14 @@ descent and the Hush, Vessek Anchorage, the old ending, the journal and the crew
 
 The rest was in the short game aboard the Wren until the story bible put something else in its place (D-64,
 2026-12-25): the opening and the last shot (`galaxy/IntroScene.ts`, `ship/WakeOutroScene.ts`, `ship/outro/`,
-`ship/wake/cine/`), the flight to Kethra (`ship/approach/`), ORION's walking frame (`ship/orion/`), the guide trail,
+`ship/wake/cine/`), the flight to Kethra (`ship/approach/`), the guide trail,
 the objective arrow and the edge chevron (`ship/guide/`, `ui/`), the four endings and the secret one (`debug/endings.ts`,
 `core/IdleWatch.ts`). These run against the ship as it is now, but for the names of its beats: of everything here they
 are the easiest to bring back.
+
+ORION's Lantern (`ship/lantern/`, `audio/lanternSounds.ts`), the small drone that led the player in the story bible's first
+build, was here for a day: ORION's walking frame has its place back (D-65). Its numbers, the `LANTERN` and `NAVIGATE`
+tables, and its tests as they ran are in commit `6d8d0fe`. `ship/orion/lines.ts` is what the frame used to say of its own.
 
 It is kept, not shipped. Nothing in `src/` outside this folder imports from it, `tsconfig.json`
 excludes it, and `node tools/test-hidden.mjs` fails the build's check if any of it reaches `dist/`.

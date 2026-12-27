@@ -32,7 +32,7 @@ export const BINDINGS = {
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
   hideControls: { action: 'Hide or show the controls panel', keys: ['H', 'Click its tab'], codes: ['KeyH'], note: 'The tab on the panel’s edge folds it to the screen’s left edge and back.' },
   minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
-  // A talk card (src/ui/TalkCard.ts): somebody aboard, a robot or ORION's Lantern has been spoken to.
+  // A talk card (src/ui/TalkCard.ts): somebody aboard, a robot or ORION has been spoken to.
   talkChoose: { action: 'Talking: choose an answer', keys: ['1', '2', '3', '4', 'Click'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], note: 'E talks to whoever you are looking at. Walking away ends it.' },
   // Relink, the cabin power bus at the navigation console (src/ship/relink).
   relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.' },

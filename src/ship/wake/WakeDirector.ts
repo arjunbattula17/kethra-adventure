@@ -19,7 +19,7 @@ import { AFT_WALL, LOCKED_IDS, RELINK_TERMINAL, SEATS, WAKE_SPOT, ZONE_IDS, boxP
 import type { LockedId, ZoneId } from '../interior/shipLayout';
 import { LAMP_GREEN, LAMP_RED } from '../interior/roomKit';
 import { MONITOR_ANCHOR } from '../interior/console';
-import { Lantern } from '../lantern/Lantern';
+import { Orion } from '../orion/Orion';
 import { Cast } from '../crew/cast';
 import type { PersonId } from '../crew/looks';
 import type { CrewStates } from '../zones/bridge';
@@ -98,7 +98,7 @@ export type AwayShot = 'adrift' | 'graveyard' | 'crossing' | 'return' | 'dock' |
 /** Which of the two Bypass boards a locked door's box opens: the Turret Bay's two share the first, the bridge's is the burned one. */
 type BoardId = 'A' | 'B';
 const boardOf = (id: LockedId): BoardId => (id === 'bridge' ? 'B' : 'A');
-/** Where the player stands to try a locked door, on the side its box is, and to work that box: where the Lantern leads them. */
+/** Where the player stands to try a locked door, on the side its box is, and to work that box: where ORION leads them. */
 function doorStand(id: LockedId): { x: number; z: number } {
   const p = portal(id);
   return portalApproach(p, p.box!.side === 'high' ? 1 : -1, 1.5);
@@ -123,7 +123,7 @@ const SEEN_BY: [Beat, ZoneId[]][] = [
  * here: waking on the deck of the Watch Room, the walk through the dark ship to the power board, every light
  * coming back at once, the Turret Bay's locked doors and the debris laser, the Bridge door and the log on the
  * helm. The prologue, the second and third acts and the epilogue are chapters of their own (ship/story),
- * which use what is here: the beat, the objective, the people, the Lantern, and the camera.
+ * which use what is here: the beat, the objective, the people, ORION, and the camera.
  *
  * The room (ShipInteriorScene) owns what is built; this owns what happens. Its cinematics run on
  * the room's own tick, so they stop with the engine while a panel or the pause menu is up.
@@ -135,8 +135,8 @@ export class WakeDirector {
   readonly away: (shot: AwayShot, back: (whole: boolean) => void | Promise<void>, up?: () => void) => Promise<void>;
   /** The story is told: the end card, over what is on screen. */
   readonly finish: () => void;
-  /** ORION's Lantern. Public, as much here is, for the tools in tools/. */
-  readonly lantern: Lantern;
+  /** ORION's walking frame, which leads the way. Public, as much here is, for the tools in tools/. */
+  readonly orion: Orion;
   readonly cast: Cast;
   private readonly marker = new DestinationMarker();
   private readonly minimap = new Minimap();
@@ -145,9 +145,9 @@ export class WakeDirector {
   private readonly seen = new Set<ZoneId>();
   private readonly opened = new Set<LockedId>();
   /** What the minimap draws, refilled each frame rather than made anew. */
-  readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false, lantern: null, alarms: [] };
+  readonly map: MapView = { x: 0, z: 0, yaw: 0, objective: null, seen: this.seen, powered: false, open: this.opened, free: false, orion: null, alarms: [] };
   private readonly mapObjective = { x: 0, z: 0 };
-  private readonly mapLantern = { x: 0, z: 0 };
+  private readonly mapOrion = { x: 0, z: 0 };
   private readonly fault: Fault;
   /** When the fault lamp's blinking is counted from: the first moment of the wake, whose light keeps time with it (cine/waking.ts). */
   private lampFrom = 0;
@@ -167,7 +167,7 @@ export class WakeDirector {
   private readonly unhook: (() => void)[] = [];
   private skip: HoldToSkip | null = null;
   private eyes: WakeEyes | null = null;
-  /** True while a scripted move has the camera: nothing can be interacted with, the Lantern is away. */
+  /** True while a scripted move has the camera: nothing can be interacted with, ORION rests where it is. */
   private directing = false;
   /** True while a puzzle played in the room has the player: the turret, the thaw. */
   playing = false;
@@ -184,11 +184,11 @@ export class WakeDirector {
   /** OFF-WATCH, the crew's arcade in the Commons (src/arcade, DECISIONS D-55): optional, never on the way. */
   readonly arcade: ArcadeHost;
 
-  constructor(scene: ShipInteriorScene, opts: { away: WakeDirector['away']; finish: () => void }, nav?: ReturnType<typeof Lantern.nav>) {
+  constructor(scene: ShipInteriorScene, opts: { away: WakeDirector['away']; finish: () => void }, nav?: ReturnType<typeof Orion.nav>) {
     this.scene = scene;
     this.away = opts.away;
     this.finish = opts.finish;
-    this.lantern = new Lantern(scene, nav);
+    this.orion = new Orion(scene, nav);
     this.cast = new Cast(scene);
     this.fault = buildFault(scene);
     this.stage = new ShipStage(scene);
@@ -216,7 +216,7 @@ export class WakeDirector {
     };
     this.rooms = new RoomActions(scene, () => this.idle() && this.lit);
     // While the arcade has the player, the director holds as it does for a cinematic: no prompts, no
-    // Lantern, no lines.
+    // lines, and ORION at rest.
     this.arcade = new ArcadeHost(scene, { hold: (on) => (this.directing = on) });
     this.register();
     this.helpers = new Helpers(this);
@@ -467,7 +467,7 @@ export class WakeDirector {
     camera.rotation.set(p.pitch, 0, 0);
   }
 
-  /** Control to the player: the crosshair, the look prompt, the HUD, the Lantern. */
+  /** Control to the player: the crosshair, the look prompt, the HUD. */
   handControl(): void {
     this.directing = false;
     this.scene.onTick = null;
@@ -495,7 +495,7 @@ export class WakeDirector {
 
   // ------------------------------------------------------------------ beats
 
-  /** Enters a beat: its objective, and where the marks and the Lantern lead. */
+  /** Enters a beat: its objective, and where the marks and ORION lead. */
   setBeat(beat: Beat): void {
     this.beat = beat;
     // Which notes are lying about goes by the beat.
@@ -542,12 +542,12 @@ export class WakeDirector {
     gameState.setObjective(t(key), note ? t(note) : '');
   }
 
-  /** What the player is to use next, for the map, the marker and the Lantern, and where they stand to use it. */
-  pointAt(target: THREE.Vector3 | null, stand: { x: number; z: number } | null): void {
+  /** What the player is to use next, for the map, the marker and ORION, and where they stand to use it; and, where it matters, where ORION is to stand. */
+  pointAt(target: THREE.Vector3 | null, stand: { x: number; z: number } | null, by: { x: number; z: number } | null = null): void {
     this.target = target;
     this.marker.point(target);
     this.marker.after = running(this.beat) ? MARKER.AFTER_RUN : MARKER.AFTER;
-    this.lantern.aim(target, stand);
+    this.orion.aim(target, stand, by);
   }
 
   /** ORION was asked the way: the marker comes up now. Returns how far it is, or null with nowhere to go. */
@@ -796,11 +796,12 @@ export class WakeDirector {
     const { yaw, pitch } = this.consoleView();
     this.standAt({ x: rig.x, z: rig.z, eye: EYE, yaw, pitch });
     this.checkpoint('awake');
+    this.orion.sleep();
     this.setBeat('console');
     this.handControl();
     this.teach();
     this.card('start', 1);
-    // The Lantern is up and ahead of them by now: it is its light that says so.
+    // ORION's frame is getting up behind them by now, and its lamp with it.
     void pause(1.2).then(() => {
       if (!this.disposed && this.beat === 'console') orionSays('orion.wake.bus');
     });
@@ -1130,7 +1131,7 @@ export class WakeDirector {
     if (!this.directing) this.tutorial?.update(dt);
 
     const free = this.free;
-    this.lantern.update(dt, free && this.guided && !this.arcade.active, darkAt(this.beat));
+    this.orion.update(dt, { about: this.guided, live: free && !this.arcade.active && !PanelManager.isOpen, dark: darkAt(this.beat) || running(this.beat) });
     this.marker.update(dt, camera, free && !PanelManager.isOpen);
 
     const map = this.map;
@@ -1144,15 +1145,15 @@ export class WakeDirector {
       this.mapObjective.z = objective.z;
     }
     map.objective = objective ? this.mapObjective : null;
-    this.mapLantern.x = this.lantern.mind.x;
-    this.mapLantern.z = this.lantern.mind.z;
-    map.lantern = this.lantern.here ? this.mapLantern : null;
+    this.mapOrion.x = this.orion.gait.x;
+    this.mapOrion.z = this.orion.gait.z;
+    map.orion = this.orion.here ? this.mapOrion : null;
     map.alarms = this.run.alarms;
     map.powered = this.lit;
     this.minimap.update(map);
   }
 
-  /** Whether the Lantern is about: from the wake on, and aboard. */
+  /** Whether ORION's frame is about: from the wake on, and aboard. */
   private get guided(): boolean {
     return reached(this.beat, 'console') && aboard(this.beat) && this.beat !== 'home';
   }
@@ -1217,7 +1218,7 @@ export class WakeDirector {
     this.clearance.dispose();
     this.outlook.dispose();
     this.arcade.dispose();
-    this.lantern.dispose();
+    this.orion.dispose();
     this.cast.dispose();
     this.marker.dispose();
     this.minimap.dispose();

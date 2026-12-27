@@ -42,7 +42,7 @@ export function later(seconds: number, then: () => void): { cancel(): void } {
   return clock.after(seconds, then);
 }
 
-/** Who has a line up now, or null: their mouth moves with it, and ORION's Lantern brightens. */
+/** Who has a line up now, or null: their mouth moves with it, and ORION's frame lights the lamps it talks with. */
 export function speaking(): Speaker | null {
   return UIManager.captionUp ? last : null;
 }

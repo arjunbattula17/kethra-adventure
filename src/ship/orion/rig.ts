@@ -9,7 +9,7 @@
  * start on the axle; a leg's and a pad's start at the middle of the pad's underside, the leg's y
  * running up the slab and the pad's straight up.
  *
- * No imports, so tools/test-orion.mjs loads it straight into Node. posePieces() allocates nothing.
+ * No imports, so the tests load it straight into Node. posePieces() allocates nothing.
  */
 import type { GaitPose } from './gait';
 
