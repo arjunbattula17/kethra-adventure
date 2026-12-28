@@ -342,15 +342,17 @@ export function startSingularitySound(): SingularitySound {
           burst(at, 0.07, { from: 6000, to: 2500, type: 'highpass', vol: 0.18 });
           break;
         case 'budge':
-          // Something takes hold of her: a blow through the hull, what is loose in it rattling until it lies still, and the puffs that catch her.
-          sweep(at, 1.2, 76, 33, 0.4, { type: 'triangle', attack: 0.03, wet: 0.6 });
-          burst(at, 0.55, { from: 460, to: 90, type: 'lowpass', vol: 0.2, attack: 0.03, pan: 0.35, wet: 0.5 });
-          for (let i = 0; i < 14; i++) {
-            const late = 0.07 + i * 0.07 + Math.random() * 0.05;
-            const f = 700 + Math.random() * 2200;
-            burst(at + late, 0.03 + Math.random() * 0.05, { from: f, to: f * 0.8, q: 6, vol: 0.06 * Math.exp(-late * 2.4), pan: 0.1 + Math.random() * 0.5, wet: 0.3 });
+          // Something takes hold of her: a blow through the hull, which rings with it, what is loose in it rattling until it lies still,
+          // and the puffs that catch her. All of it over the hole's own roar, which is still dying away.
+          sweep(at, 1.2, 96, 38, 0.6, { type: 'triangle', attack: 0.02, wet: 0.6 });
+          burst(at, 0.75, { from: 1900, to: 130, type: 'lowpass', vol: 0.5, attack: 0.015, pan: 0.35, wet: 0.6, shape: true });
+          for (const [f, vol] of [[146, 0.26], [219, 0.2], [347, 0.13], [561, 0.08]]) sweep(at + 0.02, 1.5, f * 1.05, f * 0.94, vol, { type: 'triangle', attack: 0.012, wet: 0.7 });
+          for (let i = 0; i < 16; i++) {
+            const late = 0.06 + i * 0.065 + Math.random() * 0.05;
+            const f = 700 + Math.random() * 2300;
+            burst(at + late, 0.035 + Math.random() * 0.05, { from: f, to: f * 0.8, q: 5, vol: 0.42 * Math.exp(-late * 1.9), pan: 0.1 + Math.random() * 0.5, wet: 0.35 });
           }
-          for (const late of CATCHES) burst(at + late, 0.3, { from: 2900, to: 1500, type: 'highpass', vol: 0.032, attack: 0.02, pan: 0.15, wet: 0.2 });
+          for (const late of CATCHES) burst(at + late, 0.34, { from: 2900, to: 1500, type: 'highpass', vol: 0.09, attack: 0.02, pan: 0.15, wet: 0.25 });
           break;
         case 'vanish':
           // The last of the ship: a deep whoomp, and the air going out of everything else for a moment.
@@ -399,7 +401,7 @@ export function startSingularitySound(): SingularitySound {
       strainers.forEach((o, i) => set(o.frequency, strainBase[i] * drive * (1 + 0.012 * Math.sin(t * 23 + i)), 0.04));
       set(strainLp.frequency, 260 + 520 * held);
       set(strain.gain, 0.021 * Math.min(effort, 2.7), 0.03);
-      set(buzz.gain, 0.03 * (1 - shipLamps(t)), 0.008);
+      set(buzz.gain, 0.075 * (1 - shipLamps(t)), 0.008);
       while (cried < cries.length && t >= cries[cried]) {
         const k = cried / (cries.length - 1);
         if (t < T.vanish) cry(now, k, 0.35 - 0.6 * k);
