@@ -8,7 +8,7 @@ Measured numbers cite their files; the rest is description.
 
 ## A quieter way in, and an opened cabinet (2026-12-28, later the same day)
 
-Details: DECISIONS D-67. On the branch `feat/prologue-polish`; not on `master` yet. Clips: `docs/screens/prologue-polish/`. The board, before and after: `docs/screens/relink-ports/`.
+Details: DECISIONS D-67. On `master`, and live. Clips: `docs/screens/prologue-polish/`. The board, before and after: `docs/screens/relink-ports/`.
 - **Leaving the title:** whatever starts play (New game, Continue or a level), the whole menu fades out together in a little over a second. Nothing is pulled into the hole any more, and nothing
   happens to the ship until the last of the menu has gone.
 - **The ship budges first:** a tug, a dip of the nose, a shudder, its lamps out and on again, and it is caught. Only then does it run, lose, tumble and go in, as before.

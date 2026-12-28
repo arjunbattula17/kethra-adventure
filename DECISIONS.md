@@ -3070,7 +3070,7 @@ and failed there on the build before as well: they wait by the game's own now, o
 - Levels 4 to 6 are over the budget on Performance from sixteen places, for the lost ships outside the windows, as they were before.
 - **To undo:** `git revert` the commits after `6ece653` up to the one that adds this paragraph, newest first.
 
-### D-67 · CHANGE · The opening and the prologue, second version: the menu only fades, the ship budges first, the distant warp, the opened cabinet — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6a55384`; not merged, not live; reversible*
+### D-67 · CHANGE · The opening and the prologue, second version: the menu only fades, the ship budges first, the distant warp, the opened cabinet — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6a55384`; on `master` since the same day; reversible*
 The owner's second version of the brief behind D-66 (same branch), one section to a commit. What it says again and D-66 already does was checked against it and left alone; this entry
 holds, a line each, what it left open and how that was settled.
 
