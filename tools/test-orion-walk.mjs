@@ -1,5 +1,6 @@
 // Unit test of how ORION's walking frame walks (src/ship/orion/gait.ts, rig.ts, body.ts) and finds its way (nav.ts):
-// a planted foot never slides and no joint leaves its range, at any frame rate; it never snaps, hops or stops dead;
+// a planted foot never slides and no joint leaves its range, at any frame rate; it steps long and calmly, and goes faster
+// by stepping longer and not quicker; it never snaps, hops or stops dead;
 // a way through the ship is found wherever the layout has one, wide enough for it, and never through a door that is
 // shut; and it stands about in no doorway. What it does with the player is tools/test-orion.mjs's to check, and the
 // frame in the real ship tools/test-orion-flow.mjs's. No browser.
@@ -7,9 +8,10 @@
 //   node tools/test-orion-walk.mjs
 //   node tools/test-orion-walk.mjs --part=1/4     a share of them, to run four side by side
 import { checks, stream } from './lib/ts-hooks.mjs';
-import { AXLE_PIECE, DT, HALF_WIDTH, LEG_PIECE, ORION, OrionGait, PAD_PIECE, SHELL, SLEEVE_PIECE, STACKS, STOOD, TABLES, WALLS, Watch, centre, deg, drive, half, inJoint, navPath, pad, reachable, ship, through, wrap } from './lib/orionWatch.mjs';
+import { AXLE_PIECE, DT, HALF_WIDTH, LEG_PIECE, ORION, OrionGait, PAD_PIECE, SHELL, SLEEVE_PIECE, STACKS, STOOD, TABLES, WALLS, Watch, centre, deg, drive, half, inJoint, navPath, onDeck, pad, reachable, ship, through, wrap } from './lib/orionWatch.mjs';
 
 const { swingRoom } = await import('../src/ship/orion/mind.ts');
+const { braking } = await import('../src/ship/orion/gait.ts');
 const { PLAYER } = await import('../src/content/tuning.ts');
 const { AUTO_IDS, LOCKED_IDS: LOCKED, PORTALS, SEATS, WREN_IDS, ZONES, portal, zoneAt } = await import('../src/ship/interior/shipLayout.ts');
 
@@ -56,7 +58,7 @@ if (mine()) {
     `${least((r) => r.watch.shortest).toFixed(3)} to ${worst((r) => r.watch.longest).toFixed(3)} m, allowed ${(ORION.AXLE - ORION.LEG_IN).toFixed(2)} to ${(ORION.AXLE + ORION.LEG_OUT).toFixed(2)}`,
   );
   check('no pad leaves its leg: side play and ankle turn within the joint', worst((r) => r.watch.sideways) <= ORION.PAD_FLOAT + 1e-9 && worst((r) => r.watch.ankle) <= ORION.PAD_TURN + 1e-9, `side ${worst((r) => r.watch.sideways).toFixed(4)} of ${ORION.PAD_FLOAT} m, turn ${deg(worst((r) => r.watch.ankle))} of ${deg(ORION.PAD_TURN)}`);
-  check('it is never off the deck: one pair of slabs is always planted', worst((r) => r.watch.airborne) === 0);
+  check('one pair of slabs is always planted, but for a moment between the long steps of a run', all.every((r) => onDeck(r.watch, r.dt)), `off the deck ${worst((r) => r.watch.airborne).toFixed(2)} s at the most, never under ${least((r) => r.watch.airborneAt).toFixed(1)} m/s`);
   check('as the body is drawn, a planted pad lies flat on the deck and neither slides nor scrubs round', worst((r) => r.watch.scrub) < 1e-6 && worst((r) => r.watch.sunk) < 1e-6 && worst((r) => r.watch.tipped) < 1e-6, `moved ${worst((r) => r.watch.scrub).toExponential(1)} m, off the deck ${worst((r) => r.watch.sunk).toExponential(1)} m`);
   check(
     'every leg runs straight in its sleeve, a hand of it always inside and its top clear of the axle',
@@ -127,6 +129,7 @@ if (mine()) {
         else g.raise(any([0, 1, 2, 3]), any([-1, 1]) * ORION.SHOW_PITCH, ORION.SHOW_SHORTEN, ORION.SHOW_SECONDS);
       });
       watches.push(watch);
+      watch.dt = dt;
     }
   }
   const past = watches.filter((w) => !inJoint(w)).length;
@@ -137,8 +140,8 @@ if (mine()) {
     `${past} of them do: legs ${Math.min(...watches.map((w) => w.shortest)).toFixed(4)} to ${top((w) => w.longest).toFixed(4)} m, side play ${top((w) => w.sideways).toFixed(4)} m, ankle ${deg(top((w) => w.ankle))}`,
   );
   check(
-    'nor does a planted pad move in them, nor one pad pass through its neighbour, nor both pairs leave the deck',
-    watches.every((w) => w.scrub < 1e-6 && w.sunk < 1e-6 && w.clash === 0 && w.airborne === 0),
+    'nor does a planted pad move in them, nor one pad pass through its neighbour, nor both pairs leave the deck but in a run',
+    watches.every((w) => w.scrub < 1e-6 && w.sunk < 1e-6 && w.clash === 0 && onDeck(w, w.dt)),
     `moved ${top((w) => w.scrub).toExponential(1)} m, ${(top((w) => w.clash) * 1000).toFixed(1)} mm into a neighbour`,
   );
 }
@@ -165,7 +168,7 @@ if (mine()) {
     return -gait.pose.z;
   }
   const coast = halt.map(told);
-  check('told to halt at full pace it carries on for its braking distance, not dead on the spot', Math.min(...coast) >= (3.9 * 3.9) / (2 * ORION.DECEL) * 0.9, `${Math.min(...coast).toFixed(2)} to ${Math.max(...coast).toFixed(2)} m, v²/2a is ${((3.9 * 3.9) / (2 * ORION.DECEL)).toFixed(2)} m`);
+  check('told to halt at full pace it carries on for its braking distance, not dead on the spot', Math.min(...coast) >= braking(ORION, 3.9) * 0.9, `${Math.min(...coast).toFixed(2)} to ${Math.max(...coast).toFixed(2)} m, its brakes need ${braking(ORION, 3.9).toFixed(2)} m`);
   check('and marks the stop, once, for the click that goes with it', halt.every((r) => r.watch.stops === 1));
   const stopTime = halt.map((r) => {
     let last = 0;
@@ -217,7 +220,7 @@ if (mine()) {
     bends.map((b) => `${Math.round(1 / b.dt)} fps: round in ${b.round.toFixed(2)} s, never under ${b.slowest.toFixed(2)} m/s${b.modes ? `, ${b.modes}` : ''}`).join('; '),
   );
   const circles = all.filter((r) => r.name.startsWith('round in a circle'));
-  check('turning as hard as it can for eight seconds, no pad slides and no leg or ankle is asked for more than it has', circles.every((r) => r.watch.slip < 1e-6 && inJoint(r.watch) && r.watch.airborne === 0), `legs ${Math.min(...circles.map((r) => r.watch.shortest)).toFixed(3)} to ${Math.max(...circles.map((r) => r.watch.longest)).toFixed(3)} m, side play ${Math.max(...circles.map((r) => r.watch.sideways)).toFixed(4)} m`);
+  check('turning as hard as it can for eight seconds, no pad slides and no leg or ankle is asked for more than it has', circles.every((r) => r.watch.slip < 1e-6 && inJoint(r.watch) && onDeck(r.watch, r.dt)), `legs ${Math.min(...circles.map((r) => r.watch.shortest)).toFixed(3)} to ${Math.max(...circles.map((r) => r.watch.longest)).toFixed(3)} m, side play ${Math.max(...circles.map((r) => r.watch.sideways)).toFixed(4)} m`);
 
   // Sent off in the middle of turning to face someone, the way its back will be facing: either broad face may lead, so it does not come half round first.
   const sent = RATES.map((dt) => {
@@ -260,6 +263,88 @@ if (mine()) {
     check('pointing, one outer slab lifts clear of the deck and swings out', took && highest > 0.1 && up > 0, `${highest.toFixed(2)} m up`);
     check('the other three stay planted and it comes back onto its own mark', watch.slip < 1e-6 && gait.still && Math.hypot(after.x - before.x, after.z - before.z) < 1e-6 && Math.abs(after.y) < 1e-6);
   }
+}
+
+// ---------------------------------------------------------------- the stride
+if (mine()) {
+  /** Its walk at a speed, once it has it: steps a second, metres a step, how far the frame is carried over one planted pair, and how it rises and falls. */
+  const gaits = [ORION.SPEED_STROLL, ORION.SPEED_MEET, PLAYER.WALK_SPEED, ORION.SPEED_LEAD, PLAYER.SPRINT_SPEED, ORION.SPEED_RUN].map((speed) => {
+    const plants = [];
+    const down = [NaN, NaN];
+    let carried = 0;
+    let [low, high, jolt, was] = [Infinity, 0, 0, NaN];
+    let up = null;
+    drive(DT, 9, (time, g, c) => {
+      Object.assign(c, { speed, heading: 0, remain: Infinity });
+      if (up === null && g.speed >= 0.95 * speed) up = time;
+      for (let e = 0; e < g.eventCount; e++) {
+        const { type, pair } = g.events[e];
+        if (type === 'plant') down[pair] = g.z;
+        if (time < 3) continue;
+        if (type === 'plant') plants.push([time, -g.z]);
+        if (type === 'lift') carried = Math.max(carried, down[pair] - g.z);
+      }
+      if (time > 3) {
+        low = Math.min(low, g.pose.axle);
+        high = Math.max(high, g.pose.axle);
+        jolt = Math.max(jolt, Math.abs(g.pose.axle - was));
+      }
+      was = g.pose.axle;
+    });
+    const n = plants.length - 1;
+    return { speed, often: n / (plants[n][0] - plants[0][0]), long: (plants[n][1] - plants[0][1]) / n, carried, rise: high - low, jolt, up };
+  });
+  const [stroll] = gaits;
+  const sprint = gaits.find((g) => g.speed === PLAYER.SPRINT_SPEED);
+  const told = (g) => `${g.speed} m/s: ${g.long.toFixed(2)} m, ${g.often.toFixed(2)} a second`;
+  check('at a walk it takes steps of 1.1 to 1.3 m, 1.4 to 1.6 of them a second', stroll.long >= 1.1 && stroll.long <= 1.3 && stroll.often >= 1.4 && stroll.often <= 1.6, told(stroll));
+  check('ahead of a player who sprints, never more than two a second', gaits.every((g) => g.often <= 2.02), gaits.map(told).join('; '));
+  check('it goes faster by stepping longer, and only a little quicker', gaits.every((g, i) => i === 0 || (g.long > gaits[i - 1].long && g.often >= gaits[i - 1].often - 0.02)) && gaits.at(-1).long / stroll.long > 2 * (gaits.at(-1).often / stroll.often), `the step ${(gaits.at(-1).long / stroll.long).toFixed(1)} times as long, ${(gaits.at(-1).often / stroll.often).toFixed(1)} times as often`);
+  check('its slabs reach 1.7 m, pads to pads, at a sprint, and no farther', Math.abs(sprint.carried - 1.7) < 0.12 && gaits.every((g) => g.carried < 1.82), gaits.map((g) => g.carried.toFixed(2)).join(', '));
+  check('it rides level: under a tenth of a metre up and down, and never a jolt', gaits.every((g) => g.rise < 0.1 && g.jolt < 0.012), gaits.map((g) => `${(g.rise * 100).toFixed(1)} cm`).join(', '));
+  check('it has its speed about 0.4 s after it sets off, whatever that is up to a player’s walk', gaits.filter((g) => g.speed <= PLAYER.WALK_SPEED).every((g) => g.up > 0.3 && g.up < 0.5), gaits.map((g) => `${g.up.toFixed(2)} s to ${g.speed}`).join(', '));
+
+  // In every walk above, turning, setting off and stopping: no hurried steps.
+  const quick = Math.max(...all.filter((r) => r.dt <= 1 / 60).map((r) => {
+    const at = [];
+    drive(r.dt, r.w.seconds, (time, g, c) => {
+      r.w.command(time, g, c);
+      if (g.mode === 'walk') for (let e = 0; e < g.eventCount; e++) if (g.events[e].type === 'plant') at.push(time);
+    });
+    // Three steps running.
+    return Math.max(0, ...at.slice(3).map((t, i) => 3 / (t - at[i])));
+  }));
+  check('nor does it hurry its steps in turning, setting off or stopping', quick <= 2.5, `${quick.toFixed(2)} a second at the most, over any three`);
+
+  // Halted at every moment of a step: braking takes half a second, and then it sets its pads square.
+  const halts = [];
+  for (let k = 0; k < 40; k++) {
+    let stopped = null;
+    let last = PLAYER.WALK_SPEED;
+    let began = null;
+    drive(DT, 6, (time, g, c) => {
+      Object.assign(c, { speed: time < 3 + k / 60 ? PLAYER.WALK_SPEED : 0, heading: 0, remain: Infinity });
+      if (time < 3 + k / 60 || stopped !== null) return;
+      if (began === null && g.speed < last - 1e-6) began = time;
+      if (g.speed < 0.15) stopped = time - began;
+      last = g.speed;
+    });
+    halts.push(stopped);
+  }
+  check('told to stop from a player’s walk, it brakes for about half a second', halts.every((h) => h > 0.35 && h < 0.75), `${Math.min(...halts).toFixed(2)} to ${Math.max(...halts).toFixed(2)} s`);
+
+  // It leans into a turn before it makes it, and sways as it steps; never much.
+  let [leant, turned, most, sway] = [null, null, 0, 0];
+  drive(DT, 7, (time, g, c) => {
+    Object.assign(c, { speed: 2.6, heading: time < 4 ? 0 : 0.7, remain: Infinity });
+    const { roll, yaw } = g.pose;
+    most = Math.max(most, Math.abs(roll));
+    if (time > 2 && time < 4) sway = Math.max(sway, Math.abs(roll));
+    if (time < 4) return;
+    if (leant === null && roll > sway + 0.01) leant = time;
+    if (turned === null && wrap(yaw) > 0.35) turned = time;
+  });
+  check('it sways a little as it walks, and leans into a turn as it comes to it, and no more than a few degrees', sway > 0.004 && sway < 0.02 && leant !== null && leant < turned && most < 0.09, `${deg(sway)} as it walks, ${deg(most)} at the most; leaning ${((turned - leant) * 1000).toFixed(0)} ms before it is half round`);
 }
 
 /** How long the briefest a pad was off the deck, in the halts below. */

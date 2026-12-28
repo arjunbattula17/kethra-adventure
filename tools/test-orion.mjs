@@ -12,7 +12,7 @@
 //   node tools/test-orion.mjs
 //   node tools/test-orion.mjs --part=1/3     a share of them, to run three side by side
 import { checks, stream } from './lib/ts-hooks.mjs';
-import { DT, HALF_WIDTH, ORION, OrionGait, STACKS, TABLES, Watch, half, inJoint, navPath, ship, through, wrap } from './lib/orionWatch.mjs';
+import { DT, HALF_WIDTH, ORION, OrionGait, STACKS, TABLES, Watch, half, inJoint, navPath, onDeck, ship, through, wrap } from './lib/orionWatch.mjs';
 
 const { OrionMind } = await import('../src/ship/orion/mind.ts');
 const { PLAYER } = await import('../src/content/tuning.ts');
@@ -110,12 +110,12 @@ class Walk {
   /** What must hold in every walk there is. */
   get sound() {
     const w = this.watch;
-    return w.slip < 1e-6 && w.scrub < 1e-6 && w.sunk < 1e-6 && w.airborne === 0 && w.clash === 0 && inJoint(w) && w.leap <= 0.05 && w.spin <= 4.5 && this.crossed.length === 0 && this.tightest > HALF_WIDTH && this.jumps.every((j) => !j.seen);
+    return w.slip < 1e-6 && w.scrub < 1e-6 && w.sunk < 1e-6 && onDeck(w) && w.clash === 0 && inJoint(w) && w.leap <= 0.05 && w.spin <= 4.5 && this.crossed.length === 0 && this.tightest > HALF_WIDTH && this.jumps.every((j) => !j.seen);
   }
 
   get soundly() {
     const w = this.watch;
-    return `a foot slid ${w.scrub.toExponential(0)} m, legs ${w.shortest.toFixed(2)} to ${w.longest.toFixed(2)} m, ${this.tightest.toFixed(2)} m clear of the walls${w.leap > 0.05 ? `, leapt ${w.leap.toFixed(2)} m/s` : ''}${w.spin > 4.5 ? `, spun ${w.spin.toFixed(1)} rad/s` : ''}${w.clash ? ', a pad through a pad' : ''}${this.crossed.length ? `, through ${this.crossed}` : ''}; put down out of sight ${this.jumps.length} times${this.jumps.some((j) => j.seen) ? ', IN VIEW' : ''}`;
+    return `a foot slid ${w.scrub.toExponential(0)} m, legs ${w.shortest.toFixed(2)} to ${w.longest.toFixed(2)} m, ${this.tightest.toFixed(2)} m clear of the walls${onDeck(w) ? '' : `, off the deck ${w.airborne.toFixed(2)} s, at ${w.airborneAt.toFixed(1)} m/s`}${w.leap > 0.05 ? `, leapt ${w.leap.toFixed(2)} m/s` : ''}${w.spin > 4.5 ? `, spun ${w.spin.toFixed(1)} rad/s` : ''}${w.clash ? ', a pad through a pad' : ''}${this.crossed.length ? `, through ${this.crossed}` : ''}; put down out of sight ${this.jumps.length} times${this.jumps.some((j) => j.seen) ? ', IN VIEW' : ''}`;
   }
 }
 

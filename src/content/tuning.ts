@@ -441,28 +441,55 @@ export const ORION = {
   /** The shared axle's height over the deck with every leg at its rest length. */
   AXLE: 1.26,
   /** How much shorter and longer than `AXLE` a leg can telescope. */
-  LEG_IN: 0.19,
-  LEG_OUT: 0.24,
+  LEG_IN: 0.24,
+  LEG_OUT: 0.28,
   /** A pad's side play under its leg, and how far its turntable turns either way. */
   PAD_FLOAT: 0.04,
   PAD_TURN: 1.05,
 
-  /** Walking. Half a stride is `STRIDE_BASE + STRIDE_PER_SPEED * speed`, kept between the two limits. */
-  STRIDE_BASE: 0.25,
-  STRIDE_PER_SPEED: 0.1,
-  STRIDE_MIN: 0.25,
-  STRIDE_MAX: 0.64,
+  /**
+   * Walking. How many steps a second it takes at a speed (m/s), read between the rows: at a stroll, one and a half of 1.2 m; at a run, never more than
+   * two. So it goes faster by stepping longer, and a step is `speed / cadence` long, `STRIDE_MIN` at the least.
+   */
+  CADENCE: [[0, 1.1], [1.8, 1.5], [3.8, 1.85], [5.6, 1.96], [6.6, 2]],
+  STRIDE_MIN: 0.5,
+  /** The farthest its two pairs of pads are ever set apart on the deck. The rest of a longer step, if that is `GLIDE_LEAST` or more, it is off the deck: `GLIDE_SECONDS` at the most. */
+  STRIDE_MAX: 1.7,
+  GLIDE_LEAST: 0.06,
+  GLIDE_SECONDS: 0.24,
   /** The share of the pendulum's rise and fall the axle keeps; the legs telescope for the rest. */
-  VAULT: 0.5,
-  /** A swinging pad's height at mid-swing: this, plus this much for each metre of stride. */
-  LIFT: 0.045,
+  VAULT: 0.25,
+  /** With steps of `GLIDE_FULL` and more it rides at this height instead, dipping this much over the pads that carry it and rising as much off the deck. */
+  GLIDE_FULL: 2.6,
+  GLIDE_AXLE: 1.19,
+  GLIDE_BOB: 0.035,
+  /** A swinging pad's height at mid-swing: this, plus this much for each metre of the step, and no more than this. */
+  LIFT: 0.06,
   LIFT_PER_STRIDE: 0.03,
-  /** The share of a step, at each end, with both pairs on the deck. */
-  DOUBLE_SUPPORT: 0.1,
+  LIFT_MOST: 0.11,
+  /** A pad in the air leaves the deck and meets it standing still over it for swings of up to so many metres of the frame's way; in longer ones it is going with the frame as it does. */
+  SWING_DRAG: 1.45,
+  /** The share of a step, at each end, with both pairs on the deck: less, and then none, in steps too long for the slabs to reach that far. */
+  DOUBLE_SUPPORT: 0.07,
   /** The least time (seconds) a walking step may have its pads off the deck. Where a halt leaves less than that for its closing step, it comes to rest over the pads as they are and sets them square standing. */
-  STEP_LEAST: 0.08,
-  ACCEL: 7.5,
-  DECEL: 7,
+  STEP_LEAST: 0.12,
+  /** The least a whole step may take (the first and the last are half of one): a short one is taken slowly. */
+  STEP_SECONDS: 0.48,
+  /** It has the speed it was told in this long, and stands in this long from the speed it had, within these limits (m/s²). */
+  START_SECONDS: 0.4,
+  ACCEL_LEAST: 4,
+  ACCEL: 12,
+  STOP_SECONDS: 0.5,
+  DECEL_LEAST: 3.2,
+  DECEL: 9,
+  /** Told to stop in a long step, it brings the pair in the air down no sooner than this after it left the deck (seconds). */
+  CUT_SECONDS: 0.4,
+  /** The body leans into a turn: this many radians for each radian it still has to turn, before it does, and this many for each m/s² of the turn it is making, `LEAN` at most. And this many from side to side as it steps. */
+  LEAN: 0.07,
+  LEAN_LEAD: 0.12,
+  LEAN_TURN: 0.012,
+  LEAN_RATE: 7,
+  SWAY: 0.014,
   /** The speed it never drops under while a step is unfinished, so a stride always completes. */
   CREEP: 0.1,
   /** Told to stop in mid-step, the least pace it finishes that step at. */
@@ -473,11 +500,11 @@ export const ORION = {
   TURN_RATE: 3.2,
   TURN_GAIN: 6,
   TURN_SLEW: 20,
-  TURN_ACCEL: 6,
+  TURN_ACCEL: 8,
   WALK_FLOAT: 0.034,
-  WALK_SKEW: 0.13,
+  WALK_SKEW: 0.15,
   /** A step begun `TURN_STEP_AT` or more off its way is this share of its usual length. */
-  TURN_STEP: 0.7,
+  TURN_STEP: 0.9,
   TURN_STEP_AT: 0.5,
   /** Turning on the spot: one pair holds, the other lifts and comes round. The side play one twist may spend, and the widest it may be. A twist takes a tenth of a second more than its angle at `PIVOT_RATE` would, and `PIVOT_SECONDS` at least; it is eased, so at its quickest it turns at up to about one and a half times `PIVOT_RATE`. Then the lift. */
   PIVOT_FLOAT: 0.03,
@@ -553,6 +580,8 @@ export const ORION = {
   /** How far out from a doorway, on its centre line, it lines up to go through; how far along the wall from a shut door's edge it waits. */
   DOOR_LINEUP: 0.9,
   DOOR_BESIDE: 0.9,
+  /** In a doorway: this near it on either side. */
+  DOORWAY: 1.15,
   /** Where it will not stand about: this far out from any doorway and this far to each side of it, and this close to the straight line between two of a room's doorways. */
   MOUTH: 2.2,
   /** The same before a door that opens by itself: nobody's way goes through one, and in the passages a full mouth before each would leave it nowhere to stand. */
@@ -565,10 +594,10 @@ export const ORION = {
 
   /** What it does (mind.ts). How fast it walks at most: leading, ahead of a player who runs or has passed it, catching them up, getting out of their way, on its own errands, and where the deck is tight. */
   SPEED_LEAD: 5,
-  SPEED_RUN: 7.4,
+  SPEED_RUN: 6.6,
   SPEED_FOLLOW: 5,
   SPEED_MEET: 2.6,
-  SPEED_STROLL: 1.7,
+  SPEED_STROLL: 1.8,
   SPEED_TIGHT: 2.4,
   /** An errand longer than this is walked at the leading pace. */
   STROLL_WITHIN: 9,
@@ -618,16 +647,17 @@ export const ORION = {
    * `LEAD_PULL` m/s faster for each metre. It stops and turns to look when they drop `LEASH_FAR` back, and goes on once they are within
    * `LEASH_NEAR`; it goes back for them when it has not seen them for `LOST_SECONDS`. With them within `THERE` of the thing it goes and stands by it.
    */
-  LEAD_GAP: 4.6,
-  LEAD_MORE: 1.5,
+  LEAD_GAP: 4.4,
+  LEAD_MORE: 0.4,
   LEAD_PULL: 1.7,
   /** Stopped, it is off again when they are within `LEAD_GAP` and as far besides as they come in this many seconds. */
   HEAD_START: 0.55,
   LEASH_FAR: 8,
   LEASH_NEAR: 5,
   LOST_SECONDS: 1.4,
-  /** Stopping for them, it does not come nearer than this to do it. */
+  /** Stopping for them, it does not come nearer than this to do it; and it stands where it is for this long before it goes to a better place. */
   HOLD_NEAR: 2.2,
+  HOLD_AFTER: 0.7,
   THERE: 4.5,
   /** Seconds between looking for the player's way again. */
   LOOK: 0.25,
@@ -635,7 +665,7 @@ export const ORION = {
    * Leading, it does not stop at corners (mind.ts, `stride`): it makes for a point `SIGHT` on along its way, and `SIGHT_MORE` more for each m/s, no
    * farther than it has a clear line to. It looks `TURN_AHEAD` on for the next turn, and as far again as it takes to slow: past one sharper than
    * `TURN_GENTLE`, or than `TURN_SHARP`, no quicker than these, and slower yet where at that pace it would swing within `CLEAR_LEAST` of something:
-   * striding, it turns `TURN_MOST` rad/s at most, and at speed `TURN_FAST` less `TURN_LOSS` for each m/s. With less than `ROOMY` round its
+   * striding, it turns `TURN_MOST` rad/s at most, and at speed `TURN_FAST` less `TURN_LOSS` for each m/s, once it has come into the turn: `TURN_LATE` tenths of a second. With less than `ROOMY` round its
    * middle, as in a doorway, it does not try to go round the player. More than `STRAY` off its way it looks for another.
    */
   SIGHT: 1,
@@ -643,21 +673,22 @@ export const ORION = {
   TURN_AHEAD: 1.4,
   TURN_GENTLE: 0.4,
   TURN_SHARP: 0.95,
-  SPEED_GENTLE: 3.8,
-  SPEED_SHARP: 3,
-  SPEED_PINCH: 2,
+  SPEED_GENTLE: 4.6,
+  SPEED_SHARP: 3.6,
+  SPEED_PINCH: 2.5,
   SPEED_SLOW: 1.3,
   ROOMY: 0.8,
-  CLEAR_LEAST: 0.58,
-  TURN_MOST: 1.05,
-  TURN_FAST: 1.42,
-  TURN_LOSS: 0.15,
+  CLEAR_LEAST: 0.6,
+  TURN_MOST: 1.15,
+  TURN_FAST: 1.5,
+  TURN_LOSS: 0.1,
+  TURN_LATE: 3,
   STRAY: 1.5,
-  /** Less than `PASSED` ahead of the player for `PASSED_SECONDS`, it is put down farther on, between these distances from them, if there is a place there that nobody could see; `VIEW` is half of what a wide window shows of what is before them. */
+  /** Less than `PASSED` ahead of the player for `PASSED_SECONDS`, it is put down farther on, between these distances from them and no farther than it would wait, if there is a place there that nobody could see; otherwise it catches up on foot. `VIEW` is half of what a wide window shows of what is before them. */
   PASSED: 0.8,
   PASSED_SECONDS: 0.5,
   SLIP_NEAR: 4,
-  SLIP_FAR: 18,
+  SLIP_FAR: 8,
   VIEW: 1.05,
   /** Where it stops on bringing the player to something: this far from where they will stand, and this far off the line from there to the thing. */
   STOP_NEAR: 1.2,

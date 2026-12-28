@@ -2,7 +2,8 @@
  * Where each rigid piece of ORION's body is for a pose of the walk (gait.ts). There are thirteen:
  * the axle, and for each of the four slabs its sleeve, the leg that slides in the sleeve, and the
  * pad on the leg's ankle. A sleeve swings about the axle; its leg swings with it and slides to
- * reach the pad; the pad lies flat wherever the walk put it, turned on its ankle.
+ * reach the pad; the pad lies flat wherever the walk put it, turned on its ankle. The body leans about
+ * the deck under it; the pads do not.
  *
  * Each piece is given as a turn and a shift from its own axes to the frame's (x to the frame's
  * right, y up, -z its front, the deck at y = 0 under the middle of the axle). A sleeve's own axes
@@ -40,6 +41,17 @@ function put(out: Float64Array, piece: number, xx: number, xy: number, xz: numbe
   out[o + 11] = tz;
 }
 
+/** Leans a piece over: turns it about the line on the deck the frame goes along. */
+function lean(out: Float64Array, piece: number, cos: number, sin: number): void {
+  const o = piece * 12;
+  for (let k = 0; k < 4; k++) {
+    const x = out[o + k];
+    const y = out[o + 4 + k];
+    out[o + k] = x * cos - y * sin;
+    out[o + 4 + k] = x * sin + y * cos;
+  }
+}
+
 /**
  * Fills `out` with twelve numbers a piece: the three rows of its turn, each followed by that row's
  * shift, so a point of the piece is at (row · point + shift) in the frame.
@@ -48,6 +60,8 @@ function put(out: Float64Array, piece: number, xx: number, xy: number, xz: numbe
  */
 export function posePieces(pose: GaitPose, hips: ArrayLike<number>, out: Float64Array): void {
   put(out, AXLE_PIECE, 1, 0, 0, 0, 0, 1, 0, pose.axle, 0, 0, 1, 0);
+  const cr = Math.cos(pose.roll);
+  const sr = Math.sin(pose.roll);
   for (let i = 0; i < 4; i++) {
     const c = Math.cos(pose.pitch[i]);
     const s = Math.sin(pose.pitch[i]);
@@ -57,10 +71,13 @@ export function posePieces(pose: GaitPose, hips: ArrayLike<number>, out: Float64
     const y = pose.axle - pose.length[i] * c;
     const z = -pose.length[i] * s;
     put(out, LEG_PIECE + i, 1, 0, 0, hip, 0, c, -s, y, 0, s, c, z);
+    // (The leg ends that far off the deck as the leaning body measures it: this is how far off it is.)
+    const up = y * cr + (hip + pose.side[i]) * sr;
     const cy = Math.cos(pose.padYaw[i]);
     const sy = Math.sin(pose.padYaw[i]);
     const ct = Math.cos(pose.padTilt[i]);
     const st = Math.sin(pose.padTilt[i]);
-    put(out, PAD_PIECE + i, cy, sy * st, sy * ct, hip + pose.side[i], 0, ct, -st, y, -sy, cy * st, cy * ct, z);
+    put(out, PAD_PIECE + i, cy, sy * st, sy * ct, hip + pose.side[i], 0, ct, -st, up, -sy, cy * st, cy * ct, z);
   }
+  if (sr !== 0) for (let piece = AXLE_PIECE; piece < PAD_PIECE; piece++) lean(out, piece, cr, sr);
 }

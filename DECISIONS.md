@@ -2983,3 +2983,13 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - The times before 02:09 on the wall screen are gone too: the opening says 01:40 and the screen said 01:58.
 - The look at the lever is of the Bridge's drive lever, with every screen behind it reading HELM LOCKED, out of focus. It is made with the ship and never drawn at another time.
 - Hearing closes over (`AudioSystem.muffle`) by one filter after everything, music too: the music itself is not touched.
+
+**ORION's walk.**
+- The brief's numbers for a sprint (1.7 m a step, two a second at most) come to 3.4 m/s, and the player sprints at 5.6 with ORION to lead them. The two pairs of pads are never set
+  more than 1.7 m apart and it never takes more than two steps a second; what is left of the way it crosses with both pairs off the deck, for a quarter of a second at the most, low and
+  level. A stroll is 1.2 m a step and one and a half a second, as asked; a player's walk 2 m and 1.85; a sprint 2.9 m and 1.96. It used to be 4.4 a second at a sprint.
+- Its top speed is 6.6 m/s, down from 7.4: enough to catch up with somebody who sprints, a metre a second.
+- It has no head to lead into a turn with: it leans into one before it makes it, four degrees at the most, and sways less than one as it steps.
+- With long steps it turns less quickly, so it looks farther ahead for walls and slows sooner for a sharp doorway. Somebody who sprints through one can pass it there, and it catches up.
+- Out of the player's sight it may still be put down farther on, but no farther ahead than it would wait: 8 m, not 18.
+- Two habits came to light and are gone: it walked back a step whenever the player paused, and could pace to and fro in front of one who stood still by a doorway.

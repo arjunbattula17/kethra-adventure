@@ -257,6 +257,16 @@ export class OrionNav {
     return true;
   }
 
+  /** Whether a point is in a doorway: between its posts, or within a step of it on either side. */
+  inDoorway(x: number, z: number): boolean {
+    for (const p of this.portals) {
+      const across = p.axis === 'z' ? z - p.at : x - p.at;
+      const along = p.axis === 'z' ? x - p.centre : z - p.centre;
+      if (Math.abs(across) < this.cfg.DOORWAY && Math.abs(along) < p.width / 2 + this.cfg.MOUTH_SIDE) return true;
+    }
+    return false;
+  }
+
   /** Shuts an opening off, or clears it again: a bulkhead down in it. Nobody goes and waits by one, as by a door. True as `setOpen` is. */
   seal(id: string, shut: boolean): boolean {
     const i = this.portals.findIndex((q) => q.id === id);

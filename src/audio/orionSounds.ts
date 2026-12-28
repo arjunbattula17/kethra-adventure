@@ -151,6 +151,8 @@ export class OrionSounds {
     if (!this.ready()) return;
     const hard = Math.min(1, 0.35 + speed / 5);
     this.burst(700, 180, 1.2, ORION.SOUND.STEP * hard, 0.07);
+    // The weight of it, in a long step: a soft thump under that.
+    this.sweep(88, 52, 'sine', ORION.SOUND.STEP * 0.75 * hard, 0.12);
   }
 
   /** A slab lifts: the short whirr of its servo. */

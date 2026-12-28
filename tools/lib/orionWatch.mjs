@@ -25,7 +25,8 @@ export function pad(p, i) {
   return {
     x: p.x + Math.cos(p.yaw) * across - Math.sin(p.yaw) * fore,
     z: p.z - Math.sin(p.yaw) * across - Math.cos(p.yaw) * fore,
-    y: p.axle - p.length[i] * Math.cos(p.pitch[i]),
+    // The body leans about the deck under it, and its legs with it.
+    y: (p.axle - p.length[i] * Math.cos(p.pitch[i])) * Math.cos(p.roll) + across * Math.sin(p.roll),
   };
 }
 const pairOf = (slab) => (slab === 0 || slab === 3 ? OUTER : INNER);
@@ -160,7 +161,10 @@ export class Watch {
     this.longest = 0;
     this.sideways = 0;
     this.ankle = 0;
+    /** Off the deck between two steps, with no pad down: for how long at the most, and how slow it was going at the slowest in anything but a moment of it. */
     this.airborne = 0;
+    this.airborneAt = Infinity;
+    this.offDeck = 0;
     this.fastest = 0;
     this.surge = 0;
     this.brake = 0;
@@ -248,11 +252,15 @@ export class Watch {
         this.warped = Math.max(this.warped, Math.abs(dot - (a === b ? 1 : 0)));
       }
     }
-    if (!((p.planted[0] && p.planted[3]) || (p.planted[1] && p.planted[2]))) this.airborne++;
+    if (!((p.planted[0] && p.planted[3]) || (p.planted[1] && p.planted[2]))) {
+      this.offDeck += dt;
+      this.airborne = Math.max(this.airborne, this.offDeck);
+      if (this.offDeck > 0.1) this.airborneAt = Math.min(this.airborneAt, g.speed);
+    } else this.offDeck = 0;
     if (this.prev) {
       // What its walking does not account for, nor its turning over the pads that carry it (never more than a stride's half from under it).
       const turned = Math.abs(wrap(p.yaw - this.prev.yaw));
-      this.leap = Math.max(this.leap, Math.hypot(p.x - this.prev.x, p.z - this.prev.z) / dt - Math.max(g.speed, this.prev.speed) * 1.05 - (turned / dt) * ORION.STRIDE_MAX);
+      this.leap = Math.max(this.leap, Math.hypot(p.x - this.prev.x, p.z - this.prev.z) / dt - Math.max(g.speed, this.prev.speed) * 1.05 - (turned / dt) * (ORION.STRIDE_MAX / 2 + ORION.WALK_SKEW));
       this.spin = Math.max(this.spin, turned / dt);
       this.surge = Math.max(this.surge, (g.speed - this.prev.speed) / dt);
       if (!stopped) this.brake = Math.max(this.brake, (this.prev.speed - g.speed) / dt);
@@ -261,6 +269,9 @@ export class Watch {
     this.prev = { pads: now, soles, planted: Array.from(p.planted), pitch: Array.from(p.pitch), x: p.x, z: p.z, yaw: p.yaw, speed: g.speed };
   }
 }
+
+/** Whether it kept to the deck as it is meant to: always at a walk; in the long steps of a run, off it for a moment between them (`dt`, the frames it was watched at). */
+export const onDeck = (w, dt = DT) => w.airborne <= 0.25 + 2 * dt && w.airborneAt >= 2;
 
 /** Every joint within its range: the legs' travel, the pads' side play, the ankles' turn. */
 export const inJoint = (w) => w.shortest >= ORION.AXLE - ORION.LEG_IN - 1e-9 && w.longest <= ORION.AXLE + ORION.LEG_OUT + 1e-9 && w.sideways <= ORION.PAD_FLOAT + 1e-9 && w.ankle <= ORION.PAD_TURN + 1e-9;

@@ -578,7 +578,7 @@ export class OrionBody {
   private readonly amber = new THREE.Color(ORION.LAMP_AMBER);
   private readonly cool = new THREE.Color(ORION.LAMP_COOL);
   /** The pose the vertices were last written for, and how long ago the body was last stood. */
-  private readonly posed = new Float64Array(21).fill(NaN);
+  private readonly posed = new Float64Array(22).fill(NaN);
   private waited = Infinity;
   private clock = 0;
   /** How many times the vertices have been written: the tools read it. */
@@ -598,7 +598,7 @@ export class OrionBody {
     geometry.setAttribute('uv1', new THREE.BufferAttribute(new Float32Array(shell.lamp), 2));
     geometry.setIndex(shell.index);
     // Wide enough for its longest stride: it is never worked out again.
-    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, ORION.HEIGHT / 2, 0), 1.4);
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, ORION.HEIGHT / 2, 0), 1.55);
 
     this.lamps = new THREE.DataTexture(this.texels, LAMP_TEXELS, 1);
     this.lamps.channel = 1;
@@ -659,8 +659,9 @@ export class OrionBody {
   /** Whether the pose differs from the one last written, which it then becomes. */
   private moved(pose: GaitPose): boolean {
     const was = this.posed;
-    let moved = was[20] !== pose.axle;
+    let moved = was[20] !== pose.axle || was[21] !== pose.roll;
     was[20] = pose.axle;
+    was[21] = pose.roll;
     for (let i = 0; i < 4; i++) {
       const o = i * 5;
       if (was[o] !== pose.pitch[i] || was[o + 1] !== pose.length[i] || was[o + 2] !== pose.side[i] || was[o + 3] !== pose.padYaw[i] || was[o + 4] !== pose.padTilt[i]) moved = true;

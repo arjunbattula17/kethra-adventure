@@ -11,10 +11,11 @@
  * at a place they cannot see either (`slip`): that is how a frame that can turn only as fast as it can plant its feet
  * keeps ahead of somebody who runs.
  *
- * No imports but types, so tools/test-orion.mjs loads it straight into Node; the numbers come in as the ORION table
+ * No imports but the walk's, so tools/test-orion.mjs loads it straight into Node; the numbers come in as the ORION table
  * (content/tuning.ts).
  */
 import type { ORION } from '../../content/tuning';
+import { brakes, braking } from './gait';
 import type { GaitCommand, OrionGait } from './gait';
 import type { NavPath, OrionNav } from './nav';
 
@@ -218,8 +219,9 @@ export class OrionMind {
   private comingFor = 0;
   /** Walking, the player is in its way and it is stopping short of them. */
   private barred = false;
-  /** Waiting, it is still on its way to the place to do that. */
+  /** Waiting, it is still on its way to the place to do that; and since when it has been waiting. */
   private going = false;
+  private heldAt = 0;
   /** Where the player stood when it last looked for a way round them. */
   private stoodX = NaN;
   private stoodZ = NaN;
@@ -700,8 +702,8 @@ export class OrionMind {
     if (d > 0.05 && !this.swings(Math.atan2(-(p[2 * k] - g.x), -(p[2 * k + 1] - g.z)))) return false;
     this.measure(o, k, d);
     const v2 = g.speed * g.speed;
-    if (this.toStop < this.toEnd && this.toStop < v2 / (2 * c.DECEL) + c.JOIN_SPARE) return false;
-    return v2 <= c.SPEED_ROLL * c.SPEED_ROLL + 2 * c.DECEL * this.toEase;
+    if (this.toStop < this.toEnd && this.toStop < braking(c, g.speed) + c.JOIN_SPARE) return false;
+    return v2 <= c.SPEED_ROLL * c.SPEED_ROLL + 2 * c.ROLL_BRAKE * this.toEase;
   }
 
   /**
@@ -811,7 +813,7 @@ export class OrionMind {
       let limit = Math.min(run, rest - short);
       if (round) {
         // The player in its way, no farther on than it needs to stop short of them at the pace it is doing.
-        const at = this.inWay(this.own, this.leg, Math.max(c.GIVE_WAY_AHEAD, (g.speed * g.speed) / (2 * c.DECEL) + c.GIVE_WAY + c.JOIN_SPARE));
+        const at = this.inWay(this.own, this.leg, Math.max(c.GIVE_WAY_AHEAD, braking(c, g.speed) + c.GIVE_WAY + c.JOIN_SPARE));
         if (at >= 0) {
           this.barred = true;
           limit = Math.min(limit, Math.max(0, at - c.GIVE_WAY));
@@ -1044,7 +1046,7 @@ export class OrionMind {
     // The turns to come, from as far off as it needs to slow for them, and how tight the deck is there.
     let turn = 0;
     let room = nav.gapAt(g.x, g.z);
-    const reach = c.TURN_AHEAD + (g.speed * g.speed) / (2 * c.DECEL);
+    const reach = c.TURN_AHEAD + braking(c, g.speed);
     for (let k = 1; k <= 4; k++) {
       const d = Math.min(at + (reach * k) / 4, own.length);
       along(own, d - 0.3, on);
@@ -1110,7 +1112,7 @@ export class OrionMind {
   private clearest(): number {
     const c = this.cfg;
     const g = this.gait;
-    const run = 0.3 + (g.speed * g.speed) / (2 * c.DECEL);
+    const run = 0.3 + braking(c, g.speed);
     let best = g.way;
     let most = -1;
     for (const off of [0, 0.3, -0.3, 0.6, -0.6]) {
@@ -1136,11 +1138,12 @@ export class OrionMind {
     const least = Math.min(c.CLEAR_LEAST, nav.gapAt(g.x, g.z) - 0.02);
     let { x, z, way, speed: v } = g;
     let run = at;
+    const slow = brakes(c, v);
     for (let k = 0; k < 10; k++) {
-      v += Math.min(c.ACCEL * 0.1, Math.max(-c.DECEL * 0.1, pace - v));
+      v += Math.min(c.ACCEL * 0.1, Math.max(-slow * 0.1, pace - v));
       along(own, Math.min(own.length, run + c.SIGHT + c.SIGHT_MORE * v), on);
-      // It comes into a turn over the step it is in.
-      const rate = Math.min(c.TURN_MOST, c.TURN_FAST - c.TURN_LOSS * v) * (k < 2 ? 0.05 : 0.1);
+      // It comes into a turn over the step it is in: what the pads on the deck will still give of one may be next to nothing.
+      const rate = Math.min(c.TURN_MOST, c.TURN_FAST - c.TURN_LOSS * v) * (k < c.TURN_LATE ? 0.04 : 0.1);
       way += Math.min(rate, Math.max(-rate, wrap(Math.atan2(-(on.x - x), -(on.z - z)) - way)));
       x -= Math.sin(way) * v * 0.1;
       z -= Math.cos(way) * v * 0.1;
@@ -1237,8 +1240,8 @@ export class OrionMind {
 
   /**
    * Stops for a player who is not coming: where it is, if it may stand there and they can see it; or at the nearest place
-   * to that along their way, on or back, where that is so. Failing one, where it is: they are in a passage with a doorway
-   * at each end, and it will be out of theirs before they are at it.
+   * to that along their way, on or back, where that is so. In a passage with a doorway at each end there may be none: then
+   * anywhere that is in neither of them.
    */
   private hold(s: Senses, dp: number): void {
     const c = this.cfg;
@@ -1246,17 +1249,21 @@ export class OrionMind {
     const { nav, way, on } = this;
     this.mode = 'waiting';
     this.going = false;
+    this.heldAt = this.time;
     if (nav.parkable(g.x, g.z) && this.unseenFor === 0 && dp <= c.LEASH_FAR) return;
     const from = reachedOn(way, s.px, s.pz);
     let best = Infinity;
-    for (let d = c.HOLD_NEAR; d <= c.LEASH_FAR - 0.5 && from + d < way.length; d += 0.4) {
-      const off = Math.abs(d - this.ahead);
-      if (off >= best) continue;
-      along(way, from + d, on);
-      if (!nav.parkable(on.x, on.z) || !nav.joined(on.x, on.z) || !nav.sees(on.x, on.z, s.px, s.pz)) continue;
-      best = off;
-      this.at.x = on.x;
-      this.at.z = on.z;
+    for (const free of [true, false]) {
+      if (!free && (best < Infinity || (!nav.inDoorway(g.x, g.z) && this.unseenFor === 0 && dp <= c.LEASH_FAR))) break;
+      for (let d = c.HOLD_NEAR; d <= c.LEASH_FAR - 0.5 && from + d < way.length; d += 0.4) {
+        const off = Math.abs(d - this.ahead);
+        if (off >= best) continue;
+        along(way, from + d, on);
+        if ((free ? !nav.parkable(on.x, on.z) : nav.inDoorway(on.x, on.z)) || !nav.joined(on.x, on.z) || !nav.sees(on.x, on.z, s.px, s.pz)) continue;
+        best = off;
+        this.at.x = on.x;
+        this.at.z = on.z;
+      }
     }
     this.going = best < Infinity && this.find(this.at.x, this.at.z);
   }
@@ -1265,11 +1272,13 @@ export class OrionMind {
   private wait(s: Senses, dp: number, toPlayer: number): void {
     const c = this.cfg;
     const v = this.coming(s);
-    // Off again in good time: for somebody running, while they are still a way behind.
-    if (this.left(s) < c.THERE || this.ahead < (v > 0 ? c.LEAD_GAP + v * c.HEAD_START : c.LEAD_GAP - 1.4)) this.mode = 'leading';
+    // Off again in good time: for somebody running, while they are still a way behind. For somebody who stands there, only from right by them.
+    if (this.left(s) < c.THERE || this.ahead < (v > 0 ? c.LEAD_GAP + v * c.HEAD_START : c.HOLD_NEAR - 0.4)) this.mode = 'leading';
     // Out of its sight, or a long way off, it goes back for them; but not for somebody already on their way to it.
     else if ((this.unseenFor > c.LOST_SECONDS || dp > c.LEASH_FAR * 1.5) && this.comingFor < c.LOST_SECONDS) this.mode = 'back';
     else {
+      // Not at once: they may only have stopped for a moment, and it does not walk back a step for that.
+      if (this.going && this.time - this.heldAt < c.HOLD_AFTER) return;
       if (this.going && !this.stride(c.SPEED_MEET, s)) return;
       this.going = false;
       this.cmd.face = this.settle(toPlayer, c.ATTEND_ANGLE);
