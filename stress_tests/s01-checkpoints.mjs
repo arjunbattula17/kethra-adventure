@@ -24,7 +24,7 @@ const OBJECTIVE = { coffee: 'coffee', console: 'console.reach', doorA: 'door.ope
 /**
  * Each checkpoint: the beat it resumes at, and the ship a player finds there. `turret` is both Turret Bay doors, which
  * share a circuit and open together; `bridge` is the Bridge door. The power is not looked at where the lamps are part
- * way: the last quiet night, and the run. The *Thrush* has had none for eight months. 'wake' has a cinematic of its own, and leaves the player at 'console'.
+ * way: the last quiet night, and the run. The *Meridian* has had none for eight months. 'wake' has a cinematic of its own, and leaves the player at 'console'.
  */
 const CHECKPOINTS = FLAGS.filter((c) => c.beat !== 'wake')
   .map(({ beat, flag }) => ({

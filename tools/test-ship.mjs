@@ -10,7 +10,7 @@
 //   3. Everything else that is seen from outside (DECISIONS D-64): the same ship at the same size, dark where it
 //      should be and lit where it should be, and in the picture; in the graveyard dozens of dead ships, every
 //      one turned to the glow; and the station and the relay where they are looked for.
-//   4. The spacewalk: the Thrush ahead on the way out, bigger at every look, and the Wren on the way back.
+//   4. The spacewalk: the Meridian ahead on the way out, bigger at every look, and the Wren on the way back.
 // What is lit is judged by drawing the frame twice, as it is and with that light put out, and counting the
 // pixels that differ: a light that is set but not drawn does not pass. That it is the same ship is judged by
 // its geometry and by a portrait: the ship alone, from one place and in one light, wherever it is met; and
@@ -567,14 +567,14 @@ await section('3', 'the rest of what is seen from outside', async () => {
         if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 0.78) out.inView++;
       }
     }
-    const t = s.thrush.mesh.position.clone().project(s.camera);
-    out.thrush = seen(s, hidden(s.thrush.mesh));
-    out.thrushAt = [t.x, t.y].map((n) => +n.toFixed(2));
+    const t = s.meridian.mesh.position.clone().project(s.camera);
+    out.meridian = seen(s, hidden(s.meridian.mesh));
+    out.meridianAt = [t.x, t.y].map((n) => +n.toFixed(2));
     return out;
   });
   check('the graveyard: dozens of ships are in view', dead.inView >= 36, `${dead.inView} of ${dead.all}; ${dead.pixels} pixels`);
   check('every one of them faces the glow, and not one has a light on', dead.away === 0 && dead.lit === 0 && dead.glow > 3000, `${dead.away} turned away; the glow is ${dead.glow} pixels`);
-  check('none is where the Wren is, and the Thrush is among them', dead.touching === 0 && dead.thrush > 8, `the Thrush ${dead.thrush} pixels, at ${dead.thrushAt}`);
+  check('none is where the Wren is, and the Meridian is among them', dead.touching === 0 && dead.meridian > 8, `the Meridian ${dead.meridian} pixels, at ${dead.meridianAt}`);
   const places = await page.evaluate(() => {
     const { seen, hidden } = window.__ship;
     const dock = window.__shoot('dock', 7);
@@ -592,8 +592,8 @@ await section('4', 'the spacewalk', async () => {
   const page = await outside('suit');
   const eva = await page.evaluate(() => {
     const { seen, hidden } = window.__ship;
-    const out = { thrush: [], wren: [] };
-    for (const [shot, list] of [['crossing', out.thrush], ['return', out.wren]]) {
+    const out = { meridian: [], wren: [] };
+    for (const [shot, list] of [['crossing', out.meridian], ['return', out.wren]]) {
       const s = window.__shoot(shot, 0.1);
       const { crossing } = s;
       crossing.going = true;
@@ -605,7 +605,7 @@ await section('4', 'the spacewalk', async () => {
         s.scene.updateMatrixWorld(true);
         s.camera.updateMatrixWorld(true);
         s.camera.matrixWorldInverse.copy(s.camera.matrixWorld).invert();
-        const thing = shot === 'crossing' ? s.thrush.mesh : s.ship.group;
+        const thing = shot === 'crossing' ? s.meridian.mesh : s.ship.group;
         const at = (shot === 'crossing' ? crossing.hatch.mesh.position.clone() : s.ship.group.position.clone()).project(s.camera);
         list.push({ part, pixels: seen(s, hidden(thing)), x: +at.x.toFixed(2), tick: seen(s, hidden(crossing.tick.object)) });
       }
@@ -613,9 +613,9 @@ await section('4', 'the spacewalk', async () => {
     return out;
   });
   const grows = (list) => list.every((l, i) => i === 0 || l.pixels > list[i - 1].pixels * 1.15);
-  check('out: the Thrush is dead ahead, and bigger at every look', grows(eva.thrush) && eva.thrush.every((l) => Math.abs(l.x) < 0.2), eva.thrush.map((l) => l.pixels).join(' < '));
+  check('out: the Meridian is dead ahead, and bigger at every look', grows(eva.meridian) && eva.meridian.every((l) => Math.abs(l.x) < 0.2), eva.meridian.map((l) => l.pixels).join(' < '));
   check('back: so is the Wren', grows(eva.wren), eva.wren.map((l) => l.pixels).join(' < '));
-  check('TICK is on the line ahead, all the way', [...eva.thrush, ...eva.wren].every((l) => l.tick > 60), [...eva.thrush, ...eva.wren].map((l) => l.tick).join(', '));
+  check('TICK is on the line ahead, all the way', [...eva.meridian, ...eva.wren].every((l) => l.tick > 60), [...eva.meridian, ...eva.wren].map((l) => l.tick).join(', '));
   await page.context().close();
 });
 

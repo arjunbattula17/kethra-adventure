@@ -87,7 +87,7 @@ docs/AI_AND_ASSET_LOG.md for what that means for the honor statement.
   game as the idea; nothing of its look is copied, and the arrow is this game's own. *(AI-written code)*
 - The story bible's people, robots, ships and places (2026-12-25, DECISIONS D-64): the crew, Teo, Brask and the dwellers
   (`src/ship/crew/`), SWEEP-3, BREW, HAUL-9, MEND and TICK (`src/ship/robots/`), the dead ships, the
-  *Thrush*, the Anchorage and the relay from outside (`src/ship/outside/hulks.ts`), and the *Thrush* and the Anchorage inside
+  *Meridian*, the Anchorage and the relay from outside (`src/ship/outside/hulks.ts`), and the *Meridian* and the Anchorage inside
   (`src/ship/zones/away/`), all modelled and animated in code; their screens, signs, the two halves of the drawing and the photograph
   painted at load; their sounds synthesized (`src/audio/shipSounds.ts`). No file was added to `public/`. The
   pictures on Security's monitors (`public/textures/cctv/cctv.jpg`) were taken again from the game itself. The story, the characters

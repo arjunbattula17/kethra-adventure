@@ -68,7 +68,7 @@ const PADS: { id: LogId; zone: ZoneId; x: number; y: number; z: number; yaw: num
   { id: 'spares', zone: 'cargo', x: -8.55, y: 1.5, z: 66.3, yaw: -1.4 },
   { id: 'cold', zone: 'portEngine', x: -23.68, y: 1.3, z: 61.0, yaw: 1.3 },
   { id: 'no', zone: 'bridge', x: -19.35, y: 1.5, z: -3.15, yaw: 0.7 },
-  { id: 'last', zone: 'thrushBridge', x: 84.7, y: 1.6, z: 5.6, yaw: 0.2 },
+  { id: 'last', zone: 'meridianBridge', x: 84.7, y: 1.6, z: 5.6, yaw: 0.2 },
   { id: 'attempts', zone: 'anchorage', x: 118.6, y: 1.6, z: 15.4, yaw: 0.4 },
   { id: 'brask', zone: 'anchorage', x: 121.2, y: 1.3, z: 0.38, yaw: 0.3 },
   { id: 'gap', zone: 'anchorage', x: 128.6, y: 1.6, z: 8.6, yaw: -0.6 },

@@ -41,7 +41,7 @@ laptop, and fail for it), with no console error in any.
 | `test-opening-skip` | all 17 pass |
 | `test-title`, `test-levels` | all 113 pass |
 | `test-rooms`, `test-engine-room`, `test-arcade` | all 205 pass |
-| `collision-check`: the Wren, the *Thrush* and the Anchorage | all 185 pass |
+| `collision-check`: the Wren, the *Meridian* and the Anchorage | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
 | `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
 

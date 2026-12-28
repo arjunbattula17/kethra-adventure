@@ -284,7 +284,7 @@ async function turret() {
   else await hold(1);
   check('clearance can be finished', await solve('clearance'));
   await atBeat('doorB', 40);
-  check('a slab of the Thrush is worth keeping', await page.evaluate(() => window.__DEBUG__.gameState.hasItem('plating')));
+  check('a slab of the Meridian is worth keeping', await page.evaluate(() => window.__DEBUG__.gameState.hasItem('plating')));
   lap('level 2');
 }
 
@@ -334,7 +334,7 @@ async function quill() {
   lap('level 4');
 }
 
-/** Level 5: the suit, the crossing, the Thrush, and back; Carrow. */
+/** Level 5: the suit, the crossing, the Meridian, and back; Carrow. */
 async function carrow() {
   await atBeat('suit', 40);
   await read();

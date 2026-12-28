@@ -208,7 +208,7 @@ export class WakeDirector {
     this.clearance = new ClearanceGame({
       mount: scene.ship.turret.mount,
       perception: () => gameState.data.attributes.perception,
-      onSlab: () => orionSays('orion.thrush'),
+      onSlab: () => orionSays('orion.meridian'),
       onComplete: () => void this.hullClear(),
     });
     scene.ship.turret.mount.camera = scene.camera;
@@ -591,7 +591,7 @@ export class WakeDirector {
   }
 
   /** Something for the workbench, picked up or given: a line about it, once. */
-  gain(item: 'plating' | 'thrushPlate' | 'cells' | 'tools' | 'resin' | 'syrup'): void {
+  gain(item: 'plating' | 'meridianPlate' | 'cells' | 'tools' | 'resin' | 'syrup'): void {
     if (gameState.addItem(item)) UIManager.toast(t('item.found', { item: t(`item.${item}`) }), 'learn');
   }
 
@@ -985,7 +985,7 @@ export class WakeDirector {
     // Cut cleanly, the last slab is worth keeping; what came off the rest of it always is.
     const clean = gameState.data.performance.clearance.mistakes <= 1;
     this.gain('plating');
-    if (clean) this.gain('thrushPlate');
+    if (clean) this.gain('meridianPlate');
     this.checkpoint('hull_clear', { stat: 'engineering', toast: 'stat.engineering.clearance' });
     this.card('complete', 2);
     // Up out of the seat, and round to face the way back into the ship.

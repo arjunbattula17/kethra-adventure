@@ -2757,9 +2757,9 @@ beginning, and IGNORE music cues for now." Errors in the document were to be ign
 | Part | What happens | Where it is |
 |---|---|---|
 | Prologue | The opening goes in through the Commons' window to four people at a table. Coffee, and one line from each of them. The signal, the drill, the crew running, the helm. Lost in the dark, bulkheads falling, 02:14. White. "02:31." The ship tumbling. "NO CHART MATCH." | `prologue.ts` |
-| 1 Blackout, 2 Turret, 3 Bridge | The wake, Relink, the Turret Bay's lock, the debris laser and the slab off the *Thrush*, the Bridge's lock, the 02:14 log, the pods, the graveyard | `WakeDirector.ts`, `pods.ts` |
+| 1 Blackout, 2 Turret, 3 Bridge | The wake, Relink, the Turret Bay's lock, the debris laser and the slab off the *Meridian*, the Bridge's lock, the 02:14 log, the pods, the graveyard | `WakeDirector.ts`, `pods.ts` |
 | 4 Cold Restart | The coolant loop, the thaw, Quill | `pods.ts` |
-| 5 Dead Weight | Across 400 m on a tether, the *Thrush*, back; Carrow | `weight.ts` |
+| 5 Dead Weight | Across 400 m on a tether, the *Meridian*, back; Carrow | `weight.ts` |
 | 6 The Price | Vessek Anchorage, Brask, Teo; Mbeki | `price.ts` |
 | 7 Run | The workbench, the goodbye, the run through the debris with the ship breaking, the lever | `run.ts` |
 | Epilogue | The table again, the names, the relay, the flicker, the end card | `home.ts` |
@@ -2777,7 +2777,7 @@ beginning, and IGNORE music cues for now." Errors in the document were to be ign
 - **What is seen from outside** (`src/ship/outside/`): one scene with eight shots, kept beside the ship's rooms, so a cut
   between them loads nothing. The graveyard is ninety ships on Performance and a hundred and fifty above it,
   from six hulls, every one of them facing the glow.
-- **Two places that are not the Wren** (`src/ship/zones/away/`): the *Thrush* and the Anchorage, on the same floor plan
+- **Two places that are not the Wren** (`src/ship/zones/away/`): the *Meridian* and the Anchorage, on the same floor plan
   but well off to starboard, with print sheets of their own.
 - **Talking** (`src/ui/say.ts`, `TalkCard.ts`): short captions with the speaker's name, and a card of numbered choices.
   Persuasion 3 or Insight 3 halves what Brask takes; half a core left aboard gives the run 20 more hull.
@@ -2841,7 +2841,7 @@ names taken out.
 | `test-opening-skip` | all 17 pass |
 | `test-title`, `test-levels` | all 113 pass |
 | `test-rooms`, `test-engine-room`, `test-arcade` | all 200 pass |
-| `collision-check`: the Wren, the *Thrush* and the Anchorage | all 185 pass |
+| `collision-check`: the Wren, the *Meridian* and the Anchorage | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 68 pass |
 | `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
 
@@ -2902,7 +2902,7 @@ was planted; the legs do the rest.
 - Its lamp, over its own head, burned the tops of the slabs white and left the deck dark.
 
 **Decisions to check.**
-- It is not about in the prologue, on the *Thrush*, at the Anchorage or in the last scene at the table, as the drone was not. ORION is a voice there.
+- It is not about in the prologue, on the *Meridian*, at the Anchorage or in the last scene at the table, as the drone was not. ORION is a voice there.
 - The bible's guide is a drone, and this is not: that is the owner's choice. None of the lines the bible gives names it. Two of the lines written round them did, and now read
   "Pulse in three minutes. Follow me." and, under the first objective, "Follow ORION."
 
@@ -2922,7 +2922,7 @@ round and pass run again by themselves: the change to Performance, the shadows p
 | `test-opening-skip` | all 17 pass |
 | `test-title`, `test-levels` | all 113 pass |
 | `test-rooms`, `test-engine-room`, `test-arcade` | all 205 pass |
-| `collision-check`: the Wren, the *Thrush* and the Anchorage | all 185 pass |
+| `collision-check`: the Wren, the *Meridian* and the Anchorage | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
 | `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
 
@@ -3006,3 +3006,12 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - Mbeki's quiet line about why they came is his answer to the kind thing to say. It is the same exchange from the chair across from him.
 - MEND opens with a line now (it used to wait for a question in silence), and Teo has one for a player who comes back to the map.
 - A small notice (a rank, something found, a stat) that comes up during a talk waits for the end of it. N still mutes.
+
+**The lost freighter.**
+- It is the *Meridian* now: the old name read as a bird. The other two ships had no names in the game, only "two others"; they are the *Halcyon* and the *Vesper* on the contract and the
+  route in the Survey Office and in a loading line.
+- Its name comes with what it is on the opening's caption, the loading line, the contract, the slab, ORION's line about where it lies, the objective, its hatch, its walls and its first
+  room. After that it is "the Meridian".
+- ORION's line about the slab says whose ship it is and no longer who Teo is, so the line at the bunk does: "Name on the bunk: Teo. Navigator. Your sibling."
+- The name over the hatch was hidden behind the engines. It is on the house above them, and can be read from a hundred metres down the tether.
+- The files, the rooms and the item are renamed with it. A save from before keeps its hull plate.

@@ -15,7 +15,7 @@ import { motion } from '../../motion';
 import { atPod, dip, podZ, wakeUp } from './pods';
 
 const EYE = 1.7;
-/** The colour of the cold: what the Thrush's rooms are graded with, on emergency power's fill. */
+/** The colour of the cold: what the Meridian's rooms are graded with, on emergency power's fill. */
 const LAMP = 0xeaf2ff;
 
 const _ray = new THREE.Ray();
@@ -24,7 +24,7 @@ const _to = new THREE.Vector3();
 const _hit = new THREE.Vector3();
 
 /**
- * Dead Weight (the story bible, level 5): a fresh cell for Carrow's pod, from the wreck of the Thrush. The
+ * Dead Weight (the story bible, level 5): a fresh cell for Carrow's pod, from the wreck of the Meridian. The
  * crossing there and back is a scene of its own (ship/eva); this has the suit locker, the three frozen rooms
  * with TICK going ahead in them, and Carrow waking.
  */
@@ -34,8 +34,8 @@ export class Weight implements Chapter {
   private readonly tick: Tick;
   private readonly tickMat: THREE.MeshStandardMaterial;
   /** The suit's own lamp, which goes where the player looks; and TICK's. */
-  private readonly lamp: Fixture = { zone: 'thrushSpine', x: 0, y: 1.7, z: 0, color: LAMP, intensity: 0, distance: 12, own: true, cue: true, keep: 1e3 };
-  private readonly spark: Fixture = { zone: 'thrushSpine', x: 0, y: 0.3, z: 0, color: 0xffd9a0, intensity: 0, distance: 5, own: true, cue: true, keep: 1e3 };
+  private readonly lamp: Fixture = { zone: 'meridianSpine', x: 0, y: 1.7, z: 0, color: LAMP, intensity: 0, distance: 12, own: true, cue: true, keep: 1e3 };
+  private readonly spark: Fixture = { zone: 'meridianSpine', x: 0, y: 0.3, z: 0, color: 0xffd9a0, intensity: 0, distance: 5, own: true, cue: true, keep: 1e3 };
   private lit = false;
   private readonly said = new Set<string>();
   private logged = false;
@@ -55,18 +55,18 @@ export class Weight implements Chapter {
     this.tick.object.visible = false;
     this.tick.object.scale.setScalar(1.5);
     scene.scene.add(this.tick.object);
-    const { thrush } = ship;
+    const { meridian } = ship;
     d.on(ship.story.suit.target, t('prompt.suit'), () => d.beat === 'suit', () => void this.suitUp(), 2.6);
-    d.on(thrush.bunk.target, t('prompt.bunk.teo'), () => d.beat === 'wreck' && !this.busy, () => this.once('orion.wreck.bunk'), 2.4);
-    d.on(thrush.drawing.target, t('prompt.drawing'), () => d.beat === 'wreck' && !this.busy, () => void this.drawing(), 2.4);
-    d.on(thrush.locker.target, t('prompt.search'), () => d.beat === 'wreck' && !gameState.hasItem('cells'), () => {
+    d.on(meridian.bunk.target, t('prompt.bunk.teo'), () => d.beat === 'wreck' && !this.busy, () => this.once('orion.wreck.bunk'), 2.4);
+    d.on(meridian.drawing.target, t('prompt.drawing'), () => d.beat === 'wreck' && !this.busy, () => void this.drawing(), 2.4);
+    d.on(meridian.locker.target, t('prompt.search'), () => d.beat === 'wreck' && !gameState.hasItem('cells'), () => {
       ShipSounds.locker(true);
       d.gain('cells');
     }, 2.4);
     const pad = ship.story.pads.find((p) => p.id === 'last')!;
     d.on(pad.target, t('prompt.log.play', { title: t('log.last.title') }), () => d.beat === 'wreck' && !this.logged && !this.busy, () => void this.lastLog(), 2.8);
-    d.on(thrush.rack.target, t('prompt.cell.take'), () => d.beat === 'wreck' && this.logged && !this.taken, () => this.take(), 2.8);
-    d.on(thrush.hatch.target, t('prompt.hatch'), () => d.beat === 'wreck' && this.taken, () => void this.leave(), 2.8);
+    d.on(meridian.rack.target, t('prompt.cell.take'), () => d.beat === 'wreck' && this.logged && !this.taken, () => this.take(), 2.8);
+    d.on(meridian.hatch.target, t('prompt.hatch'), () => d.beat === 'wreck' && this.taken, () => void this.leave(), 2.8);
     d.on(ship.medBay.target('carrow'), t('prompt.cell.fit'), () => d.beat === 'cell', () => void this.fit(), 3);
   }
 
@@ -91,7 +91,7 @@ export class Weight implements Chapter {
     if (beat === 'wreck') {
       this.logged = this.taken = false;
       this.said.clear();
-      ship.thrush.rack.cell(true);
+      ship.meridian.rack.cell(true);
       this.dark(true);
       d.helpers.pads();
       d.objective('objective.wreck.log');
@@ -110,7 +110,7 @@ export class Weight implements Chapter {
   private async brief(): Promise<void> {
     const { d } = this;
     await pause(2.6);
-    for (const [who, line] of [['quill', 'quill.spares'], ['orion', 'orion.thrush.off'], ['quill', 'quill.suit']] as const) {
+    for (const [who, line] of [['quill', 'quill.spares'], ['orion', 'orion.meridian.off'], ['quill', 'quill.suit']] as const) {
       if (d.disposed || d.beat !== 'suit') return;
       await speak(who, line);
     }
@@ -122,7 +122,7 @@ export class Weight implements Chapter {
     orionSays(key);
   }
 
-  /** Into the Thrush's own light, which is what the player carries; and out of it. */
+  /** Into the Meridian's own light, which is what the player carries; and out of it. */
   private dark(on: boolean): void {
     if (on === this.lit) return;
     this.lit = on;
@@ -178,12 +178,12 @@ export class Weight implements Chapter {
     const { d } = this;
     this.busy = true;
     ShipSounds.relay();
-    await speak('thrush', 'thrush.last');
+    await speak('meridian', 'meridian.last');
     if (d.disposed) return;
     this.logged = true;
     this.busy = false;
     d.keepLog('last');
-    const rack = d.scene.ship.thrush.rack;
+    const rack = d.scene.ship.meridian.rack;
     d.objective('objective.wreck.cell');
     d.pointAt(rack.anchor, { x: 88.2, z: 8.7 });
     says('quill', 'quill.wreck.log');
@@ -192,12 +192,12 @@ export class Weight implements Chapter {
   private take(): void {
     const { d } = this;
     this.taken = true;
-    d.scene.ship.thrush.rack.cell(false);
+    d.scene.ship.meridian.rack.cell(false);
     ShipSounds.podLatch();
     d.checkpoint('cell_taken');
     d.gain('cells');
     d.objective('objective.wreck.leave');
-    d.pointAt(d.scene.ship.thrush.hatch.anchor, { x: 84, z: 26.9 });
+    d.pointAt(d.scene.ship.meridian.hatch.anchor, { x: 84, z: 26.9 });
     orionSays('orion.wreck.cell');
   }
 
@@ -282,7 +282,7 @@ export class Weight implements Chapter {
       this.breath = 4.4;
       ShipSounds.suitBreath();
     }
-    if (here === 'thrushBerths' && d.quiet && Math.abs(p.z - 16) < 3) this.once('orion.wreck.bunk');
+    if (here === 'meridianBerths' && d.quiet && Math.abs(p.z - 16) < 3) this.once('orion.wreck.bunk');
     this.lead(dt, p, here);
   }
 
@@ -322,7 +322,7 @@ export class Weight implements Chapter {
     tick.object.position.set(crawl.x, 0.002, crawl.z);
     tick.object.rotation.y = crawl.yaw;
     const r = ZONES[here];
-    this.spark.zone = crawl.z > r.z0 && crawl.z < r.z1 ? here : crawl.z >= 20 ? 'thrushSpine' : crawl.z >= 12 ? 'thrushBerths' : 'thrushBridge';
+    this.spark.zone = crawl.z > r.z0 && crawl.z < r.z1 ? here : crawl.z >= 20 ? 'meridianSpine' : crawl.z >= 12 ? 'meridianBerths' : 'meridianBridge';
     this.spark.x = crawl.x + Math.sin(crawl.yaw) * 0.7;
     this.spark.z = crawl.z + Math.cos(crawl.yaw) * 0.7;
     this.spark.intensity = 3.2;

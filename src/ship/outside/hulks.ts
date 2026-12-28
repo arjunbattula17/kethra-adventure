@@ -3,7 +3,7 @@ import { mulberry32 } from '../../core/rng';
 
 /**
  * Everything built by hands that is out there beside the Wren (DECISIONS D-64): the ships the signal has
- * taken, the Thrush among them; Vessek Anchorage, which is made out of some of them; and the ARK relay at
+ * taken, the Meridian among them; Vessek Anchorage, which is made out of some of them; and the ARK relay at
  * home. All are flat-faced hulls made here, a few hundred triangles each, and share one shader: plates and
  * seams are drawn on in the hull's own space, the light is a key, a fill and the distant glow that every
  * dead ship is turned toward, and what is far off sinks into the haze round it.
@@ -266,7 +266,7 @@ const DARK = 0x2c3238;
 const IRON = 0x474d53;
 const CARGO = [0x8a4a34, 0x96742f, 0x5f676d, 0x3e6266, 0x6d5a48] as const;
 
-/** A freighter of the Thrush's class: a spine with boxes hung on it, a house aft, four engines. 24 long. */
+/** A freighter of the Meridian's class: a spine with boxes hung on it, a house aft, four engines. 24 long. */
 export function freighter(y: Yard, rand: () => number, boxes = 0.86): Yard {
   y.paint(IRON).box(21, 0.7, 0.9, 0.5, 0, 0);
   for (let i = 0; i < 9; i++) y.paint(DARK).box(0.24, 1.5, 4.4, -6 + i * 1.9, 0, 0);
@@ -446,7 +446,7 @@ export class Fleet {
   }
 }
 
-/** One hull by itself, with its own light: the Thrush, the Anchorage, the relay. */
+/** One hull by itself, with its own light: the Meridian, the Anchorage, the relay. */
 export class Hulk {
   readonly shade = hulkShade();
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;

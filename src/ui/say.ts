@@ -5,7 +5,7 @@ import { MotionScope } from '../motion';
 import { UIManager } from './UIManager';
 
 /** Everyone who is heard (content/strings.ts, `name.*`). */
-export type Speaker = 'orion' | 'mbeki' | 'quill' | 'carrow' | 'teo' | 'brask' | 'log' | 'thrush' | 'radio' | 'sweep' | 'brew' | 'haul' | 'mend' | 'tick';
+export type Speaker = 'orion' | 'mbeki' | 'quill' | 'carrow' | 'teo' | 'brask' | 'log' | 'meridian' | 'radio' | 'sweep' | 'brew' | 'haul' | 'mend' | 'tick';
 
 /** Exchanges run on the game's clock: they stop while the game is paused. */
 const clock = new MotionScope('game');

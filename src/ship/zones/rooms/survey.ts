@@ -510,7 +510,7 @@ function paintContract(g: CanvasRenderingContext2D, w: number, h: number): void 
     } else line = next;
   }
   g.fillStyle = 'rgba(31,40,48,0.5)';
-  for (let i = 0; i < 3; i++) g.fillRect(28, y + 6 + i * 9, w - 56 - (i === 2 ? 60 : 0), 2);
+  for (let i = 0; i < 2; i++) g.fillRect(28, y + 2 + i * 9, w - 56 - i * 60, 2);
   g.fillStyle = '#1f2830';
   g.font = '700 12px Rajdhani, sans-serif';
   g.textAlign = 'left';

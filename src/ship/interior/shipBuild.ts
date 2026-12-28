@@ -34,8 +34,8 @@ import { buildLifeSupport } from '../zones/rooms/lifeSupport';
 import { buildComms } from '../zones/rooms/comms';
 import type { Comms } from '../zones/rooms/comms';
 import { buildDeflectors } from '../zones/rooms/deflectors';
-import { buildThrush, deadKit } from '../zones/away/thrush';
-import type { Thrush } from '../zones/away/thrush';
+import { buildMeridian, deadKit } from '../zones/away/meridian';
+import type { Meridian } from '../zones/away/meridian';
 import { buildAnchorage } from '../zones/away/anchorage';
 import type { Anchorage } from '../zones/away/anchorage';
 import { buildStoryPieces } from '../zones/storyPieces';
@@ -76,7 +76,7 @@ export interface Ship {
   /** What the story needs that is nobody's furniture: what breaks, the bulkheads, the datapads (zones/storyPieces.ts). */
   story: StoryPieces;
   /** The two places that are not the Wren's. */
-  thrush: Thrush;
+  meridian: Meridian;
   anchorage: Anchorage;
   /** What E does something with in the rooms nobody has to visit (ship/rooms/RoomActions.ts). */
   uses: Use[];
@@ -98,13 +98,13 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   const { pause } = sets;
   const kit = await buildShipKit(sets, floorLedMats);
   const zones = {} as Record<BuiltZone, ZoneBuild>;
-  // The Thrush and the Anchorage paint on sheets of their own: the Wren's are full of the Wren.
+  // The Meridian and the Anchorage paint on sheets of their own: the Wren's are full of the Wren.
   const theirs = buildSheets(true);
   kit.animated.add(theirs.lightMat);
   kit.withLamps.push((level) => theirs.lightMat.color.setScalar(level));
   const away: ShipKit = { ...kit, s: theirs };
   const dead = deadKit(away);
-  for (const id of ZONE_IDS) if (id !== 'watch') zones[id] = startZone(ZONES[id], id.startsWith('thrush') ? dead : AWAY_IDS.includes(id) ? away : kit);
+  for (const id of ZONE_IDS) if (id !== 'watch') zones[id] = startZone(ZONES[id], id.startsWith('meridian') ? dead : AWAY_IDS.includes(id) ? away : kit);
 
   // The rooms and halls themselves. Each waits only on its own kit pieces, so they build together.
   let turret!: TurretBay;
@@ -114,7 +114,7 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   let arcade!: ArcadeCabinet;
   let table!: CrewTable;
   let core!: DriveCore;
-  let thrush!: Thrush;
+  let meridian!: Meridian;
   let anchorage!: Anchorage;
   let medBay!: MedBay;
   let comms!: Comms;
@@ -144,9 +144,9 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
     comms: async (z) => (comms = await buildComms(z)),
     deflectors: buildDeflectors,
     // Each of these two builds all of its rooms at once.
-    thrushSpine: async (z) => (thrush = await buildThrush(z, zones.thrushBerths, zones.thrushBridge)),
-    thrushBerths: async () => {},
-    thrushBridge: async () => {},
+    meridianSpine: async (z) => (meridian = await buildMeridian(z, zones.meridianBerths, zones.meridianBridge)),
+    meridianBerths: async () => {},
+    meridianBridge: async () => {},
     anchorageLock: async (z) => (anchorage = await buildAnchorage(z, zones.anchorage)),
     anchorage: async () => {},
   };
@@ -205,5 +205,5 @@ export async function buildShip(sets: Pick<ShipKit, 'noMerge' | 'animated' | 'ow
   }
   const ladders = ids.flatMap((id) => zones[id].ladders);
   const uses = ids.flatMap((id) => zones[id].uses);
-  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, arcade, table, core, engines, medBay, comms, robots, story, thrush, anchorage, uses, colliders, floors, ladders, things };
+  return { kit, zones, doors, doorGroups, boxes, autos, turret, bridge, terminal, column, arcade, table, core, engines, medBay, comms, robots, story, meridian, anchorage, uses, colliders, floors, ladders, things };
 }

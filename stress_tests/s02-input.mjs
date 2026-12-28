@@ -154,7 +154,7 @@ if (want('laser')) {
   await page.context().close();
 }
 
-// Half way across to the Thrush: the same; and begun again from there, the suit is back on its hook.
+// Half way across to the Meridian: the same; and begun again from there, the suit is back on its hook.
 if (want('tether')) {
   const page = await newPage(browser);
   pages.push(page);

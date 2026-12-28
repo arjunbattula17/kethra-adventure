@@ -59,7 +59,7 @@ node tools/test-ship.mjs        # one ship, the title screen's, wherever it is s
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
 node tools/test-opening.mjs        # the opening: the line on black, the way back from the ship, the hole ahead, the cut
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard in the Commons
-node tools/collision-check.mjs  # the Wren, the Thrush and the Anchorage: where a player can walk, every save's place, every doorway's width, each walk's length
+node tools/collision-check.mjs  # the Wren, the Meridian and the Anchorage: where a player can walk, every save's place, every doorway's width, each walk's length
 node tools/test-engine.mjs      # the drives' clock and their sound, in Node
 node tools/test-engine-room.mjs # the engine rooms: running, idling in the blackout, the ladders and the catwalk, the shake
 node tools/test-rooms.mjs       # the eight optional rooms: their doors, everything E does in them, getting up again
@@ -98,7 +98,7 @@ software renderer unless `--no-draw` is given, which leaves the drawing out and 
 | `src/ship/outside/` | everything seen from outside, one scene with eight shots: the opening, adrift, the graveyard, the crossings, the Anchorage, the jump, the relay |
 | `src/ship/eva/`, `coolant/`, `thaw/`, `clearance/`, `craft/`, `check/` | the spacewalk, the coolant loop, the thaw, the debris laser, the workbench, the repair checks |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
-| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight rooms behind doors that open by themselves; `away/`, the Thrush and the Anchorage; `storyPieces.ts`, what the story adds to the rooms |
+| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight rooms behind doors that open by themselves; `away/`, the Meridian and the Anchorage; `storyPieces.ts`, what the story adds to the rooms |
 | `src/ship/rooms/` | what E does in the optional rooms: ORION's lines, sitting down and getting up |
 | `src/ship/wake/` | the beats aboard and the director that plays them; `cine/`, the cutscenes aboard: waking, every light returning, taking and leaving a seat |
 | `src/ship/relink/`, `bypass/` | the puzzles: rules in one file, picture in another |

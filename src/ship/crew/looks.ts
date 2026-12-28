@@ -385,7 +385,7 @@ function quill(): THREE.BufferGeometry {
   return f.geometry();
 }
 
-/** Teo, the Thrush's navigator: your sibling. A worn freighter's jacket, a scarf, hair tied back. */
+/** Teo, the Meridian's navigator: your sibling. A worn freighter's jacket, a scarf, hair tied back. */
 function teo(): THREE.BufferGeometry {
   const f = new Flesh();
   const skin = mat(0xb47d59, 0.6);
@@ -403,7 +403,7 @@ function teo(): THREE.BufferGeometry {
   arms(f, jacket, skin, { ...b, arm: 1.12 }, 0.905, mat(0x3d4b59, 0.95));
   legs(f, trousers, mat(0x40372d, 0.8), mat(0x14120f, 0.9), { ...b, leg: 1.04 });
   neck(f, skin);
-  // The orange yoke of the ARK freighter line, faded, and the Thrush's name over the pocket.
+  // The orange yoke of the ARK freighter line, faded, and the Meridian's name over the pocket.
   f.pair(() => box(0.118, 0.016, 0.128, 0.006), patch, 'chest', 0.096, 1.456, -0.006, 0, 0, -0.32);
   f.pair(() => box(0.095, 0.078, 0.008), mat(0x47586a, 0.95), 'chest', 0.09, 1.265, 0.128, -0.03, 0.3);
   f.rigid(box(0.06, 0.016, 0.005, 0.002), patch, 'chest', 0.09, 1.325, 0.1275, -0.08, 0.32);

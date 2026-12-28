@@ -11,13 +11,13 @@ import { V, solid, swivelChair, wallPanels } from '../rooms/common';
 import type { Spot } from '../storyPieces';
 
 /**
- * The Thrush (the story bible, level 5): what is left of an ARK freighter eight months cold. Three rooms in a
+ * The Meridian (the story bible, level 5): what is left of an ARK freighter eight months cold. Three rooms in a
  * line, no power and no air, frost on everything, and whatever was put down when they left still adrift: the
  * hatch, the berths with Teo's bunk in them, and the bridge with the last log and the rack of power cells.
  *
  * Built with the Wren's own kit, in a copy of it whose lamps and light strips are dead.
  */
-export interface Thrush {
+export interface Meridian {
   /** Where the player comes in, and goes out. */
   hatch: Spot;
   bunk: Spot;
@@ -65,7 +65,7 @@ function rime(g: CanvasRenderingContext2D, w: number, h: number): void {
   }
 }
 
-export async function buildThrush(spine: ZoneBuild, berths: ZoneBuild, bridge: ZoneBuild): Promise<Thrush> {
+export async function buildMeridian(spine: ZoneBuild, berths: ZoneBuild, bridge: ZoneBuild): Promise<Meridian> {
   const { kit } = spine;
   const { f, s } = kit;
   const { material: plain, glow } = fusedMaterial();
@@ -84,7 +84,7 @@ export async function buildThrush(spine: ZoneBuild, berths: ZoneBuild, bridge: Z
   /** Frost up a wall from the deck, and icicles where there is something for them to hang from. */
   const frost = (z: ZoneBuild, side: 'n' | 's' | 'w' | 'e', a: number, wide: number, tall: number, k = 0.75) => {
     const w = wallLines(z.zone)[side];
-    onWall(z, w, decal(s, 'thrush:rime', wide, tall, 256, 160, rime, 0xffffff, k), a, tall / 2, 0.05);
+    onWall(z, w, decal(s, 'meridian:rime', wide, tall, 256, 160, rime, 0xffffff, k), a, tall / 2, 0.05);
   };
   const icicles = (z: ZoneBuild, x: number, y: number, zz: number, n: number, seed: number, alongX = true) => {
     const rng = mulberry32(seed);
@@ -112,11 +112,12 @@ export async function buildThrush(spine: ZoneBuild, berths: ZoneBuild, bridge: Z
   drumOf(leaf, 0.24, 0.05, f.amber, 0.9, 1.3, 0.12, 20).rotation.x = Math.PI / 2;
   spine.colliders.push(box3(S.x0, 0, S.z1 - 0.25, S.x1, 3, S.z1 + 0.2));
   const L = wallLines(S);
-  for (const [w, a] of [[L.w, 24.4], [L.e, 23.6]] as const) {
-    const name = lettering(s, t('eva.sign'), 0.34, { opacity: 0.75, px: 90 });
-    onWall(spine, w, name, a, 2.1, 0.06);
+  const [kind, name] = t('eva.sign').split(' · ');
+  // Between two frames, on both sides of whoever comes in by the hatch.
+  for (const [w, a] of [[L.w, 22.05], [L.e, 22.05]] as const) {
+    onWall(spine, w, lettering(s, name, 0.34, { opacity: 0.75, px: 90 }), a, 2.1, 0.06);
+    onWall(spine, w, lettering(s, kind, 0.12, { opacity: 0.6 }), a, 2.38, 0.06);
   }
-  onWall(spine, L.e, lettering(s, t('sign.ark'), 0.12, { opacity: 0.6 }), 23.6, 1.72, 0.06);
   frost(spine, 'w', 26, 3.6, 2.4);
   frost(spine, 'e', 22, 3.4, 1.9);
   frost(spine, 'e', 26.4, 2.8, 2.6, 0.9);
@@ -155,13 +156,13 @@ export async function buildThrush(spine: ZoneBuild, berths: ZoneBuild, bridge: Z
   tag.rotation.y = -Math.PI / 2;
   tag.position.set(88.838, 1.47, 16.1);
   berths.group.add(tag);
-  const art = print(s, 'thrush:drawing', 0.4, 0.3, 300, paintHalfShip);
+  const art = print(s, 'meridian:drawing', 0.4, 0.3, 300, paintHalfShip);
   onWall(berths, east, art, 16.45, 1.06, 0.075);
   for (const [da, dy, turn] of [[-0.2, 0.14, 0.7], [0.2, 0.15, -0.6], [0.19, -0.14, 0.8], [-0.2, -0.14, -0.7]] as const) {
     const tape = slab(berths.group, 0.004, 0.035, 0.09, f.amber, east.line - 0.102, 1.06 + dy, 16.45 + da, 0.001);
     tape.rotation.x = turn;
   }
-  onWall(berths, east, print(s, 'thrush:chart', 0.34, 0.26, 180, paintLittleChart), 15.72, 1.12, 0.074);
+  onWall(berths, east, print(s, 'meridian:chart', 0.34, 0.26, 180, paintLittleChart), 15.72, 1.12, 0.074);
   const teosLight = { zone: Bz.id, x: 88.0, y: 1.6, z: 16.3, color: 0xffcf9a, intensity: 2.2, distance: 4, own: true as const, keep: 3 };
   kit.fixtures.push(teosLight);
   // A lamp of their own, clipped to the rail, that has outlasted the ship.
@@ -295,12 +296,12 @@ export async function buildThrush(spine: ZoneBuild, berths: ZoneBuild, bridge: Z
 
   const spot = (z: ZoneBuild, name: string, x: number, y: number, zz: number, size: [number, number, number]): Spot => ({ target: aimTarget(z, name, ...size, x, y, zz), anchor: new THREE.Vector3(x, y + 0.3, zz) });
   return {
-    hatch: spot(spine, 'thrush-hatch', hx, 1.4, S.z1 - 0.1, [2.2, 2.4, 0.6]),
-    bunk: spot(berths, 'thrush-bunk', 89.1, 0.65, 15.7, [0.9, 0.7, 1.2]),
-    drawing: spot(berths, 'thrush-drawing', 89.75, 1.1, 16.45, [0.4, 0.5, 0.6]),
-    locker: spot(berths, 'thrush-locker', 80.6, 1.0, 19.5, [2.0, 2.0, 0.8]),
+    hatch: spot(spine, 'meridian-hatch', hx, 1.4, S.z1 - 0.1, [2.2, 2.4, 0.6]),
+    bunk: spot(berths, 'meridian-bunk', 89.1, 0.65, 15.7, [0.9, 0.7, 1.2]),
+    drawing: spot(berths, 'meridian-drawing', 89.75, 1.1, 16.45, [0.4, 0.5, 0.6]),
+    locker: spot(berths, 'meridian-locker', 80.6, 1.0, 19.5, [2.0, 2.0, 0.8]),
     rack: {
-      ...spot(bridge, 'thrush-rack', 89.4, 1.2, 8.7, [1.0, 2.0, 1.0]),
+      ...spot(bridge, 'meridian-rack', 89.4, 1.2, 8.7, [1.0, 2.0, 1.0]),
       cell(there) {
         good.visible = there;
         cellLight.intensity = there ? 3 : 0;

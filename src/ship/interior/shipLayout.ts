@@ -39,7 +39,7 @@
  * L is a locked door, A one that opens by itself once the ship has power, = a plain doorway.
  *
  * Two other places are built the same way, a long way off to starboard where nothing of the Wren can see
- * them (DECISIONS D-64): what is left of the freighter Thrush, and the docking hall of Vessek Anchorage. The
+ * them (DECISIONS D-64): what is left of the freighter Meridian, and the docking hall of Vessek Anchorage. The
  * player gets to either through a scene of its own, never on foot. WREN_IDS leaves them out: the ship's
  * map, its plans, its status board and ORION's way-finding are the Wren's alone.
  *
@@ -71,9 +71,9 @@ export type ZoneId =
   | 'lifeSupport'
   | 'comms'
   | 'deflectors'
-  | 'thrushSpine'
-  | 'thrushBerths'
-  | 'thrushBridge'
+  | 'meridianSpine'
+  | 'meridianBerths'
+  | 'meridianBridge'
   | 'anchorageLock'
   | 'anchorage';
 
@@ -126,10 +126,10 @@ export const ZONES: Record<ZoneId, Zone> = {
   lifeSupport: { id: 'lifeSupport', kind: 'room', name: 'room.lifeSupport', x0: -45.2, x1: -33.2, z0: 12, z1: 20, height: 6 },
   comms: { id: 'comms', kind: 'room', name: 'room.comms', x0: -41.2, x1: -33.2, z0: -4, z1: 4, height: 5 },
   deflectors: { id: 'deflectors', kind: 'room', name: 'room.deflectors', x0: -13.2, x1: -6.8, z0: 4, z1: 12, height: 6 },
-  // The Thrush, bow to -Z: in at the hatch in its spine, through the berths, to its bridge.
-  thrushSpine: { id: 'thrushSpine', kind: 'hall', name: 'room.thrushSpine', x0: 82, x1: 86, z0: 20, z1: 28, height: HALL_H },
-  thrushBerths: { id: 'thrushBerths', kind: 'room', name: 'room.thrushBerths', x0: 78, x1: 90, z0: 12, z1: 20, height: HALL_H },
-  thrushBridge: { id: 'thrushBridge', kind: 'room', name: 'room.thrushBridge', x0: 78, x1: 90, z0: 4, z1: 12, height: HALL_H },
+  // The Meridian, bow to -Z: in at the hatch in its spine, through the berths, to its bridge.
+  meridianSpine: { id: 'meridianSpine', kind: 'hall', name: 'room.meridianSpine', x0: 82, x1: 86, z0: 20, z1: 28, height: HALL_H },
+  meridianBerths: { id: 'meridianBerths', kind: 'room', name: 'room.meridianBerths', x0: 78, x1: 90, z0: 12, z1: 20, height: HALL_H },
+  meridianBridge: { id: 'meridianBridge', kind: 'room', name: 'room.meridianBridge', x0: 78, x1: 90, z0: 4, z1: 12, height: HALL_H },
   // Vessek Anchorage: the lock the Wren is moored at, and the hall it opens into.
   anchorageLock: { id: 'anchorageLock', kind: 'hall', name: 'room.hall', x0: 120, x1: 124, z0: 20, z1: 28, height: HALL_H },
   anchorage: { id: 'anchorage', kind: 'room', name: 'room.anchorage', x0: 110, x1: 134, z0: 0, z1: 20, height: 8 },
@@ -137,7 +137,7 @@ export const ZONES: Record<ZoneId, Zone> = {
 
 export const ZONE_IDS = Object.keys(ZONES) as ZoneId[];
 /** The places that are not the Wren's. */
-export const AWAY_IDS: readonly ZoneId[] = ['thrushSpine', 'thrushBerths', 'thrushBridge', 'anchorageLock', 'anchorage'];
+export const AWAY_IDS: readonly ZoneId[] = ['meridianSpine', 'meridianBerths', 'meridianBridge', 'anchorageLock', 'anchorage'];
 export const WREN_IDS = ZONE_IDS.filter((id) => !AWAY_IDS.includes(id));
 
 /** The whole ship's extent in plan: the Wren's. */
@@ -222,8 +222,8 @@ export const PORTALS: Portal[] = [
   auto('crewQuarters', 'x', -25.2, 30.2, 'crewQuarters', 'commons'),
   auto('medBay', 'x', -17.2, 44, 'medBay', 'aftSpine'),
   auto('security', 'x', -13.2, 44, 'aftSpine', 'security'),
-  open('thrushAft', 'z', 20, 84, 'thrushBerths', 'thrushSpine', 2.4, 2.6),
-  open('thrushFore', 'z', 12, 84, 'thrushBridge', 'thrushBerths', 2.4, 2.6),
+  open('meridianAft', 'z', 20, 84, 'meridianBerths', 'meridianSpine', 2.4, 2.6),
+  open('meridianFore', 'z', 12, 84, 'meridianBridge', 'meridianBerths', 2.4, 2.6),
   open('anchorageLock', 'z', 20, 122, 'anchorage', 'anchorageLock'),
 ];
 

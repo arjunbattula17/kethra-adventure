@@ -7,7 +7,7 @@ import { Fused, bar, chamferBox, fusedMaterial, lettering, paintedLight, print }
 import { bin, bookRow, drumOf, mount, mug, onDeck, onWall, plant, rod, slab, stand, stool, stripLamp, wallShelf } from '../../interior/furniture';
 import { ShipSounds } from '../../../audio/shipSounds';
 import { ease, motion } from '../../../motion';
-import { paintHalfShip } from '../away/thrush';
+import { paintHalfShip } from '../away/meridian';
 import { mulberry32 } from '../../../core/rng';
 import { t } from '../../../content/strings';
 import { V, deckPaint, finish, handwritten, hangingCloth, planks, plate, seat, solid, tiles, use, wallPanels, wallRun, wash } from './common';
@@ -434,8 +434,8 @@ function cabin(z: ZoneBuild, who: Owner, cx: number, z0: number, z1: number, wal
     badge.position.z = 0.0315;
     patch.add(badge);
     mount(z, L.s, patch, cx - 0.98, 1.66, { ghost: true, bare: true, out: LINING });
-    // Taped up under the shelf, where they can see it lying down: the stern half of the drawing in the Thrush
-    // (away/thrush.ts), and a photograph of the two who drew it.
+    // Taped up under the shelf, where they can see it lying down: the stern half of the drawing in the Meridian
+    // (away/meridian.ts), and a photograph of the two who drew it.
     const half = print(s, 'crew:drawing', 0.4, 0.3, 260, (g2, w, h) => paintHalfShip(g2, w, h, true));
     half.rotation.z = -0.05;
     onWall(z, L.s, half, cx - 0.02, 1.33, LINING + 0.02);

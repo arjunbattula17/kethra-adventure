@@ -5,7 +5,7 @@
  *
  * Plain data with no imports, so tools/test-story.mjs loads it straight into Node.
  */
-export type ItemId = 'plating' | 'thrushPlate' | 'cells' | 'tools' | 'resin' | 'syrup';
+export type ItemId = 'plating' | 'meridianPlate' | 'cells' | 'tools' | 'resin' | 'syrup';
 
 export interface Recipe {
   part: 'patch' | 'fuse' | 'sealant';
@@ -16,7 +16,7 @@ export interface Recipe {
 }
 
 export const RECIPES: readonly Recipe[] = [
-  { part: 'patch', base: 'plating', better: ['thrushPlate'] },
+  { part: 'patch', base: 'plating', better: ['meridianPlate'] },
   { part: 'fuse', base: 'cells', better: ['tools'] },
   { part: 'sealant', base: 'resin', better: ['syrup'] },
 ];

@@ -5,7 +5,7 @@
 //   npm run smoke            (or: node tools/smoke.mjs [baseUrl])
 //
 // Scenes: the title screen and New game from it, the opening, the last quiet night, the Wren in the blackout,
-// with its power back, with the crew awake, and in the run; the wreck of the Thrush and the Anchorage; and
+// with its power back, with the crew awake, and in the run; the wreck of the Meridian and the Anchorage; and
 // the outside, for the graveyard and the crossing. Plus one boot with browser storage blocked (some private
 // modes and managed school Chromebooks), which used to leave a black screen: the game must boot and play
 // without saving. Three pages at a time.

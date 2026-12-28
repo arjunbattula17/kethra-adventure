@@ -20,8 +20,8 @@ not named in this story, and nor is anything that sends the signal: *a machine d
 
 | When | What | Where the player learns it |
 |---|---|---|
-| 8 months ago | The ARK freighter *Thrush* goes quiet in the Kessic Drift. Your older sibling Teo was her navigator. | your own logs; the last slab in the turret; the *Thrush* |
-| Day 1 | ARK hires the survey ship *Wren*, thirty days, to look for the *Thrush* and two others. You pushed for it. Mbeki argued against it. | your log, his unsent letter |
+| 8 months ago | The ARK freighter *Meridian* (hull 07) goes quiet in the Kessic Drift. Your older sibling Teo was her navigator. Two more ARK ships, the *Halcyon* and the *Vesper*, vanish on the same run. | your own logs; the last slab in the turret; the *Meridian* |
+| Day 1 | ARK hires the survey ship *Wren*, thirty days, to look for the freighter *Meridian*, the *Halcyon* and the *Vesper*. You pushed for it. Mbeki argued against it. | your log, his unsent letter |
 | Day 22 | Quill notices a repeating signal with grammar in it. | Comms |
 | Day 23, 02:00 | The signal surges and the ship steers toward it by itself. ORION calls the drill: everyone to the pods. You go back to lock the helm. | the prologue |
 | 02:14 | You lock out the helm and the debris laser by hand, and leave yourself a warning. | the locked doors; the log on the Bridge |

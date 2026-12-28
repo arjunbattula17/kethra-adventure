@@ -47,9 +47,9 @@ export type Beat =
   // ---- Level 5: Dead Weight (Carrow).
   /** The suit locker on the Bridge. */
   | 'suit'
-  /** Across the tether to the Thrush. */
+  /** Across the tether to the Meridian. */
   | 'eva'
-  /** Inside the Thrush: its last log, and a power cell. */
+  /** Inside the Meridian: its last log, and a power cell. */
   | 'wreck'
   /** Back aboard: the cell into Carrow's pod. */
   | 'cell'

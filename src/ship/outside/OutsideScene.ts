@@ -50,7 +50,7 @@ import { Lounge } from './lounge';
  *  - `cruise`, the opening: back from a lit window in her side until she is small, and what is ahead of her;
  *  - `adrift`: thrown out of the fold, dark and tumbling, as it shuts behind her;
  *  - `graveyard`: back from the Med Bay's glass until all of them are in view, and the glow they face;
- *  - `crossing` and `return`: the tether to the Thrush and back, in the player's hands (ship/eva);
+ *  - `crossing` and `return`: the tether to the Meridian and back, in the player's hands (ship/eva);
  *  - `dock`: in to the Anchorage on her thrusters;
  *  - `jump`: out of the white, and then ordinary stars;
  *  - `relay`: home.
@@ -216,7 +216,7 @@ export class OutsideScene implements GameScene {
   star!: Star;
   fleet!: Fleet;
   glow!: Glow;
-  thrush!: Hulk;
+  meridian!: Hulk;
   screen!: ScreenStage;
   low = false;
   readonly rig = new CameraRig({ omega: 4.5, zeta: 0.55 });
@@ -335,17 +335,17 @@ export class OutsideScene implements GameScene {
         p.x > -46 &&
         Math.hypot(p.x, p.z) > 11 + size * 0.7 &&
         !(p.x < 16 && p.z > -4 && Math.abs(p.y) < 9 + size * 0.3 && p.z < 32 + size) &&
-        // And a lane down the middle of them, to the Thrush and on to the glow.
+        // And a lane down the middle of them, to the Meridian and on to the glow.
         !(p.x > 0 && Math.hypot(p.y, p.z) < 5 + size * 0.55 + p.x * 0.03),
     });
     this.glow = new Glow(330);
     await rest();
-    this.thrush = new Hulk('thrush', freighter(new Yard(), Math.random, 0.7).build());
+    this.meridian = new Hulk('meridian', freighter(new Yard(), Math.random, 0.7).build());
     this.anchorage = new Hulk('anchorage', anchorageHull());
     this.anchorage.shade.uLamps.value = 1.5;
     this.relay = new Hulk('relay', relayHull());
     this.relay.shade.uLamps.value = 1.3;
-    scene.add(this.fleet.group, this.glow.mesh, this.thrush.mesh, this.anchorage.mesh, this.relay.mesh);
+    scene.add(this.fleet.group, this.glow.mesh, this.meridian.mesh, this.anchorage.mesh, this.relay.mesh);
     this.buildWorld();
     await rest();
     this.crossing = new Crossing(this);
@@ -460,7 +460,7 @@ export class OutsideScene implements GameScene {
   /** Everything away but the ship and the sky; a shot then puts back what it wants. */
   private strike(): void {
     const { ship } = this;
-    for (const o of [this.fleet.group, this.glow.mesh, this.thrush.mesh, this.anchorage.mesh, this.relay.mesh, this.dust, this.streaks, this.white]) o.visible = false;
+    for (const o of [this.fleet.group, this.glow.mesh, this.meridian.mesh, this.anchorage.mesh, this.relay.mesh, this.dust, this.streaks, this.white]) o.visible = false;
     if (this.world) this.world.group.visible = false;
     if (this.lounge) this.lounge.group.visible = false;
     this.hullCut.uCut.value = 0;
@@ -810,9 +810,9 @@ export class OutsideScene implements GameScene {
       enter: () => {
         this.under(false, 0.8);
         this.sun(-0.55, 0.6, 0.62, 0.3);
-        this.fleet.group.visible = this.glow.mesh.visible = this.thrush.mesh.visible = true;
+        this.fleet.group.visible = this.glow.mesh.visible = this.meridian.mesh.visible = true;
         // Four hundred metres off the bow, and like the rest of them from here.
-        const { mesh: wreck, shade: hers } = this.thrush;
+        const { mesh: wreck, shade: hers } = this.meridian;
         wreck.position.set(55, 0, 0);
         wreck.rotation.set(0.05, 0, 0);
         wreck.scale.setScalar(0.62);
@@ -1125,7 +1125,7 @@ export class OutsideScene implements GameScene {
     this.flares.dispose();
     this.fleet.dispose();
     this.glow.dispose();
-    this.thrush.dispose();
+    this.meridian.dispose();
     this.anchorage.dispose();
     this.relay.dispose();
     this.lens.dispose();

@@ -69,8 +69,8 @@ const SPOTS = {
   'Life Support': [-34.6, 14],
   Comms: [-34.6, 2],
   // The two places that are not the Wren's (DECISIONS D-64).
-  'the Thrush, inside its hatch': [84, 25],
-  'the Thrush, its bridge': [84, 9],
+  'the Meridian, inside its hatch': [84, 25],
+  'the Meridian, its bridge': [84, 9],
   'the Anchorage, its lock': [122, 25],
   'the Anchorage, its hall': [122, 14],
   'the Deflectors': [-11.2, 5.4],

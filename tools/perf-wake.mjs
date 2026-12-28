@@ -13,7 +13,7 @@
 //
 // Views: every zone of the ship from a spot that sees the most of its neighbours, with all three
 // locked doors open (the most there is to draw), the Watch Room and the Commons in the blackout as
-// well, the Commons with the crew in it, the Thrush and the Anchorage, and every shot from outside the
+// well, the Commons with the crew in it, the Meridian and the Anchorage, and every shot from outside the
 // ship (DECISIONS D-64).
 // Frame time is the interval between frames drawn with vsync on, so it cannot read under 16.7 ms on
 // a 60 Hz display: the targets are p95 at or under 33 ms on Performance and 17 ms on Quality.
@@ -83,9 +83,9 @@ const VIEWS = {
   'commons-run': ['run2', -11.35, 31.1, 0],
   'electrical-run': ['run2', -26.2, 21.5, 90],
   // The two places that are not the Wren's.
-  'thrush-hatch': ['wreck', 84, 25, 0],
-  'thrush-berths': ['wreck', 84, 16, 0],
-  'thrush-bridge': ['wreck', 84, 9, 0],
+  'meridian-hatch': ['wreck', 84, 25, 0],
+  'meridian-berths': ['wreck', 84, 16, 0],
+  'meridian-bridge': ['wreck', 84, 9, 0],
   'anchorage-lock': ['anchorage', 122, 25, 0],
   anchorage: ['anchorage', 122, 14, 0],
   // From outside: `shot:` and which (src/ship/outside/OutsideScene.ts), sampled through the whole of it.

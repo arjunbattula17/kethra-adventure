@@ -72,7 +72,7 @@ const LOW_PART_SIZE = 0.04;
 const FOG_WATCH = 0.045;
 const FOG_SHIP = 0.02;
 /** The zones with glass to the outside: the sky is drawn while one of them is. */
-const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons', 'staffRoom', 'medBay', 'thrushSpine', 'thrushBridge', 'anchorage'];
+const WINDOWED: ZoneId[] = ['turret', 'bridge', 'commons', 'staffRoom', 'medBay', 'meridianSpine', 'meridianBridge', 'anchorage'];
 const TURN = Math.PI * 2;
 const _look = new THREE.Vector3();
 const _eye = new THREE.Vector3();

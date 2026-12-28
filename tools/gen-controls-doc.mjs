@@ -121,7 +121,7 @@ at each, and between. **Levels** on the title screen starts again from any level
 14. **The spacewalk.** Put the suit on, on the Bridge. The tether pulls you across ${EVA.LENGTH} metres by itself: swing
     round it with \`W\` \`A\` \`S\` \`D\`, the arrow keys or the mouse, and keep clear of the debris. TICK, the little
     robot on the line, calls out what is coming. A knock costs a little of the suit's charge and never ends it.
-15. **The Thrush.** Find her last log, take a power cell from the rack, and come back. Fit it to Carrow's pod.
+15. **The Meridian.** Find her last log, take a power cell from the rack, and come back. Fit it to Carrow's pod.
 
 ### Level 6 · The Price
 16. **Vessek Anchorage.** Take the helm and drift in on the thrusters. Talk to the harbourmaster: how you ask

@@ -195,7 +195,8 @@ function migrateSave(raw: unknown): GameStateData {
   base.xp = Math.min(base.xp, base.level * 100 - 1);
   base.unspentPoints = Math.max(0, Math.floor(num(saved.unspentPoints, base.unspentPoints)));
   base.flags = strs(saved.flags, base.flags);
-  base.inventory = strs(saved.inventory, base.inventory);
+  // The plate cut clean off the last slab, whichever name of its ship the save has it under.
+  base.inventory = strs(saved.inventory, base.inventory).map((id) => (id.endsWith('Plate') ? 'meridianPlate' : id));
   base.journalLogs = recs<JournalLogEntry>(saved.journalLogs, base.journalLogs, 'id');
   base.clues = recs<Clue>(saved.clues, base.clues, 'id');
   base.clueConnections = recs<ClueConnection>(saved.clueConnections, base.clueConnections, 'a', 'b');

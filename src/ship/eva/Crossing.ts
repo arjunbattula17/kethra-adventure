@@ -27,9 +27,9 @@ import type { Piece, Steer, Way } from './sim';
 
 /** Metres to one of the hull's own units: the Wren is about a hundred long. */
 const METRES = 8.4;
-/** The tether, in the scene's metres: from the Wren's bow along +X to the hatch in the Thrush's stern. */
+/** The tether, in the scene's metres: from the Wren's bow along +X to the hatch in the Meridian's stern. */
 const WREN_X = -58;
-const THRUSH = { x: EVA.LENGTH + 66, scale: 5.4 } as const;
+const MERIDIAN = { x: EVA.LENGTH + 66, scale: 5.4 } as const;
 /** How far short of the end the last frame is: the hatch fills the view. */
 const SHORT = { out: 10, back: 13 } as const;
 const CLUTTER = { count: 90, lowCount: 48, near: 9, far: 90 } as const;
@@ -39,11 +39,12 @@ const CALLS: Record<Piece['side'], StringKey> = { left: 'tick.left', right: 'tic
 const WIDE = 62;
 
 const _p = new THREE.Vector3();
+const _astern = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
 const _tick = new THREE.Vector3();
 
 /**
  * The spacewalk (the story bible, level 5), as the player sees it: out of the Wren's bow along a tether to
- * the wreck of the Thrush, four hundred metres, and back again on the winch; TICK on the line ahead with its
+ * the wreck of the Meridian, four hundred metres, and back again on the winch; TICK on the line ahead with its
  * lamp lit, the silent ships all round, and pieces of them coming the other way. The rules are in sim.ts.
  * It is played inside the outside's own scene (ship/outside/OutsideScene.ts), which is drawn in metres for it.
  */
@@ -87,8 +88,8 @@ export class Crossing {
     this.tick.object.scale.setScalar(2.6);
     this.line = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, EVA.LENGTH + 30, 6, 1, true).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a6a30 }));
     this.line.position.set(EVA.LENGTH / 2, -0.95, 0);
-    this.hatch = new Hulk('thrush-hatch', buildHatch());
-    this.sign = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.5), new THREE.MeshBasicMaterial({ map: stencil(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    this.hatch = new Hulk('meridian-hatch', buildHatch());
+    this.sign = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 2.975), new THREE.MeshBasicMaterial({ map: stencil(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.mark = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.68, 4), new THREE.MeshBasicMaterial({ color: 0xff5b45, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, toneMapped: false }));
     this.mark.renderOrder = 10;
     group.add(this.tick.object, this.line, this.hatch.mesh, this.sign, this.mark);
@@ -156,21 +157,21 @@ export class Crossing {
     set.sun(-0.35, 0.72, 0.5, 0.2);
     set.camera.near = 0.08;
 
-    // The scene in metres: the Wren behind the player, the Thrush before them, and all the rest round about.
-    const { ship, fleet, glow, thrush } = set;
+    // The scene in metres: the Wren behind the player, the Meridian before them, and all the rest round about.
+    const { ship, fleet, glow, meridian } = set;
     ship.group.scale.setScalar(METRES);
     ship.group.position.set(WREN_X, 0, 0);
     ship.group.rotation.set(0, 0, 0);
-    fleet.group.visible = glow.mesh.visible = thrush.mesh.visible = true;
+    fleet.group.visible = glow.mesh.visible = meridian.mesh.visible = true;
     fleet.group.scale.setScalar(METRES);
     fleet.shade.uHazeFar.value = 210 * METRES;
     fleet.shade.uKeyDir.value.copy(set.keyDir);
     fleet.shade.uKeyColor.value.setRGB(0.36, 0.44, 0.58);
     fleet.shade.uGlowColor.value.setRGB(0.8, 1.06, 1.04);
-    thrush.mesh.scale.setScalar(THRUSH.scale);
-    thrush.mesh.position.set(THRUSH.x, 0, 0);
-    thrush.mesh.rotation.set(0.05, 0, 0);
-    for (const { shade } of [thrush, this.hatch]) {
+    meridian.mesh.scale.setScalar(MERIDIAN.scale);
+    meridian.mesh.position.set(MERIDIAN.x, 0, 0);
+    meridian.mesh.rotation.set(0.05, 0, 0);
+    for (const { shade } of [meridian, this.hatch]) {
       shade.uKeyDir.value.copy(set.keyDir);
       shade.uKeyColor.value.setRGB(0.34, 0.4, 0.5);
       shade.uFillDir.value.set(-0.94, 0.2, 0.28).normalize();
@@ -180,13 +181,14 @@ export class Crossing {
       shade.uHazeFar.value = 1500;
       shade.uLamps.value = 0;
     }
-    thrush.shade.uPanel.value = 1.9;
+    meridian.shade.uPanel.value = 1.9;
     this.hatch.shade.uPanel.value = 0.9;
-    // In the middle of her stern, between the four engines; her name over it.
-    const stern = THRUSH.x - 10.72 * THRUSH.scale;
-    this.hatch.mesh.position.set(stern, 0, 0);
-    this.sign.position.set(stern - 0.12, 6.1, 0);
-    this.sign.rotation.set(0, -Math.PI / 2, 0);
+    // In the middle of her stern, between the four engines.
+    this.hatch.mesh.position.set(MERIDIAN.x - 10.72 * MERIDIAN.scale, 0, 0);
+    // Her name, across the back of the house over them: clear of the engines all the way in along the tether.
+    meridian.mesh.updateMatrixWorld();
+    this.sign.position.copy(meridian.mesh.localToWorld(_p.set(-9.275, 2.02, 0)));
+    this.sign.quaternion.copy(meridian.mesh.quaternion).multiply(_astern);
     set.lamps[0].color.set(0xdfeaff);
     set.lamps[1].color.set(0xffd9a0);
     this.draw(0);
@@ -421,7 +423,7 @@ export class Crossing {
   }
 }
 
-/** The hatch in the Thrush's stern, in metres: a heavy ring, its door standing open, and the dark inside. Facing -X. */
+/** The hatch in the Meridian's stern, in metres: a heavy ring, its door standing open, and the dark inside. Facing -X. */
 function buildHatch(): THREE.BufferGeometry {
   const y = new Yard();
   const R = 1.5;
@@ -445,23 +447,28 @@ function buildHatch(): THREE.BufferGeometry {
 function stencil(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
-  canvas.height = 160;
+  canvas.height = 224;
   const g = canvas.getContext('2d')!;
-  g.font = '700 128px Rajdhani, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(196, 206, 212, 0.62)';
-  g.fillText(text('eva.sign').split('').join('\u2009'), 512, 84);
+  g.fillStyle = 'rgba(222, 230, 234, 0.86)';
+  const [kind, name] = text('eva.sign').split(' · ');
+  g.font = '700 54px Rajdhani, sans-serif';
+  g.letterSpacing = '16px';
+  g.fillText(kind, 520, 34);
+  g.letterSpacing = '0px';
+  g.font = '700 150px Rajdhani, sans-serif';
+  g.fillText(name.split('').join('\u2009'), 512, 146);
   // Eight months of grit has been at it.
   g.globalCompositeOperation = 'destination-out';
   const rand = mulberry32(0x7a);
   for (let i = 0; i < 420; i++) {
     g.globalAlpha = 0.2 + rand() * 0.5;
-    g.fillRect(rand() * 1024, rand() * 160, 1 + rand() * 16, 1 + rand() * 2.4);
+    g.fillRect(rand() * 1024, rand() * 224, 1 + rand() * 16, 1 + rand() * 2.4);
   }
   // Letter bridges.
   g.globalAlpha = 1;
-  g.fillRect(0, 78, 1024, 5);
+  g.fillRect(0, 139, 1024, 5);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
@@ -484,7 +491,7 @@ class EvaHud {
     this.el.className = 'eva-hud';
     this.el.innerHTML = '<div class="eva-visor"></div><div class="eva-hurt"></div><div class="hud-frame eva-top"><b class="num"></b><span class="eva-to"></span><div class="eva-bar"><i></i></div></div><div class="hud-frame eva-suit"><span class="eyebrow"></span><div class="eva-bar"><i></i></div></div><div class="eva-how"><b></b><span></span></div>';
     const q = (s: string) => this.el.querySelector(s) as HTMLElement;
-    q('.eva-to').textContent = `${text('eva.distance')} ${text(way === 'out' ? 'eva.toThrush' : 'eva.toWren')}`;
+    q('.eva-to').textContent = `${text('eva.distance')} ${text(way === 'out' ? 'eva.toMeridian' : 'eva.toWren')}`;
     q('.eva-suit .eyebrow').textContent = text('eva.suit');
     q('.eva-how b').textContent = text('eva.how');
     q('.eva-how span').textContent = text('eva.how.keys');

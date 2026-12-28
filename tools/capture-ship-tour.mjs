@@ -324,7 +324,7 @@ if (want('story')) {
   const PLACES = [
     ['coffee', 'coffee', 'The last quiet night: the crew in the Commons', null],
     ['pods', 'pods', 'The Med Bay: the pods', { x: -20.6, z: 44, at: [-28, 1.4, 44] }],
-    ['wreck', 'thrush', 'The Thrush, from its hatch', null],
+    ['wreck', 'meridian', 'The Meridian, from its hatch', null],
     ['anchorage', 'anchorage', 'Vessek Anchorage, from the lock', null],
     ['plan', 'plan', 'Everybody awake: the Med Bay', null],
     ['home', 'home', 'Home: the Bridge, clear of the field', null],

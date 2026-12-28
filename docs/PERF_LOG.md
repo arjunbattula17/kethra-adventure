@@ -22,7 +22,7 @@ Finding a way through the ship takes it 0.5 ms as a rule and 1.7 ms at the most,
 
 **Draw calls and triangles on Performance.** Counted, not timed: the same on any machine.
 
-`node tools/budget-scan.mjs low` stands on a 2 m grid over the Wren, the *Thrush* and the Anchorage and looks round in 24 steps: 950 places.
+`node tools/budget-scan.mjs low` stands on a 2 m grid over the Wren, the *Meridian* and the Anchorage and looks round in 24 steps: 950 places.
 None is over 150 calls or 150,000 triangles. The worst are 147 calls (the Watch Room's fore starboard corner, looking aft) and 146,310 triangles
 (its port corner). The first scan of the story found five places over, by one to four calls. What went:
 - the fire, the leak and the escaping air were each a call with nothing in them until something breaks;
@@ -46,7 +46,7 @@ Looking all the way round in 24 steps, the most of any (budget 150 and 150k; 350
 | The Cargo Hold | 69, 90k | 182, 196k |
 | The port engine room | 60, 100k | 138, 177k |
 | The Drive Core | 76, 118k | 200, 278k |
-| The *Thrush* | 42, 42k | 64, 66k |
+| The *Meridian* | 42, 42k | 64, 66k |
 | The Anchorage | 37, 100k | 61, 133k |
 | The Anchorage from its lock | 46, 117k | 69, 158k |
 
@@ -101,7 +101,7 @@ The Bridge is a fifth quicker (its throttle is one mesh now); the rest are withi
 | Level 4: the thaw, Quill | 76 | 17.8 | 18.5 | 54 | 2 | 0 |
 | Level 5: the suit | 20 | 17.8 | 18.5 | 26 | 0 | 0 |
 | Level 5: the tether | 51 | 17.8 | 18.6 | 31 | 0 | 0 |
-| Level 5: the *Thrush* | 25 | 17.8 | 18.6 | 29 | 0 | 0 |
+| Level 5: the *Meridian* | 25 | 17.8 | 18.6 | 29 | 0 | 0 |
 | Level 5: back along it | 22 | 17.8 | 18.5 | 30 | 0 | 0 |
 | Level 5: Carrow | 35 | 17.8 | 18.6 | 25 | 0 | 0 |
 | Level 6: to the helm, and in | 33 | 17.8 | 18.6 | 29 | 0 | 0 |

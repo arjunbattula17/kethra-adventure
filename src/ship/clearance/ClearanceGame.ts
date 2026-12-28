@@ -721,13 +721,13 @@ export class ClearanceGame {
     g.fillStyle = '#e9e4d6';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const [maker, name] = t('clearance.slab').split(' · ');
-    g.font = '700 62px Rajdhani, sans-serif';
-    g.letterSpacing = '18px';
-    g.fillText(maker, 512, 178);
-    g.font = '700 168px Rajdhani, sans-serif';
-    g.letterSpacing = '26px';
-    g.fillText(name, 525, 284);
+    // What it is, the ship's name, and which of her hulls it came off, over each other between the torn edges.
+    const [kind, name, hull] = t('clearance.slab').split(' · ');
+    for (const [words, size, gap, y] of [[kind, 58, 16, 172], [name, 146, 18, 263], [hull, 50, 14, 346]] as const) {
+      g.font = `700 ${size}px Rajdhani, sans-serif`;
+      g.letterSpacing = `${gap}px`;
+      g.fillText(words, 512 + gap / 2, y);
+    }
     g.letterSpacing = '0px';
     // Worn, and burned from one torn edge.
     for (let i = 0; i < 420; i++) {
@@ -749,7 +749,7 @@ export class ClearanceGame {
     const mesh = new THREE.Mesh(geo, [this.slabFace, side]);
     mesh.frustumCulled = false;
     const slab = new THREE.Group();
-    slab.name = 'thrush-slab';
+    slab.name = 'meridian-slab';
     slab.add(mesh);
     slab.visible = false;
     slab.rotation.set(0.8, 0.4, 0.3);

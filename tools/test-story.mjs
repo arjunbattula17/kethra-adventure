@@ -44,7 +44,7 @@ const LINES = [
   'One crew member awake. That’s you. The others are in their pods.',
   'Main bus is down. Electrical is aft. Stay close.',
   'Two doors were locked by hand. Your access code.',
-  'Thrush. Your sibling’s ship.',
+  'That’s the Meridian. Teo’s ship. It vanished eight months ago.',
   'HELM OFF. ASK ME WHY.',
   'Wren, this is Vessek Anchorage. Whatever you do, don’t start your drive.',
   'Next signal pulse in thirty-one hours.',
@@ -119,9 +119,19 @@ check('missing one is never the end', RUN.MISS < RUN.HULL / 2);
 check('the marker waits 45 s, and 30 in the run, and takes 3 to come', MARKER.AFTER === 45 && MARKER.AFTER_RUN === 30 && MARKER.FADE === 3);
 check('ORION: 3 to 5 ahead, 8 behind, four looks a second at most', ORION.LEAD_GAP >= 3 && ORION.LEAD_GAP <= 5 && ORION.LEASH_FAR === 8 && ORION.LOOK >= 0.25);
 check('the thaw is held for thirty seconds', THAW.SECONDS === 30);
-check('the Thrush is four hundred metres off', EVA.LENGTH === 400);
+check('the Meridian is four hundred metres off', EVA.LENGTH === 400);
 check('a check is short', CHECK.PRESS.NEED <= 4 && CHECK.KEYS.NEED <= 6 && CHECK.HOLD.NEED <= 5);
 check('the clock the player does not remember: when the helm was locked', t('pro.memory.clock') === '02:14' && t('pro.time') === '02:31.');
+
+// ---- the lost ships
+const FIRST = ['pro.caption', 'loading.lore.2', 'survey.contract.body', 'survey.lost', 'clearance.slab', 'orion.meridian.off', 'objective.eva', 'eva.sign', 'room.meridianSpine', 'log.manifest.title', 'log.manifest.body', 'log.last.title'];
+check('wherever the Meridian is first met, it is said to be a freighter', FIRST.every((key) => /freighter/i.test(t(key)) && /meridian/i.test(t(key))), FIRST.filter((key) => !/freighter/i.test(t(key))).join());
+check('its hull is stencilled as asked', t('clearance.slab') === 'ARK FREIGHTER · MERIDIAN · HULL 07');
+check('the other two have names', ['survey.contract.body', 'survey.lost', 'loading.lore.2'].every((key) => /halcyon/i.test(t(key)) && /vesper/i.test(t(key))));
+
+const { gameState } = await import('../src/core/GameState.ts');
+gameState.loadFrom(JSON.stringify({ inventory: ['plating', 'oldNamePlate'] }));
+check('a save that has its hull plate under another name keeps it', gameState.hasItem('meridianPlate') && gameState.data.inventory.length === 2, gameState.data.inventory.join());
 
 // ---- three hundred names
 const given = t('names.given').split(/\s+/);

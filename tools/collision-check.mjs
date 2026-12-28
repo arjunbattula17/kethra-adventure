@@ -1,4 +1,4 @@
-// Where a player can and cannot walk aboard the Wren, the Thrush and the Anchorage (DECISIONS D-44, D-50,
+// Where a player can and cannot walk aboard the Wren, the Meridian and the Anchorage (DECISIONS D-44, D-50,
 // D-58, D-64), found by flood-filling the deck from where the player stands with the player's own colliders
 // and capsule, in two states of the ship: every door shut (the three locked ones and the eight that open by
 // themselves), and every door open. It fails if
@@ -37,7 +37,7 @@ const round = (ids, by) => ({ x0: Math.min(...ids.map((id) => ZONES[id].x0)) - b
 const WREN = { x0: EXTENT.x0 - 2.5, x1: EXTENT.x1 + 2.5, z0: EXTENT.z0 - 2, z1: EXTENT.z1 + 2 };
 /** The two places the story goes to: which zones each is, the beat the player arrives at, and the way back off it. */
 const AWAY = [
-  { name: 'the Thrush', beat: 'wreck', ids: AWAY_IDS.filter((id) => id.startsWith('thrush')) },
+  { name: 'the Meridian', beat: 'wreck', ids: AWAY_IDS.filter((id) => id.startsWith('meridian')) },
   { name: 'the Anchorage', beat: 'anchorage', ids: AWAY_IDS.filter((id) => id.startsWith('anchorage')) },
 ];
 let failed = 0;
