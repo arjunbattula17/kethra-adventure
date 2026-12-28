@@ -8,7 +8,7 @@ Measured numbers cite their files; the rest is description.
 
 ## The opening and the prologue, polished (2026-12-28)
 
-Details: DECISIONS D-66. On the branch `feat/prologue-polish`; not on `master` yet. Pictures and clips: `docs/screens/prologue-polish/`.
+Details: DECISIONS D-66. On `master`, and live. Pictures and clips: `docs/screens/prologue-polish/`.
 - **New game:** the menu is swallowed again, one piece after another, each on its own curve into the hole. Then the ship fights: it lights its engines, holds for a
   moment, loses, tumbles, and is pulled in and drawn out until it is gone.
 - **The opening:** it says that what you just saw is still to come. "Day 23, 01:40, fifty minutes earlier": the *Wren* from close by, calm, and as the camera

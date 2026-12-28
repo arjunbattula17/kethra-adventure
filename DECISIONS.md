@@ -2936,7 +2936,7 @@ before it 17.8, 18.8 and two.
 
 **To undo:** `git revert` the commits after `6d8d0fe` up to the one that adds this entry, newest first.
 
-### D-66 · UPGRADE · The opening and the prologue, polished — *Done*
+### D-66 · UPGRADE · The opening and the prologue, polished — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6ece653`; on `master` since the same day; reversible*
 The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to a commit. This entry holds, a line each, what the brief left open and how it was settled.
 
 **New game: the menu goes in.**
