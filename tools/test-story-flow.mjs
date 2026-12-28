@@ -118,12 +118,26 @@ page.on('requestfailed', (r) => {
 
 const { state, until, capture, press, toObjective, use } = player(page, { width: W, height: H, slow: SLOW });
 const hold = (seconds) => page.waitForTimeout(seconds * 1000);
-/** The game's own clock, in seconds; it runs in menus and puzzles too. */
-const gameTime = () => page.evaluate(() => window.__DEBUG__?.motion?.clocks.ui.time ?? 0);
+/** The game's own time, in seconds: its clock, and the interface's while the game stands still for a puzzle or a menu. No frame counts for more than a tenth, as in the game. */
+await page.addInitScript(() => {
+  window.__spent = 0;
+  let last = null;
+  const frame = () => {
+    const { motion, engine } = window.__DEBUG__ ?? {};
+    if (motion) {
+      const [game, ui] = [motion.clocks.game.time, motion.clocks.ui.time];
+      if (last) window.__spent += game > last[0] ? game - last[0] : engine.paused ? Math.min(0.1, Math.max(0, ui - last[1])) : 0;
+      last = [game, ui];
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+});
+const gameTime = () => page.evaluate(() => window.__spent);
 /** A player taking `seconds` over something. */
 const take = async (seconds) => {
   const until = (await gameTime()) + seconds;
-  await page.waitForFunction((t) => window.__DEBUG__.motion.clocks.ui.time >= t, until, { timeout: seconds * 1000 * 12 * SLOW, polling: 100 });
+  await page.waitForFunction((t) => window.__spent >= t, until, { timeout: seconds * 1000 * 12 * SLOW, polling: 100 });
 };
 const read = () => (TIMING ? take(HANDS.read) : Promise.resolve());
 const solve = (name) => page.evaluate((n) => window.__kethra.solve(n), name);
@@ -426,8 +440,12 @@ async function mbeki() {
 async function run() {
   await atBeat('plan', 40);
   await read();
+  // Carrow has it out with them as they come up: the last of the walk is hers.
+  await toObjective().catch((e) => {
+    if (!/out of their hands/.test(e.message)) throw e;
+  });
+  await until('Carrow to have said it', (v) => v.free && /build/i.test(v.objective), 30);
   await toObjective();
-  await until('Carrow to have said it', (v) => v.prompt !== null && /bench|build/i.test(v.prompt), 30);
   await use(/bench|build/i);
   await finish('craft', HANDS.craft);
   await until('the kit', (v) => /mbeki/i.test(v.objective) && v.free, 15);

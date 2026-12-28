@@ -153,6 +153,9 @@ async function until(what, test, seconds = 60) {
 }
 
 /** Captures the mouse as a player does, with a click on the game, if it is not captured already. With several pages open the browser may give it to another: clicked again. */
+/** Lets the game take up what the hands have just done: `ms` at the least, and two of its frames, which on a slow machine are longer than that. A turn judged before it is seen is made twice. */
+const felt = (ms) => Promise.all([page.waitForTimeout(ms), page.evaluate(() => new Promise((seen) => requestAnimationFrame(() => requestAnimationFrame(seen))))]);
+
 async function capture() {
   const held = () => page.evaluate(() => !!document.pointerLockElement);
   for (let i = 0; i < 6; i++) {
@@ -179,7 +182,7 @@ async function face(x, z, tolerance = 0.07) {
     // 0.0022 rad a pixel at the default sensitivity: move by most of the turn, then look again.
     const px = Math.max(-500, Math.min(500, Math.round((-off / 0.0022) * 0.85)));
     await page.evaluate((dx) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0, bubbles: true })), px || Math.sign(-off));
-    await page.waitForTimeout(60);
+    await felt(60);
   }
   throw new Error(`could not turn to face ${x}, ${z}`);
 }
@@ -193,7 +196,7 @@ async function aim(x, y, z) {
     if (Math.abs(off) < 0.03) return;
     const px = Math.max(-300, Math.min(300, Math.round((-off / 0.0022) * 0.85)));
     await page.evaluate((dy) => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 0, movementY: dy, bubbles: true })), px || Math.sign(-off));
-    await page.waitForTimeout(60);
+    await felt(60);
   }
   throw new Error(`could not look at ${x}, ${y}, ${z}`);
 }
@@ -239,7 +242,7 @@ async function walkTo(x, z, near = 0.4, seconds = 30, enough = null) {
   let stuckAt = null;
   try {
     for (;;) {
-      await page.waitForTimeout(50);
+      await felt(50);
       s = await state();
       if (Math.hypot(x - s.x, z - s.z) <= near || (enough && (await enough()))) return;
       if (!s.free || !s.enabled) throw new Error(`the walk to ${x}, ${z} was taken out of their hands`);
@@ -249,6 +252,7 @@ async function walkTo(x, z, near = 0.4, seconds = 30, enough = null) {
         await page.keyboard.up('KeyW');
         await face(x, z, 0.1);
         await page.keyboard.down('KeyW');
+        stuckAt = null;
       } else if (Math.abs(off) > 0.02) await nudge(off, 0.7);
       if (Date.now() > end) throw new Error(`could not walk to ${x}, ${z}: stopped at ${s.x.toFixed(2)}, ${s.z.toFixed(2)}`);
       // Not moving: something solid is in the way.
