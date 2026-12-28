@@ -8,7 +8,9 @@ import { CoolantPanel } from '../coolant/CoolantPanel';
 import { Thaw } from '../thaw/Thaw';
 import { orionSays, pause, says, speak, speaking } from '../../ui/say';
 import { StoryCard } from '../../ui/StoryCard';
-import { TalkCard } from '../../ui/TalkCard';
+import { Conversation } from '../../ui/Conversation';
+import { regard } from './framing';
+import { choose, line } from './talk';
 import { UIManager } from '../../ui/UIManager';
 import { gameState } from '../../core/GameState';
 import { t } from '../../content/strings';
@@ -228,20 +230,22 @@ export class Pods implements Chapter {
     d.takeControl();
     UIManager.clearCaption();
     await wakeUp(d, 'quill', async () => {
-      await speak('quill', 'quill.wake');
-      if (d.disposed) return;
-      const answer = await TalkCard.ask([{ key: 'you.quill.truth' }, { key: 'you.quill.soften' }]);
+      void regard(d, 'quill', 0.8);
+      Conversation.open(false);
+      await line('quill', 'quill.wake', true);
+      const answer = await choose([{ say: 'you.quill.truth', reply: [] }, { say: 'you.quill.soften', reply: [] }]);
       if (d.disposed) return;
       // How it was put is remembered: what is seen plainly, or said gently.
       if (!gameState.hasFlag('quill_told')) {
         gameState.setFlag('quill_told');
-        const soft = answer === 1;
+        const soft = answer?.say === 'you.quill.soften';
         gameState.setFlag(soft ? 'told_soft' : 'told_truth');
         gameState.addAttributeXp(soft ? 'persuasion' : 'insight', 1);
         UIManager.toast(t(soft ? 'stat.persuasion.soften' : 'stat.insight.truth'), 'learn');
       }
       await pause(0.5);
-      await speak('quill', 'quill.answer');
+      await line('quill', 'quill.answer');
+      Conversation.close();
     });
     if (d.disposed) return;
     mend.stay(null);
@@ -253,6 +257,7 @@ export class Pods implements Chapter {
       const x = -25.1;
       const z = 45.6;
       d.standAt({ x, z, eye: EYE, yaw: Math.atan2(x - at.x, z - at.z), pitch: -0.03 });
+      d.lens();
     });
     await speak('quill', 'quill.coma.1');
     await speak('quill', 'quill.coma.2');

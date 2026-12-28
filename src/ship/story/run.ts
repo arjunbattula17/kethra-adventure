@@ -21,7 +21,8 @@ import type { StringKey } from '../../content/strings';
 import { RUN } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import { motion, ease } from '../../motion';
-import { talkTo } from './talk';
+import { Framing, PERSON } from './framing';
+import { converse, talkTo } from './talk';
 import { dip } from './pods';
 
 const EYE = 1.7;
@@ -147,8 +148,8 @@ export class Run implements Chapter {
     d.objective('objective.plan.build');
     d.cast.get('carrow').setPose('stand', 0.4);
     d.cast.watch('carrow', d.scene.player.rig.position.clone().setY(1.65));
-    await speak('carrow', 'carrow.plan.1');
-    if (!d.disposed && d.beat === 'plan') await speak('carrow', 'carrow.plan.2');
+    const framed = new Framing(d, { at: (out) => d.cast.get('carrow').eye(out), from: [1.5, 2.1], tall: PERSON });
+    await converse({ who: 'carrow', hello: ['carrow.plan.1', 'carrow.plan.2'], asks: [], framed, here: () => !d.disposed && d.beat === 'plan' });
     if (d.disposed || d.beat !== 'plan') return;
     d.cast.watch('carrow', null);
     d.cast.get('carrow').setPose('fix', 0.6);

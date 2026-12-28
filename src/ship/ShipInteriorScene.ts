@@ -47,7 +47,7 @@ import { gameState } from '../core/GameState';
 import { ShipPower, powerStageFor } from './interior/power';
 import { buildThrottle } from './interior/throttle';
 import { timed, timedAsync } from '../core/perfMarks';
-import { ENGINE } from '../content/tuning';
+import { ENGINE, ROOM_LENS } from '../content/tuning';
 import { motion } from '../motion';
 import { inSteps } from '../core/prepare';
 import type { Pacer, Steps } from '../core/prepare';
@@ -81,7 +81,7 @@ const _viewMatrix = new THREE.Matrix4();
 
 export class ShipInteriorScene implements GameScene {
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.05, 500);
+  camera = new THREE.PerspectiveCamera(ROOM_LENS, window.innerWidth / window.innerHeight, 0.05, 500);
   player: PlayerController;
   interaction = new InteractionSystem();
   /**

@@ -134,7 +134,7 @@ export const atSeat = (page, which) => standFacing(page, SEATS[which].stand.x, S
 
 /**
  * Does whatever the game asks next, by standing at it, until `done` says so: E on the objective, the first answer it can give
- * on a talk card, a puzzle solved from inside, a cutscene held away. The flow test walks and plays; this only goes through.
+ * in a conversation, a puzzle solved from inside, a cutscene held away. The flow test walks and plays; this only goes through.
  */
 export async function through(page, done, seconds = 60) {
   const end = Date.now() + seconds * 1000;
@@ -152,7 +152,7 @@ export async function through(page, done, seconds = 60) {
         free: director?.free ?? false, enabled: scene?.player?.enabled ?? false, going: scene?.crossing?.going ?? false,
         goal: goal && [goal.x, goal.z], at: at && [at.x, at.y, at.z], prompt: document.querySelector('#interact-prompt.visible')?.textContent.trim() ?? null,
         // The first answer there that can be given: two of the harbourmaster's need a stat.
-        talk: 1 + [...document.querySelectorAll('.talk-card.visible .talk-row')].findIndex((row) => !row.disabled), skip: document.querySelector('.hold-skip') !== null,
+        talk: 1 + [...document.querySelectorAll('.talk-answer:not(.leaving)')].findIndex((row) => row.getAttribute('aria-disabled') !== 'true'), skip: document.querySelector('.hold-skip') !== null,
         // What of the puzzles is up: a panel, the laser, the thaw, or a repair's check. Their solvers answer before they are.
         puzzle: document.querySelector('.panel-overlay.visible') !== null ? ({ console: 'relink', bypassA: 'bypass', bypassB: 'bypass', loop: 'coolant', plan: 'craft' }[director?.beat] ?? '') : document.body.classList.contains('checking') ? 'check' : !director?.free && (director?.beat === 'clearance' || director?.beat === 'thaw') ? director.beat : '',
         endCard: document.querySelector('.end-card') !== null,

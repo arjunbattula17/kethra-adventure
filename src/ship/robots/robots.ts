@@ -16,6 +16,8 @@ export interface Robot {
   target: THREE.Object3D;
   /** Turns to a point while it is being spoken to; null goes back to its work. */
   attend(to: { x: number; z: number } | null): void;
+  /** Where its face is, for the eye of whoever speaks to it. */
+  face(out: THREE.Vector3): THREE.Vector3;
 }
 
 type F = Finishes;
@@ -98,6 +100,7 @@ export function buildSweep(z: ZoneBuild): Robot & { show(on: boolean): void } {
   return {
     target,
     attend: (at) => (to = at),
+    face: (out) => out.set(0, 0.07, 0).applyMatrix4(g.matrixWorld),
     show(on) {
       g.visible = on;
     },
@@ -187,7 +190,7 @@ export function buildBrew(z: ZoneBuild): Robot {
     });
   });
   g.position.set(x, RAIL.y, RAIL.z);
-  return { target, attend: (t) => (to = t) };
+  return { target, attend: (t) => (to = t), face: (out) => out.set(0, -0.36, -0.1).applyMatrix4(g.matrixWorld) };
 }
 
 // ------------------------------------------------------------------------------------ HAUL-9
@@ -289,6 +292,7 @@ export function buildHaul(z: ZoneBuild): Hauler {
     target: aimTarget(z, 'haul-target', 1.5, 2.3, 1.2, AT.x - 0.2, 1.15, AT.z),
     clamp: new THREE.Vector3(AT.x - 0.25, 1.36, AT.z + 0.27),
     attend: (t) => (to = t),
+    face: (out) => out.set(0, 0.1, 0).applyMatrix4(head.matrixWorld),
     free(next) {
       state = next === 'letting-go' ? 'free' : next;
       if (next === 'free') y = LOW;
@@ -388,6 +392,7 @@ export function buildMend(z: ZoneBuild): Robot & { calm(on: boolean): void; stay
   return {
     target,
     attend: (t) => (to = t),
+    face: (out) => out.set(0, 0.06, 0).applyMatrix4(head.matrixWorld),
     calm: (on) => (calm = on),
     stay: (p) => (stay = p),
   };

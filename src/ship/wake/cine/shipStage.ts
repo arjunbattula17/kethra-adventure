@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ROOM_LENS } from '../../../content/tuning';
 import { Air } from '../../../cinema/air';
 import { CameraRig } from '../../../cinema/cameraRig';
 import { Flares } from '../../../cinema/flares';
@@ -13,9 +14,6 @@ import { Vapour } from '../../zones/engine/vapour';
 import { Readout } from './readout';
 
 const _smoke = new THREE.Color();
-
-/** The room camera's own field of view: every cutscene that changes it gives it back. */
-const FOV = 62;
 
 /**
  * What the cutscenes aboard are staged with (one of each, shared by all of them): the screen's pass and
@@ -120,7 +118,7 @@ export class ShipStage {
   }
 
   /** Call every frame, last: the camera's weight goes on over the pose the scene has just given it. */
-  frame(dt: number, fov = FOV): void {
+  frame(dt: number, fov = ROOM_LENS): void {
     const { camera } = this;
     if (Math.abs(camera.fov - fov) > 1e-3) {
       camera.fov = fov;
@@ -167,8 +165,8 @@ export class ShipStage {
     this.smoke.clear();
     this.rig.rest();
     this.screen.end();
-    if (this.camera.fov !== FOV) {
-      this.camera.fov = FOV;
+    if (this.camera.fov !== ROOM_LENS) {
+      this.camera.fov = ROOM_LENS;
       this.camera.updateProjectionMatrix();
     }
   }

@@ -111,10 +111,8 @@ class UIManagerImpl {
       AudioSystem.playCollect();
     });
     bus.on('attribute:changed', () => this.refreshStatusBar());
-    // Show the toasts that were held while a cinematic was playing.
     bus.on('motion:conducting', (on: boolean) => {
-      if (on) return;
-      for (const [message, kind] of this.heldToasts.splice(0)) this.toast(message, kind);
+      if (!on) this.releaseToasts();
     });
     bus.on('flag:set', (flag: string) => {
       if (flag === 'left_wren') this.statusBar.classList.add('retired');
@@ -246,7 +244,7 @@ class UIManagerImpl {
   }
 
   toast(message: string, kind: ToastKind = 'info'): void {
-    if (motion.conductor.holding) {
+    if (motion.conductor.holding || this.talking) {
       this.heldToasts.push([message, kind]);
       return;
     }
@@ -261,7 +259,20 @@ class UIManagerImpl {
     motion.ui.after(hold, () => this.dismissToast(t));
   }
 
+  /** Those that came up in a cinematic or while people were talking: shown after it. */
   private heldToasts: [string, ToastKind][] = [];
+
+  private releaseToasts(): void {
+    for (const [message, kind] of this.heldToasts.splice(0)) this.toast(message, kind);
+  }
+
+  private talking = false;
+  /** Whether somebody is being talked to (ui/Conversation.ts): the game's own display is put away, and what it has to say waits. */
+  setTalking(on: boolean): void {
+    this.talking = on;
+    document.body.classList.toggle('talking', on);
+    if (!on) this.releaseToasts();
+  }
 
   private dismissToast(t: HTMLElement): void {
     if (t.classList.contains('leaving') || !t.isConnected) return;
@@ -406,7 +417,7 @@ class UIManagerImpl {
     const span = el('span');
     if (who) {
       const name = el('b', `who-${who.id}`);
-      name.textContent = `${who.name}:`;
+      name.append(who.name, el('i', '', ':'));
       span.append(name, ' ');
     }
     span.append(text);
@@ -417,12 +428,18 @@ class UIManagerImpl {
     let last = motion.clocks.ui.time;
     this.captionTimer = motion.ui.every(0.05, () => {
       const now = motion.clocks.ui.time;
-      if (!PanelManager.isOpen || PanelManager.activeId === 'relink' || PanelManager.activeId === 'bypass') left -= now - last;
+      if (!this.captionHeld && (!PanelManager.isOpen || PanelManager.activeId === 'relink' || PanelManager.activeId === 'bypass')) left -= now - last;
       last = now;
       if (left > 0) return;
       this.captionTimer?.cancel();
       this.captionEl.classList.remove('visible');
     });
+  }
+
+  private captionHeld = false;
+  /** Keeps the line that is up where it is, for as long as somebody is choosing what to say to it. */
+  holdCaption(on: boolean): void {
+    this.captionHeld = on;
   }
 
   clearCaption(): void {

@@ -157,7 +157,7 @@ async function outside(shot, seconds = 60) {
   await until('the ship again', (v) => v.kind === 'ShipInteriorScene' && !v.busy, seconds);
 }
 
-/** Says the `n`th thing on the talk card, once there is one. */
+/** Says the `n`th thing there is to say, once there is one. */
 async function say(n, what) {
   const s = await until(`something to say (${what})`, (v) => v.talk.length > 0, 40);
   await hold(TIMING ? 2.2 : 0.3);
@@ -380,8 +380,8 @@ async function mbeki() {
   await atBeat('anchorage', 40);
   await toObjective();
   await use(/talk.*brask/i);
-  const asked = await say(4, 'to Brask');
-  check('Brask can be talked down, seen through, asked, or paid', asked.length === 4, asked.join(' | '));
+  const asked = await say(3, 'to Brask');
+  check('Brask can be seen through, asked, or paid', asked.length === 3, asked.join(' | '));
   await say(1, 'to Teo');
   await say(1, 'to Teo, at the map');
   await until('the deal closed', (v) => v.free && /airlock|wren|ship/i.test(v.objective), 60);

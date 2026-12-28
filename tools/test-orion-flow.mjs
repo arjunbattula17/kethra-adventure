@@ -195,7 +195,7 @@ async function dark() {
   await page.close();
 }
 
-/** E on it: it stops, stands facing them and shows its card; told to stay, it stays, and asked to lead, it leads. */
+/** E on it: it stops, stands facing them and can be spoken to; told to stay, it stays, and asked to lead, it leads. */
 async function talk() {
   const { page, errors } = await board(browser.context, { beat: 'loop', tier: TIER, width: 960, height: 540 });
   const play = player(page, { width: 960, height: 540 });
@@ -223,25 +223,26 @@ async function talk() {
       }
     }
     await play.press('KeyE');
-    return { ...(await play.until('its card', (v) => v.talk.length > 0, 14)), from };
+    return { ...(await play.until('something to say to it', (v) => v.talk.length > 0, 14)), from };
   };
   const choose = async (label) => {
     const { talk: rows } = await play.state();
     const n = rows.findIndex((r) => label.test(r));
     await play.press(`Digit${n + 1}`);
-    await play.until('the card to go', (v) => v.talk.length === 0, 8);
+    await play.until('the talk to be over', (v) => v.talk.length === 0 && v.free, 40);
   };
   await page.waitForTimeout(1600);
   const card = await hail();
   const o = (await since(page, 0)).at(-1);
-  check('stopped, and looking at it where it waits: E, and it stands turned to them with something to ask', (await at()).still && facing(o) < 0.35 && card.talk.length === 4, `from ${near(card.from)} m: ${card.talk.join(' / ')}`);
+  check('stopped, and looking at it where it waits: E, and it stands turned to them with something to ask', (await at()).still && facing(o) < 0.35 && card.talk.length === 3, `from ${near(card.from)} m: ${card.talk.join(' / ')}`);
   await choose(/Stay here/);
   const from = await at();
   const goal = (await play.state()).stand;
   await play.goTo(-15.2, 40, 0.8);
   await page.waitForTimeout(1500);
   const kept = await at();
-  check('told to stay, it stays', kept.stayed && Math.hypot(kept.x - from.x, kept.z - from.z) < 1.5, `moved ${near(Math.hypot(kept.x - from.x, kept.z - from.z), 2)} m`);
+  // They go close by it on their way: it may take a step aside for them.
+  check('told to stay, it stays', kept.stayed && Math.hypot(kept.x - from.x, kept.z - from.z) < 2.2, `moved ${near(Math.hypot(kept.x - from.x, kept.z - from.z), 2)} m`);
   await hail();
   await choose(/Lead me there/);
   await page.waitForTimeout(1500);

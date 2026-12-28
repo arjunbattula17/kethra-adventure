@@ -203,16 +203,16 @@ if (want('talk')) {
   // In a different order each time (the same orders on every run): in a fixed one, the key that answers can fall every time while Tab's sheet is up.
   let seed = 7;
   const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const keys = ['Digit4', 'KeyE', 'Escape', 'Digit2', 'Space', 'Tab', 'KeyW', 'Digit9', 'KeyM', 'KeyM'];
+  const keys = ['Digit3', 'KeyE', 'Escape', 'Digit2', 'Space', 'Tab', 'KeyW', 'ArrowDown', 'Digit9', 'KeyM', 'KeyM'];
   for (;;) {
     for (let i = keys.length - 1; i > 0; i--) {
       const j = Math.floor(chance() * (i + 1));
       [keys[i], keys[j]] = [keys[j], keys[i]];
     }
     for (const code of keys) await page.keyboard.press(code);
-    const s = await page.evaluate(() => ({ free: window.__DEBUG__.flow.director.free, objective: window.__DEBUG__.gameState.data.objective, cards: document.querySelectorAll('.talk-card.visible').length, panel: document.querySelector('.panel-overlay.visible #pause-panel') !== null, directing: window.__DEBUG__.flow.director.cinematic }));
+    const s = await page.evaluate(() => ({ free: window.__DEBUG__.flow.director.free, objective: window.__DEBUG__.gameState.data.objective, columns: document.querySelectorAll('.talk').length, said: document.querySelectorAll('.talk-answer:not(.leaving)').length, panel: document.querySelector('.panel-overlay.visible #pause-panel') !== null, directing: window.__DEBUG__.flow.director.cinematic }));
     menu ||= s.panel && s.directing;
-    if (s.cards > 1) check('talk: never two cards at once', false, String(s.cards));
+    if (s.columns > 2 || s.said > 3) check('talk: never two conversations at once, nor more than three things to say', false, JSON.stringify(s));
     if (s.free && /stabiliser/i.test(s.objective)) break;
     if (Date.now() > end) {
       check('talk: the bargain is over in the end', false, JSON.stringify(s));

@@ -32,8 +32,11 @@ export const BINDINGS = {
   skip: { action: 'Skip a cinematic (hold)', keys: ['Space', 'Enter', 'Click'], codes: ['Space', 'Enter'] },
   hideControls: { action: 'Hide or show the controls panel', keys: ['H', 'Click its tab'], codes: ['KeyH'], note: 'The tab on the panel’s edge folds it to the screen’s left edge and back.' },
   minimap: { action: 'Hide or show the minimap', keys: ['M'], codes: ['KeyM'] },
-  // A talk card (src/ui/TalkCard.ts): somebody aboard, a robot or ORION has been spoken to.
-  talkChoose: { action: 'Talking: choose an answer', keys: ['1', '2', '3', '4', 'Click'], codes: ['Digit1', 'Digit2', 'Digit3', 'Digit4'], note: 'E talks to whoever you are looking at. Walking away ends it.' },
+  // Talking to somebody aboard, a robot or ORION (src/ui/Conversation.ts). Of talkMove's codes the first half go up.
+  talkMove: { action: 'Talking: move between what you can say', keys: ['W', 'S', '↑', '↓', 'Mouse'], codes: ['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'], note: 'E talks to whoever you are looking at. Your feet stay where they are until you have done.' },
+  talkSay: { action: 'Talking: say it, or go on', keys: ['E', 'Enter', 'Space', 'Click'], codes: ['KeyE', 'Enter', 'NumpadEnter', 'Space'] },
+  talkPick: { action: 'Talking: say one outright', keys: ['1', '2', '3'], codes: ['Digit1', 'Digit2', 'Digit3'] },
+  talkLeave: { action: 'Talking: leave', keys: ['Esc'], codes: ['Escape'], note: 'Where the story lets you.' },
   // Relink, the cabin power bus at the navigation console (src/ship/relink).
   relinkDraw: { action: 'Power bus: draw a wire', keys: ['Mouse drag'], codes: [], note: 'Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.' },
   relinkCursor: { action: 'Power bus: move the cursor', keys: ['←', '→', '↑', '↓'], codes: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] },
@@ -129,4 +132,4 @@ export type ControlContext = keyof typeof CONTROL_CONTEXTS;
 export type BindingId = keyof typeof BINDINGS;
 
 /** The order the Controls screen and the doc list them in. */
-export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'talkChoose', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist', 'coolantTurn', 'coolantReset', 'thawHeat', 'evaSteer', 'craftBuild', 'checkPress', 'arcadePlay', 'arcadeMove', 'arcadeChoose', 'arcadeUndo', 'arcadeBack'];
+export const BINDING_ORDER = ['look', 'forward', 'back', 'left', 'right', 'sprint', 'jump', 'crouch', 'interact', 'character', 'settings', 'pause', 'skip', 'hideControls', 'minimap', 'mute', 'talkMove', 'talkSay', 'talkPick', 'talkLeave', 'relinkDraw', 'relinkCursor', 'relinkPick', 'relinkClear', 'relinkReset', 'bypassProbe', 'bypassSpark', 'coachNext', 'coachSkip', 'turretAim', 'turretFire', 'turretAssist', 'coolantTurn', 'coolantReset', 'thawHeat', 'evaSteer', 'craftBuild', 'checkPress', 'arcadePlay', 'arcadeMove', 'arcadeChoose', 'arcadeUndo', 'arcadeBack'];

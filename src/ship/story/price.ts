@@ -3,14 +3,15 @@ import type { Chapter, Pose, WakeDirector } from '../wake/WakeDirector';
 import type { Beat } from '../wake/beats';
 import { CAPSULES, SEATS } from '../interior/shipLayout';
 import { ANCHORAGE_PLACES } from '../zones/away/anchorage';
-import { orionSays, pause, says, speak } from '../../ui/say';
-import { TalkCard } from '../../ui/TalkCard';
-import type { Choice } from '../../ui/TalkCard';
+import { orionSays, pause, speak } from '../../ui/say';
+import { Conversation } from '../../ui/Conversation';
+import { Framing, PERSON, regard } from './framing';
+import { choose, converse, line } from './talk';
+import type { Ask } from './talk';
 import { StoryCard } from '../../ui/StoryCard';
 import { gameState } from '../../core/GameState';
 import { t } from '../../content/strings';
-import type { StringKey } from '../../content/strings';
-import { CREW, LEVELS, TALK_STATS } from '../../content/tuning';
+import { CREW, LEVELS, ROOM_LENS, TALK_STATS } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import { atPod, dip, podZ, wakeUp } from './pods';
 
@@ -26,13 +27,15 @@ export class Price implements Chapter {
   private readonly d: WakeDirector;
   private stage: 'arrived' | 'talking' | 'closed' = 'arrived';
   private greeted = false;
+  /** What there is still to say to Teo, once it is all agreed. */
+  private left: Ask[] = [];
 
   constructor(d: WakeDirector) {
     this.d = d;
     const { ship } = d.scene;
     d.on(ship.bridge.seat.target, t('prompt.dock'), () => d.beat === 'dock', () => void this.dock(), 2.6);
     d.on(ship.anchorage.desk.target, () => t('prompt.talk', { name: 'Brask' }), () => d.beat === 'anchorage' && this.stage === 'arrived', () => void this.bargain(), 3.2);
-    d.on(ship.anchorage.map.target, () => t('prompt.talk', { name: 'Teo' }), () => d.beat === 'anchorage' && this.stage === 'closed', () => says('teo', 'teo.fast'), 2.6);
+    d.on(ship.anchorage.map.target, () => t('prompt.talk', { name: 'Teo' }), () => d.beat === 'anchorage' && this.stage === 'closed', () => void this.word(), 2.6);
     d.on(ship.anchorage.lock.target, t('prompt.airlock'), () => d.beat === 'anchorage' && this.stage === 'closed', () => void this.goHome(), 3);
     d.on(ship.medBay.target('mbeki'), t('prompt.stabiliser.fit'), () => d.beat === 'stabiliser', () => void this.fit(), 3);
   }
@@ -119,60 +122,40 @@ export class Price implements Chapter {
     const { cast } = d;
     this.stage = 'talking';
     d.takeControl();
-    const at = ANCHORAGE_PLACES.brask;
     const mine = { x: 115.25, z: 8.35 };
-    await d.look(d.pose(), { ...mine, eye: EYE, yaw: Math.atan2(mine.x - at.x, mine.z - at.z), pitch: -0.02 }, 1.1);
+    await regard(d, 'brask', 1.1, { from: { ...mine, eye: EYE, yaw: 0, pitch: 0 } });
     if (d.disposed) return;
-    await speak('brask', 'brask.hello');
-    await speak('brask', 'brask.buyer');
-    const { attributes } = gameState.data;
-    const said = new Set<StringKey>();
-    let paid: 'half' | 'whole' | null = null;
-    while (!paid) {
-      const all: (Choice & { reply: StringKey; pays?: 'half' | 'whole' })[] = [
-        { key: 'you.brask.persuade', reply: 'brask.persuade', pays: 'half', need: { stat: 'persuasion', n: TALK_STATS.PERSUADE, met: attributes.persuasion >= TALK_STATS.PERSUADE } },
-        { key: 'you.brask.insight', reply: 'brask.insight', pays: 'half', need: { stat: 'insight', n: TALK_STATS.INSIGHT, met: attributes.insight >= TALK_STATS.INSIGHT } },
-        said.has('you.brask.backup') ? { key: 'you.brask.why', reply: 'brask.why' } : { key: 'you.brask.backup', reply: 'brask.backup' },
-        { key: 'you.brask.deal', reply: 'brask.deal', pays: 'whole' },
-      ];
-      const choices = all.filter((c) => !said.has(c.key));
-      const i = await TalkCard.ask(choices);
-      if (d.disposed) return;
-      if (i < 0) continue;
-      const c = choices[i];
-      said.add(c.key);
-      await speak('brask', c.reply);
-      if (d.disposed) return;
-      paid = c.pays ?? null;
-    }
+    Conversation.open(false);
+    await line('brask', 'brask.hello');
+    await line('brask', 'brask.buyer', true);
+    const paid = await this.haggle();
+    if (d.disposed || !paid) return;
     gameState.data.story.paid = paid;
 
     // And then Teo walks in.
     ShipSounds.steps(4);
     cast.place('teo', { x: 119.9, z: 16.6, yaw: 0 }, 'stand', { solid: false });
     const teoAt = ANCHORAGE_PLACES.teo;
-    void cast.go('teo', [{ x: 119.6, z: 12 }, { x: teoAt.x, z: teoAt.z + 0.7 }, { x: teoAt.x - 0.3, z: teoAt.z }], CREW.WALK * 1.15).then(() => {
+    const there = cast.go('teo', [{ x: 119.6, z: 12 }, { x: teoAt.x, z: teoAt.z + 0.7 }, { x: teoAt.x - 0.3, z: teoAt.z }], CREW.WALK * 1.15).then(() => {
       if (!d.disposed) cast.get('teo').setPose('stand', 0.4);
     });
     cast.watch('brask', cast.get('teo').object.position);
     await pause(0.7);
-    const turn = (to: { x: number; z: number }, seconds: number) => {
-      const p = d.pose();
-      return d.look(p, { ...p, yaw: Math.atan2(p.x - to.x, p.z - to.z), pitch: -0.02 }, seconds);
-    };
-    await turn({ x: 119.4, z: 11 }, 1.0);
+    // To the door as they come in, and with them as they come across.
+    const p = d.pose();
+    await d.look(p, { ...p, yaw: Math.atan2(p.x - 119.4, p.z - 11), pitch: -0.03 }, 1.0, ROOM_LENS);
     if (d.disposed) return;
-    const hello = speak('teo', 'teo.hello');
-    await turn(teoAt, 2.4);
-    // The answers wait for the line: they come up where it is.
+    const hello = pause(0.9).then(() => line('teo', 'teo.hello', true));
+    await regard(d, 'teo', 1.4, { there });
     await hello;
+    const how = await choose([{ say: 'you.teo.line', reply: ['teo.line'] }, { say: 'you.teo.fine', reply: ['teo.fine'] }]);
     if (d.disposed) return;
-    const how = await TalkCard.ask([{ key: 'you.teo.line' }, { key: 'you.teo.fine' }]);
-    await speak('teo', how === 1 ? 'teo.fine' : 'teo.line');
+    await line('teo', how?.reply[0] ?? 'teo.line');
+    Conversation.close();
     if (d.disposed) return;
     // Close, for a moment, and nobody says anything.
     cast.get('teo').setPose('hug', 0.6);
-    void d.look(d.pose(), { ...d.pose(), pitch: -0.13 }, 0.9);
+    void d.look(d.pose(), { ...d.pose(), pitch: -0.13 }, 0.9, ROOM_LENS);
     await cast.go('teo', [{ x: 116.35, z: 8.15 }], 1.4, 'hug');
     ShipSounds.cloth();
     await pause(1.7);
@@ -180,7 +163,7 @@ export class Price implements Chapter {
     cast.place('teo', { x: 116.75, z: 7.55, yaw: -1.35 }, 'stand', { solid: false });
     await speak('teo', 'teo.deal');
     cast.watch('brask', null);
-    await turn(at, 0.8);
+    await regard(d, 'brask', 0.8);
     await speak('brask', 'brask.close');
     if (d.disposed) return;
     d.scene.ship.anchorage.crate(true);
@@ -192,6 +175,7 @@ export class Price implements Chapter {
       cast.place('teo', ANCHORAGE_PLACES.teoMap, 'point', { solid: true });
       cast.watch('teo', new THREE.Vector3(map.x, 0.9, map.z + 0.3));
       d.standAt({ x: 128.0, z: 11.35, eye: EYE, yaw: -0.03, pitch: -0.27 });
+      d.lens();
     });
     d.scene.ship.anchorage.route(0);
     await speak('teo', 'teo.why.1');
@@ -201,17 +185,51 @@ export class Price implements Chapter {
     d.scene.ship.anchorage.route(1);
     cast.watch('teo', null);
     cast.get('teo').setPose('stand', 0.5);
-    void d.look(d.pose(), { ...d.pose(), pitch: -0.08 }, 1.2);
-    await speak('teo', 'teo.why.3');
+    void regard(d, 'teo', 1.2);
+    Conversation.open(false);
+    await line('teo', 'teo.why.3', true);
+    const last = await choose([{ say: 'you.teo.come', reply: ['teo.come'] }, { say: 'you.teo.fast', reply: ['teo.fast', 'teo.come'] }]);
+    for (const key of last?.reply ?? []) await line('teo', key);
+    this.left = last?.say === 'you.teo.come' ? [{ say: 'you.teo.fast', reply: ['teo.fast'] }] : [];
+    Conversation.close();
     if (d.disposed) return;
-    const last = await TalkCard.ask([{ key: 'you.teo.come' }, { key: 'you.teo.fast' }]);
-    await speak('teo', last === 1 ? 'teo.fast' : 'teo.come');
-    if (last === 1 && !d.disposed) await speak('teo', 'teo.come');
-    if (d.disposed) return;
+    await d.look(d.pose(), d.pose(), 0.5, ROOM_LENS);
     this.stage = 'closed';
     d.objective('objective.anchorage.leave');
     d.pointAt(d.scene.ship.anchorage.lock.anchor, { x: 122, z: 26.6 });
     d.handControl();
+  }
+
+  /** A word with Teo at the map, before going. */
+  private async word(): Promise<void> {
+    const { d } = this;
+    const teo = d.cast.get('teo');
+    const framed = new Framing(d, { at: (out) => teo.eye(out), from: [1.5, 2.1], tall: PERSON });
+    const said = await converse({ who: 'teo', hello: 'teo.again', asks: this.left, framed, here: () => !d.disposed && d.beat === 'anchorage' });
+    this.left = this.left.filter((_, i) => !said.includes(i));
+  }
+
+  /**
+   * What can be said to Brask, three things at a time as it goes: at first that there may be no other ship; once she has
+   * said why she needs the core, that half of it would do. Taking the deal as it stands is always one of them.
+   */
+  private async haggle(): Promise<'half' | 'whole' | null> {
+    const { d } = this;
+    const insight: Ask = { say: 'you.brask.insight', reply: ['brask.insight'], need: { stat: 'insight', n: TALK_STATS.INSIGHT } };
+    const persuade: Ask = { say: 'you.brask.persuade', reply: ['brask.persuade'], need: { stat: 'persuasion', n: TALK_STATS.PERSUADE } };
+    const backup: Ask = { say: 'you.brask.backup', reply: ['brask.backup'] };
+    const why: Ask = { say: 'you.brask.why', reply: ['brask.why'] };
+    const deal: Ask = { say: 'you.brask.deal', reply: ['brask.deal'] };
+    let now = [insight, backup, deal];
+    for (;;) {
+      const ask = await choose(now);
+      if (d.disposed || !ask) return null;
+      await line('brask', ask.reply[0], ask === backup || ask === why);
+      if (d.disposed) return null;
+      if (ask === deal) return 'whole';
+      if (ask === insight || ask === persuade) return 'half';
+      now = ask === backup ? [persuade, why, deal] : [persuade, insight, deal];
+    }
   }
 
   private async goHome(): Promise<void> {

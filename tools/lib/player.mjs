@@ -136,7 +136,7 @@ const state = () =>
         return director?.orion.senses.goal ? [g.x, g.z] : null;
       })(),
       prompt: document.querySelector('#interact-prompt.visible')?.textContent.trim() ?? null,
-      talk: [...document.querySelectorAll('.talk-card.visible .talk-row')].map((b) => b.textContent),
+      talk: [...document.querySelectorAll('.talk-answer:not(.leaving) .talk-words')].map((b) => b.textContent),
       panel: document.querySelector('.panel-overlay.visible') !== null,
     };
   });

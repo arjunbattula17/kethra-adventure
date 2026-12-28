@@ -10,7 +10,7 @@ export const STRINGS = {
   // ==================================================================== the story, in order
   // Every line spoken aloud is `<who>.*` in the section it is said in, shown with the speaker's name
   // in front (ui/say.ts) for 2.5 s and 0.35 s a word. ORION's are twelve words at most. The player says
-  // nothing except in logs and in the choices on a talk card (ui/TalkCard.ts).
+  // nothing except in logs and in what the player can say (ui/Conversation.ts), eight words at the most.
   'name.orion': 'ORION',
   'name.mbeki': 'MBEKI',
   'name.quill': 'QUILL',
@@ -36,6 +36,24 @@ export const STRINGS = {
   'pro.quill': 'It’s still repeating. Same structure. Nobody sends a signal with grammar by accident.',
   'pro.mbeki': 'Two more days of search, then we turn around. Whatever’s out there isn’t our job.',
   'pro.mbeki.quiet': 'I know why you pushed for this. I hope we find them, Scout.',
+  // Over the coffee: one thing to say to each of them, kindly, or curious, or not seriously at all.
+  'you.carrow.kind': 'You keep this whole ship running.',
+  'carrow.kind': 'Me and eleven rolls of tape. But thanks, Scout.',
+  'you.carrow.ask': 'What’s wrong with it this time?',
+  'carrow.ask': 'Worn pump, bent valve, sulking heater. So: everything but the cup.',
+  'you.carrow.joke': 'Do I get to be first mate?',
+  'carrow.joke': 'First mate makes the coffee. Think it over.',
+  'you.quill.kind': 'You should get some sleep, Doctor.',
+  'quill.kind': 'When it stops talking. It hasn’t, in twenty-three days.',
+  'you.quill.ask': 'Grammar? What is it saying?',
+  'quill.ask': 'I don’t know yet. But it’s shaped like a question.',
+  'you.quill.joke': 'Maybe it’s a wrong number.',
+  'quill.joke': 'Then somebody very far away is very patient.',
+  'you.mbeki.kind': 'Thank you for coming this far.',
+  'you.mbeki.ask': 'And if two days isn’t enough?',
+  'mbeki.ask': 'Then we go home with everyone we left with.',
+  'you.mbeki.joke': 'You said two days last week.',
+  'mbeki.joke': 'I did. Don’t tell the others I can be talked round.',
   'pro.orion.screen': 'Signal strength rising. Probably nothing. Probably.',
   // The strike, one line at a time (ship/story/lockdown.ts), and what comes after it.
   'pro.orion.strike': 'Wait, wait. Something’s on every channel at once.',
@@ -139,7 +157,7 @@ export const STRINGS = {
   'brask.backup': 'And that stabiliser is one of two. I’ve three hundred people under this roof.',
   'you.brask.why': 'What do you want a drive core for?',
   'brask.why': 'Heat. Light. My daughter was born in bay three. She’s never seen another sky.',
-  'you.brask.persuade': 'Take half. You need its heat, not its thrust.',
+  'you.brask.persuade': 'Take half. You need heat, not thrust.',
   'brask.persuade': '…Half. You argue like a navigator I know.',
   'you.brask.insight': 'There is no other ship, is there?',
   'brask.insight': 'Hm. Nobody’s docked in five months. Half the core, then, and we never spoke of it.',
@@ -159,6 +177,7 @@ export const STRINGS = {
   'teo.come': 'Three hundred people need someone who can read this map. You need to go first.',
   'you.teo.fast': 'The Wren’s fast enough.',
   'teo.fast': 'I know. I’ve been telling them about her for months.',
+  'teo.again': 'Still here, Scout? Go on, before I start waving.',
   'mbeki.plan.quill': 'There’s a gap in the debris. Two bends, between pulses. Nobody’s been fast enough.',
   'mbeki.wake': 'I’ll fly it.',
 
@@ -229,6 +248,7 @@ export const STRINGS = {
   'you.haul.crate': 'What’s in it?',
   'haul.crate': 'Rivets. Fuses. Her second-best tools. Please take them, with my compliments.',
   'haul.again': 'I shall stand here a while. By choice, this time.',
+  'mend.hello': 'Yes? I’m listening. I’m also counting their heartbeats.',
   'you.mend.all': 'Are you all right?',
   'mend.all': 'I watched them all night. I don’t know how to fix this. Please don’t tell them.',
   'you.mend.quill': 'What does Quill need?',
@@ -252,6 +272,7 @@ export const STRINGS = {
   'orion.stay': 'I will be right here. I am easy to find.',
   'you.orion.lead': 'Lead me there.',
   'orion.lead.go': 'With me. I take corners slowly. It is the slabs.',
+  'you.leave': 'I’ll leave you to it.',
   'you.orion.nothing': 'Nothing. Carry on.',
   'orion.nothing': 'Carrying on.',
   // What ORION says of a room, once, on first walking in.
@@ -928,7 +949,7 @@ export const STRINGS = {
   'check.miss': 'Missed',
   'check.done': 'Fixed',
 
-  // A talk card (ui/TalkCard.ts): what an answer needs.
+  // In a conversation (ui/Conversation.ts): what a line needs, on its tag.
   'talk.needs': '{stat} {n}',
   'stat.name.insight': 'Insight',
   'stat.name.persuasion': 'Persuasion',

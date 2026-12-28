@@ -231,6 +231,14 @@ export class PlayerController {
     return false;
   }
 
+  /** Whether there is room to stand at a place, and to get to it in a straight line from where the player is. */
+  fits(x: number, z: number): boolean {
+    const from = this.rig.position;
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - from.x, z - from.z) / 0.12));
+    for (let i = 1; i <= steps; i++) if (this.blockedAt(from.x + ((x - from.x) * i) / steps, from.z + ((z - from.z) * i) / steps, from.y, this.headHeight(), from.y, from)) return false;
+    return true;
+  }
+
   /** Whether the player's capsule, where it stands now, overlaps `box`. A door checks before it shuts. */
   overlaps(box: THREE.Box3): boolean {
     const p = this.rig.position;

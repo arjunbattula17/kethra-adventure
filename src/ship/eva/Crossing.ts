@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './eva.css';
-import { EVA } from '../../content/tuning';
+import { EVA, SPEECH } from '../../content/tuning';
 import { t as text } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
 import { InputManager } from '../../core/InputManager';
@@ -10,8 +10,9 @@ import { ShipSounds } from '../../audio/shipSounds';
 import type { Thrusters } from '../../audio/shipSounds';
 import { registerSolver } from '../../debug/hooks';
 import { PLACED_VERTEX, rockMaterial, rockTextures } from '../../galaxy/title/asteroids';
-import { motion } from '../../motion';
+import { ease, motion } from '../../motion';
 import { ControlsPanel } from '../../ui/ControlsPanel';
+import { Conversation } from '../../ui/Conversation';
 import { PanelManager } from '../../ui/PanelManager';
 import { pause, says, speak, speaking } from '../../ui/say';
 import { crewMaterial } from '../crew/Figure';
@@ -34,7 +35,11 @@ const SHORT = { out: 10, back: 13 } as const;
 const CLUTTER = { count: 90, lowCount: 48, near: 9, far: 90 } as const;
 const CALLS: Record<Piece['side'], StringKey> = { left: 'tick.left', right: 'tick.right', above: 'tick.above', below: 'tick.below' };
 
+/** The lens it is all seen through, but for TICK while it is spoken to (degrees). */
+const WIDE = 62;
+
 const _p = new THREE.Vector3();
+const _tick = new THREE.Vector3();
 
 /**
  * The spacewalk (the story bible, level 5), as the player sees it: out of the Wren's bow along a tether to
@@ -68,6 +73,11 @@ export class Crossing {
   private cursor: { x: number; y: number } | null = null;
   private undo: (() => void)[] = [];
   private playing = false;
+  /** How much of the eye TICK has, and is to have: all of it while it is spoken to. */
+  private near = 0;
+  private nearing: 0 | 1 = 0;
+  /** The lens it is seen through, in degrees. */
+  private lens = WIDE;
 
   constructor(set: OutsideScene) {
     this.set = set;
@@ -138,7 +148,7 @@ export class Crossing {
     this.going = false;
     this.playing = false;
     this.said.clear();
-    this.time = this.roll = 0;
+    this.time = this.roll = this.near = this.nearing = 0;
     this.breath = 1.2;
     this.lastCall = -9;
     this.group.visible = true;
@@ -213,11 +223,19 @@ export class Crossing {
     await pause(0.8);
     const here = () => this.playing && !this.going;
     if (!here()) return;
-    await converse('tick', 'tick.hello', [
-      { say: 'you.tick.come', reply: ['tick.come'], ends: true },
-      { say: 'you.tick.who', reply: ['tick.who'] },
-      { say: 'you.tick.lonely', reply: ['tick.lonely'] },
-    ], here);
+    await converse({
+      who: 'tick',
+      hello: 'tick.hello',
+      framed: { begin: () => this.lookAt(1), end: () => this.lookAt(0) },
+      here,
+      // Nobody leaves TICK at the door: to go is to go with it.
+      leave: null,
+      asks: [
+        { say: 'you.tick.come', reply: ['tick.come'], ends: true },
+        { say: 'you.tick.who', reply: ['tick.who'] },
+        { say: 'you.tick.lonely', reply: ['tick.lonely'] },
+      ],
+    });
     if (!here()) return;
     this.going = true;
     ShipSounds.podLatch();
@@ -226,7 +244,15 @@ export class Crossing {
     if (this.playing) await speak('quill', 'quill.eva.start');
   }
 
+  /** Brings the eye to TICK, while it is spoken to, or lets it go back down the line. */
+  private lookAt(tick: 0 | 1): Promise<void> {
+    this.nearing = tick;
+    return pause(SPEECH.FRAME.SECONDS);
+  }
+
   private stop(): void {
+    // Its own, and nobody else's: this scene is made ready while the player is somewhere else, talking perhaps.
+    if (this.playing) Conversation.close();
     this.playing = false;
     this.hud?.dispose();
     this.hud = null;
@@ -326,6 +352,11 @@ export class Crossing {
     // The look is down the line, leaning a little into where they are going.
     this.at(30, sim.r * 0.55 + sim.vr * 0.22, sim.u * 0.5 + sim.vu * 0.2 - 0.6, _p);
     camera.up.set(0, 1, 0);
+    // To TICK, a little to the left of the middle, through a longer lens.
+    this.near = THREE.MathUtils.clamp(this.near + ((this.nearing ? 1 : -1) * dt) / SPEECH.FRAME.SECONDS, 0, 1);
+    const e = motion.reduced ? this.nearing : ease.standard(this.near);
+    if (e > 0) _p.lerp(this.at(3.4, 0.62, -0.72, _tick), e);
+    this.lens = WIDE * (1 - 0.4 * e);
     camera.lookAt(_p);
     this.roll += (calm * (-sim.vr * 0.024 + 0.012 * Math.sin(this.time * 0.4)) - this.roll) * Math.min(1, dt * 5);
     camera.rotateZ(this.roll);
@@ -371,7 +402,7 @@ export class Crossing {
     set.glow.update(this.time, 0.86);
     set.starDir.set(1, 0.05, -0.05).normalize();
     set.rig.handheld = 0.22;
-    set.shoot(dt, set.looks.graveyard, 62);
+    set.shoot(dt, set.looks.graveyard, this.lens);
   }
 
   dispose(): void {

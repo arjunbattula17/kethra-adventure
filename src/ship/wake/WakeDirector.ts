@@ -30,7 +30,7 @@ import { DestinationMarker } from '../../ui/DestinationMarker';
 import { UIManager } from '../../ui/UIManager';
 import { HoldToSkip } from '../../ui/HoldToSkip';
 import { orionSays, pause, speak, speaking } from '../../ui/say';
-import { TalkCard } from '../../ui/TalkCard';
+import { Conversation } from '../../ui/Conversation';
 import { Logs } from '../../ui/Logs';
 import { Tutorial } from '../../ui/Tutorial';
 import { coachSeen } from '../../ui/CoachMark';
@@ -46,7 +46,7 @@ import { bus } from '../../core/EventBus';
 import type { LogId } from '../../content/logs';
 import { t } from '../../content/strings';
 import type { StringKey } from '../../content/strings';
-import { MARKER, THEME_STATS, WAKE } from '../../content/tuning';
+import { MARKER, ROOM_LENS, THEME_STATS, WAKE } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import { Music } from '../../audio/Music';
 import { motion, ease, SPRING, stepSpring, CameraPath } from '../../motion';
@@ -174,6 +174,8 @@ export class WakeDirector {
   private eyes: WakeEyes | null = null;
   /** True while a scripted move has the camera: nothing can be interacted with, ORION rests where it is. */
   private directing = false;
+  /** How many times a scene has taken the eye: whoever took it can tell whether it is still theirs. */
+  held = 0;
   /** True while a puzzle played in the room has the player: the turret, the thaw. */
   playing = false;
   private target: THREE.Vector3 | null = null;
@@ -486,8 +488,9 @@ export class WakeDirector {
   /** The camera to a scripted move: no control, no prompts, no HUD. */
   takeControl(letterbox = true): void {
     this.directing = true;
+    this.held++;
     this.rooms.release();
-    TalkCard.dismiss();
+    Conversation.close();
     this.scene.player.stop();
     this.scene.player.enabled = false;
     this.scene.interaction.release();
@@ -1072,10 +1075,20 @@ export class WakeDirector {
     await this.film(move.seconds, move);
   }
 
-  /** A slow move from one view to another, with none of a body's weight in it: for looking at something. */
-  async look(from: Pose, to: Pose, seconds: number): Promise<void> {
+  /** The lens the ship is seen through; a scene that takes a longer one gives it back. */
+  lens(degrees: number = ROOM_LENS): void {
+    const { camera } = this.scene;
+    if (camera.fov === degrees) return;
+    camera.fov = degrees;
+    camera.updateProjectionMatrix();
+  }
+
+  /** A slow move from one view to another, with none of a body's weight in it: for looking at something, through a longer lens if it is somebody (`lens`, in degrees). */
+  async look(from: Pose, to: Pose, seconds: number, lens = this.scene.camera.fov): Promise<void> {
+    const wide = this.scene.camera.fov;
     if (motion.reduced) {
       this.standAt(to);
+      this.lens(lens);
       await this.play(seconds, () => {});
       return;
     }
@@ -1084,6 +1097,7 @@ export class WakeDirector {
     await this.play(seconds, (k) => {
       const e = ease.standard(k);
       this.standAt({ x: L(from.x, to.x, e), z: L(from.z, to.z, e), eye: L(from.eye, to.eye, e), yaw: from.yaw + turn * e, pitch: L(from.pitch, to.pitch, e) });
+      this.lens(L(wide, lens, e));
     });
   }
 
@@ -1208,7 +1222,7 @@ export class WakeDirector {
 
   dispose(): void {
     this.disposed = true;
-    TalkCard.dismiss();
+    Conversation.close();
     for (const c of this.chapters) c.dispose?.();
     this.rooms.dispose();
     for (const off of this.unhook) off();

@@ -226,7 +226,8 @@ export class Orion {
       this.show(true);
     }
     this.readDoors();
-    senses.held = !live;
+    // Spoken to, it is not held, though the player's feet are: it turns to them.
+    senses.held = !live && !senses.talking;
     senses.speaking = speaking() === 'orion';
     if (senses.speaking && !this.spoke) this.sounds.chirp();
     this.spoke = senses.speaking;

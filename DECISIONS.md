@@ -2993,3 +2993,16 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - With long steps it turns less quickly, so it looks farther ahead for walls and slows sooner for a sharp doorway. Somebody who sprints through one can pass it there, and it catches up.
 - Out of the player's sight it may still be put down farther on, but no farther ahead than it would wait: 8 m, not 18.
 - Two habits came to light and are gone: it walked back a step whenever the player paused, and could pace to and fro in front of one who stood still by a doorway.
+
+**Talking to people.**
+- Esc leaves every talk but four that the story waits on: TICK at the airlock, Quill as she wakes, Brask, and Teo when they come in. After the first answer, "I'll leave you to it." is one of
+  the three as well, where there is room for it.
+- Walking away used to end a talk. The feet are still now, so it ends when it is over or is left. A coffee talk left before anything was said can be had again.
+- The camera comes a step or two nearer at the most, and does the rest with a longer lens, so it never goes through a table. Whoever speaks stands a little to the left, as what can be said
+  is on the right. In the scenes that have the camera already it is framed by the same rule, between the bars.
+- E, Enter, Space and a click also go on from a line that has been read. Nothing on the screen says so; the numbers on the buttons are the only hint at the keys.
+- Brask had four answers to choose from and has three at a time: first Insight, the backup or the deal; asked about the core, Persuasion comes up in its place; and once her reasons are known,
+  both. Either stat still halves the price.
+- Mbeki's quiet line about why they came is his answer to the kind thing to say. It is the same exchange from the chair across from him.
+- MEND opens with a line now (it used to wait for a question in silence), and Teo has one for a player who comes back to the map.
+- A small notice (a rank, something found, a stat) that comes up during a talk waits for the end of it. N still mutes.

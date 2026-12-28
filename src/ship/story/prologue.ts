@@ -5,8 +5,9 @@ import { COFFEE, ROUND_TABLE, WALL_SCREEN, tableSeat } from '../interior/shipLay
 import { StoryCard } from '../../ui/StoryCard';
 import { UIManager } from '../../ui/UIManager';
 import { PanelManager } from '../../ui/PanelManager';
-import { orionSays, pause, says, saysFor, speak } from '../../ui/say';
+import { orionSays, pause, saysFor, speak } from '../../ui/say';
 import { t } from '../../content/strings';
+import type { StringKey } from '../../content/strings';
 import { PROLOGUE } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import type { SignalTone } from '../../audio/shipSounds';
@@ -17,7 +18,9 @@ import { Memory } from '../wake/cine/memory';
 import { PassingOut } from '../wake/cine/passingOut';
 import { Lockdown } from './lockdown';
 import { strikeSeconds } from './strikeScript';
-import { talkTo } from './talk';
+import { Framing } from './framing';
+import { converse, talkTo } from './talk';
+import type { Ask } from './talk';
 import { WayOut } from './wayOut';
 
 const EYE = 1.7;
@@ -27,6 +30,14 @@ const DEG = Math.PI / 180;
 /** Where Quill stands with her tablet, between the table and the screen; and Carrow with her mug, between the table and the galley. */
 const QUILL = { x: -6.35, z: 26.35, yaw: -2.35 } as const;
 const CARROW = { x: -8.0, z: 30.75, yaw: -2.0 } as const;
+type CrewId = 'carrow' | 'quill' | 'mbeki';
+/** What each of the crew has to say over the coffee, and what can be said to it: kindly, curious, or not seriously. */
+const CHATS: Record<CrewId, { hello: StringKey; asks: readonly Ask[] }> = {
+  carrow: { hello: 'pro.carrow', asks: [{ say: 'you.carrow.kind', reply: ['carrow.kind'] }, { say: 'you.carrow.ask', reply: ['carrow.ask'] }, { say: 'you.carrow.joke', reply: ['carrow.joke'] }] },
+  quill: { hello: 'pro.quill', asks: [{ say: 'you.quill.kind', reply: ['quill.kind'] }, { say: 'you.quill.ask', reply: ['quill.ask'] }, { say: 'you.quill.joke', reply: ['quill.joke'] }] },
+  mbeki: { hello: 'pro.mbeki', asks: [{ say: 'you.mbeki.kind', reply: ['pro.mbeki.quiet'] }, { say: 'you.mbeki.ask', reply: ['mbeki.ask'] }, { say: 'you.mbeki.joke', reply: ['mbeki.joke'] }] },
+};
+
 /** Where ORION's frame stands about, between the table and the status column. */
 const ORION_STANDS = { x: -11.1, z: 25.3, yaw: 2.55 } as const;
 /** Where the player is standing as the story begins. */
@@ -43,7 +54,7 @@ const START = { x: -12.75, z: 28.75 } as const;
 export class Prologue implements Chapter {
   readonly beats: readonly Beat[] = ['coffee', 'strike', 'dark'];
   private readonly d: WakeDirector;
-  private readonly spoken = new Set<'carrow' | 'quill' | 'mbeki' | 'screen' | 'quiet'>();
+  private readonly spoken = new Set<CrewId | 'screen'>();
   private tone: SignalTone | null = null;
   /** Seconds at the table so far, for Carrow's hint, and whether she has given it. */
   private stood = 0;
@@ -76,23 +87,19 @@ export class Prologue implements Chapter {
     const { ship } = scene;
     this.lockdown = new Lockdown(d);
     this.memory = new Memory(scene);
-    const talk = (who: 'carrow' | 'quill' | 'mbeki', line: 'pro.carrow' | 'pro.quill' | 'pro.mbeki') =>
-      d.on(d.cast.get(who).object, talkTo(who), () => d.beat === 'coffee' && !this.spoken.has(who) && d.cast.isHere(who), () => {
-        this.spoken.add(who);
-        says(who, line);
-      }, 3.3);
+    const talk = (who: CrewId) => d.on(d.cast.get(who).object, talkTo(who), () => d.beat === 'coffee' && !this.spoken.has(who) && d.cast.isHere(who), () => void this.chat(who), 3.3);
     // The people are built after this: their interactions are registered as the chapter begins (enter).
     this.meet = () => {
       this.meet = null;
-      talk('carrow', 'pro.carrow');
-      talk('quill', 'pro.quill');
-      talk('mbeki', 'pro.mbeki');
+      talk('carrow');
+      talk('quill');
+      talk('mbeki');
       const seat = tableSeat('player');
       const chair = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.7), new THREE.MeshBasicMaterial({ visible: false }));
       chair.name = 'own-chair-target';
       chair.position.set(seat.x, 0.5, seat.z);
       scene.scene.add(chair);
-      d.on(chair, t('prompt.sit.mbeki'), () => d.beat === 'coffee' && !this.spoken.has('quiet'), () => void this.sit(), 2.4);
+      d.on(chair, t('prompt.sit.mbeki'), () => d.beat === 'coffee' && !this.spoken.has('mbeki'), () => void this.sit(), 2.4);
       const screen = new THREE.Mesh(new THREE.BoxGeometry(0.3, WALL_SCREEN.h, WALL_SCREEN.w), chair.material);
       screen.name = 'wall-screen-target';
       screen.position.copy(this.screenAt);
@@ -159,18 +166,29 @@ export class Prologue implements Chapter {
     orionSays('pro.orion.screen');
   }
 
-  /** Sits down across from Mbeki: he waits until the player has settled, and says it to the table. */
+  /**
+   * A word with one of them over the coffee: what is on their mind, one thing said back, and their answer to that. Left
+   * before anything was said, it can be had again. `seated`: across the table from them, from the chair.
+   */
+  private async chat(who: CrewId, seated = false): Promise<void> {
+    const { d } = this;
+    const { hello, asks } = CHATS[who];
+    d.cast.watch(who, null);
+    const framed = new Framing(d, { at: (out) => d.cast.get(who).eye(out), from: [1.45, 2.05], tall: 1.3 }, seated);
+    const said = await converse({ who, hello, asks: asks.map((ask) => ({ ...ask, ends: true })), framed, here: () => !d.disposed && d.beat === 'coffee' });
+    if (said.length) this.spoken.add(who);
+  }
+
+  /** Sits down across from Mbeki, and has it with him there. */
   private async sit(): Promise<void> {
     const { d } = this;
-    this.spoken.add('quiet');
     const seat = tableSeat('player');
     d.takeControl(false);
     await d.glide({ x: seat.x, z: seat.z, eye: 1.2, yaw: Math.atan2(seat.x - tableSeat('mbeki').x, seat.z - tableSeat('mbeki').z), pitch: -0.02 }, 1.3, null, true);
     if (d.disposed) return;
     ShipSounds.seat();
-    await pause(0.7);
-    this.spoken.add('mbeki');
-    await speak('mbeki', 'pro.mbeki.quiet');
+    await pause(0.5);
+    await this.chat('mbeki', true);
     if (d.disposed) return;
     const out = { x: seat.x - 0.62, z: seat.z + 0.5 };
     await d.glide({ ...out, eye: EYE, yaw: d.pose().yaw, pitch: 0 }, 1.1, null, false);

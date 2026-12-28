@@ -41,7 +41,7 @@ const inView = (page) =>
   page.evaluate(() => {
     const PARTS = {
       objective: '#objective-tracker', controls: '.controls-panel > .hud-frame', map: '.minimap', level: '#status-bar', toast: '.toast', caption: '#cinematic-caption.visible > span', prompt: '#interact-prompt.visible',
-      answers: '.talk-card.visible', check: '.check-card.visible', 'run panel': '.run-hud.visible .run-top', alarm: '.run-hud.visible .run-alarm', thaw: '.thaw-card.visible', distance: '.eva-top', suit: '.eva-suit', steering: '.eva-how',
+      answers: '.talk-answer:not(.leaving) .talk-plate', check: '.check-card.visible', 'run panel': '.run-hud.visible .run-top', alarm: '.run-hud.visible .run-alarm', thaw: '.thaw-card.visible', distance: '.eva-top', suit: '.eva-suit', steering: '.eva-how',
       score: '.clearance-top', 'aim assist': '.clearance-assist', briefing: '.clearance-brief.visible', note: '.clearance-note.visible', 'level card': '.level-card.visible', 'act card': '.act-card .act-name, .act-card .act-number', foot: '.story-card.at-foot', panel: '.panel-overlay.visible .panel', sound: '.sound-button',
     };
     const words = new Set(['caption', 'act card', 'foot', 'level card']);
@@ -172,19 +172,16 @@ const PARTS = {
     }
     return { page, errors };
   },
-  /** The harbourmaster's four answers, two of them with what they take; and a robot's, with its own line still up. */
+  /** What can be said to the harbourmaster, one line of it with what it takes; and to a robot: with what they have just said still up, and nothing of the game's own. */
   async talk() {
     const { page, errors } = await board(browser.context, { beat: 'anchorage' });
     await make(page, 'anchorage', 'void chapter.bargain();');
-    await until(page, () => document.querySelectorAll('.talk-card.visible .talk-row').length === 4, 60);
-    await sizes(page, "Brask's four answers", async () => {}, ['answers']);
-    // In a scene the answers come up where a line was: never both. Teo's come up on their own, straight after the first of theirs.
-    await page.setViewportSize({ width: 1280, height: 650 });
-    await page.keyboard.press('Digit4');
-    await until(page, () => document.querySelectorAll('.talk-card.visible .talk-row').length === 2, 60);
-    await page.waitForTimeout(160);
-    const both = (await inView(page)).out.map((o) => o.name);
-    check("Teo's answers come up once the line before them has gone", both.includes('answers') && !both.includes('caption'), both.join(', '));
+    await until(page, () => document.querySelectorAll('.talk-answer:not(.leaving)').length === 3, 60);
+    await sizes(page, 'talking to Brask', async () => {}, ['answers', 'caption']);
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Digit2');
+    await until(page, () => [...document.querySelectorAll('.talk-answer:not(.leaving)')].length === 3 && document.querySelector('.talk-answer:not(.leaving) .talk-tag')?.textContent.startsWith('Persuasion'), 60);
+    await sizes(page, 'talking to Brask, the second time', async () => {}, ['answers', 'caption']);
     return { page, errors };
   },
   async robot() {
@@ -196,8 +193,10 @@ const PARTS = {
       director.standAt({ x: at.x - 1.2, z: at.z - 1.9, eye: 1.7, yaw: Math.atan2(-1.2, -1.9), pitch: 0 });
       void director.helpers.brew();
     });
-    await until(page, () => document.querySelectorAll('.talk-card.visible .talk-row').length >= 2, 10);
-    await sizes(page, "BREW's answers, its line still up", () => line(page, 'brew', 'brew.hello'), ['answers', 'caption', 'objective', 'map']);
+    await until(page, () => document.querySelectorAll('.talk-answer:not(.leaving)').length >= 2, 10);
+    await sizes(page, 'talking to BREW', async () => {}, ['answers', 'caption']);
+    const seen = (await inView(page)).out.map((o) => o.name);
+    check('talking to somebody, the rest of the display is away', seen.every((name) => name === 'answers' || name === 'caption'), seen.join(', '));
     return { page, errors };
   },
   /** The thaw and the coolant loop. */

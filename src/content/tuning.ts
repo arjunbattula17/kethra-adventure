@@ -742,14 +742,25 @@ export const MARKER = {
   COLOR: 0xd9a441,
 } as const;
 
-/** Speaking (src/ui/say.ts, src/ui/TalkCard.ts): a line is up this long and this much more a word. */
+/** The ship's rooms are seen through this lens (degrees, up and down): a scene that takes a longer one gives it back. */
+export const ROOM_LENS = 62;
+
+/** Speaking (src/ui/say.ts) and conversations (src/ui/Conversation.ts, src/ship/story): a line is up this long and this much more a word. */
 export const SPEECH = {
   SECONDS: 1.9,
   PER_WORD: 0.27,
   /** Between two lines of one exchange. */
   GAP: 0.2,
-  /** A talk card is put away when the player goes this much farther off than the prompt's range. */
+  /** In a conversation, how long a line is up before what can be said to it is, under it: long enough to read. */
+  READ: 0.7,
+  READ_WORD: 0.13,
+  /** HAUL-9's clamp is given up when the player goes this much farther off than the prompt's range. */
   LEAVE: 1.6,
+  /**
+   * The eye on whoever is spoken to: this long there and back (seconds), a step of this many metres at the most, a lens between these two (degrees),
+   * their face this far to the left of the middle and this far above it (shares of half the picture), and how closely it goes with them if they move.
+   */
+  FRAME: { SECONDS: 0.5, STEP: 1.6, LENS: [26, 48], LEFT: 0.3, UP: 0.2, FOLLOW: 5 },
 } as const;
 
 /** The people aboard (src/ship/crew): how fast they walk and run. */

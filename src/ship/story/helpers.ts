@@ -11,6 +11,8 @@ import type { StringKey } from '../../content/strings';
 import { COFFEE_SECONDS, ORION, SPEECH } from '../../content/tuning';
 import { ShipSounds } from '../../audio/shipSounds';
 import { runCheck } from '../check/Check';
+import { Framing } from './framing';
+import type { Face } from './framing';
 import { converse, talkTo } from './talk';
 import type { Ask } from './talk';
 import type { Robot } from '../robots/robots';
@@ -26,6 +28,15 @@ const ROOM_LINES: Partial<Record<ZoneId, StringKey>> = {
   security: 'orion.room.security',
   driveCore: 'orion.room.driveCore',
 };
+
+/** How each of the robots is looked at: from how near and how far, and how much of it is in the picture. SWEEP-3 is on the deck: the eye comes down to it. */
+const VIEWS = {
+  sweep: { from: [1.25, 1.6], tall: 0.95, eye: 1.05 },
+  brew: { from: [1.7, 2.3], tall: 1.35 },
+  haul: { from: [2.3, 3], tall: 2.2 },
+  mend: { from: [1.3, 1.8], tall: 1.3 },
+  orion: { from: [2, 2.7], tall: 1.9 },
+} as const satisfies Record<string, Omit<Face, 'at'>>;
 
 /**
  * What is there for a player who looks (the story bible's optional layer): the robots and what each has to
@@ -86,52 +97,63 @@ export class Helpers {
     return this.steady > 0;
   }
 
-  private async with(robot: Robot, reach: number, run: (near: () => boolean) => Promise<unknown>): Promise<void> {
+  /** Something to be done with a robot, which turns to the player meanwhile and leaves its work. */
+  private async with(robot: Robot, run: () => Promise<unknown>): Promise<void> {
     const p = this.d.scene.player.rig.position;
-    const at = new THREE.Vector3();
-    robot.target.getWorldPosition(at);
-    const near = () => !this.d.disposed && this.d.idle() && Math.hypot(at.x - p.x, at.z - p.z) < reach + SPEECH.LEAVE;
     this.talking = true;
     robot.attend({ x: p.x, z: p.z });
     try {
-      await run(near);
+      await run();
     } finally {
       this.talking = false;
       robot.attend(null);
     }
   }
 
+  private readonly here = (): boolean => !this.d.disposed;
+
+  private framed(who: keyof typeof VIEWS, robot: { face(out: THREE.Vector3): THREE.Vector3 }): Framing {
+    return new Framing(this.d, { at: (out) => robot.face(out), ...VIEWS[who] });
+  }
+
   // ------------------------------------------------------------------ the robots
 
   private sweep(): Promise<void> {
-    return this.with(this.d.scene.ship.robots.sweep, 2.4, (near) => {
-      const asks: Ask[] = [
-        { say: 'you.sweep.long', reply: ['sweep.long'] },
-        {
-          say: 'you.sweep.saw',
-          reply: ['sweep.saw'],
-          then: () => {
-            // The first hard word that you went to the helm.
-            if (gameState.hasFlag('sweep_told')) return;
-            gameState.setFlag('sweep_told');
-            gameState.addAttributeXp('insight', 1);
-            UIManager.toast(t('stat.insight.sweep'), 'learn');
+    const { sweep } = this.d.scene.ship.robots;
+    return this.with(sweep, () =>
+      converse({
+        who: 'sweep',
+        hello: 'sweep.hello',
+        framed: this.framed('sweep', sweep),
+        here: this.here,
+        asks: [
+          { say: 'you.sweep.long', reply: ['sweep.long'] },
+          {
+            say: 'you.sweep.saw',
+            reply: ['sweep.saw'],
+            after: () => {
+              // The first hard word that you went to the helm.
+              if (gameState.hasFlag('sweep_told')) return;
+              gameState.setFlag('sweep_told');
+              gameState.addAttributeXp('insight', 1);
+              UIManager.toast(t('stat.insight.sweep'), 'learn');
+            },
           },
-        },
-        { say: 'you.sweep.missed', reply: ['sweep.missed'] },
-      ];
-      return converse('sweep', 'sweep.hello', asks, near);
-    });
+          { say: 'you.sweep.missed', reply: ['sweep.missed'] },
+        ],
+      }),
+    );
   }
 
   private brew(): Promise<void> {
-    return this.with(this.d.scene.ship.robots.brew, 3, (near) => {
+    const { brew } = this.d.scene.ship.robots;
+    return this.with(brew, () => {
       const again = gameState.hasFlag('brew_met');
       gameState.setFlag('brew_met');
-      const asks: Ask[] = [{ say: 'you.brew.one', reply: ['brew.one'], then: () => this.pour() }];
-      if (reached(this.d.beat, 'dock') && !gameState.hasItem('syrup')) asks.push({ say: 'you.brew.kitchen', reply: ['brew.kitchen', 'brew.syrup'], then: () => this.d.gain('syrup') });
+      const asks: Ask[] = [{ say: 'you.brew.one', reply: ['brew.one'], after: () => this.pour() }];
+      if (reached(this.d.beat, 'dock') && !gameState.hasItem('syrup')) asks.push({ say: 'you.brew.kitchen', reply: ['brew.kitchen', 'brew.syrup'], after: () => this.d.gain('syrup') });
       if (!again) asks.push({ say: 'you.brew.asleep', reply: ['brew.asleep'] });
-      return converse('brew', again ? 'brew.again' : 'brew.hello', asks, near);
+      return converse({ who: 'brew', hello: again ? 'brew.again' : 'brew.hello', asks, framed: this.framed('brew', brew), here: this.here });
     });
   }
 
@@ -142,37 +164,46 @@ export class Helpers {
   }
 
   private haul(): Promise<void> {
-    const { haul } = this.d.scene.ship.robots;
-    return this.with(haul, 3, async (near) => {
-      if (!gameState.hasFlag('haul_free')) {
+    const { d } = this;
+    const { haul } = d.scene.ship.robots;
+    return this.with(haul, async () => {
+      const met = gameState.hasFlag('haul_met');
+      const freed = gameState.hasFlag('haul_free');
+      if (!freed) {
+        const p = d.scene.player.rig.position;
+        const at = haul.target.getWorldPosition(new THREE.Vector3());
         void speak('haul', 'haul.frozen');
-        const freed = await runCheck({ kind: 'press', strong: false, coffee: this.coffee, near });
-        if (!freed || this.d.disposed) return;
+        const done = await runCheck({ kind: 'press', strong: false, coffee: this.coffee, near: () => !d.disposed && d.idle() && Math.hypot(at.x - p.x, at.z - p.z) < 3 + SPEECH.LEAVE });
+        if (!done || d.disposed) return;
         gameState.setFlag('haul_free');
         haul.free('letting-go');
         ShipSounds.servoDown();
-        await speak('haul', 'haul.hello');
-        this.d.gain('tools');
-        if (!near()) return;
+        d.gain('tools');
       }
-      await converse('haul', gameState.hasFlag('haul_met') ? 'haul.again' : null, [
-        { say: 'you.haul.why', reply: ['haul.why'] },
-        { say: 'you.haul.crate', reply: ['haul.crate'] },
-      ], near);
+      await converse({
+        who: 'haul',
+        hello: freed && met ? 'haul.again' : 'haul.hello',
+        framed: this.framed('haul', haul),
+        here: this.here,
+        asks: [
+          { say: 'you.haul.why', reply: ['haul.why'] },
+          { say: 'you.haul.crate', reply: ['haul.crate'] },
+        ],
+      });
       gameState.setFlag('haul_met');
     });
   }
 
   private mend(): Promise<void> {
-    return this.with(this.d.scene.ship.robots.mend, 2.4, (near) => {
-      const { beat } = this.d;
-      if (reached(beat, 'plan')) return speak('mend', 'mend.awake');
-      if (reached(beat, 'suit')) return converse('mend', 'mend.done', [{ say: 'you.mend.others', reply: ['mend.need.others'] }], near);
-      return converse('mend', null, [
-        { say: 'you.mend.quill', reply: ['mend.need.quill'] },
-        { say: 'you.mend.others', reply: ['mend.need.others'] },
-        { say: 'you.mend.all', reply: ['mend.all'] },
-      ], near);
+    const { d } = this;
+    const { mend } = d.scene.ship.robots;
+    return this.with(mend, () => {
+      const others: Ask = { say: 'you.mend.others', reply: ['mend.need.others'] };
+      const framed = this.framed('mend', mend);
+      const { here } = this;
+      if (reached(d.beat, 'plan')) return converse({ who: 'mend', hello: 'mend.awake', asks: [], framed, here });
+      if (reached(d.beat, 'suit')) return converse({ who: 'mend', hello: 'mend.done', asks: [others], framed, here });
+      return converse({ who: 'mend', hello: 'mend.hello', asks: [{ say: 'you.mend.quill', reply: ['mend.need.quill'] }, others, { say: 'you.mend.all', reply: ['mend.all'] }], framed, here });
     });
   }
 
@@ -181,31 +212,29 @@ export class Helpers {
   private async orion(): Promise<void> {
     const { d } = this;
     const { gait, mind } = d.orion;
-    const p = d.scene.player.rig.position;
-    const near = () => !d.disposed && d.idle() && d.orion.here && Math.hypot(gait.x - p.x, gait.z - p.z) < ORION.TALK_FAR + SPEECH.LEAVE;
     this.talking = true;
     d.orion.talk(true);
     // What it is, the first time; after that it only listens.
     const met = gameState.hasFlag('orion_met');
     gameState.setFlag('orion_met');
     const what: StringKey = !reached(d.beat, 'doorA') ? 'orion.what.1' : !reached(d.beat, 'pods') ? 'orion.what.2' : 'orion.what.3';
+    let way: number | null = null;
     try {
-      await converse('orion', met ? 'orion.ask' : 'orion.body.wake', [
-        {
-          say: 'you.orion.where',
-          reply: [],
-          ends: true,
-          then: () => {
-            const n = d.showWay();
-            if (n !== null) orionSays('orion.where', { n: String(n) });
-          },
-        },
-        { say: 'you.orion.what', reply: [what] },
-        mind.stayed
-          ? { say: 'you.orion.lead', reply: ['orion.lead.go'], ends: true, then: () => mind.stay(false) }
-          : { say: 'you.orion.stay', reply: ['orion.stay'], ends: true, then: () => mind.stay(true) },
-        { say: 'you.orion.nothing', reply: ['orion.nothing'], ends: true },
-      ], near);
+      await converse({
+        who: 'orion',
+        hello: met ? 'orion.ask' : 'orion.body.wake',
+        framed: new Framing(d, { at: (out) => out.set(gait.x, ORION.HEIGHT * 0.72, gait.z), ...VIEWS.orion }),
+        here: () => !d.disposed && d.orion.here,
+        leave: { say: 'you.orion.nothing', reply: ['orion.nothing'], ends: true },
+        asks: [
+          { say: 'you.orion.where', reply: [], ends: true, after: () => (way = d.showWay()) },
+          { say: 'you.orion.what', reply: [what] },
+          mind.stayed
+            ? { say: 'you.orion.lead', reply: ['orion.lead.go'], ends: true, after: () => mind.stay(false) }
+            : { say: 'you.orion.stay', reply: ['orion.stay'], ends: true, after: () => mind.stay(true) },
+        ],
+      });
+      if (way !== null && !d.disposed) orionSays('orion.where', { n: String(way) });
     } finally {
       this.talking = false;
       d.orion.talk(false);
