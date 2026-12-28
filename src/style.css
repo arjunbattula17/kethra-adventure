@@ -613,21 +613,14 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
   --ts-title-h: clamp(34px, min(8vh, 9.4vw), 100px);
   --ts-btn-w: clamp(250px, 28vw, 470px);
   --ts-btn-h: clamp(40px, 6vh, 64px);
-  --ts-out: 0.42s cubic-bezier(0.55, 0, 1, 0.45);
   position: fixed;
   inset: 0;
   z-index: 9;
   overflow: hidden;
   color: var(--ts-ink);
-  transition: opacity 0.5s cubic-bezier(0.55, 0, 1, 0.45);
 }
-/* Leaving: the menu slides out while the backdrop pushes in and goes to black (TitleScene.leave). */
-.title-screen.leaving .ts-column { opacity: 0; transform: translateX(-16px); transition: opacity var(--ts-out), transform var(--ts-out); }
-.title-screen.leaving .ts-hud,
-.title-screen.leaving .ts-scrim { opacity: 0; transition: opacity var(--ts-out); }
-/* No backdrop yet: the whole screen fades, as it always did. */
-.title-screen.leaving:not(.backdrop-live) { opacity: 0; }
-.title-screen.leaving * { pointer-events: none; }
+/* Something that starts play has been picked: none of it takes a pointer, while all of it fades (ui/titleFade.ts). */
+body.title-leaving .title-screen *, body.title-leaving .panel-overlay *, body.title-leaving .sound-button { pointer-events: none; }
 
 /* The stand-in sky until the 3D backdrop draws its first frame: deep space, a few stars, and a glow low
    on the right where Kethra will be. The backdrop arrives complete and this dissolves into it, once. */
@@ -685,7 +678,7 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
   mask-image: linear-gradient(to bottom, transparent 0%, transparent 10%, var(--void) 21%);
 }
 
-/* The menu column. It comes in as one piece; `backwards` fill so the leaving fade above still applies. */
+/* The menu column. It comes in as one piece. */
 .ts-column {
   position: absolute;
   left: var(--ts-pad);
@@ -863,7 +856,7 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
 .title-btn.is-selected .tb-icon { color: var(--ts-sheen); filter: drop-shadow(0 0 4px rgba(120, 215, 255, 0.95)); }
 .title-btn.is-selected .tb-label { text-shadow: 0 0 10px rgba(110, 210, 255, 0.8), 0 0 2px rgba(255, 255, 255, 0.5); }
 .title-btn.is-selected .tb-chevron { opacity: 1; transform: none; }
-.title-btn:focus-visible .tb-frame { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, var(--ts-sheen) 50%, rgba(255, 255, 255, 0) 70%), linear-gradient(90deg, var(--ts-sheen) 0%, var(--ts-frost-lit) 18%, #7fdcff 50%, var(--ts-frost-lit) 82%, var(--ts-sheen) 100%); }
+:is(.title-btn:focus-visible, .title-btn.was-focused) .tb-frame { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, var(--ts-sheen) 50%, rgba(255, 255, 255, 0) 70%), linear-gradient(90deg, var(--ts-sheen) 0%, var(--ts-frost-lit) 18%, #7fdcff 50%, var(--ts-frost-lit) 82%, var(--ts-sheen) 100%); }
 .title-btn:active:not(:disabled) { transform: translateX(calc(var(--ts-btn-h) * 0.08)) scale(0.985); transition-duration: 0.06s; }
 .title-btn.is-pressed .tb-lit { animation: tb-press 0.3s ease-out; }
 .title-btn:disabled { cursor: default; color: rgba(240, 246, 252, 0.42); filter: none; }
@@ -875,7 +868,7 @@ body.title-open #ui-root > :not(.panel-overlay) { visibility: hidden; }
    the lit fill a beat later. Both slide by background-position inside the shapes' own paint: a
    transformed layer inside each clip-path cost a 0.26 s mask raster when the menu first showed. */
 .title-btn.is-selected .tb-frame,
-.title-btn:focus-visible .tb-frame,
+:is(.title-btn:focus-visible, .title-btn.was-focused) .tb-frame,
 .tb-lit {
   background-repeat: no-repeat;
   background-size: 40% 100%, 100% 100%, 100% 100%, 100% 100%;
@@ -994,7 +987,7 @@ body.reduced-motion .ts-hud-place.signal .ts-hud-ping { animation: none; }
 }
 @media (max-height: 460px) {
   .ts-hud-track .ts-hud-line, body.text-larger .ts-hud-track { display: none; }
-  .title-screen.revealed:not(.leaving) { overflow: hidden auto; }
+  .title-screen.revealed:not(.leaving, .collapsing) { overflow: hidden auto; }
   .ts-fallback, .ts-scrim, .ts-hud { position: fixed; }
   .ts-fallback { overflow: hidden; pointer-events: none; }
   .ts-column { justify-content: normal; padding: 0; }
@@ -1160,7 +1153,7 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hi
   color: var(--ink-bright);
   cursor: pointer;
 }
-/* Gone into New game's black hole with the rest of the title: back as the game comes up out of that dark. */
+/* Gone with the rest of the title: back once something else is up, and after New game as the game comes up out of the dark. */
 .sound-button { transition: opacity 0.6s linear; }
 body.from-void .sound-button { opacity: 0; pointer-events: none; transition: none; }
 .sound-button svg { display: block; width: 26px; height: 26px; }
@@ -1319,10 +1312,8 @@ body.conducting .hud-left,
 body.conducting #status-bar,
 body.conducting #toast-stack { opacity: 0; transition: opacity var(--dur-small) var(--ease-accelerate); }
 
-/* New game's black hole (galaxy/title/singularity, ui/titleDevour.ts). While it runs nothing on the title
-   takes a pointer and there is no cursor (the UI itself is moved in by ui/titleDevour.ts). */
+/* New game's black hole (galaxy/title/singularity): there is no cursor while it runs. */
 body.title-collapsing, body.title-collapsing * { cursor: none !important; }
-.title-screen.collapsing, .title-screen.collapsing *, body.title-collapsing .sound-button { pointer-events: none; }
 /* The dark it leaves: the cover and the loading screen are as near black as the palette goes (--abyss,
    one step off the black hole's last frame, which no display shows), and the loading bar only comes
    up if the load runs long (UIManager.enterVoid). */

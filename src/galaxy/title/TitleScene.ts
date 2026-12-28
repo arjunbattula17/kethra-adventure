@@ -22,6 +22,7 @@ import { buildEmbers } from './embers';
 import type { Embers } from './embers';
 import { buildSkyFx } from './skyFx';
 import type { MeteorOptions, SkyFx } from './skyFx';
+import { TITLE_FADE } from '../../content/tuning';
 
 /**
  * The title screen's backdrop: an astronaut resting on a rock in the belt, looking out at Isilthe, the
@@ -211,8 +212,6 @@ export function preloadTitle(): void {
   for (const [file, srgb] of MAPS) planetTexture(file, srgb);
   rockTextures();
 }
-
-const LEAVE_SECONDS = 0.6;
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -473,7 +472,7 @@ export class TitleScene implements GameScene {
     let push = 0;
     if (this.leaveT >= 0) {
       this.leaveT += dt;
-      const k = clamp01(this.leaveT / (motion.reduced ? 0.35 : LEAVE_SECONDS));
+      const k = clamp01(this.leaveT / TITLE_FADE.SECONDS);
       this.fx.setVeil(smooth(k));
       push = motion.reduced ? 0 : k * k * CAMERA.push;
       if (k >= 1 && this.onLeft) {

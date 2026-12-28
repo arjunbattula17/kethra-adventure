@@ -3068,3 +3068,15 @@ and failed there on the build before as well: they wait by the game's own now, o
 - **Two sevens.** The slab says HULL 07, as asked, and the *Wren* has had 07 and AR-07 painted on her since she was built for the title. Nobody in the story remarks on it.
 - Levels 4 to 6 are over the budget on Performance from sixteen places, for the lost ships outside the windows, as they were before.
 - **To undo:** `git revert` the commits after `6ece653` up to the one that adds this paragraph, newest first.
+
+### D-67 · CHANGE · The opening and the prologue, second version: the menu only fades, the ship budges first, the distant warp, the opened cabinet — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6a55384`; not merged, not live; reversible*
+The owner's second version of the brief behind D-66 (same branch), one section to a commit. What it says again and D-66 already does was checked against it and left alone; this entry
+holds, a line each, what it left open and how that was settled.
+
+**Leaving the title.**
+- The swallowed menu of D-66 is gone. One fade (`ui/titleFade.ts`) begins every way out, New game, Continue and a level alike, and the level list goes with the title it is open over.
+- It is one sheet drawing back about the middle of the window, so nothing in it seems to head for the hole; it sinks a little, which is away from it.
+- The sound button goes with the rest, being on the title's screen, and comes back with whatever is next.
+- Continue takes 1.2 s to leave, from 0.6: the backdrop goes to black as the menu goes and not before it.
+- The page's clock was counted twice in any frame longer than a tenth of a second, so every animation of the interface jumped on a slow machine. Mended (`motion/core.ts`): the new test
+  caught the menu losing a third of itself in one frame.

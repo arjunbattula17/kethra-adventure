@@ -10,19 +10,22 @@ import { planShipPull } from './shipPull';
 import type { ShipPull } from './shipPull';
 import { buildThrusterPuffs } from './thrusterPuffs';
 import type { ThrusterPuffs } from './thrusterPuffs';
-import { TIMELINE, clamp01, range, shipEffort, smooth } from './timeline';
-import type { Cue, SingularityFrame } from './timeline';
+import { HURRY, TIMELINE, clamp01, range, shipEffort, smooth } from './timeline';
+import type { Cue } from './timeline';
 import { SHIP_PULL } from '../../../content/tuning';
 import { motion } from '../../../motion';
 
 export { TIMELINE };
-export type { Cue, SingularityFrame };
+export type { Cue };
 
 export interface SingularityHooks {
   setScreenEffect(pass: LensPass | null): void;
   setGrade(profile: GradeProfile): void;
-  onFrame?(frame: SingularityFrame): void;
+  /** Once a frame: seconds since the click, on the event's own clock. */
+  onFrame?(t: number): void;
   onCue?(cue: Cue): void;
+  /** Settles once the title's UI has gone: the ship feels nothing before that. */
+  clear?: Promise<void>;
 }
 
 export interface SingularityOptions {
@@ -50,23 +53,23 @@ const DISK_LIGHTS = 1.5;
 const GENTLE_SPEED = 1.8;
 
 /**
- * New game's way out of the title: a black hole is born in the sky over Kethra, swallows the menu, then the ship,
+ * New game's way out of the title: a black hole is born in the sky over Kethra as the menu fades, and takes the ship and
  * then the picture, and the game starts in the dark it leaves.
  *
  * One clock (seconds since the click, TIMELINE) drives everything: the lens pass (lensPass.ts), the
  * gravity well bent into the scene's own shaders (gravityWell.ts), the sparks it feeds on (embers.ts),
  * the camera, the ship's struggle (shipPull.ts) with its failing thrusters (thrusterPuffs.ts), the grade,
- * and, through the per-frame report and the cues, the menu going in (ui/titleDevour.ts) and the sound
- * (audio/singularitySound.ts). Nothing is scheduled on wall-clock timers, so a slow frame slows the
- * whole event together and nothing drifts out of step.
+ * and, through the per-frame report and the cues, the sound (audio/singularitySound.ts). Nothing is scheduled on
+ * wall-clock timers, so a slow frame slows the whole event together and nothing drifts out of step. The menu fades by
+ * itself meanwhile (ui/titleFade.ts), and has gone before the ship feels anything.
  *
  * The beats:
  *  - hush (0): the music stops dead; the clicked button flashes. Nothing else, on purpose.
  *  - warn: the corner readouts lose the signal. A shimmer gathers over the sky by the sun.
  *  - implode: light from the whole frame converges on that point.
  *  - birth: the hole opens with a flash, and a shockwave refracts across the screen.
- *  - devour to devoured: the menu goes in, a piece at a time. The disk ignites and spins up, Kethra's limb, the
- *    sun and the stars bend into an Einstein ring, rocks, dust and sparks wind into it.
+ *    The disk ignites and spins up, Kethra's limb, the sun and the stars bend into an Einstein ring, rocks,
+ *    dust and sparks wind into it.
  *  - fight: the ship burns everything it has to get away, and slips back.
  *  - shipLost: its engines cough and die, and it tumbles.
  *  - capture: it falls, faster and faster, drawn out toward the hole.
@@ -136,7 +139,6 @@ export class Singularity {
   private stretch = new THREE.Matrix4();
   private m3 = new THREE.Matrix3();
   private holeView = new THREE.Vector3();
-  private frameOut: SingularityFrame = { t: 0, x: 0, y: 0, horizon: 0 };
 
   constructor(o: SingularityOptions) {
     this.centre = o.centre.clone();
@@ -186,6 +188,8 @@ export class Singularity {
   }
   /** Seconds spent holding for it. */
   private held = 0;
+  /** Whether the title's UI has gone. */
+  private cleared = true;
 
   /**
    * Starts the event; resolves at its end, on black. The lens program is not linked while the backdrop
@@ -204,12 +208,16 @@ export class Singularity {
     hooks.setScreenEffect(this.lens);
     this.prelink(renderer);
     void this.linking!.then(() => (this.lensReady = true));
+    this.cleared = !hooks.clear;
+    void hooks.clear?.then(() => (this.cleared = true));
     return new Promise((resolve) => (this.resolveDone = resolve));
   }
 
-  /** Any key or click once the hole is open: the rest plays out three times as fast. */
-  hurry(): void {
-    if (this.active && this.t > TIMELINE.birth + 0.3) this.speed = Math.max(this.speed, 3);
+  /** Any key or click once the hole is open: the rest plays out that much faster. Whether it does. */
+  hurry(): boolean {
+    if (!this.active || this.t <= TIMELINE.birth + 0.3) return false;
+    this.speed = Math.max(this.speed, HURRY);
+    return true;
   }
 
   /** Advances the clock and works out this frame's values. */
@@ -222,6 +230,8 @@ export class Singularity {
       dt = 0;
     }
     this.lens.enabled = this.lensReady || this.held >= HOLD_MAX;
+    // The title's UI has gone by the time the ship is to feel anything (ui/titleFade.ts). On a machine too slow for that, this waits.
+    if (!this.cleared && this.t + dt * this.speed >= TIMELINE.fight) dt = 0;
     const step = (this.step = dt * this.speed);
     this.t += step;
     const t = this.t;
@@ -392,20 +402,8 @@ export class Singularity {
     const tanH = tanV * camera.aspect;
     u.uTan.value.set(tanH, tanV);
     const z = Math.min(this.holeView.z, -1e-3);
-    const ndcX = this.holeView.x / -z / tanH;
-    const ndcY = this.holeView.y / -z / tanV;
-    u.uBhUv.value.set(ndcX * 0.5 + 0.5, ndcY * 0.5 + 0.5);
-
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const dist = this.holeView.length();
-    const shadow = Math.atan(Math.min((2.598 * this.rs) / Math.max(dist, 1e-3), 50));
-    const f = this.frameOut;
-    f.t = this.t;
-    f.x = (ndcX * 0.5 + 0.5) * w;
-    f.y = (0.5 - ndcY * 0.5) * h;
-    f.horizon = (Math.tan(Math.min(shadow, 1.5)) / tanV) * h * 0.5;
-    this.hooks?.onFrame?.(f);
+    u.uBhUv.value.set((this.holeView.x / -z / tanH) * 0.5 + 0.5, (this.holeView.y / -z / tanV) * 0.5 + 0.5);
+    this.hooks?.onFrame?.(this.t);
   }
 
   private finish(): void {

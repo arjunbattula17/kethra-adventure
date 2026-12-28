@@ -109,20 +109,19 @@ else as before: hover and keyboard focus are one state, Enter/Space pick, arrows
 ## Testing
 `node tools/test-title.mjs <base>`: the ship scene with and without a save (its parts, Kethra
 turning); with `?title=isilthe`, Isilthe's parts, Isilthe turning, the rocks drifting, the figure
-breathing, the pointer lean; and the menu, panels, button sweep, reduced motion, New game (every piece's way
-into the hole, measured frame by frame on a clock of the test's own) and Continue. `--only=` runs parts of it.
+breathing, the pointer lean; and the menu, panels, button sweep, reduced motion, and the fade that begins New game,
+Continue and a level alike (measured frame by frame on a clock of the test's own). `--only=` runs parts of it.
 `node tools/capture-title.mjs <label> <base> --sizes=1920x1080,1280x1024 --at=4,14 [--bare]`:
 screenshots on this machine's GPU into renders/title/. `node tools/title-bench.mjs` as before.
 
 ## New game: the black hole (`singularity/`)
 New game on the ship-over-Kethra title no longer fades out. After a beat of silence a black hole is
-born in the sky between the moon and the sunrise and eats the menu, then the ship, then the picture; the game
-loads in the black it leaves, and the first thing in it is the opening's line, "FIFTY MINUTES EARLIER". Continue, and New game on the Isilthe backdrop (or
-before any backdrop has arrived), leave the old way.
+born in the sky between the moon and the sunrise as the menu fades, and takes the ship, then the picture; the game
+loads in the black it leaves, and the first thing in it is the opening's line, "FIFTY MINUTES EARLIER". Continue, a level, and New game on the Isilthe
+backdrop (or before any backdrop has arrived) fade the same menu while the backdrop goes to black with it.
 
 - **One clock** (`timeline.ts`, seconds since the click): hush 0, warn 0.15 (the corner readouts lose the
-  signal), implode 0.32 (light converges on the point), birth 0.8 (flash, shockwave), devour 0.95 to devoured
-  2.55 (the menu goes in), fight 2.6 (the ship tries to get away), shipLost 4.1 (it tumbles), capture 6.6 (it
+  signal), implode 0.32 (light converges on the point), birth 0.8 (flash, shockwave), the menu gone by 1.2, fight 2.6 (the ship tries to get away), shipLost 4.1 (it tumbles), capture 6.6 (it
   falls), vanish 8.1 (it is gone, with a last flash), plunge 8.2 (the camera falls in, a dolly zoom), horizon
   9.05 (black, the sound cuts), end 9.6 (hand-over). The scene's update drives it, so a slow frame slows
   everything together. A key or click after the birth plays the rest three times as fast.
@@ -150,17 +149,14 @@ before any backdrop has arrived), leave the old way.
   monotonic, with tidal stretching near the hole), a differential swirl about the disk axis and a
   flattening into its plane. The big rocks and the ship have wells of their own: the rocks' takes them early, the
   ship's holds until it is caught. At K = W = 0 the shaders take their original path.
-- **Menu** (`ui/titleDevour.ts`, numbers in `tuning.ts` SWALLOW): each piece of the title's UI (kicker,
-  wordmark, tagline, each button, each corner readout, the sound button) goes in whole, the nearest to the
-  hole first and the next 60-90 ms later. Each leaves from rest and gains speed all the way, on a curve that
-  winds round the hole with the disk; it is drawn out to 1.6 along its way and squeezed to 0.4 across it,
-  turns a little, and blurs and fades over the last of the way to the horizon. The hole's place and the size
-  of its shadow come from the scene each frame, so the pieces end where the picture shows it. All of it is
-  gone in 1.6 s, just before the ship begins to fight. The pieces get their compositor layers at the click,
-  in the silence before the hole opens; none before that, or the idle title loses frames. Nothing takes a
-  click from the moment New game is pressed. Reduced motion: every piece fades and shrinks a little way
-  toward the hole, together, the camera holds still, no shake, swirl or shockwave, and the event runs
-  1.8 times as fast.
+- **Menu** (`ui/titleFade.ts`, numbers in `tuning.ts` TITLE_FADE): it is not pulled into the hole. All of the title's
+  UI (the column, the corners, the shade behind them, the sound button) fades out together over 1.2 s on an ease-out,
+  as one sheet that draws back to 0.97 about the middle of the window and sinks by a hundredth of its height. The same
+  fade begins every way out of the title: New game, Continue, a level (whose panel goes with it). It runs on the
+  page's clock, which goes on while the hole's holds for its lens, and one slow frame takes no more of it than 0.05 s,
+  so it neither stops half way nor jumps. The hole's clock does not pass the ship's first beat until the last of the UI
+  has gone, however slow the machine. Nothing takes a click from the moment something is picked. Reduced motion: it
+  fades where it is, the camera holds still, no shake, swirl or shockwave, and the event runs 1.8 times as fast.
 - **Sound** (`audio/singularitySound.ts`): synthesized, driven by the same clock (beds set per frame,
   hits on the cues); its noise and reverb buffers are made when the browser is idle after the title's
   first gesture.

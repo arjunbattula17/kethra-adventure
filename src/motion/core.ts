@@ -39,22 +39,26 @@ export class DomainClock {
 
 export const clocks: Record<Domain, DomainClock> = { game: new DomainClock(), ui: new DomainClock() };
 
-/** When the engine last ticked the clocks (performance.now ms); see startUiClock. */
+/** When the engine last ticked the clocks (performance.now ms), and how often it has; see startUiClock. */
 let lastEngineTick = -Infinity;
+let engineTicks = 0;
 export function markEngineTick(): void {
   lastEngineTick = performance.now();
+  engineTicks++;
 }
 
 /**
  * Keeps the ui clock running before the engine's loop starts (the title screen) and whenever it
- * isn't ticking. It steps aside whenever the engine has ticked within the last 100 ms, so the clock
- * is never advanced twice in a frame.
+ * isn't ticking. It steps aside whenever the engine has ticked within the last 100 ms, or since this
+ * last looked (a frame can take longer than that), so the clock is never advanced twice in a frame.
  */
 export function startUiClock(): void {
   let last = performance.now();
+  let seen = engineTicks;
   const loop = (now: number) => {
     requestAnimationFrame(loop);
-    if (now - lastEngineTick > 100) clocks.ui.advance(Math.min((now - last) / 1000, 0.1));
+    if (now - lastEngineTick > 100 && engineTicks === seen) clocks.ui.advance(Math.min((now - last) / 1000, 0.1));
+    seen = engineTicks;
     last = now;
   };
   requestAnimationFrame(loop);

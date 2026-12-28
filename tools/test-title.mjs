@@ -2,11 +2,12 @@
 // over a turning Kethra, with or without a save; and the astronaut by ringed Isilthe, kept behind
 // ?title=isilthe: turning, rocks drifting, breathing, the camera leaning toward the pointer), keyboard
 // and mouse selection, Controls and Settings (and focus coming
-// back), a quality change made from the title, New game through its black hole into the opening, Continue into the Wren, an
-// unreadable save, reduced motion, and the menu held back until it can come in with the backdrop.
+// back), a quality change made from the title, how the whole of its UI fades when anything that starts play is picked, New game
+// through its black hole into the opening, Continue into the Wren, a level picked from the list, an unreadable save, reduced
+// motion, and the menu held back until it can come in with the backdrop.
 //
 //   npx vite preview --port 4190 --strictPort   (in another terminal)
-//   node tools/test-title.mjs [baseUrl] [--only=menu,newgame,continue,isilthe,unreadable,reduced,held]
+//   node tools/test-title.mjs [baseUrl] [--only=menu,newgame,early,continue,level,isilthe,unreadable,reduced,held]
 //
 // The parts do not depend on each other, so a slow machine can run them side by side.
 import { chromium } from 'playwright';
@@ -14,11 +15,11 @@ import { takeClock } from './lib/clock.mjs';
 import './lib/ts-hooks.mjs';
 
 const { TIMELINE, shipEffort } = await import('../src/galaxy/title/singularity/timeline.ts');
-const { SWALLOW } = await import('../src/content/tuning.ts');
+const { TITLE_FADE } = await import('../src/content/tuning.ts');
 const BASE = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://localhost:4190/kethra-adventure/';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const runs = (part) => !only || only.includes(part);
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 let failed = 0;
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
@@ -33,13 +34,14 @@ const STEP = `async (frames) => {
 }`;
 const focused = (page, label) => page.waitForFunction((label) => !document.querySelector('.panel-overlay.visible') && document.activeElement?.querySelector?.('.tb-label')?.textContent === label, label, { timeout: 6000 }).then(() => true, () => false);
 
-async function open({ save, reducedMotion = false, query = '', clock = false } = {}) {
+async function open({ save, levels, reducedMotion = false, query = '', clock = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   if (save !== undefined) await page.addInitScript((s) => localStorage.setItem('kethra_save_v3_ship', s), save);
+  if (levels !== undefined) await page.addInitScript((n) => localStorage.setItem('kethra_levels_v1', String(n)), levels);
   if (clock) await page.addInitScript(takeClock, { until: null, only: null });
   await page.goto(BASE + query);
   await page.waitForSelector('.title-screen.revealed', { timeout: 60000 });
@@ -47,93 +49,102 @@ async function open({ save, reducedMotion = false, query = '', clock = false } =
 }
 const labels = (page) => page.$$eval('.title-btn', (bs) => bs.map((b) => ({ label: b.querySelector('.tb-label').textContent, disabled: b.disabled, selected: b.classList.contains('is-selected'), focused: document.activeElement === b })));
 /**
- * Clicks New game on a clock of the test's own, 60 even frames a second whatever this machine can draw, and
- * writes down where each piece of the title's UI is in every one of them until the title has gone. Returns
- * each piece's way into the hole, in numbers.
+ * Picks something that starts play, on a clock of the test's own, 60 even frames a second whatever this machine can
+ * draw, and writes down in every one of them how much there is left of the title's UI and where it is, until `over` (a
+ * function of the page) says so. `key`: pressed on the button in focus, in place of a click on `label`. `looks`: when,
+ * on New game's own clock, a frame is drawn, to see that nothing is left to compile.
  */
-async function newGame(page) {
-  await page.evaluate(async () => {
-    const scene = window.__DEBUG__.engine.getCurrentScene();
-    scene.prelink?.();
-    await scene.singularity.linking;
+async function pick(page, label, { looks = [], over = () => document.body.classList.contains('from-void'), lensLinks = true, key = null } = {}) {
+  await page.evaluate(async (lensLinks) => {
+    const { engine } = window.__DEBUG__;
+    const { singularity: hole } = engine.getCurrentScene();
+    if (lensLinks) engine.getCurrentScene().prelink?.();
+    else hole.linking = new Promise(() => {});
+    if (lensLinks) await hole?.linking;
     window.__clock.hold();
-  });
-  // By the page's own click: nothing may wait on a frame while its clock is held.
-  const atOnce = await page.evaluate(() => {
-    [...document.querySelectorAll('.title-btn')].find((b) => /New game/.test(b.textContent)).click();
-    const events = (sel) => getComputedStyle(document.querySelector(sel)).pointerEvents;
-    return { inert: document.querySelector('.title-screen').inert, buttons: events('.title-screen .title-btn'), sound: events('.sound-button') };
-  });
-  const { names, home, frames, ship, programs } = await page.evaluate(async (looks) => {
-    const parts = [...document.querySelectorAll('.ts-kicker, .ts-title, .ts-tagline, .title-btn, .ts-hud-track, .ts-hud-place, .ts-hud-end'), document.querySelector('.sound-button')];
-    const middle = (e) => {
+    // The time since the last frame this machine drew is behind us before anything is picked.
+    await window.__clock.step(2, 1000 / 60, false);
+    const panel = document.querySelector('.panel-overlay.visible');
+    // What fades, and things on it that are to keep their places among each other.
+    const parts = ['.ts-column', '.ts-hud', '.ts-scrim', '.sound-button'].map((q) => document.querySelector(q));
+    if (panel) parts.push(panel);
+    const marks = [...document.querySelectorAll('.ts-kicker, .ts-title, .ts-tagline, .title-btn, .ts-hud-track, .ts-hud-place, .ts-hud-end, .sound-button, .panel-overlay .panel')];
+    const box = (e) => {
       const r = e.getBoundingClientRect();
-      return [r.left + r.width / 2, r.top + r.height / 2];
+      return [r.left + r.width / 2, r.top + r.height / 2, r.width];
     };
-    const out = { names: parts.map((e) => (e.classList.contains('title-btn') ? e.querySelector('.tb-label').textContent : e.classList[0])), home: parts.map(middle), frames: [] };
+    const left = () => parts.map((e) => (e.isConnected && getComputedStyle(e).visibility !== 'hidden' ? Number(getComputedStyle(e).opacity) : 0));
+    const read = () => ({ ui: performance.now(), t: hole?.active ? hole.t : null, left: left(), at: marks.map(box) });
+    window.__title = { panel, left, read, names: marks.map((e) => e.querySelector('.tb-label')?.textContent ?? e.classList[0]), before: read() };
+  }, lensLinks);
+  // The page's own click, or a key on the button in focus: with the clock held no frame comes between it and what is read next.
+  if (key) await page.keyboard.press(key);
+  else await page.evaluate((label) => [...document.querySelectorAll(window.__title.panel ? '.level-pick' : '.title-btn')].find((b) => b.textContent.includes(label)).click(), label);
+  return page.evaluate(async ({ looks, over }) => {
+    const done = (0, eval)(`(${over})`);
+    const { left, read, names, before } = window.__title;
     const { engine } = window.__DEBUG__;
     const { singularity: hole, ship } = engine.getCurrentScene();
-    const count = () => engine.renderer.info.programs.length;
-    out.programs = [count()];
-    out.ship = [];
-    for (let i = 0; i < 1200 && !document.body.classList.contains('from-void'); i++) {
-      // Drawn now and then, to see that nothing is left to compile.
+    const events = (sel) => getComputedStyle(document.querySelector(sel)).pointerEvents;
+    const out = { names, window: [innerWidth, innerHeight], frames: [before], ship: [], programs: [engine.renderer.info.programs.length] };
+    out.atOnce = { inert: document.querySelector('.title-screen').inert, buttons: events('.title-screen .title-btn'), sound: events('.sound-button'), left: left() };
+    out.frames.push(read());
+    for (let i = 0; i < 1200 && !done(); i++) {
       const drawn = looks.length > 0 && hole.t >= looks[0];
       if (drawn) looks.shift();
       await window.__clock.step(1, 1000 / 60, drawn);
-      if (drawn) out.programs.push(count());
-      if (!hole.active) continue;
-      if (hole.pull) {
-        const p = hole.pull.probe(hole.t);
-        const nose = hole.centre.clone().set(1, 0, 0).applyQuaternion(p.quaternion);
-        out.ship.push({ t: hole.t, r: p.distance, spin: p.spin.toArray(), nose: nose.toArray(), off: (nose.angleTo(hole.centre.clone().sub(p.middle)) * 180) / Math.PI, drawnOut: p.stretch, seen: ship.group.visible, flash: hole.lens.uniforms.uFlash.value });
-      }
-      out.frames.push({
-        t: hole.t,
-        hole: [hole.frameOut.x, hole.frameOut.y],
-        parts: parts.map((e) => {
-          const [x, y] = middle(e);
-          const { transform, opacity, visibility, filter } = e.style;
-          return { x, y, moved: transform !== '', m: /^matrix/.test(transform) ? transform.match(/-?[\d.]+(?:e-?\d+)?/g).map(Number) : null, op: visibility === 'hidden' ? 0 : opacity === '' ? 1 : Number(opacity), blur: Number(/blur\(([\d.]+)px/.exec(filter)?.[1] ?? 0) };
-        }),
-      });
+      if (drawn) out.programs.push(engine.renderer.info.programs.length);
+      // Taken away with the last of it: what is in its place by then is the game's.
+      out.frames.push(document.querySelector('.title-screen') ? read() : { ...out.frames.at(-1), ui: performance.now(), left: before.left.map(() => 0) });
+      if (!hole?.active || !hole.pull) continue;
+      const p = hole.pull.probe(hole.t);
+      const nose = hole.centre.clone().set(1, 0, 0).applyQuaternion(p.quaternion);
+      out.ship.push({ t: hole.t, r: p.distance, spin: p.spin.toArray(), nose: nose.toArray(), off: (nose.angleTo(hole.centre.clone().sub(p.middle)) * 180) / Math.PI, drawnOut: p.stretch, seen: ship.group.visible, flash: hole.lens.uniforms.uFlash.value });
     }
     window.__clock.release();
     return out;
-  }, [1.2, 2.2, 2.9, 4.3, 5.2, 7.2, 7.9, 8.2, 8.7]);
-  const pieces = names.map((name, i) => {
-    const far = (p) => Math.hypot(p.x - p.hole[0], p.y - p.hole[1]);
-    const angle = (p) => Math.atan2(p.y - p.hole[1], p.x - p.hole[0]);
-    const track = frames.map((f) => ({ t: f.t, hole: f.hole, ...f.parts[i] })).filter((p) => p.moved && p.op > 0);
-    const reach = Math.hypot(home[i][0] - frames[0].hole[0], home[i][1] - frames[0].hole[1]);
-    const at = track[0]?.t ?? Infinity;
-    const goneBy = frames.find((f) => f.parts[i].op === 0)?.t ?? Infinity;
-    const third = track.filter((p) => p.t <= at + ((goneBy - at) * 2) / 3).at(-1);
-    const hops = track.slice(1).map((p, k) => Math.hypot(p.x - track[k].x, p.y - track[k].y));
-    return {
-      name, at, goneBy, reach,
-      // How far there was still to go two thirds of the way through its time, of the whole way.
-      late: third ? far(third) / reach : 0,
-      wound: track.slice(1).reduce((sum, p, k) => sum + Math.abs(Math.atan2(Math.sin(angle(p) - angle(track[k])), Math.cos(angle(p) - angle(track[k])))), 0),
-      // How long to how wide it has been drawn: its matrix's two stretches.
-      ratio: Math.max(1, ...track.filter((p) => p.m).map(({ m: [a, b, c, d] }) => {
-        const sum = a * a + b * b + c * c + d * d;
-        const det = Math.abs(a * d - b * c);
-        return (sum + Math.sqrt(Math.max(0, sum * sum - 4 * det * det))) / 2 / det;
-      })),
-      blur: Math.max(0, ...track.map((p) => p.blur)),
-      // Out of focus only while it fades, and the more the fainter.
-      fades: track.every((p, k) => k === 0 || (p.op <= track[k - 1].op + 1e-6 && p.blur >= track[k - 1].blur - 1e-6)) && track.every((p) => p.blur < 0.5 || p.op < 1),
-      nears: track.every((p, k) => k === 0 || far(p) <= far(track[k - 1]) + 0.5),
-      // The biggest change of pace from one frame to the next, of the fastest it ever goes: nothing snaps.
-      jolt: Math.max(0, ...hops.slice(1).map((h, k) => Math.abs(h - hops[k]))) / Math.max(1, ...hops),
-      moved: Math.max(0, ...track.map((p) => Math.hypot(p.x - home[i][0], p.y - home[i][1]))) / reach,
-    };
-  });
-  return { atOnce, frames, ship, programs, pieces: pieces.sort((p, q) => p.reach - q.reach) };
+  }, { looks, over: over.toString() });
+}
+
+/** What every way out of the title has in common, whatever was picked. */
+function checkFade(what, { atOnce, frames, names, window: [w, h] }, { still = false } = {}) {
+  check(`${what}: the whole title stops taking clicks at once`, atOnce.inert === true && atOnce.buttons === 'none' && atOnce.sound === 'none', JSON.stringify(atOnce));
+  const [before, ...after] = frames;
+  const clicked = before.ui;
+  const gone = after.find((f) => f.left.every((k) => k === 0));
+  const during = after.filter((f) => f.ui <= (gone?.ui ?? Infinity));
+  const share = (f) => f.left.map((k, i) => k / before.left[i]);
+  const spread = Math.max(...during.map((f) => Math.max(...share(f)) - Math.min(...share(f))));
+  check(`${what}: all of it fades together: the name, the buttons, the corners, the shade, the speaker`, before.left.every((k) => k > 0) && spread < 0.002, `${names.length} things, never more than ${(spread * 100).toFixed(2)}% apart`);
+  const seconds = ((gone?.ui ?? Infinity) - clicked) / 1000;
+  check(`${what}: over ${TITLE_FADE.SECONDS} s`, Math.abs(seconds - TITLE_FADE.SECONDS) < 0.05, `${seconds.toFixed(2)} s`);
+  const k = during.map((f) => share(f)[0]);
+  const drops = k.slice(1).map((v, i) => k[i] - v);
+  const at = (x) => k[Math.round((k.length - 1) * x)];
+  check(`${what}: quickest at first and slowly into nothing`, at(1 / 3) < 0.5 && at(2 / 3) < 0.13 && at(1 / 3) - at(2 / 3) < 1 - at(1 / 3), `${(at(1 / 3) * 100).toFixed(0)}% left a third of the way, ${(at(2 / 3) * 100).toFixed(0)}% at two thirds`);
+  check(`${what}: nothing pops, flickers or comes back`, Math.min(...drops) > -1e-4 && Math.max(...drops) < 0.035 && atOnce.left.every((v, i) => Math.abs(v - before.left[i]) < 1e-3), `at most ${(Math.max(...drops) * 100).toFixed(1)}% of it from one frame to the next`);
+  // One sheet: everything on it where the middle of the window, one scale and one way down put it.
+  const last = during.filter((f) => f.left.some((v) => v > 0)).at(-1);
+  const scale = (f) => f.at[1][2] / before.at[1][2];
+  const sunk = (f) => f.at[1][1] - (h / 2 + (before.at[1][1] - h / 2) * scale(f));
+  const loose = Math.max(...during.flatMap((f) => f.at.map(([x, y], i) => Math.hypot(x - (w / 2 + (before.at[i][0] - w / 2) * scale(f)), y - (h / 2 + (before.at[i][1] - h / 2) * scale(f) + sunk(f))))));
+  const far = Math.max(...last.at.map(([x, y], i) => Math.hypot(x - before.at[i][0], y - before.at[i][1])));
+  if (still) check(`${what}: and none of it moves`, far < 0.5, `${far.toFixed(2)} px`);
+  else {
+    check(`${what}: as one sheet, drawing back to ${TITLE_FADE.SMALL} and sinking a little`, Math.abs(scale(last) - TITLE_FADE.SMALL) < 0.002 && Math.abs(sunk(last) - TITLE_FADE.SINK * h) < 1 && loose < 1, `to ${scale(last).toFixed(3)}, ${sunk(last).toFixed(1)} px down; nothing ${loose.toFixed(2)} px out of its place on it`);
+    check(`${what}: none of it goes anywhere, into the hole least of all`, far < w * 0.025, `the farthest moves ${far.toFixed(0)} px of ${w}`);
+  }
+  return { gone, clicked };
 }
 const selectedLabel = async (page) => (await labels(page)).find((b) => b.selected)?.label ?? null;
 const backdropLive = (page) => page.waitForFunction(() => document.querySelector('.title-screen.backdrop-live') && window.__DEBUG__?.engine.getCurrentScene()?.kind === 'TitleScene', null, { timeout: 90000 }).then(() => true, () => false);
+
+const LEFT = () => !document.querySelector('.title-screen');
+const boards = async (page) => (await page.waitForFunction(() => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(), null, { timeout: 180000, polling: 250 }).then(() => true, () => false)) && (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene()?.kind)) === 'ShipInteriorScene';
+const speakerBack = (page) => page.waitForFunction(() => {
+  const b = document.querySelector('.sound-button');
+  return !b.getAttribute('style') && Number(getComputedStyle(b).opacity) === 1 && getComputedStyle(b).pointerEvents !== 'none';
+}, null, { timeout: 30000 }).then(() => true, () => false);
 
 // A save as the game writes it, made in a throwaway page, from a player who has the lights back on
 // (?beat=doorA holds the flags of that checkpoint).
@@ -227,29 +238,16 @@ if (runs('menu')) {
   await context.close();
 }
 
-// 2. New game: every piece of the title's UI stops taking input at once, and then goes into the black hole one
-// after another, the nearest first, each winding in on a curve, quicker all the way, drawn out along its way,
-// and out of focus and gone at the horizon; the last of them just before the ship begins to fight. Then the
-// game loads in the dark the hole leaves.
+// 2. New game: the UI fades, all of it together; then, and not before, the ship feels the hole that has opened over it. Then
+// the game loads in the dark the hole leaves.
 if (runs('newgame')) {
   const { page, context, errors } = await open({ clock: true });
   await backdropLive(page);
   await page.waitForTimeout(5000);
-  const { atOnce, frames, pieces, ship, programs } = await newGame(page);
-  const show = (f) => pieces.map((p) => `${p.name} ${f(p)}`).join(', ');
-  check('New game: the whole title stops taking clicks at once', atOnce.inert === true && atOnce.buttons === 'none' && atOnce.sound === 'none', JSON.stringify(atOnce));
-  check('everything on the title goes: the name, the lines, five buttons, three corners, the speaker', pieces.length === 12 && pieces.every((p) => p.goneBy < Infinity), show((p) => p.goneBy.toFixed(2)));
-  check('nothing moves or fades until the hole is open', pieces.every((p) => p.at >= TIMELINE.devour));
-  const gaps = pieces.slice(1).map((p, i) => (p.at - pieces[i].at) * 1000);
-  check('the nearest to the hole goes first, and each 60 to 90 ms after the one before', gaps.every((g) => g > SWALLOW.STAGGER[0] * 1000 - 17 && g < SWALLOW.STAGGER[1] * 1000 + 17) && SWALLOW.STAGGER[0] >= 0.06 && SWALLOW.STAGGER[1] <= 0.09, gaps.map((g) => Math.round(g)).join(' '));
-  check('each gains speed all the way: most of its way is in the last third of its time', pieces.every((p) => p.late > 0.6), show((p) => p.late.toFixed(2)));
-  check('none snaps or jitters: its pace changes little from one frame to the next', pieces.every((p) => p.jolt < 0.25), show((p) => p.jolt.toFixed(2)));
-  check('none goes in a straight line: it winds round the hole as it falls', pieces.every((p) => p.wound > 0.9), show((p) => p.wound.toFixed(2)));
-  check('each is drawn out 1.6 along its way and squeezed to 0.4 across it', pieces.every((p) => Math.abs(p.ratio - 4) < 0.05), show((p) => p.ratio.toFixed(2)));
-  check('each goes out of focus and out as it crosses the horizon', pieces.every((p) => p.blur > 2 && p.fades), show((p) => p.blur.toFixed(1)));
-  check('and none comes back: closer in every frame', pieces.every((p) => p.nears));
-  const last = Math.max(...pieces.map((p) => p.goneBy));
-  check('all of it is gone in 1.6 s, just before the ship begins to fight', last <= TIMELINE.devoured + 0.02 && last - TIMELINE.devour <= 1.62 && last < TIMELINE.fight, `${(last - TIMELINE.devour).toFixed(2)} s of ${frames.length} frames`);
+  const went = await pick(page, 'New game', { looks: [1.2, 2.2, 2.9, 4.3, 5.2, 7.2, 7.9, 8.2, 8.7] });
+  const { ship, programs } = went;
+  const { gone } = checkFade('New game', went);
+  check('New game: the UI has gone before the ship begins to react', gone.t < TIMELINE.fight && ship[0].t > gone.t, `gone at ${gone.t.toFixed(2)} s, the ship from ${ship[0].t.toFixed(2)} s`);
   // The ship: it fights, loses, and falls in, as a heavy thing would, and never by turning round and sliding back.
   const T = TIMELINE;
   const during = (a, b) => ship.filter((f) => f.t >= a && f.t < b);
@@ -280,30 +278,54 @@ if (runs('newgame')) {
   check('it ends on black, and the title is gone', dark && !(await page.$('.title-screen')));
   const intro = await page.waitForFunction(() => performance.getEntriesByName('intro:uncovered').length > 0, null, { timeout: 120000 }).then(() => true, () => false);
   check('New game plays the opening', intro && (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene()?.showing)) === 'cruise');
-  check('the sound button is back for it', await page.waitForFunction(() => {
-    const b = document.querySelector('.sound-button');
-    return !b.getAttribute('style') && Number(getComputedStyle(b).opacity) === 1;
-  }, null, { timeout: 30000 }).then(() => true, () => false));
+  check('the sound button is back for it', await speakerBack(page));
   check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
   await context.close();
 }
 
-// 3. A saved journey: Continue first, into the Wren.
+// 3. New game clicked before the black hole's lens is linked: its clock holds for that, and the fade does not.
+if (runs('early')) {
+  const { page, context, errors } = await open({ clock: true });
+  await backdropLive(page);
+  const went = await pick(page, 'New game', { lensLinks: false, over: () => window.__DEBUG__.engine.getCurrentScene().singularity.t > 0.5 });
+  const { gone } = checkFade('New game before the lens is ready', went);
+  check('New game before the lens is ready: the fade goes on while the hole waits', gone.t < 0.35, `the hole's clock stands at ${gone.t.toFixed(2)} s as the last of the UI goes`);
+  check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await context.close();
+}
+
+// 4. A saved journey: Continue first, into the Wren.
 if (runs('continue')) {
   const save = await makeSave();
-  const { page, context, errors } = await open({ save });
+  const { page, context, errors } = await open({ save, clock: true });
   const b = await labels(page);
   check('with a save, Continue is enabled, selected and focused', !b[0].disabled && b[0].selected && b[0].focused);
   await backdropLive(page);
   check('with a save the backdrop is still the ship over Kethra', await page.evaluate(() => ['title-ship', 'title-moon', 'title-hero-surface'].every((n) => window.__DEBUG__.engine.getCurrentScene().scene.getObjectByName(n))));
-  await page.keyboard.press('Enter');
-  const ship = await page.waitForFunction(() => window.__DEBUG__?.flow.state === 'ship' && !window.__DEBUG__.flow.isTransitioning(), null, { timeout: 180000, polling: 250 }).then(() => true, () => false);
-  check('Enter on Continue resumes aboard the Wren', ship && (await page.evaluate(() => window.__DEBUG__.engine.getCurrentScene()?.kind)) === 'ShipInteriorScene');
+  checkFade('Continue', await pick(page, 'Continue', { over: LEFT, key: 'Enter' }));
+  check('Enter on Continue resumes aboard the Wren', await boards(page));
+  check('Continue: the sound button is back for it', await speakerBack(page));
   check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
   await context.close();
 }
 
-// 4. The astronaut by Isilthe, kept as an alternative backdrop (?title=isilthe).
+// 5. A level picked from the list: the list goes with the title it is open over.
+if (runs('level')) {
+  const { page, context, errors } = await open({ levels: 2, clock: true });
+  await backdropLive(page);
+  await page.click('.title-btn:nth-child(3)');
+  await page.waitForSelector('.panel-overlay.visible .level-pick', { timeout: 5000 });
+  // It has come all the way up.
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.panel-overlay')).opacity) === 1 && document.querySelector('.panel-overlay .panel').getAnimations().length === 0, null, { timeout: 5000 });
+  checkFade('A level', await pick(page, 'Turret', { over: LEFT }));
+  check('A level: its panel is gone, and the next one will find the overlay as it was', await page.evaluate(() => !document.querySelector('.panel-overlay .panel') && !document.querySelector('.panel-overlay').getAttribute('style')));
+  check('A level starts aboard the Wren', await boards(page));
+  check('A level: the sound button is back for it', await speakerBack(page));
+  check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await context.close();
+}
+
+// 6. The astronaut by Isilthe, kept as an alternative backdrop (?title=isilthe).
 if (runs('isilthe')) {
   const { page, context, errors } = await open({ query: '?title=isilthe', clock: true });
   await backdropLive(page);
@@ -339,7 +361,7 @@ if (runs('isilthe')) {
   await context.close();
 }
 
-// 5. An unreadable save: Continue stays off and says why.
+// 7. An unreadable save: Continue stays off and says why.
 if (runs('unreadable')) {
   const { page, context } = await open({ save: '{not json' });
   const b = await labels(page);
@@ -347,7 +369,7 @@ if (runs('unreadable')) {
   await context.close();
 }
 
-// 6. Reduced motion.
+// 8. Reduced motion.
 if (runs('reduced')) {
   const { page, context, errors } = await open({ reducedMotion: true, clock: true });
   check('reduced motion: the backdrop still comes up', await backdropLive(page));
@@ -358,13 +380,12 @@ if (runs('reduced')) {
     return a.length() < 1e-6 && cam.position.length() < 1e-6;
   });
   check('reduced motion: the camera holds still', still);
-  const { pieces } = await newGame(page);
-  check('reduced motion: New game’s pieces fade and shrink a little way toward the hole, without winding or stretching', pieces.every((p) => p.moved > 0.03 && p.moved < 0.12 && p.wound < 0.05 && p.ratio < 1.01 && p.blur === 0 && p.fades && p.goneBy < TIMELINE.fight), pieces.map((p) => `${p.name} ${p.moved.toFixed(2)}`).join(', '));
+  checkFade('reduced motion', await pick(page, 'New game'), { still: true });
   check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
   await context.close();
 }
 
-// 7. The menu, held back until it comes in with the backdrop.
+// 9. The menu, held back until it comes in with the backdrop.
 if (runs('held')) {
   // Before the backdrop: only the dark sky, nothing on the menu visible or reachable.
   const context2 = await browser.newContext({ viewport: { width: 1366, height: 768 } });

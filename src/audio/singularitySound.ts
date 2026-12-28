@@ -11,8 +11,8 @@ import type { Cue } from '../galaxy/title/singularity/timeline';
  * Click: the music stops dead (TitleScreen) and a dull thunk is all that answers. A thin ringing and a
  * sub-bass fade up in the quiet; the corner readouts glitch out. The point inhales (a rising band of
  * noise), then the birth: a falling sub drop and a roar of saturated noise into a long, dark reverb.
- * Under the feeding, a rumble that opens up, a saw cluster climbing an octave and more, sparks of
- * accretion crackling across the stereo field, and a whoosh as each piece of the menu goes. Then the ship:
+ * Under the feeding, a rumble that opens up, a saw cluster climbing an octave and more, and sparks of
+ * accretion crackling across the stereo field. Then the ship:
  * its engines straining up in pitch until they cough and die, the hull groaning, closer together and higher
  * as it is pulled about, and over it the story's own signal, its phrase climbing two octaves to the moment the
  * ship is gone, which is one deep whoomp. A high blue-shifted shimmer in the fall; at the horizon every layer
@@ -22,13 +22,11 @@ import type { Cue } from '../galaxy/title/singularity/timeline';
 export interface SingularitySound {
   cue(c: Cue): void;
   frame(t: number): void;
-  /** A piece of the menu torn away: `pan` -1..1, `size` 0..1. */
-  whoosh(pan: number, size: number): void;
   /** Lets the tail ring out, then frees everything. Before the horizon (the stall watchdog) the beds cut first. */
   stop(): void;
 }
 
-const SILENT: SingularitySound = { cue() {}, frame() {}, whoosh() {}, stop() {} };
+const SILENT: SingularitySound = { cue() {}, frame() {}, stop() {} };
 
 function noiseBuffer(c: AudioContext, seconds: number, brown: boolean): AudioBuffer {
   const length = Math.floor(c.sampleRate * seconds);
@@ -406,13 +404,6 @@ export function startSingularitySound(): SingularitySound {
           n -= 1;
         }
       }
-    },
-
-    whoosh(pan, size) {
-      if (cut) return;
-      const at = c.currentTime;
-      const dur = 0.6 + 0.4 * size;
-      burst(at, dur, { from: 3400, to: 160, q: 1.5, vol: 0.045 + 0.06 * size, attack: dur * 0.25, pan: Math.max(-1, Math.min(1, pan)), wet: 0.4 });
     },
 
     stop() {

@@ -7,11 +7,12 @@ import { BINDINGS, BINDING_ORDER } from '../content/controls';
 import type { BindingId } from '../content/controls';
 import type { Engine } from '../core/Engine';
 import { PACE } from '../core/prepare';
-import { motion } from '../motion';
 import type { TitleScene } from '../galaxy/title/TitleScene';
 import type { KethraTitleScene } from '../galaxy/title/kethraTitle';
-import { createTitleDevour } from './titleDevour';
+import { createTitleFade } from './titleFade';
+import type { TitleFade } from './titleFade';
 import { prepareSingularitySound, startSingularitySound } from '../audio/singularitySound';
+import { HURRY } from '../galaxy/title/singularity/timeline';
 import { UIManager } from './UIManager';
 import type { Level } from '../core/LevelsReached';
 import { LEVELS_ALL } from '../ship/wake/beats';
@@ -35,9 +36,10 @@ import { LEVELS_ALL } from '../ship/wake/beats';
  * through the menu; Enter or Space picks. The credits, including the attribution the CC BY assets
  * require, are on the end card (ui/EndCard.ts).
  *
- * New game leaves another way when the ship-over-Kethra backdrop is up: the menu stops taking input at
- * once, a black hole opens in its sky, and everything on the page winds into it, a piece at a time; then the
- * ship, and then the picture (collapse; galaxy/title/singularity). The game loads in the dark it leaves
+ * Whatever starts play (Continue, New game, a level), the title leaves the same way first: nothing on it takes input
+ * from that moment, and all of its UI fades out together (go, titleFade.ts). Then the backdrop goes to black with it
+ * (leave); or, for New game with the ship over Kethra up, a black hole opens in its sky and takes the ship and the
+ * picture, once the UI has gone (collapse; galaxy/title/singularity), and the game loads in the dark that leaves
  * (UIManager.enterVoid).
  */
 
@@ -117,6 +119,8 @@ const PRELINK_AFTER_MS = 6000;
 
 /** The longest the page waits for the backdrop before showing the menu without it. */
 const REVEAL_CAP_MS = 9000;
+/** The longest anything waits for the title to have left. */
+const LEAVE_CAP_MS = 2500;
 let leaving = false;
 let stopMusic: ((fadeSeconds?: number) => void) | null = null;
 let buttons: HTMLButtonElement[] = [];
@@ -320,39 +324,66 @@ export const TitleScreen = {
     }
   },
 
-  /** Continue or New game: the backdrop and the menu leave together, then `then` runs. */
+  /**
+   * What every way out of the title begins with: nothing on it takes input any more, its music goes, and all of its UI
+   * starts to fade, together, the sound button with it and the panel the choice was made in. The fade gives both back.
+   */
+  go(el: HTMLElement, hush?: number): TitleFade {
+    leaving = true;
+    PanelManager.relockPointerOnClose = true;
+    window.clearTimeout(revealCap);
+    for (const [target, type, fn] of listeners.splice(0)) target.removeEventListener(type, fn);
+    stopMusic?.(hush);
+    stopMusic = null;
+    document.body.classList.add('title-leaving');
+    // Out of reach, the chosen button is no longer in focus: it goes on looking as if it were.
+    document.querySelector('.title-btn:focus-visible')?.classList.add('was-focused');
+    el.inert = true;
+    const panel = PanelManager.handOver();
+    const speaker = document.querySelector<HTMLElement>('.sound-button');
+    const fade = createTitleFade(el, speaker ? [speaker] : [], panel?.overlay ?? null);
+    return {
+      ...fade,
+      dispose() {
+        fade.dispose();
+        panel?.clear();
+      },
+    };
+  },
+
+  /** The title is gone, and what was its own with it. */
+  gone(el: HTMLElement, fade: TitleFade): void {
+    fade.dispose();
+    document.body.classList.remove('title-leaving', 'title-collapsing');
+    el.remove();
+    root = null;
+    scene = null;
+    chosen = null;
+    buttons = [];
+    selected = null;
+  },
+
+  /** Continue, a level, or New game without a black hole to take it: the UI fades and the backdrop goes to black with it, then `then` runs. */
   leave(then: () => void): void {
     if (leaving || !root) return;
-    leaving = true;
     const el = root;
-    PanelManager.relockPointerOnClose = true;
     AudioSystem.playLaunch();
-    stopMusic?.();
-    stopMusic = null;
-    window.clearTimeout(revealCap);
+    const fade = this.go(el);
     el.classList.add('leaving');
-    for (const [target, type, fn] of listeners.splice(0)) target.removeEventListener(type, fn);
-    const outro = new Promise<void>((resolve) => window.setTimeout(resolve, motion.reduced ? 300 : 560));
-    // The scene's own fade can't finish in a hidden tab (no frames); the timer caps the wait.
-    const backdrop = scene ? Promise.race([scene.leave(), new Promise<void>((resolve) => window.setTimeout(resolve, 1200))]) : Promise.resolve();
-    void Promise.all([outro, backdrop]).then(() => {
-      el.remove();
-      root = null;
-      scene = null;
-      chosen = null;
-      buttons = [];
-      selected = null;
+    // Neither can finish in a hidden tab (no frames): the timer caps the wait.
+    const both = Promise.all([fade.gone, scene?.leave()]);
+    void Promise.race([both, new Promise((resolve) => window.setTimeout(resolve, LEAVE_CAP_MS))]).then(() => {
+      this.gone(el, fade);
       then();
     });
   },
 
   /**
-   * New game: the black hole (galaxy/title/singularity). The backdrop's scene runs the event and reports
-   * every frame. The whole of the title's UI stops taking input at once and is drawn into the hole on the
-   * same clock, one piece after another (titleDevour.ts), the sound button with it, which comes back with the
-   * opening; the sound follows that clock too (singularitySound.ts). It ends on black: the screen is covered
-   * (UIManager.enterVoid) before anything is removed, then `then` starts the game in that dark. Without the
-   * ship-over-Kethra backdrop on screen (still coming, failed, or the Isilthe one) New game leaves the usual way.
+   * New game: the black hole (galaxy/title/singularity). The backdrop's scene runs the event and reports its clock
+   * every frame; the sound follows it (singularitySound.ts). The UI has faded before the ship feels anything. It ends
+   * on black: the screen is covered (UIManager.enterVoid) before anything is removed, then `then` starts the game in
+   * that dark, and the sound button comes back with the opening. Without the ship-over-Kethra backdrop on screen
+   * (still coming, failed, or the Isilthe one) New game leaves the usual way.
    */
   collapse(then: () => void): void {
     if (leaving || !root) return;
@@ -361,33 +392,26 @@ export const TitleScreen = {
       this.leave(then);
       return;
     }
-    leaving = true;
     const el = root;
-    PanelManager.relockPointerOnClose = true;
-    window.clearTimeout(revealCap);
-    for (const [target, type, fn] of listeners.splice(0)) target.removeEventListener(type, fn);
     // The music stops dead: the quiet is the first sign.
-    stopMusic?.(0.12);
-    stopMusic = null;
+    const fade = this.go(el, 0.12);
     const sound = startSingularitySound();
     el.classList.add('collapsing');
-    el.inert = true;
     document.body.classList.add('title-collapsing');
-    const speaker = document.querySelector<HTMLElement>('.sound-button');
-    const devour = createTitleDevour(el, motion.reduced, speaker ? [speaker] : []);
-    devour.onGo = (pan, size) => sound.whoosh(pan, size);
-    // A key or a click hurries it along.
-    const hurry = () => live.hurry();
+    // A key or a click hurries it along, and what is left of the fade with it.
+    const hurry = () => {
+      if (live.hurry()) fade.hurry(HURRY);
+    };
     window.addEventListener('keydown', hurry);
     window.addEventListener('pointerdown', hurry);
     let lastFrame = performance.now();
     const event = live.collapse({
-      onFrame: (f) => {
+      onFrame: (t) => {
         lastFrame = performance.now();
-        devour.frame(f);
-        sound.frame(f.t);
+        sound.frame(t);
       },
       onCue: (c) => sound.cue(c),
+      clear: fade.gone,
     });
     // A hidden tab draws no frames, so the event waits with it; this only catches frames stopping in a
     // visible one (a lost GPU), so the game still starts. A tab coming back starts the count again: an
@@ -409,16 +433,9 @@ export const TitleScreen = {
       document.removeEventListener('visibilitychange', woke);
       window.removeEventListener('keydown', hurry);
       window.removeEventListener('pointerdown', hurry);
-      document.body.classList.remove('title-collapsing');
       UIManager.enterVoid();
-      devour.dispose();
       sound.stop();
-      el.remove();
-      root = null;
-      scene = null;
-      chosen = null;
-      buttons = [];
-      selected = null;
+      this.gone(el, fade);
       then();
     });
   },
@@ -491,7 +508,6 @@ export const TitleScreen = {
       b.addEventListener('click', () => {
         if (b.disabled || leaving || picked) return;
         picked = true;
-        PanelManager.close();
         this.leave(() => onPick(level));
       });
       list.appendChild(b);

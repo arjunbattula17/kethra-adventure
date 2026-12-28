@@ -20,7 +20,8 @@ import type { MeteorOptions, SkyFx } from './skyFx';
 import { buildTitleShip, SHIP_NOSE_X, SHIP_STERN_X } from './titleShip';
 import type { TitleShip } from './titleShip';
 import { Singularity } from './singularity/singularity';
-import type { Cue, SingularityFrame } from './singularity/singularity';
+import type { Cue } from './singularity/singularity';
+import { TITLE_FADE } from '../../content/tuning';
 
 /**
  * The title screen's backdrop, for every player (TitleScreen.ts; ?title=isilthe shows the astronaut by
@@ -237,8 +238,6 @@ export function preloadKethraTitle(): void {
   for (const [file, srgb] of MAPS) planetTexture(file, srgb);
   rockTextures();
 }
-
-const LEAVE_SECONDS = 0.6;
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -539,7 +538,7 @@ export class KethraTitleScene implements GameScene {
     flightFlown = true;
   }
 
-  /** The way out: the camera eases forward toward the limb and the picture goes to black. */
+  /** The way out: the camera eases forward toward the limb and the picture goes to black, as long as the UI takes to fade. */
   leave(): Promise<void> {
     return new Promise((resolve) => {
       if (this.disposed) {
@@ -557,15 +556,15 @@ export class KethraTitleScene implements GameScene {
 
   /**
    * New game: a black hole opens in the sky and eats the picture (singularity/singularity.ts); the page
-   * moves the menu with it through `page`. Resolves on black.
+   * follows it through `page`, whose `clear` settles when its UI has gone. Resolves on black.
    */
-  collapse(page: { onFrame(f: SingularityFrame): void; onCue(c: Cue): void }): Promise<void> {
+  collapse(page: { onFrame(t: number): void; onCue(c: Cue): void; clear: Promise<void> }): Promise<void> {
     const engine = getActiveEngine();
     if (!this.singularity || this.disposed || !engine) return Promise.resolve();
     this.fx.setMeteors(false);
     // Clicked before the ship has set off: it comes in at once, so that there is a ship to lose.
     this.flightClock = Math.max(this.flightClock, -this.elapsed);
-    return this.singularity.start({ setScreenEffect: (p) => engine.setScreenEffect(p), setGrade: (g) => engine.setGrade(g), onFrame: page.onFrame, onCue: page.onCue }, engine.renderer, motion.reduced);
+    return this.singularity.start({ setScreenEffect: (p) => engine.setScreenEffect(p), setGrade: (g) => engine.setGrade(g), onFrame: page.onFrame, onCue: page.onCue, clear: page.clear }, engine.renderer, motion.reduced);
   }
 
   /** Readies New game's black hole ahead of the click (Singularity.prelink). */
@@ -574,9 +573,9 @@ export class KethraTitleScene implements GameScene {
     if (engine && !this.disposed) this.singularity?.prelink(engine.renderer);
   }
 
-  /** A key or click during the black hole: the rest of it plays faster. */
-  hurry(): void {
-    this.singularity?.hurry();
+  /** A key or click during the black hole: the rest of it plays faster. Whether it does. */
+  hurry(): boolean {
+    return this.singularity?.hurry() ?? false;
   }
 
   // ------------------------------------------------------------------ per frame
@@ -600,7 +599,7 @@ export class KethraTitleScene implements GameScene {
     let push = 0;
     if (this.leaveT >= 0) {
       this.leaveT += dt;
-      const k = clamp01(this.leaveT / (motion.reduced ? 0.35 : LEAVE_SECONDS));
+      const k = clamp01(this.leaveT / TITLE_FADE.SECONDS);
       this.fx.setVeil(smooth(k));
       push = motion.reduced ? 0 : k * k * 2.4;
       if (k >= 1 && this.onLeft) {

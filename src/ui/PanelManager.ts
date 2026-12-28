@@ -157,19 +157,43 @@ class PanelManagerImpl {
   close(id?: string): void {
     if (!this.isOpen) return;
     if (id !== undefined && this.activeId !== id) return;
-    const callback = this.openCallback;
     this.overlay.classList.remove('visible');
-    this.isOpen = false;
-    this.activeId = null;
-    this.escapeInterceptor = null;
-    this.openCallback = null;
-    if (this.content.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     const leaving = this.content.firstElementChild;
     if (leaving) motion.ui.animate(leaving, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(4px)' }], { dur: 'medium', exit: true, fill: 'forwards' });
     this.clearTimer = motion.ui.after(DUR.medium * EXIT_FACTOR, () => {
       if (!this.isOpen) this.content.innerHTML = '';
       this.clearTimer = null;
     });
+    this.shut();
+  }
+
+  /**
+   * Closes the open panel as close() does, but leaves its picture up and out of reach, for somebody who takes it away
+   * along with more than the panel (the title, leaving). `clear` puts the overlay back as it was, empty.
+   */
+  handOver(): { overlay: HTMLElement; clear(): void } | null {
+    if (!this.isOpen) return null;
+    const { overlay } = this;
+    overlay.classList.remove('visible');
+    Object.assign(overlay.style, { transition: 'none', opacity: '1' });
+    this.shut();
+    return {
+      overlay,
+      clear: () => {
+        overlay.removeAttribute('style');
+        if (!this.isOpen) this.content.innerHTML = '';
+      },
+    };
+  }
+
+  /** Everything about closing but the picture. */
+  private shut(): void {
+    const callback = this.openCallback;
+    this.isOpen = false;
+    this.activeId = null;
+    this.escapeInterceptor = null;
+    this.openCallback = null;
+    if (this.content.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
     this.onOpenChange(false);
     callback?.();
     // The callback may have opened the next panel; only hand the mouse back if nothing did.
