@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { patient } from './lib/browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, d) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? d;
@@ -15,7 +16,7 @@ const LAUNCH = { channel: process.env.PW_CHANNEL || undefined, args: ['--autopla
 const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP) : await chromium.launch(LAUNCH);
 async function open(query, { ready = null, scale = 1, before = null, noTier = false, reducedMotion = 'no-preference', width = 640, height = 360, on = browser } = {}) {
   const context = await on.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion });
-  const page = await context.newPage();
+  const page = patient(await context.newPage());
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   await page.addInitScript(() => {
@@ -736,23 +737,32 @@ const TESTS = {
   },
 
   async over() {
-    const page = await open('newGame=1&coach=off', {
+    const page = await open('beat=coffee&coach=off', {
       before: (p) => p.addInitScript(() => {
-        window.__cut = 0;
+        window.__cut = window.__begun = 0;
         const { disconnect } = AudioNode.prototype;
         AudioNode.prototype.disconnect = function (...to) { if (this.context.state === 'suspended') window.__cut++; return disconnect.apply(this, to); };
+        const { start } = AudioScheduledSourceNode.prototype;
+        AudioScheduledSourceNode.prototype.start = function (...at) { if (this.context.state === 'running') window.__begun++; return start.apply(this, at); };
       }),
-      ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning(),
     });
     await page.mouse.click(300, 100);
-    // With the push through the glass under way, whose sounds last longest.
-    const white = await wait(page, () => window.__DEBUG__.engine.getCurrentScene().clock > 27.6, undefined, 60000);
+    // Out of the fold, with the hole shutting behind her: nothing in the story's outside has sounds that last longer.
+    await page.evaluate(async () => {
+      const { flow } = window.__DEBUG__;
+      const { prep } = await flow.prepareOutside();
+      await prep?.done;
+      window.__begun = 0;
+      void flow.director.away('adrift', () => {});
+    });
+    const out = await wait(page, () => window.__DEBUG__.engine.getCurrentScene().showing === 'adrift' && window.__DEBUG__.engine.getCurrentScene().clock > 3.6, undefined, 60000);
+    const begun = await page.evaluate(() => window.__begun);
     await page.keyboard.press('KeyO');
     const held = await wait(page, () => window.__DEBUG__.audio.effectsOutput().ctx.state === 'suspended');
     await page.evaluate(() => (window.__cut = 0));
     await page.waitForTimeout(9000);
     const cut = await page.evaluate(() => window.__cut);
-    check('Settings left open over the opening: the sounds waiting under it are all still there after it', white && held && cut === 0, `${cut} taken away`);
+    check('Settings left open over a scene outside: the sounds waiting under it are all still there after it', out && held && begun > 4 && cut === 0, `${begun} begun, ${cut} taken away`);
     await page.done();
   },
 
@@ -776,7 +786,7 @@ const TESTS = {
 
   async unheard() {
     const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
-    const page = await context.newPage();
+    const page = patient(await context.newPage());
     const there = page.waitForEvent('console', { predicate: (m) => m.text().startsWith('there '), timeout: 90000 });
     await page.addInitScript(() => {
       const p = WebGL2RenderingContext.prototype;
@@ -786,7 +796,7 @@ const TESTS = {
       AudioScheduledSourceNode.prototype.stop = function (at) { if (this.context.state !== 'running') waiting++; return stop.call(this, at); };
       const timer = setInterval(() => {
         const D = window.__DEBUG__;
-        if (D?.flow.state !== 'opening' || !(D.engine.getCurrentScene()?.clock > 28)) return;
+        if (D?.flow.state !== 'opening' || !(D.engine.getCurrentScene()?.clock > 15)) return;
         clearInterval(timer);
         console.log(`there ${waiting}`);
       }, 50);
@@ -799,7 +809,7 @@ const TESTS = {
 
   async title() {
     const context = await browser.newContext({ viewport: { width: 1024, height: 576 } });
-    const page = await context.newPage();
+    const page = patient(await context.newPage());
     await logNotes(page);
     const menu = page.waitForEvent('console', { predicate: (m) => m.text().startsWith('menu '), timeout: 60000 });
     await page.addInitScript(() => {

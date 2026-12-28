@@ -261,13 +261,22 @@ const PARTS = {
     const { page, errors } = await board(browser.context, { beat: 'loop' });
     for (const [kind, level] of [['start', 4], ['complete', 7]]) {
       await until(page, () => document.querySelector('.level-card.visible') === null, 20);
-      await sizes(page, `LEVEL ${level}, its ${kind === 'start' ? 'name' : 'end'}`, async () => {
-        // It goes by itself in a couple of seconds: shown afresh at each size.
-        await until(page, () => document.querySelector('.level-card.visible') === null, 10);
-        await page.evaluate(({ kind, level }) => window.__DEBUG__.bus.emit('level:card', { kind, level }), { kind, level });
-        await until(page, () => document.querySelector('.level-card.visible') !== null, 10);
-        await page.waitForTimeout(350);
-      }, ['level card']);
+      await page.evaluate(({ kind, level }) => window.__DEBUG__.bus.emit('level:card', { kind, level }), { kind, level });
+      await until(page, () => document.querySelector('.level-card.visible') !== null, 10);
+      // It goes by itself in a couple of seconds, which a slow machine can take over one size: a copy of it, that stays, is measured.
+      await page.evaluate(() => {
+        const card = document.querySelector('.level-card.visible');
+        const held = card.cloneNode(true);
+        held.classList.add('held');
+        held.style.transition = 'none';
+        card.after(held);
+        card.style.display = 'none';
+      });
+      await sizes(page, `LEVEL ${level}, its ${kind === 'start' ? 'name' : 'end'}`, async () => {}, ['level card']);
+      await page.evaluate(() => {
+        document.querySelector('.level-card.held').remove();
+        document.querySelector('.level-card').style.display = '';
+      });
     }
     for (const act of ['act.2', 'act.3']) {
       const [number, name] = t(act).split(' · ');

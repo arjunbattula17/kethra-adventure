@@ -4,6 +4,49 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-28 · The opening and the prologue, polished (DECISIONS D-66)
+
+Counted and not timed: this was made on a machine with no graphics card. **Frame rates on a real one are still to be measured** (`tools/perf-scenes.mjs`, `perf-wake.mjs`).
+
+**Aboard**, `tools/budget-scan.mjs`: 950 places, 24 headings, the most from any of them. Nobody had scanned the last quiet night before (`--beat=coffee`), nor the last scene (`--beat=home`).
+
+| | Performance: calls, triangles (150, 150,000) | Quality (350, 300,000) |
+|---|---|---|
+| That night, the build before | 147, 177,153: over from 9 places of the Commons | |
+| That night, with all that the prologue has now | 154, 179,679: over from 22 | |
+| **That night, now** | **@lowcoffee** | **@highcoffee** |
+| Nobody about, the build before | 147, 146,310 | 365, 273,490: over from 6 (as in the entry of 2026-12-24) |
+| **Nobody about, now** | **@lowhelm** | **@highhelm** |
+| **The last scene, now** | **@lowhome** | **@highhome** |
+
+What went, and none of it can be seen:
+
+| Change | What it is worth |
+|---|---|
+| Somebody across the room has a lighter body, 14,200 triangles down to 5,500 (`crew/body.ts`, `coarsely`): from 2.4 m on Performance, 6 on Quality | 26,000 triangles with three of them in view |
+| Every tier leaves out a single thing no part of which can be seen (`lowMerge.ts`, `apart`), and not only Performance | on Quality 100 to 110 calls of 365 from the fullest places; 0.07 ms a frame to work out |
+| A flat sign or screen is left out from behind, and so is anything under two pixels | 4 calls on Performance from behind the counter |
+| The shadows under people are one mesh | 1 to 3 calls |
+| The Watch Room's status lights are drawn from within 24 m of the middle of it | 4,552 triangles and a call from the whole aft half of the ship |
+
+`tools/test-low-merge.mjs quality` holds the second and third to the same picture, with and without: the same, but for hairlines of up to 8 pixels in a view of 590,000. It caught a mistake on
+the way: a room's small parts are one mesh on Quality and were judged piece by piece for distance, which put a corner of the engine rooms out as seen from the Drive Core.
+
+**The scenes**, `tools/perf-cutscenes.mjs`, the most in any frame of thirteen. Those outside the ship have 80 calls and 150,000 triangles on Performance, 160 and 300,000 on Quality:
+
+| Scene | Performance: calls, triangles | Quality: calls, triangles |
+|---|---|---|
+| New game's black hole | 29, 106k | 38, 156k |
+| The opening | 22, 92k | 31, 92k |
+| The strike and the doors | 137, 142k | 226, 250k |
+| Passing out, the lever, the white | 42, 22k | 80, 69k |
+| Adrift | 49, 54k | 64, 97k |
+
+Nothing is compiled once the hole has opened, nor between the mug and the look at the lever (`test-title`, `test-prologue`). Painting Relink's board takes 0.81 ms, and took 0.67.
+
+**Still over.** In levels 4 to 6 the lost ships hang outside the windows, 30,000 triangles of them: `--beat=dock` is over from 14 places of the Watch Room and the Commons on Performance, by up to 27,000
+triangles and 4 calls. It was 17 places before this. Not part of the prologue, and left as it is.
+
 ## 2026-12-27 · ORION's walking frame in the place of the drone (DECISIONS D-65)
 
 Counted aboard with the frame in view and then hidden: one draw call and 800 triangles, on Performance and on Quality (the drone took two calls). It casts no shadow. On top of the

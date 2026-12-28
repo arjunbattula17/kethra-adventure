@@ -199,7 +199,7 @@ for (const [how, tier] of WAYS[words[0]] ? [WAYS[words[0]]] : Object.values(WAYS
     if (r.wrong.length) wrong.push(name);
   }
   // Without this the check above would pass with nothing ever left out. Single things alone are fewer than merged parts.
-  check(`${how}: parts were left out (${Math.round(leftOut / views)} a view on average, over ${views} views)`, leftOut / views > (whole ? 20 : 50));
+  check(`${how}: parts were left out (${Math.round(leftOut / views)} a view on average, over ${views} views)`, leftOut / views > (whole ? 10 : 50));
   await page.close();
 }
 

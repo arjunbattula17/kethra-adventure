@@ -22,6 +22,8 @@ Details: DECISIONS D-66. On the branch `feat/prologue-polish`; not on `master` y
   `E`, `Enter`, `Space`, `1` to `3`, and `Esc` to leave. Each of the crew has a talk of their own over the coffee.
 - **The lost freighter is the *Meridian*.** The old name did not read as a ship. The other two lost ships are the *Halcyon* and the *Vesper*.
 - **The power board** has a new look: eight-sided metal ports with a lamp in them, thick rubber cables with clamps, a brushed-metal panel. The rules, the board and the hints are the same.
+- **Lighter to draw:** on Quality the ship takes a third fewer draw calls than before, with the same picture, and the Commons on that night is inside the budget on both settings.
+  Nobody had measured that night before, and it was over.
 - **What did not change:** everything after the prologue but how talking looks and the ship's name; saves; the music.
 - **How to change it:** the lines are in `src/content/strings.ts` (make one longer and the doors take longer by themselves), the numbers in `src/content/tuning.ts`: `SWALLOW`,
   `SHIP_PULL`, `OPENING`, `PROLOGUE`, `LOCKDOWN`, `PASSING_OUT`, `ORION`, `SPEECH`.

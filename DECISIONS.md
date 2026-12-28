@@ -2992,7 +2992,8 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - It has no head to lead into a turn with: it leans into one before it makes it, four degrees at the most, and sways less than one as it steps.
 - With long steps it turns less quickly, so it looks farther ahead for walls and slows sooner for a sharp doorway. Somebody who sprints through one can pass it there, and it catches up.
 - Out of the player's sight it may still be put down farther on, but no farther ahead than it would wait: 8 m, not 18.
-- Two habits came to light and are gone: it walked back a step whenever the player paused, and could pace to and fro in front of one who stood still by a doorway.
+- Three habits came to light and are gone: it walked back a step whenever the player paused, it could pace to and fro in front of one who stood still by a doorway, and a small room it
+  had followed the player into stayed open for as long as it stood by the door.
 
 **Talking to people.**
 - Esc leaves every talk but four that the story waits on: TICK at the airlock, Quill as she wakes, Brask, and Teo when they come in. After the first answer, "I'll leave you to it." is one of
@@ -3023,3 +3024,12 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - A cable that is not joined yet is duller, has no light round it, and ends in a plug.
 - The word under a port is on a tag across the foot of its housing. The lamp's light falls on the housing and not on the lamp itself, which would wash its colour out.
 - The frame takes its room from the cells: 103 pixels each at 1080p, from 111, and 49 in the smallest window it is tested at.
+
+**Inside the budgets.** The first scan of that night anybody has made found the Commons over from 22 places on Performance, by up to four draw calls and 29,700 triangles; nine of them, by up
+to 27,200, were over before any of this. Quality was over by up to 15 calls from six places, as D-58 had left it. Everything is inside now, and none of what went can be seen:
+- Somebody across the room is drawn with a lighter body, of two fifths of the triangles: from 2.4 m off on Performance and from 6 on Quality. The lines of the face are kept, or the brows
+  sink into it.
+- The shadows under the people are one mesh.
+- A single thing no part of which can be seen through a doorway is left out on every tier; it was only on Performance. So is a flat sign seen from behind, and anything under two pixels.
+  On Quality the ship takes 260 draw calls at the most, and took 365.
+- The Watch Room's status lights, a centimetre or two each, are not drawn from more than 24 m off.
