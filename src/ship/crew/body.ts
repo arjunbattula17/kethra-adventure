@@ -65,6 +65,38 @@ for (const name of HEADED) SKELETON[name].at[1] -= SET_DOWN;
 
 const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
 
+/** The share of a shape's cuts it is made with: all of them, or half, for somebody seen from across a room. */
+let share = 1;
+const HALF = 0.5;
+/** Runs `make` with every shape cut half as finely: the same body in two fifths of the triangles. */
+export function coarsely<T>(make: () => T): T {
+  share = HALF;
+  try {
+    return make();
+  } finally {
+    share = 1;
+  }
+}
+const cuts = (n: number, least: number): number => (share === 1 ? n : Math.min(n, Math.max(least, Math.round(n * share))));
+/** Which of a primitive's numbers are cuts, and the fewest it keeps its shape with. */
+const CUTS: Record<string, Record<string, number>> = {
+  SphereGeometry: { widthSegments: 6, heightSegments: 2 },
+  CylinderGeometry: { radialSegments: 7 },
+  TorusGeometry: { radialSegments: 4, tubularSegments: 9 },
+  CapsuleGeometry: { capSegments: 1, radialSegments: 5 },
+  CircleGeometry: { segments: 8 },
+};
+/** A primitive as it came from three, with fewer cuts; one that has been worked on since is left as it is. */
+function thinned(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const least = CUTS[geo.type];
+  const { parameters } = geo as THREE.BufferGeometry & { parameters?: Record<string, number> };
+  if (share === 1 || !least || !parameters) return geo;
+  const Shape = geo.constructor as new (...args: number[]) => THREE.BufferGeometry;
+  const [is, was] = [geo, new Shape(...Object.values(parameters))].map((g) => g.getAttribute('position').array);
+  if (is.length !== was.length || is.some((v, i) => v !== was[i])) return geo;
+  return new Shape(...Object.entries(parameters).map(([name, v]) => (name in least ? cuts(v, least[name]) : v)));
+}
+
 /** Collects a person's parts, each with what moves it. */
 export class Flesh {
   private readonly parts: THREE.BufferGeometry[] = [];
@@ -95,7 +127,8 @@ export class Flesh {
 
   /** A shape that goes with one bone, at a place and turn in the body's own space. */
   rigid(geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial, bone: BoneName, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s: number | [number, number, number] = 1): this {
-    const g = geo.index ? copyBuffers(geo) : indexed(geo);
+    const shape = thinned(geo);
+    const g = shape.index ? copyBuffers(shape) : indexed(shape);
     const scale = typeof s === 'number' ? V(s, s, s) : V(...s);
     g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), scale));
     this.push(g, mat, () => [[bone, 1]]);
@@ -109,7 +142,8 @@ export class Flesh {
   }
 
   /** A closed skin through rings, bottom to top or top to bottom, bending with whatever each ring goes with. */
-  loft(rings: Ring[], sides: number, mat: THREE.MeshStandardMaterial, caps: { start?: boolean; end?: boolean } = {}): this {
+  loft(rings: Ring[], round: number, mat: THREE.MeshStandardMaterial, caps: { start?: boolean; end?: boolean } = {}): this {
+    const sides = cuts(round, 7);
     const p: number[] = [];
     const index: number[] = [];
     const weights: Weights[] = [];
@@ -160,11 +194,21 @@ export class Flesh {
     return this.loft(other, sides, mat, caps);
   }
 
-  /** A surface of the caller's own points, `across` by `down`, going with one bone. */
-  sheet(across: number, down: number, at: (u: number, v: number) => [number, number, number], mat: THREE.MeshStandardMaterial, bone: BoneName, both = false): this {
+  /**
+   * A surface of the caller's own points, `wide` by `long`, going with one bone. `keeps`: which of its lines a body
+   * seen from across a room keeps, across and down, where they are not to be evenly thinned.
+   */
+  sheet(wide: number, long: number, at: (u: number, v: number) => [number, number, number], mat: THREE.MeshStandardMaterial, bone: BoneName, both = false, keeps?: readonly [readonly number[], readonly number[]]): this {
+    const lines = (n: number, kept: readonly number[] | undefined): number[] => {
+      if (share < 1 && kept) return kept.map((i) => i / n);
+      const c = cuts(n, 4);
+      return Array.from({ length: c + 1 }, (_, i) => i / c);
+    };
+    const [us, vs] = [lines(wide, keeps?.[0]), lines(long, keeps?.[1])];
+    const [across, down] = [us.length - 1, vs.length - 1];
     const p: number[] = [];
     const index: number[] = [];
-    for (let k = 0; k <= down; k++) for (let i = 0; i <= across; i++) p.push(...at(i / across, k / down));
+    for (const v of vs) for (const u of us) p.push(...at(u, v));
     for (let k = 0; k < down; k++) {
       for (let i = 0; i < across; i++) {
         const a = k * (across + 1) + i;
@@ -272,9 +316,12 @@ export function headPoint(s: HeadShape, a: number, v: number, out = 0): [number,
   return [HEAD.x + x, HEAD.y + y, HEAD.z + z];
 }
 
+/** The lines of the head that somebody seen from across a room keeps: all of those over the face, which everything on it lies close to, and few round the back. */
+const FACE = [[0, 4, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 26, 30, 34], [0, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 22]] as const;
+
 /** The bare head and its features, in skin: ears, nose, eyes, lids, brows and mouth. */
 export function buildHead(f: Flesh, s: HeadShape, m: { skin: THREE.MeshStandardMaterial; lips: THREE.MeshStandardMaterial; brow: THREE.MeshStandardMaterial; white: THREE.MeshStandardMaterial; iris: THREE.MeshStandardMaterial; dark: THREE.MeshStandardMaterial }, brow = 1): void {
-  f.sheet(34, 22, (u, v) => headPoint(s, (u - 0.5) * Math.PI * 2 * -1, v), m.skin, 'head');
+  f.sheet(34, 22, (u, v) => headPoint(s, (u - 0.5) * Math.PI * 2 * -1, v), m.skin, 'head', false, FACE);
   const EY = HEAD.y;
   const face = (x: number, dy: number): number => {
     // The face's own depth at a point across it, found by walking its surface.
@@ -325,7 +372,7 @@ export function buildHead(f: Flesh, s: HeadShape, m: { skin: THREE.MeshStandardM
       const thick = 0.0036 * brow * (1 - 0.55 * u);
       const z = face(x, y) + 0.0028;
       return [side * x, EY + y + (0.5 - v) * 2 * thick, z - Math.abs(v - 0.5) * 0.001];
-    }, m.brow, bone, true);
+    }, m.brow, bone, true, [[0, 2, 4, 6, 8], [0, 1, 2]]);
   }
   // The mouth: lips, and the dark between them that opens to speak.
   const mz = face(0, -0.063);
@@ -339,11 +386,13 @@ export function buildHead(f: Flesh, s: HeadShape, m: { skin: THREE.MeshStandardM
  * nothing, so that its edge tapers.
  */
 export function shell(f: Flesh, s: HeadShape, mat: THREE.MeshStandardMaterial, thick: (a: number, v: number) => number, from = 0, to = 1, fine = 44): void {
+  // Thinned, its edge runs down twice as long a slope: it goes in steeper, to come out of the skin where it did.
+  const tucked = share < 1 ? -0.018 : -0.004;
   f.sheet(fine, Math.round(fine * 0.7), (u, v) => {
     const a = (u - 0.5) * Math.PI * 2 * -1;
     const w = from + (to - from) * v;
     const t = thick(a, w);
-    return headPoint(s, a, w, t > 0 ? t : -0.004);
+    return headPoint(s, a, w, t > 0 ? t : tucked);
   }, mat, 'head');
 }
 

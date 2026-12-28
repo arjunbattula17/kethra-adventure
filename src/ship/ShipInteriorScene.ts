@@ -47,7 +47,7 @@ import { gameState } from '../core/GameState';
 import { ShipPower, powerStageFor } from './interior/power';
 import { buildThrottle } from './interior/throttle';
 import { timed, timedAsync } from '../core/perfMarks';
-import { ENGINE, ROOM_LENS } from '../content/tuning';
+import { ENGINE, FAR_OFF, ROOM_LENS } from '../content/tuning';
 import { motion } from '../motion';
 import { inSteps } from '../core/prepare';
 import type { Pacer, Steps } from '../core/prepare';
@@ -148,7 +148,7 @@ export class ShipInteriorScene implements GameScene {
   readonly sight = new ZoneSight();
   private pool!: LightPool;
   /** Everything of the Watch Room that is drawn, as one group: left undrawn when it is out of sight. */
-  private readonly cabin = new THREE.Group();
+  readonly cabin = new THREE.Group();
   /**
    * The stars beyond the ship's glass; drawn only while a room with a window is. It moves with the
    * camera, so what the director hangs in it keeps its place among them.
@@ -341,7 +341,7 @@ export class ShipInteriorScene implements GameScene {
     if (getActiveEngine()?.getQualityTier() === 'low') {
       await timedAsync('ship:downscaleCanvases', () => inSteps(downscaleCanvasTextures(this.scene, 1024), pause));
       await timedAsync('ship:lowDetail', () => inSteps(this.lowDetail(), pause));
-    }
+    } else this.apart = await timedAsync('ship:apart', () => inSteps(LowMerge.apart(this.owners(), this.noMerge, new Set(this.floorMeshes)), pause));
     await pause();
 
     this.applyLightBudget(getActiveEngine()?.getQualityTier() === 'low' ? POINT_LIGHT_BUDGET_LOW : POINT_LIGHT_BUDGET);
@@ -381,7 +381,7 @@ export class ShipInteriorScene implements GameScene {
       return;
     }
     this.cabin.visible = true;
-    this.lowMerge?.update(null, _eye, 0, _view);
+    (this.lowMerge ?? this.apart)?.update(null, _eye, 0, _view);
   }
 
   private readonly seenFrom = new THREE.Matrix4();
@@ -390,6 +390,10 @@ export class ShipInteriorScene implements GameScene {
 
   /** The Performance tier's merged meshes, once the room has been brought down to that tier. */
   private lowMerge: LowMerge | null = null;
+  /** On the other tiers: what of the ship's single things can be seen. */
+  private apart: LowMerge | null = null;
+  /** The people aboard, who are drawn more simply from across a room (crew/cast.ts). */
+  people: { seenFrom(eye: THREE.Vector3, lens: number, low: boolean): void } | null = null;
 
   /**
    * Draws only what can be seen (interior/zoneSight.ts). The ship's zones meet at their doorways and
@@ -411,11 +415,14 @@ export class ShipInteriorScene implements GameScene {
     const yaw = Math.atan2(-_look.x, -_look.z);
     const seen = this.sight.update(p.x, p.y, p.z, yaw, half, (id) => (doors[id as keyof typeof doors]?.door ?? { openness: autos.openness(id) }).openness > 0);
     const all = this.showAll;
-    if (this.lowMerge) {
+    const things = this.lowMerge ?? this.apart;
+    if (things) {
       // The camera's view as it is now; the renderer works its own out only when it draws.
       _view.setFromProjectionMatrix(_viewMatrix.copy(this.camera.matrixWorld).invert().premultiply(this.camera.projectionMatrix));
-      this.lowMerge.update(all ? null : this.sight, p, yaw, _view);
+      things.update(all ? null : this.sight, p, yaw, _view);
     }
+    this.people?.seenFrom(p, this.camera.fov, this.lowered);
+    if (this.statusSheet) this.statusSheet.visible = all || Math.hypot(p.x, p.z) < FAR_OFF.STATUS_LIGHTS;
     this.cabin.visible = all || seen.has('watch');
     for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
       const { group, detail, lod, zone } = this.ship.zones[id];
@@ -496,6 +503,22 @@ export class ShipInteriorScene implements GameScene {
     }
     this.undo = undefined;
     this.lowMerge = null;
+    this.apart = yield* LowMerge.apart(this.owners(), this.noMerge, new Set(this.floorMeshes));
+  }
+
+  /** The groups of the ship that are drawn or not as one. */
+  private owners(): MergeOwner[] {
+    const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin }];
+    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
+      const { group, detail, lod } = this.ship.zones[id];
+      owners.push({ zones: [id], root: group });
+      if (detail) owners.push({ zones: [id], root: detail, within: lod!.within });
+    }
+    for (const id of LOCKED_IDS) {
+      const { low, high } = this.ship.doors[id].portal;
+      owners.push({ zones: [low!, high!], root: this.ship.doorGroups[id] });
+    }
+    return owners;
   }
 
   /**
@@ -505,6 +528,8 @@ export class ShipInteriorScene implements GameScene {
    */
   private *lowDetail(): Steps<void> {
     if (this.lowMerge) return;
+    this.apart?.letGo();
+    this.apart = null;
     const meshes: THREE.Mesh[] = [];
     this.cabin.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -522,17 +547,7 @@ export class ShipInteriorScene implements GameScene {
         mesh.geometry = geometry;
       });
     }
-    const owners: MergeOwner[] = [{ zones: ['watch'], root: this.cabin }];
-    for (const id of Object.keys(this.ship.zones) as BuiltZone[]) {
-      const { group, detail, lod } = this.ship.zones[id];
-      owners.push({ zones: [id], root: group });
-      if (detail) owners.push({ zones: [id], root: detail, within: lod!.within });
-    }
-    for (const id of LOCKED_IDS) {
-      const { low, high } = this.ship.doors[id].portal;
-      owners.push({ zones: [low!, high!], root: this.ship.doorGroups[id] });
-    }
-    this.lowMerge = yield* LowMerge.steps(owners, this.noMerge, new Set(this.floorMeshes), this.animatedMaterials, this.ownLight, getActiveEngine()?.willDrawShadows() !== false, this.undo);
+    this.lowMerge = yield* LowMerge.steps(this.owners(), this.noMerge, new Set(this.floorMeshes), this.animatedMaterials, this.ownLight, getActiveEngine()?.willDrawShadows() !== false, this.undo);
     this.scene.add(this.lowMerge.group);
   }
 
@@ -593,8 +608,10 @@ export class ShipInteriorScene implements GameScene {
     sheet.name = 'status-leds';
     this.noMerge.add(sheet);
     this.scene.add(sheet);
+    this.statusSheet = sheet;
     this.statusLights.length = 0;
   }
+  private statusSheet: THREE.Mesh | null = null;
   private blinkers: { start: number; count: number; base: THREE.Color; phase: number; onIntensity: number; on: boolean | null }[] = [];
   private ledColours: THREE.BufferAttribute | null = null;
 

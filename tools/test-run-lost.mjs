@@ -7,7 +7,7 @@
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
 //   node tools/test-run-lost.mjs            (CDP=... to use a browser already running: tools/lib/browser.mjs)
 import { RUN } from '../src/content/tuning.ts';
-import { board, checker, openBrowser } from './lib/browser.mjs';
+import { SLOW, board, checker, openBrowser } from './lib/browser.mjs';
 import { player } from './lib/player.mjs';
 
 const { check, finish } = checker();
@@ -28,7 +28,7 @@ const look = (page) =>
     };
   });
 const until = async (page, what, test, seconds = 30) => {
-  const end = Date.now() + seconds * 1000;
+  const end = Date.now() + seconds * 1000 * SLOW;
   for (;;) {
     const s = await look(page);
     if (test(s)) return s;

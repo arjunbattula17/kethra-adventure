@@ -11,11 +11,12 @@
 // is in it adds one call and eight hundred triangles. --beat=home counts it with the crew aboard.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/budget-scan.mjs [low | high] [1/3] [--beat=helmLog]
+//   node tools/budget-scan.mjs [low | high] [1/3] [--beat=helmLog] [--zones=commons,watch]
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
 const BEAT = process.argv.find((a) => a.startsWith('--beat='))?.slice(7) ?? 'helmLog';
+const ZONES = process.argv.find((a) => a.startsWith('--zones='))?.slice(8).split(',') ?? null;
 const words = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const TIER = words[0] === 'high' ? 'high' : 'low';
 const [PART, PARTS] = (words[1] ?? '1/1').split('/').map(Number);
@@ -32,7 +33,7 @@ await page.goto(`${BASE}?beat=${BEAT}&tier=${TIER}&coach=off&seed=7`, { waitUnti
 await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 300000, polling: 150 });
 
 const places = await page.evaluate(
-  async ({ part, parts, grid, edge, headings, eye }) => {
+  async ({ part, parts, grid, edge, headings, eye, only }) => {
     const engine = window.__DEBUG__.engine;
     const scene = engine.getCurrentScene();
     const { renderer } = engine;
@@ -61,7 +62,7 @@ const places = await page.evaluate(
     // The Watch Room is not one of the built zones; its fore end is the window and the consoles.
     zones.push(['watch', { x0: -5.565, x1: 5.565, z0: -5, z1: 7.565 }]);
     const all = [];
-    for (const [id, { x0, x1, z0, z1 }] of zones) for (let x = x0 + edge; x <= x1 - edge + 0.1; x += grid) for (let z = z0 + edge; z <= z1 - edge + 0.1; z += grid) all.push([id, x, z]);
+    for (const [id, { x0, x1, z0, z1 }] of zones.filter(([id]) => !only || only.includes(id))) for (let x = x0 + edge; x <= x1 - edge + 0.1; x += grid) for (let z = z0 + edge; z <= z1 - edge + 0.1; z += grid) all.push([id, x, z]);
     const out = [];
     for (const [id, x, z] of all.filter((_, i) => i % parts === part - 1)) {
       const place = { at: `${id} (${x.toFixed(1)}, ${z.toFixed(1)})`, calls: 0, callsAt: 0, triangles: 0, trianglesAt: 0 };
@@ -82,7 +83,7 @@ const places = await page.evaluate(
     }
     return out;
   },
-  { part: PART, parts: PARTS, grid: GRID, edge: EDGE, headings: HEADINGS, eye: EYE },
+  { part: PART, parts: PARTS, grid: GRID, edge: EDGE, headings: HEADINGS, eye: EYE, only: ZONES },
 );
 await browser.close();
 

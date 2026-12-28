@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { fusedMaterial } from '../interior/fittings';
-import { BONES, SKELETON } from './body';
+import { BONES, SKELETON, coarsely } from './body';
 import type { BoneName } from './body';
 import { LOOKS } from './looks';
 import type { PersonId } from './looks';
@@ -61,7 +61,18 @@ export function forgetCrewMaterial(): void {
   shared = null;
 }
 
-const geometries = new Map<PersonId, THREE.BufferGeometry>();
+/** Each person's body, and the simpler one they are drawn with from across a room. */
+const geometries = { near: new Map<PersonId, THREE.BufferGeometry>(), far: new Map<PersonId, THREE.BufferGeometry>() };
+function bodyOf(id: PersonId, which: 'near' | 'far'): THREE.BufferGeometry {
+  let geo = geometries[which].get(id);
+  if (!geo) {
+    geo = which === 'far' ? coarsely(LOOKS[id].geometry) : LOOKS[id].geometry();
+    // Whatever the pose, they stay inside this: worked out once, not from the bones every frame.
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.5);
+    geometries[which].set(id, geo);
+  }
+  return geo;
+}
 
 const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
@@ -104,11 +115,10 @@ export class Figure {
   private blinkAt = 1.5;
   private mouth = 0;
   private gesture = 0;
+  private away = false;
 
   constructor(id: PersonId) {
     this.id = id;
-    let geo = geometries.get(id);
-    if (!geo) geometries.set(id, (geo = LOOKS[id].geometry()));
     const list: THREE.Bone[] = [];
     for (const name of BONES) {
       const bone = new THREE.Bone();
@@ -122,12 +132,10 @@ export class Figure {
       this.now[name] = [0, 0, 0];
       list.push(bone);
     }
-    this.mesh = new THREE.SkinnedMesh(geo, crewMaterial());
+    this.mesh = new THREE.SkinnedMesh(bodyOf(id, 'near'), crewMaterial());
     this.mesh.add(this.bones.hips);
     this.mesh.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(list));
-    // Whatever the pose, they stay inside this: worked out once, not from the bones every frame.
-    this.mesh.geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.5);
     this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.6);
     this.mesh.castShadow = false;
     this.mesh.receiveShadow = false;
@@ -145,6 +153,21 @@ export class Figure {
     this.pose = POSES[name];
     this.blend = seconds <= 0 ? Infinity : 3.2 / seconds;
     if (seconds <= 0) this.update(0);
+  }
+
+  /** Makes their simpler body, ahead of its being wanted. */
+  prepareFar(): void {
+    bodyOf(this.id, 'far');
+  }
+
+  /** Whether they are drawn with it: they are across a room. */
+  get far(): boolean {
+    return this.away;
+  }
+  set far(on: boolean) {
+    if (on === this.away) return;
+    this.away = on;
+    this.mesh.geometry = bodyOf(this.id, on ? 'far' : 'near');
   }
 
   /** Looks at a point in the world, or ahead again with null. */
@@ -305,6 +328,8 @@ export class Figure {
 
 /** The bodies built so far go with the ship. */
 export function forgetBodies(): void {
-  for (const g of geometries.values()) g.dispose();
-  geometries.clear();
+  for (const bodies of Object.values(geometries)) {
+    for (const g of bodies.values()) g.dispose();
+    bodies.clear();
+  }
 }

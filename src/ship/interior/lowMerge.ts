@@ -34,6 +34,10 @@ const WALL_CLEAR = 0.05;
  */
 const RUNS_ON = 0.02;
 const ALWAYS = 16;
+/** A single thing smaller than this across for each metre it is off is left out: under two pixels of a screen 768 high. */
+const SPECK = 0.003;
+/** Shapes of up to this many triangles are looked at for being flat. */
+const FLAT_UP_TO = 64;
 
 /** A group of the ship that is drawn or not as one: a zone, a door between two, the Watch Room. */
 export interface MergeOwner {
@@ -60,6 +64,8 @@ interface Part {
   within: number;
   /** The walls of its zone it reaches, as ZoneSight.entries has them; or ALWAYS. It is left out for being outside the zone's window only where the zone is not seen in through one of them. */
   walls: number;
+  /** The plane of a flat thing with one side to it (a sign, a page, a screen), facing out: from behind there is nothing to see. */
+  flat: THREE.Plane | null;
   /**
    * A merged part's box, VIEW_MARGIN larger, tested against the camera's view here. (A ball round it, for a
    * wall 5 m high, takes in a fifth to a quarter more triangles.) A loose thing is left to three.js.
@@ -82,6 +88,8 @@ interface Loose {
   parts: Part[];
   /** For what moves: the ball round it as it was built, which goes where it goes. */
   carried: THREE.Sphere | null;
+  /** How big it is across (metres); Infinity for one in many places, which has no one size. */
+  across: number;
   on: boolean;
 }
 
@@ -129,6 +137,10 @@ type Edges = [number, number, number, number] | null;
  * Room shows, and its hundred one-off things, most of them as wide as the room, are 60 draws (D-58).
  *
  * Nothing drawn changes: the same triangles with the same materials, in the same places.
+ *
+ * The other tiers have the last of it without the merge (`apart`): the ship as it was built, less every
+ * single thing none of which can be seen. The Watch Room is 150 draws on Quality wherever a strip of it
+ * shows, and forty places in the ship went over that tier's 350 for it (docs/PERF_LOG.md, 2026-12-28).
  */
 export class LowMerge {
   readonly group = new THREE.Group();
@@ -148,8 +160,29 @@ export class LowMerge {
     return made;
   }
 
+  /** Nothing merged: only what of the ship's single things is drawn is chosen, as `update` goes. */
+  static *apart(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>): Steps<LowMerge> {
+    const made = new LowMerge();
+    yield* made.gather(owners, noMerge, floors);
+    return made;
+  }
+
   private constructor() {
     this.group.name = 'low-merge';
+  }
+
+  /** Every single thing is drawn again, wherever it is. */
+  letGo(): void {
+    for (const { drawn } of this.loose) drawn.layers.enable(0);
+    this.loose.length = 0;
+  }
+
+  private *gather(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>): Steps<void> {
+    for (const owner of owners) {
+      yield;
+      owner.root.updateWorldMatrix(true, true);
+      yield* this.gatherLoose(owner, noMerge, floors);
+    }
   }
 
   private *build(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>, animated: Set<THREE.Material>, ownLight: Set<object>, shadows: boolean, undo?: (() => void)[]): Steps<void> {
@@ -202,14 +235,11 @@ export class LowMerge {
       }
     }
 
-    for (const owner of owners) {
-      yield;
-      this.gatherLoose(owner, noMerge, floors);
-    }
+    yield* this.gather(owners, noMerge, floors);
     undo?.push(() => {
       this.group.removeFromParent();
       for (const { mesh } of this.merged) mesh.geometry.dispose();
-      for (const { drawn } of this.loose) drawn.layers.enable(0);
+      this.letGo();
     });
     console.log(`[lowMerge] ${this.merged.length} merged meshes of ${this.merged.reduce((sum, merged) => sum + merged.runs.length, 0)} parts; ${this.loose.length} loose things`);
   }
@@ -261,8 +291,9 @@ export class LowMerge {
       }
       base += geo.getAttribute('position').count;
       const { zones, within = Infinity } = sources[s].owner;
+      const oneSided = (first.material as THREE.Material).side === THREE.FrontSide;
       if (count / 3 > SPLIT_ABOVE) for (const [start, length] of sortByCell(all, position, from, count)) runs.push(runOf(all, position, start, length, zones, within));
-      else runs.push(runOf(all, position, from, count, zones, within));
+      else runs.push({ ...runOf(all, position, from, count, zones, within), flat: oneSided ? planeOf(count, (i, to) => to.fromBufferAttribute(position, all[from + i])) : null });
       geo.dispose();
     }
 
@@ -290,21 +321,33 @@ export class LowMerge {
    * Not the decks: the ray that finds the player's feet asks the camera's layer, and a deck taken off it
    * is a deck nobody can stand on. Nor what the camera never draws (an aim box, on a layer of its own).
    */
-  private gatherLoose({ root, zones, within = Infinity }: MergeOwner, noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>): void {
+  private *gatherLoose({ root, zones, within = Infinity }: MergeOwner, noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>): Steps<void> {
+    const drawables: THREE.Mesh[] = [];
     root.traverse((o) => {
-      const drawn = o as THREE.Mesh;
-      if (!drawn.isMesh && !(o as THREE.Points).isPoints && !(o as THREE.Line).isLine) return;
-      if ((o as THREE.SkinnedMesh).isSkinnedMesh || !o.layers.isEnabled(0)) return;
-      let moves: boolean = !drawn.isMesh || (o as THREE.InstancedMesh).isInstancedMesh || [drawn.material].flat().some((material) => (material as THREE.ShaderMaterial).isShaderMaterial);
-      for (let up: THREE.Object3D | null = o; up && up !== root; up = up.parent) {
-        if (floors.has(up)) return;
+      if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine) drawables.push(o as THREE.Mesh);
+    });
+    let looked = 0;
+    drawable: for (const drawn of drawables) {
+      if ((drawn as unknown as THREE.SkinnedMesh).isSkinnedMesh || !drawn.layers.isEnabled(0)) continue;
+      let moves: boolean = !drawn.isMesh || (drawn as unknown as THREE.InstancedMesh).isInstancedMesh || [drawn.material].flat().some((material) => (material as THREE.ShaderMaterial).isShaderMaterial);
+      for (let up: THREE.Object3D | null = drawn; up && up !== root; up = up.parent) {
+        if (floors.has(up)) continue drawable;
         moves ||= noMerge.has(up);
       }
-      if (moves && !o.frustumCulled) return;
+      if (moves && !drawn.frustumCulled) continue;
+      looked += moves ? 0 : triangles(drawn.geometry);
+      if (looked > PAUSE_AFTER) {
+        looked = 0;
+        yield;
+      }
       const carried = moves ? ballOf(drawn) : null;
-      const boxes = carried ? [_ball.copy(carried).applyMatrix4(o.matrixWorld).getBoundingBox(new THREE.Box3())] : squaresOf(drawn);
-      if (boxes.length && !boxes.some((box) => box.isEmpty())) this.loose.push({ drawn: o, zones, carried, on: true, parts: boxes.map((box) => partOf(box, zones, within)) });
-    });
+      const boxes = carried ? [_ball.copy(carried).applyMatrix4(drawn.matrixWorld).getBoundingBox(new THREE.Box3())] : squaresOf(drawn);
+      if (!boxes.length || boxes.some((box) => box.isEmpty())) continue;
+      const parts = boxes.map((box) => partOf(box, zones, within));
+      if (!carried && parts.length === 1) parts[0].flat = flatOf(drawn);
+      const across = carried ? carried.radius * 2 : boxes.length === 1 ? boxes[0].getSize(_corner).length() : Infinity;
+      this.loose.push({ drawn, zones, carried, across, on: true, parts });
+    }
   }
 
   /**
@@ -335,8 +378,10 @@ export class LowMerge {
       if (seen && !inSight(thing.zones)) continue;
       let on = !seen;
       if (seen) {
-        if (thing.carried) follow(thing.parts[0], thing.carried, thing.drawn.matrixWorld);
-        for (let i = 0; i < thing.parts.length && !on; i++) on = inView(thing.parts[i], this.edges, seen, eye, view);
+        const { parts } = thing;
+        if (thing.carried) follow(parts[0], thing.carried, thing.drawn.matrixWorld);
+        for (let i = 0; i < parts.length && !on; i++) on = inView(parts[i], this.edges, seen, eye, view);
+        if (on && thing.across < Infinity) on = thing.across > SPECK * Math.hypot((parts[0].x0 + parts[0].x1) / 2 - eye.x, (parts[0].z0 + parts[0].z1) / 2 - eye.z);
       }
       if (on === thing.on) continue;
       thing.on = on;
@@ -350,6 +395,10 @@ export class LowMerge {
 const _box = new THREE.Box3();
 const _corner = new THREE.Vector3();
 const _ball = new THREE.Sphere();
+const _abc = new THREE.Triangle();
+const _face = new THREE.Vector3();
+/** Triangles looked through before the load is let breathe. */
+const PAUSE_AFTER = 12000;
 
 const triangles = (geo: THREE.BufferGeometry): number => Math.floor((geo.index ? geo.index.count : geo.getAttribute('position').count) / 3);
 
@@ -413,7 +462,29 @@ function runOf(all: Uint16Array | Uint32Array, position: THREE.BufferAttribute, 
   return { ...partOf(_box, zones, within), box: _box.clone().expandByScalar(VIEW_MARGIN), on: true, start, count };
 }
 
-const partOf = ({ min, max }: THREE.Box3, zones: ZoneId[], within: number): Part => ({ zones, within, x0: min.x, x1: max.x, y0: min.y, z0: min.z, z1: max.z, walls: wallsOf(zones, min, max), box: null });
+const partOf = ({ min, max }: THREE.Box3, zones: ZoneId[], within: number): Part => ({ zones, within, x0: min.x, x1: max.x, y0: min.y, z0: min.z, z1: max.z, walls: wallsOf(zones, min, max), flat: null, box: null });
+
+/** The plane a run of `corners` lies in, if it is flat and all of it faces one way; `corner` puts the i-th in the world. */
+function planeOf(corners: number, corner: (i: number, to: THREE.Vector3) => THREE.Vector3): THREE.Plane | null {
+  if (corners < 3 || corners / 3 > FLAT_UP_TO) return null;
+  let plane: THREE.Plane | null = null;
+  for (let i = 0; i < corners; i += 3) {
+    corner(i, _abc.a);
+    corner(i + 1, _abc.b);
+    corner(i + 2, _abc.c);
+    if (_abc.getArea() < 1e-9) continue;
+    _abc.getNormal(_face);
+    plane ??= new THREE.Plane().setFromNormalAndCoplanarPoint(_face, _abc.a);
+    if (_face.dot(plane.normal) < 0.9999 || Math.max(Math.abs(plane.distanceToPoint(_abc.a)), Math.abs(plane.distanceToPoint(_abc.b)), Math.abs(plane.distanceToPoint(_abc.c))) > 0.002) return null;
+  }
+  return plane;
+}
+function flatOf(mesh: THREE.Mesh): THREE.Plane | null {
+  if ([mesh.material].flat().some((m) => m.side !== THREE.FrontSide) || mesh.matrixWorld.determinant() < 0) return null;
+  const position = mesh.geometry.getAttribute('position');
+  const index = mesh.geometry.getIndex();
+  return planeOf(triangles(mesh.geometry) * 3, (i, to) => to.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld));
+}
 
 /** The ball three.js knows a thing by, in the thing's own space. An instanced mesh's own holds every copy; its geometry's holds only the one shape. */
 function ballOf(thing: THREE.Mesh): THREE.Sphere {
@@ -486,6 +557,7 @@ function inView(part: Part, edges: Map<ZoneId, Edges>, seen: Seen, eye: { readon
   const { x, y, z } = eye;
   if (part.within < Infinity && Math.hypot(Math.max(part.x0 - x, 0, x - part.x1), Math.max(part.z0 - z, 0, z - part.z1)) > part.within) return false;
   if (part.box && !view.intersectsBox(part.box)) return false;
+  if (part.flat && part.flat.normal.x * x + part.flat.normal.y * y + part.flat.normal.z * z + part.flat.constant < -VIEW_MARGIN) return false;
   for (const zone of part.zones) {
     const window = edges.get(zone);
     if (window === undefined) continue;

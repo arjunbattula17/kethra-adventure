@@ -30,6 +30,17 @@ const newPage = async (context) => {
   const page = await context.newPage();
   // Against a dev server: its live reload would restart the page when a file changes mid-run.
   await page.routeWebSocket(/./, () => {});
+  // Every level card that comes up, as it does: one is on screen for two seconds or so, which a slow machine can spend answering.
+  await page.addInitScript(() => {
+    window.__cards = [];
+    let was = null;
+    const look = () => {
+      const now = window.__DEBUG__?.flow?.levelCard?.showing ?? null;
+      if (now && now !== was) window.__cards.push(now);
+      was = now;
+    };
+    new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
@@ -45,7 +56,7 @@ const title = async (page) => {
   await page.waitForSelector('.title-screen.revealed', { timeout: 60000 });
 };
 const card = (page) => page.evaluate(() => window.__DEBUG__.flow.levelCard?.showing ?? null);
-const cardShows = (page, text, ms = 30000) => page.waitForFunction((text) => window.__DEBUG__.flow.levelCard?.showing === text, text, { timeout: ms, polling: 100 }).then(() => true, () => false);
+const cardShows = (page, text, ms = 30000) => page.waitForFunction((text) => window.__cards.includes(text), text, { timeout: ms, polling: 100 }).then(() => true, () => false);
 const bed = (page) => page.evaluate(() => window.__DEBUG__.flow.beds.probe());
 const stand = async (page, x, z, settle = 2600) => {
   await page.evaluate(({ x, z }) => {
@@ -54,6 +65,9 @@ const stand = async (page, x, z, settle = 2600) => {
     s.player.rig.position.set(x, 0, z);
   }, { x, z });
   await page.waitForTimeout(settle);
+  // By the game's own clock too, which is behind the wall's below ten frames a second.
+  const from = await page.evaluate(() => window.__DEBUG__.motion.clocks.game.time);
+  await page.waitForFunction(({ from, s }) => window.__DEBUG__.motion.clocks.game.time - from > s, { from, s: settle / 2000 }, { timeout: 30000, polling: 100 });
 };
 const levelsOpen = async (page) => {
   await page.click('.title-btn[data-action="levels"]');
@@ -197,7 +211,9 @@ if (PART !== 'title') {
   check('the waiting card shows once the puzzle has closed', await cardShows(page, 'LEVEL 3 · BRIDGE'), String(await card(page)));
   check('the lights coming back show LEVEL 1 · COMPLETE', await cardShows(page, 'LEVEL 1 · COMPLETE'), String(await card(page)));
   await shot(page, 'card-complete-1');
-  check('then LEVEL 2 · TURRET', await cardShows(page, 'LEVEL 2 · TURRET'), String(await card(page)));
+  await cardShows(page, 'LEVEL 2 · TURRET');
+  const came = await page.evaluate(() => window.__cards);
+  check('then LEVEL 2 · TURRET', came.includes('LEVEL 2 · TURRET') && came.indexOf('LEVEL 2 · TURRET') > came.indexOf('LEVEL 1 · COMPLETE'), came.join(' | '));
   await shot(page, 'card-start-2-in-play');
   await page.waitForTimeout(1500);
   const lit = await bed(page);

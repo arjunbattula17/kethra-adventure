@@ -24,7 +24,7 @@ export interface Fault {
 const RED = 0xff3b30;
 
 export function buildFault(scene: ShipInteriorScene): Fault {
-  const light = lamp(scene.scene, new THREE.SphereGeometry(0.045, 14, 10), MONITOR_ANCHOR.x, MONITOR_ANCHOR.y + 0.78, MONITOR_ANCHOR.z + 0.16);
+  const light = lamp(scene.cabin, new THREE.SphereGeometry(0.045, 14, 10), MONITOR_ANCHOR.x, MONITOR_ANCHOR.y + 0.78, MONITOR_ANCHOR.z + 0.16);
   light.mesh.name = 'console-fault-lamp';
   // Made after the room has sorted its lights into power stages (ShipPower.collect), so the stages
   // leave it alone: it blinks at full strength in the dark.

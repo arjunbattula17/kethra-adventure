@@ -116,7 +116,8 @@ const CASES = {
     await page.keyboard.down('Space');
     await page.waitForTimeout(2500);
     await page.keyboard.up('Space');
-    await coverRate(1);
+    // Back to its own pace, if the hold has left anything of it.
+    await page.evaluate(() => document.getAnimations().find((a) => a.effect?.target?.closest?.('.story-card.cut-to'))?.updatePlaybackRate(1));
     const s = await aboard(page, 120);
     check('held while the opening is still being uncovered: aboard, at the table', isAboard(s), `transition running at the hold: ${before.busy}; then ${JSON.stringify(s)}`);
     await page.context().close();

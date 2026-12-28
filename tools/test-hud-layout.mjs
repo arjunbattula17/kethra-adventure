@@ -87,7 +87,13 @@ async function sizes(page, name, again = async () => {}, expect = []) {
     await page.waitForTimeout(260);
     await again();
     await page.waitForTimeout(260);
-    const { w, h, out } = await inView(page);
+    let { w, h, out } = await inView(page);
+    // On a slow machine a thing that fades in is not there yet, or one that goes by itself has gone: asked for again, and looked for again.
+    for (let i = 0; i < 4 && expect.some((part) => !out.some((o) => o.name === part)); i++) {
+      await again();
+      await page.waitForTimeout(260);
+      ({ w, h, out } = await inView(page));
+    }
     const at = `${width}x${height}${text ? ' large text' : ''}`;
     for (const a of out) {
       if (a.x0 < -1 || a.y0 < -1 || a.x1 > w + 1 || a.y1 > h + 1) wrong.push(`${at}: ${a.name} past the edge (${[a.x0, a.y0, a.x1, a.y1].map(Math.round).join(', ')})`);
@@ -234,7 +240,12 @@ const PARTS = {
   async tether() {
     const { page, errors } = await board(browser.context, { beat: 'suit' });
     await make(page, 'suit', 'void chapter.suitUp();');
-    await until(page, () => document.querySelector('.eva-top')?.checkVisibility({ opacityProperty: true }) === true, 40);
+    // TICK first, and then the way over.
+    await until(page, () => document.querySelectorAll('.talk-answer:not(.leaving)').length > 0, 90);
+    await sizes(page, 'talking to TICK', async () => {}, ['answers', 'caption']);
+    await page.keyboard.press('Digit1');
+    await until(page, () => !document.body.classList.contains('talking') && document.querySelector('.eva-top')?.checkVisibility({ opacityProperty: true }) === true, 60);
+    await page.waitForTimeout(300);
     await sizes(page, 'on the tether', () => line(page, 'tick', 'tick.left'), ['distance', 'suit', 'caption']);
     return { page, errors };
   },

@@ -16,12 +16,13 @@
 // parts touching a wall, a door frame left out was 100 to 1,400 pixels.
 //
 // Both ways the ship gets to that tier are tried: built for it (?tier=low), and built for Quality
-// then brought down (what the start-up benchmark does on a slow machine). `built` or `brought-down`
-// tries one of them, and `1/3` the first of every three places, so that parts can be run side by side:
-// together they are over 5,000 pictures.
+// then brought down (what the start-up benchmark does on a slow machine). And Quality itself, where
+// nothing is merged but single things that cannot be seen are left out the same way. `built`,
+// `brought-down` or `quality` tries one of them, and `1/3` the first of every three places, so that
+// parts can be run side by side: together they are over 7,500 pictures.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/test-low-merge.mjs [built | brought-down] [1/3]
+//   node tools/test-low-merge.mjs [built | brought-down | quality] [1/3]
 import { chromium } from 'playwright';
 import { WAKE_SPOT } from '../src/ship/interior/shipLayout.ts';
 import { settled } from './lib/browser.mjs';
@@ -98,7 +99,7 @@ const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP)
 const [part, parts] = (words[1] ?? '1/1').split('/').map(Number);
 const HERE = Object.entries(SPOTS).filter(([name]) => !ONLY || ONLY.some((word) => name.toLowerCase().includes(word))).filter((_, i) => i % parts === part - 1);
 
-const WAYS = { built: ['built for the Performance tier', 'low'], 'brought-down': ['built for Quality, then brought down', 'high'] };
+const WAYS = { built: ['built for the Performance tier', 'low'], 'brought-down': ['built for Quality, then brought down', 'high'], quality: ['on Quality, nothing merged', 'high'] };
 for (const [how, tier] of WAYS[words[0]] ? [WAYS[words[0]]] : Object.values(WAYS)) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1 });
   await page.goto(`${BASE}?beat=helmLog&coach=off&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
@@ -106,12 +107,14 @@ for (const [how, tier] of WAYS[words[0]] ? [WAYS[words[0]]] : Object.values(WAYS
   // The room's full lighting programs first: a material whose program is not ready yet is not drawn, and
   // two pictures taken meanwhile differ by what finished compiling in between.
   await settled(page);
-  if (tier !== 'low') await page.evaluate(() => [...(window.__DEBUG__.engine.getCurrentScene().adaptToTier('low') ?? [])]);
+  const whole = how === WAYS.quality[0];
+  if (tier !== 'low' && !whole) await page.evaluate(() => [...(window.__DEBUG__.engine.getCurrentScene().adaptToTier('low') ?? [])]);
   const merge = await page.evaluate(() => {
-    const merge = window.__DEBUG__.engine.getCurrentScene().lowMerge;
+    const scene = window.__DEBUG__.engine.getCurrentScene();
+    const merge = scene.lowMerge ?? scene.apart;
     return merge ? { meshes: merge.merged.length, parts: merge.merged.reduce((sum, m) => sum + m.runs.length, 0), loose: merge.loose.length } : null;
   });
-  check(`${how}: the merge is there`, merge !== null && merge.meshes > 10 && merge.parts > merge.meshes, JSON.stringify(merge));
+  check(`${how}: ${whole ? 'what can be seen is chosen thing by thing' : 'the merge is there'}`, merge !== null && (whole ? merge.meshes === 0 && merge.loose > 200 : merge.meshes > 10 && merge.parts > merge.meshes), JSON.stringify(merge));
   if (!merge) {
     await page.close();
     continue;
@@ -152,7 +155,10 @@ for (const [how, tier] of WAYS[words[0]] ? [WAYS[words[0]]] : Object.values(WAYS
       const asDrawn = new Uint8Array(w * h * 4);
       const everything = new Uint8Array(w * h * 4);
       const other = new Uint8Array(w * h);
-      const merge = scene.lowMerge;
+      const merge = scene.lowMerge ?? scene.apart;
+      // What is left out for facing away, or for being a speck, is put back for the whole picture too.
+      const flats = [...merge.merged.flatMap((m) => m.runs), ...merge.loose.flatMap((thing) => thing.parts)].filter((part) => part.flat).map((part) => [part, part.flat]);
+      const sizes = merge.loose.map((thing) => [thing, thing.across]);
       const out = { views: 0, leftOut: 0, most: 0, wrong: [] };
       for (const tilt of tilts) {
         for (let i = 0; i < bearings; i++) {
@@ -168,8 +174,12 @@ for (const [how, tier] of WAYS[words[0]] ? [WAYS[words[0]]] : Object.values(WAYS
           // Every zone in sight seen all round, and a view that holds everything. From where the eye is:
           // the small parts of a room meant to be seen from near by (an owner's `within`) go by distance.
           const whole = new Map([...scene.sight.windows.keys()].map((zone) => [zone, [-Math.PI, Math.PI]]));
+          for (const [part] of flats) part.flat = null;
+          for (const [thing] of sizes) thing.across = Infinity;
           merge.update({ windows: whole, tops: new Map(), entries: new Map() }, scene.camera.getWorldPosition(scene.camera.position.clone()), 0, { intersectsBox: () => true });
           draw(everything);
+          for (const [part, flat] of flats) part.flat = flat;
+          for (const [thing, across] of sizes) thing.across = across;
           let differ = 0;
           for (let p = 0; p < asDrawn.length; p += 4) differ += other[p / 4] = asDrawn[p] !== everything[p] || asDrawn[p + 1] !== everything[p + 1] || asDrawn[p + 2] !== everything[p + 2] ? 1 : 0;
           let patch = false;
@@ -188,8 +198,8 @@ for (const [how, tier] of WAYS[words[0]] ? [WAYS[words[0]]] : Object.values(WAYS
     check(`${how}: from ${name}, every view is the same picture with the parts out of view left out as with its zones drawn whole (most pixels differing in a view: ${r.most})`, r.wrong.length === 0, r.wrong.slice(0, 4).join(' | '));
     if (r.wrong.length) wrong.push(name);
   }
-  // Without this the check above would pass with nothing ever left out.
-  check(`${how}: parts were left out (${Math.round(leftOut / views)} a view on average, over ${views} views)`, leftOut / views > 50);
+  // Without this the check above would pass with nothing ever left out. Single things alone are fewer than merged parts.
+  check(`${how}: parts were left out (${Math.round(leftOut / views)} a view on average, over ${views} views)`, leftOut / views > (whole ? 20 : 50));
   await page.close();
 }
 
