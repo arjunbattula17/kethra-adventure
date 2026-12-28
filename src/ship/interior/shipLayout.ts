@@ -368,8 +368,8 @@ export function tableSeat(who: TableSeat): { x: number; z: number; yaw: number }
 }
 /** The big screen on the Commons' starboard wall, between the staff and survey doors: its middle along the wall and up it, and its size. */
 export const WALL_SCREEN = { z: 21.5, y: 2.55, w: 3.7, h: 1.72 } as const;
-/** The mug on the galley's serving counter that is the player's, and where they stand to take it; where it ends up on the deck; and where somebody stands at the coffee machine behind. */
-export const COFFEE = { x: -4.62, y: 1.0, z: 33.02, stand: { x: -4.62, z: 32.1 }, spill: { x: -5.35, z: 31.6 }, machine: { x: -2.62, z: 34.5 } } as const;
+/** The player's mug, under the coffee machine's spout at the mess end of the galley's serving counter (zones/coffeeMachine.ts); where they stand to take it; and where it ends up on the deck. */
+export const COFFEE = { x: -4.62, y: 1.08, z: 33.035, stand: { x: -4.62, z: 32.1 }, spill: { x: -5.35, z: 31.6 } } as const;
 /** Life Support's coolant manifold, on its starboard wall beside the door. */
 export const MANIFOLD = { x: ZONES.lifeSupport.x1, y: 1.62, z: 15.95, stand: { x: -34.5, z: 15.95 } } as const;
 /** The suit locker on the Bridge's aft wall. */

@@ -12,12 +12,18 @@ import { ShipSounds } from '../../audio/shipSounds';
 import type { SignalTone } from '../../audio/shipSounds';
 import { motion } from '../../motion';
 import { gameState } from '../../core/GameState';
+import { clearSight } from '../../player/sight';
 import { talkTo } from './talk';
 
 const EYE = 1.7;
+/** Where on the coffee machine to look for it, from its middle (metres across and up). */
+const LOOKS = [[0, 0], [0, 0.32], [-0.26, 0.1], [0.26, 0.1]] as const;
 const DEG = Math.PI / 180;
-/** Where Quill stands with her tablet, between the table and the screen. */
+/** Where Quill stands with her tablet, between the table and the screen; and Carrow with her mug, between the table and the galley. */
 const QUILL = { x: -6.35, z: 26.35, yaw: -2.35 } as const;
+const CARROW = { x: -8.0, z: 30.75, yaw: -2.0 } as const;
+/** Where the player is standing as the story begins. */
+const START = { x: -12.75, z: 28.75 } as const;
 
 /**
  * The prologue (the story bible, level 0): one warm, ordinary night with the crew at the round table in the
@@ -30,7 +36,12 @@ export class Prologue implements Chapter {
   private readonly d: WakeDirector;
   private readonly spoken = new Set<'carrow' | 'quill' | 'mbeki' | 'screen' | 'quiet'>();
   private tone: SignalTone | null = null;
+  /** Seconds at the table so far, for Carrow's hint, and whether she has given it. */
   private stood = 0;
+  private hinted = false;
+  /** Whether the coffee machine is in the picture with nothing before it, asked now and then. */
+  private machineSeen = false;
+  private askedAt = 0;
   private looked = 0;
   /** Seconds into the strike, or -1. */
   private struck = -1;
@@ -45,6 +56,8 @@ export class Prologue implements Chapter {
   private readonly screenAt = new THREE.Vector3(-1.4, WALL_SCREEN.y, WALL_SCREEN.z);
   private readonly look = new THREE.Vector3();
   private readonly to = new THREE.Vector3();
+  private readonly from = new THREE.Vector3();
+  private readonly lie = new THREE.Euler();
   private ending = false;
 
   constructor(d: WakeDirector) {
@@ -73,11 +86,15 @@ export class Prologue implements Chapter {
       screen.position.copy(this.screenAt);
       scene.scene.add(screen);
       d.on(screen, t('prompt.screen'), () => d.beat === 'coffee' && !this.spoken.has('screen'), () => this.seeScreen(), 6);
-      const mug = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), chair.material);
+      // Anywhere on the machine will do, and not only the mug.
+      const mug = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.9, 0.62), chair.material);
       mug.name = 'mug-target';
-      mug.position.set(COFFEE.x, COFFEE.y + 0.12, COFFEE.z);
+      mug.position.set(COFFEE.x, COFFEE.y + 0.34, COFFEE.z + 0.12);
       scene.scene.add(mug);
-      d.on(mug, t('prompt.mug'), () => d.beat === 'coffee', () => this.strike(), 2.4);
+      d.on(mug, t('prompt.mug'), () => d.beat === 'coffee', () => {
+        ship.table.coffee.point(false);
+        this.strike();
+      }, 2.4);
       d.on(ship.doors.bridge.target, t('prompt.lockout'), () => d.beat === 'dark' && this.leg >= 3 && !this.ending, () => void this.white(), 3.4);
     };
   }
@@ -85,10 +102,10 @@ export class Prologue implements Chapter {
   private meet: (() => void) | null;
 
   stand(): Pose {
-    // Between the table and the galley, with the table, the crew and the screen beyond them all in view.
-    const x = -11.35;
-    const z = 31.1;
-    return { x, z, eye: EYE, yaw: Math.atan2(x - (ROUND_TABLE.x + 1.2), z - (ROUND_TABLE.z - 1)), pitch: -0.06 };
+    // At the head of the table: the crew before them, the screen beyond to one side, and to the other the galley
+    // with the coffee machine and its arrow. All of it in one look.
+    const { x, z } = START;
+    return { x, z, eye: EYE, yaw: Math.atan2(x - (ROUND_TABLE.x + 2.4), z - (ROUND_TABLE.z + 0.55)), pitch: -0.05 };
   }
 
   enter(beat: Beat): void {
@@ -100,8 +117,9 @@ export class Prologue implements Chapter {
       const at = tableSeat('mbeki');
       d.cast.place('mbeki', at, 'tableMug');
       d.cast.place('quill', QUILL, 'tablet');
-      d.cast.place('carrow', { ...COFFEE.machine, yaw: 0.05 }, 'fix', { busy: true });
+      d.cast.place('carrow', CARROW, 'mug');
       this.evening();
+      ship.table.coffee.point(true);
       d.objective('objective.coffee', 'objective.coffee.note');
       d.pointAt(new THREE.Vector3(COFFEE.x, COFFEE.y + 0.1, COFFEE.z), COFFEE.stand);
       d.teach();
@@ -166,7 +184,7 @@ export class Prologue implements Chapter {
     const beyond = { x: aft.centre - 0.4, z: 43.6 };
     const P = PROLOGUE;
     this.cues = [
-      [0, () => ship.table.mug(true, 1)],
+      [0, () => ship.table.mug(true)],
       [P.RATTLE, () => {
         ShipSounds.rattle(1.7);
         ship.table.wall('drill');
@@ -178,8 +196,8 @@ export class Prologue implements Chapter {
         }
         cast.get('carrow').setPose('stand', 0.3);
       }],
-      [1.9, () => {
-        // It walks off the counter's edge.
+      [P.MUG.DROP + P.MUG.FALL, () => {
+        // Out of the hand, and all over the deck.
         ship.table.mug(false);
         ship.table.spill(true);
         ShipSounds.smash();
@@ -197,8 +215,7 @@ export class Prologue implements Chapter {
         void cast.go('quill', [{ x: -8.2, z: 25.4 }, { x: -11.6, z: 27.6 }, { x: -12.4, z: 31.5 }, door, beyond], CREW.RUN).then(() => cast.hide('quill'));
       }],
       [P.GO + 0.9, () => {
-        // Out from behind the counter, and after her.
-        void cast.go('carrow', [{ x: -3.3, z: 34.35 }, { x: -11.0, z: 34.4 }, { x: -12.6, z: 33.4 }, { x: -14.3, z: 34.4 }, door, beyond], CREW.RUN * 1.06).then(() => cast.hide('carrow'));
+        void cast.go('carrow', [{ x: -10.6, z: 31.7 }, { x: -13.6, z: 33.2 }, door, beyond], CREW.RUN * 1.06).then(() => cast.hide('carrow'));
       }],
       [P.TILT, () => {
         orionSays('pro.orion.course');
@@ -251,6 +268,7 @@ export class Prologue implements Chapter {
 
     if (this.struck >= 0) {
       this.struck += dt;
+      this.mug();
       while (this.cue < this.cues.length && this.struck >= this.cues[this.cue][0]) this.cues[this.cue++][1]();
       // The deck leans as she comes round, and never quite comes back.
       const lean = THREE.MathUtils.smoothstep(this.struck, PROLOGUE.TILT, PROLOGUE.TILT + 2.6);
@@ -267,9 +285,19 @@ export class Prologue implements Chapter {
   private waiting(dt: number): void {
     const { d } = this;
     const { camera } = d.scene;
+    const { coffee } = d.scene.ship.table;
+    this.askedAt -= dt;
+    if (this.askedAt <= 0) {
+      this.askedAt = 0.1;
+      camera.getWorldPosition(this.look);
+      this.to.copy(coffee.middle).project(camera);
+      const inPicture = Math.abs(this.to.x) < 1 && Math.abs(this.to.y) < 1 && this.to.z < 1;
+      // Any of it will do: its middle, its top, or either side.
+      this.machineSeen = inPicture && LOOKS.some(([x, y]) => clearSight(this.look, this.to.copy(coffee.middle).add(this.from.set(x, y, 0)), d.scene.player.colliders));
+    }
+    coffee.face(camera, dt, this.machineSeen);
     if (!d.idle() || PanelManager.isOpen) return;
-    this.stood += dt;
-    if (this.stood > PROLOGUE.NUDGE && this.stood - dt <= PROLOGUE.NUDGE) d.showWay();
+    this.hint(dt);
     // Looking at the wall screen is enough to be told about it.
     if (this.spoken.has('screen')) return;
     camera.getWorldPosition(this.look);
@@ -279,6 +307,55 @@ export class Prologue implements Chapter {
     if (far < 11 && this.to.dot(this.look) / far > 0.965 && !UIManager.captionUp) this.looked += dt;
     else this.looked = Math.max(0, this.looked - dt);
     if (this.looked > 0.9) this.seeScreen();
+  }
+
+  /** Carrow, to somebody who has stood about at the table: where the coffee is. She turns and points. */
+  private hint(dt: number): void {
+    const { d } = this;
+    if (this.hinted || d.teaching || UIManager.captionUp) return;
+    const p = d.scene.player.rig.position;
+    this.stood = Math.hypot(p.x - ROUND_TABLE.x, p.z - ROUND_TABLE.z) < PROLOGUE.HINT_WITHIN ? this.stood + dt : 0;
+    if (this.stood < PROLOGUE.HINT_AFTER) return;
+    this.hinted = true;
+    const { cast } = d;
+    const at = d.scene.ship.table.coffee.middle;
+    const way = Math.atan2(at.x - CARROW.x, at.z - CARROW.z);
+    void cast.go('carrow', [{ x: CARROW.x + 0.3 * Math.sin(way), z: CARROW.z + 0.3 * Math.cos(way) }], 0.9, 'mug').then(() => {
+      if (d.disposed || d.beat !== 'coffee') return;
+      cast.get('carrow').setPose('point', 0.4);
+      cast.watch('carrow', at);
+    });
+    void speak('carrow', 'pro.carrow.machine').then(() => {
+      if (d.disposed || d.beat !== 'coffee') return;
+      cast.get('carrow').setPose('mug', 0.5);
+      cast.watch('carrow', null);
+    });
+  }
+
+  /** The mug, from the tray to the hand, and out of it as everything shakes: onto the deck where it is found in the morning. */
+  private mug(): void {
+    const { table } = this.d.scene.ship;
+    const { MUG } = PROLOGUE;
+    const s = this.struck;
+    if (s >= MUG.DROP + MUG.FALL) return;
+    const { camera } = this.d.scene;
+    camera.updateWorldMatrix(true, false);
+    const [x, y, z] = MUG.HAND;
+    const hand = this.look.set(x, y, z).applyMatrix4(camera.matrixWorld);
+    const turn = camera.rotation.y + this.d.scene.player.rig.rotation.y;
+    if (s < MUG.DROP) {
+      const k = THREE.MathUtils.smootherstep(s, 0, MUG.TAKE);
+      const shake = motion.reduced ? 0 : THREE.MathUtils.smoothstep(s, PROLOGUE.RATTLE, PROLOGUE.RATTLE + 0.3) * 0.006;
+      this.to.set(COFFEE.x, COFFEE.y, COFFEE.z).lerp(hand, k);
+      this.to.y += 0.05 * Math.sin(Math.PI * k) + shake * Math.sin(s * 57);
+      this.to.x += shake * Math.sin(s * 43);
+      this.from.copy(this.to);
+      table.held(this.to, this.lie.set(0, turn * k + 0.5, 0));
+      return;
+    }
+    const k = (s - MUG.DROP) / MUG.FALL;
+    this.to.set(THREE.MathUtils.lerp(this.from.x, COFFEE.spill.x + 0.42, k), THREE.MathUtils.lerp(this.from.y, 0.04, k * k) + 0.12 * Math.sin(Math.PI * k) * (1 - k), THREE.MathUtils.lerp(this.from.z, COFFEE.spill.z + 0.24, k));
+    table.held(this.to, this.lie.set(4.2 * k, 0.5 + 2 * k, 2.6 * k));
   }
 
   /** Forward, a leg at a time: each way in shuts behind, each section goes darker than the last. */

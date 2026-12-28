@@ -8,6 +8,8 @@ import { Fused, chamferBox, fusedMaterial, paintedLight } from '../interior/fitt
 import { drumOf, mug, slab } from '../interior/furniture';
 import { SKIN } from '../interior/zoneShell';
 import { LivePicture, swivelChair } from './rooms/common';
+import { buildCoffeeMachine } from './coffeeMachine';
+import type { CoffeeMachine } from './coffeeMachine';
 import { SIGNAL } from '../../content/tuning';
 import { STRINGS, t } from '../../content/strings';
 import { motion } from '../../motion';
@@ -26,8 +28,11 @@ export interface CrewTable {
   set(state: TableState): void;
   /** What the wall screen shows. */
   wall(mode: WallMode): void;
-  /** The player's mug on the serving counter: there to be taken, and rattling, 0 to 1. */
+  /** The player's mug under the coffee machine's spout: there to be taken, and rattling, 0 to 1. */
   mug(there: boolean, rattle?: number): void;
+  /** The mug wherever a hand has it, or gravity (its foot, and how it is turned); null puts it back under the spout. */
+  held(at: THREE.Vector3 | null, turn?: THREE.Euler): void;
+  readonly coffee: CoffeeMachine;
   /** The spill, and the mug that made it. */
   spill(on: boolean): void;
   /** The lamp over the table: 0 off, 1 as it hangs. */
@@ -136,11 +141,12 @@ export function buildCrewTable(z: ZoneBuild): CrewTable {
     return flat.geometry.rotateX(-Math.PI / 2).translate(x, y, zz);
   };
   const fixture = { zone: z.zone.id, x: T.x, y: drop - 0.62, z: T.z, color: 0xffc890, intensity: 6.4, distance: 9, keep: 5 };
-  // And one over the counter where the machine is, for the nights somebody is up and at it.
-  const counter = { zone: z.zone.id, x: COFFEE.x - 0.5, y: 2.45, z: COFFEE.z - 0.9, color: 0xffbd78, intensity: 0, distance: 6.5, keep: 4 };
+  // And one before the coffee machine, for the nights somebody is up and at it.
+  const coffee = buildCoffeeMachine(z);
+  const counter = { zone: z.zone.id, x: COFFEE.x - 0.15, y: 2.3, z: COFFEE.z - 1.0, color: 0xffbd78, intensity: 0, distance: 6.5, keep: 4 };
   kit.fixtures.push(fixture, counter);
 
-  // ---- the player's mug, on the serving counter; and where it ends.
+  // ---- the player's mug, under the machine's spout; and where it ends.
   const own = new Fused();
   const cup = mug(f.clothSand);
   cup.updateMatrixWorld(true);
@@ -228,8 +234,9 @@ export function buildCrewTable(z: ZoneBuild): CrewTable {
 
   let there = false;
   let rattle = 0;
+  let inHand = false;
   z.ticks.push((_dt, elapsed) => {
-    if (!there) return;
+    if (!there || inHand) return;
     const shake = motion.reduced ? 0 : rattle;
     ownMug.rotation.set(Math.sin(elapsed * 61) * 0.035 * shake, Math.sin(elapsed * 43) * 0.09 * shake, Math.sin(elapsed * 53 + 1) * 0.035 * shake);
     ownMug.position.set(COFFEE.x + Math.sin(elapsed * 37) * 0.004 * shake, COFFEE.y + Math.abs(Math.sin(elapsed * 47)) * 0.004 * shake, COFFEE.z - 0.05 * shake);
@@ -246,7 +253,16 @@ export function buildCrewTable(z: ZoneBuild): CrewTable {
       rattle = r;
       ownMug.visible = on;
       steam.visible = on;
+      if (!on) inHand = false;
     },
+    held(at, turn) {
+      inHand = at !== null;
+      steam.visible = there && !inHand;
+      if (!at) return;
+      ownMug.position.copy(at);
+      if (turn) ownMug.rotation.copy(turn);
+    },
+    coffee,
     spill(on) {
       gone = on;
       lay(now);
@@ -254,7 +270,9 @@ export function buildCrewTable(z: ZoneBuild): CrewTable {
     lamp(k) {
       glow.value = Math.min(1, k) * 0.55;
       fixture.intensity = 6.4 * k;
-      counter.intensity = k > 1 ? 6.5 * k : 0;
+      const evening = k > 1;
+      counter.intensity = evening ? 7.5 * k : 0;
+      coffee.warm(evening);
     },
     near(on) {
       table.visible = light.visible = picture.visible = on;

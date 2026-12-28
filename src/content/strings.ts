@@ -32,6 +32,7 @@ export const STRINGS = {
   'pro.when': 'DAY 23 · 01:40 · FIFTY MINUTES EARLIER',
   'pro.caption': 'ARK SURVEY SHIP WREN · SEARCHING FOR THE LOST FREIGHTER MERIDIAN',
   'pro.carrow': 'Third time this week. If it dies, I mutiny.',
+  'pro.carrow.machine': 'Machine’s over there, Scout. The one I keep taping back together.',
   'pro.quill': 'It’s still repeating. Same structure. Nobody sends a signal with grammar by accident.',
   'pro.mbeki': 'Two more days of search, then we turn around. Whatever’s out there isn’t our job.',
   'pro.mbeki.quiet': 'I know why you pushed for this. I hope we find them, Scout.',
@@ -592,6 +593,8 @@ export const STRINGS = {
   'commons.notice.1': 'GALLEY CLOSES 2200',
   'commons.notice.2': 'STOW LOOSE KIT BEFORE BURNS',
   'commons.notice.3': 'RETURN MUGS. YES, YOU.',
+  'commons.coffee.panel': 'COFFEE',
+  'commons.coffee.note': 'be nice to it',
   'commons.status.fault': 'MAIN BUS DOWN',
   'commons.status.drill': 'WHITE-SKY DRILL',
   'commons.wall.signal': 'SIGNAL · DAY 23',
@@ -618,7 +621,7 @@ export const STRINGS = {
   'bridge.crew.watch': 'ON WATCH',
 
   // The objective strip, in the order the game shows them (ship/wake, ship/story).
-  'objective.coffee': 'Grab a coffee.',
+  'objective.coffee': 'Grab a coffee from the galley machine.',
   'objective.coffee.note': 'The crew is up. Say hello, if you like.',
   'objective.helm.lock': 'Lock out the helm.',
   'objective.console.reach': 'Route power at Electrical.',

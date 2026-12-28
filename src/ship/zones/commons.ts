@@ -399,14 +399,11 @@ function galley(z: ZoneBuild, loose: Loose): void {
   }, new THREE.Vector3(-3.0, 2.15, S - 0.012), wallFacing(lines.s));
   stencil(group, t('sign.commons.galley'), 2.2, -7.2, 2.68, S - 0.012, wallFacing(lines.s));
 
-  // On the counter: the coffee machine, a sink, a hob with a pan left on it.
+  // On the counter: a jar of beans, a sink, a hob with a pan left on it. The coffee machine is out on the
+  // serving counter (coffeeMachine.ts).
   const top = 0.91;
-  block(group, metricBox(0.5, 0.6, 0.42, [1, 1]), dark, -2.5, top + 0.3, S - 0.36);
-  block(group, new THREE.BoxGeometry(0.2, 0.07, 0.012), kit.lens, -2.5, top + 0.48, S - 0.574);
-  block(group, metricBox(0.2, 0.06, 0.14, [1, 1]), m.rail, -2.5, top + 0.22, S - 0.62);
-  block(group, metricBox(0.44, 0.03, 0.2, [1, 1]), m.rail, -2.5, top + 0.015, S - 0.66);
-  block(group, new THREE.CylinderGeometry(0.1, 0.1, 0.18, 12), loose.coffee, -2.5, top + 0.69, S - 0.3);
-  block(group, mug(), loose.ceramic, -2.5, top + 0.078, S - 0.64);
+  block(group, new THREE.CylinderGeometry(0.1, 0.1, 0.18, 12), loose.coffee, -2.5, top + 0.09, S - 0.3);
+  block(group, mug(), loose.ceramic, -2.2, top + 0.048, S - 0.4);
   block(group, new THREE.BoxGeometry(0.7, 0.012, 0.42), dark, -6.2, top + 0.002, S - 0.4);
   block(group, new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8), m.rail, -6.2, top + 0.15, S - 0.12);
   block(group, new THREE.BoxGeometry(0.03, 0.03, 0.2), m.rail, -6.2, top + 0.3, S - 0.2);
@@ -437,12 +434,13 @@ function galley(z: ZoneBuild, loose: Loose): void {
   block(group, metricBox(7.9, 0.05, 0.9, [2, 2]), dark, ix, 0.975, iz);
   for (const dz of [0.14, 0.24]) block(group, new THREE.CylinderGeometry(0.018, 0.018, 7.6, 8), m.rail, ix, 0.86, iz - 0.4 - dz).rotation.z = Math.PI / 2;
   many(group, new THREE.BoxGeometry(0.04, 0.04, 0.3), m.rail, [-3.7, -1.85, 0, 1.85, 3.7].map((dx): Point => [ix + dx, 0.84, iz - 0.55]));
-  block(group, metricBox(7.4, 0.04, 0.32, [1, 1]), m.rail, ix, 1.4, iz);
-  many(group, new THREE.BoxGeometry(0.05, 0.4, 0.05), m.rail, [-3.6, -1.8, 0, 1.8, 3.6].map((dx): Point => [ix + dx, 1.2, iz]));
-  block(group, new THREE.BoxGeometry(6.8, 0.02, 0.05), kit.lens, ix, 1.37, iz);
+  // The shelf stops short of the end nearest the mess: the coffee machine stands there.
+  block(group, metricBox(5.8, 0.04, 0.32, [1, 1]), m.rail, ix - 0.8, 1.4, iz);
+  many(group, new THREE.BoxGeometry(0.05, 0.4, 0.05), m.rail, [-3.6, -1.7, 0.2, 2.0].map((dx): Point => [ix + dx, 1.2, iz]));
+  block(group, new THREE.BoxGeometry(5.3, 0.02, 0.05), kit.lens, ix - 0.8, 1.37, iz);
   block(group, metricBox(0.42, 0.1, 0.3, [1, 1]), m.rail, ix - 3.2, 1.05, iz - 0.05);
   block(group, new THREE.CylinderGeometry(0.16, 0.1, 0.12, 14), loose.ceramic, ix + 1.2, 1.06, iz + 0.1);
-  many(group, mug(), loose.ceramic, [[ix + 2.6, 1.048, iz - 0.1], [ix + 2.78, 1.048, iz + 0.12], [ix - 1.1, 1.048, iz + 0.05]]);
+  many(group, mug(), loose.ceramic, [[ix + 1.95, 1.048, iz - 0.1], [ix + 2.1, 1.048, iz + 0.12], [ix - 1.1, 1.048, iz + 0.05]]);
   block(group, new THREE.BoxGeometry(8.6, 0.004, 0.06), kit.paint, ix + 0.1, 0.008, 32.2).castShadow = false;
   colliders.push(box3(ix - 3.95, 0, iz - 0.68, ix + 3.95, 1.45, iz + 0.45));
 

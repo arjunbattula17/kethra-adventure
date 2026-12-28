@@ -726,8 +726,11 @@ export const CREW = { WALK: 1.45, RUN: 5.2 } as const;
 
 /** The prologue (src/ship/story/prologue.ts): seconds. */
 export const PROLOGUE = {
-  /** The coffee is offered from the start; this long with nothing touched and ORION gives a nudge by lighting the mug's prompt. */
-  NUDGE: 60,
+  /** Carrow says where the coffee is to somebody who has stood this long at the table, this near its middle (seconds, metres). */
+  HINT_AFTER: 6,
+  HINT_WITHIN: 4,
+  /** The mug: seconds to lift it off the tray, how long it is in the hand, and how long it takes to reach the deck; and where the hand has it, from the eye (metres: across, up, ahead). */
+  MUG: { TAKE: 0.4, DROP: 1.15, FALL: 0.46, HAND: [0.17, -0.27, -0.46] },
   /** From the mug: the rattle, the tone and the waveform, the drill, Mbeki's shout, the course change, the helm, and the last line. */
   RATTLE: 0.4,
   DRILL: 2.6,
@@ -744,6 +747,14 @@ export const PROLOGUE = {
   /** The white: how long it takes to fill the screen, and how long it stays before the black. */
   WHITE_UP: 1.5,
   WHITE_HOLD: 1.1,
+} as const;
+
+/** The coffee machine on the prologue's quiet night (src/ship/zones/coffeeMachine.ts): metres and seconds. */
+export const COFFEE_MACHINE = {
+  /** The arrow over it: how tall, how far its tip is above the counter, how high it bounces and how often a second, and how long it takes to come and go. */
+  ARROW: { TALL: 0.2, ABOVE: 1.14, BOUNCE: 0.06, HZ: 1.5, FADE: 0.18 },
+  /** Its steam: how wide and tall, how thick, and how fast it climbs (times its own height, a second). */
+  STEAM: { WIDE: 0.8, TALL: 1.25, STRENGTH: 2.4, CLIMB: 0.2 },
 } as const;
 
 /** The levels' statistics on a talk card: what an answer needs (src/ship/story/price.ts). */

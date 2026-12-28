@@ -2958,3 +2958,11 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
   ship's rooms are not made by then, the wide shot is held, up to 46 s, with the hole still growing.
 - The hole has no bright disk here and no ring: a dark spot with the cloud behind it bent round its edge. Its reach is kept short, so the ship's lines move by a pixel at most.
 - The cut to the Commons is a cut and not the scan line's wipe.
+
+**Grab a coffee.**
+- The machine was a dark box on the back counter, behind the serving counter. It is a machine of its own now, taped up, at the mess end of the serving counter, where the
+  whole of the Commons can see it and the player takes the mug without going round behind.
+- The player begins at the head of the table, where the crew and the machine with its arrow are in one look, and Carrow stands by the table and not at the machine, so that
+  "over there" is somewhere.
+- "At the table" is within four metres of its middle, which takes in where the player begins; the six seconds do not run while a tutorial prompt is up.
+- The mug comes up in the hand and is dropped as the ship shakes: it used to rattle where it stood and walk off the counter.
