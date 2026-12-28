@@ -14,17 +14,17 @@ Counted and not timed: this was made on a machine with no graphics card. **Frame
 |---|---|---|
 | That night, the build before | 147, 177,153: over from 9 places of the Commons | |
 | That night, with all that the prologue has now | 154, 179,679: over from 22 | |
-| **That night, now** | **@lowcoffee** | **@highcoffee** |
+| **That night, now** | **147, 148,785** | **249, 265,734** |
 | Nobody about, the build before | 147, 146,310 | 365, 273,490: over from 6 (as in the entry of 2026-12-24) |
-| **Nobody about, now** | **@lowhelm** | **@highhelm** |
-| **The last scene, now** | **@lowhome** | **@highhome** |
+| **Nobody about, now** | **148, 146,376** | **254, 251,272** |
+| **The last scene, now** | **147, 149,711** | **256, 268,238** |
 
 What went, and none of it can be seen:
 
 | Change | What it is worth |
 |---|---|
 | Somebody across the room has a lighter body, 14,200 triangles down to 5,500 (`crew/body.ts`, `coarsely`): from 2.4 m on Performance, 6 on Quality | 26,000 triangles with three of them in view |
-| Every tier leaves out a single thing no part of which can be seen (`lowMerge.ts`, `apart`), and not only Performance | on Quality 100 to 110 calls of 365 from the fullest places; 0.07 ms a frame to work out |
+| Every tier leaves out a single thing no part of which can be seen (`lowMerge.ts`, `apart`), and not only Performance | on Quality about 110 calls of 365 from the fullest places; 0.07 ms a frame to work out |
 | A flat sign or screen is left out from behind, and so is anything under two pixels | 4 calls on Performance from behind the counter |
 | The shadows under people are one mesh | 1 to 3 calls |
 | The Watch Room's status lights are drawn from within 24 m of the middle of it | 4,552 triangles and a call from the whole aft half of the ship |
@@ -44,8 +44,8 @@ the way: a room's small parts are one mesh on Quality and were judged piece by p
 
 Nothing is compiled once the hole has opened, nor between the mug and the look at the lever (`test-title`, `test-prologue`). Painting Relink's board takes 0.81 ms, and took 0.67.
 
-**Still over.** In levels 4 to 6 the lost ships hang outside the windows, 30,000 triangles of them: `--beat=dock` is over from 14 places of the Watch Room and the Commons on Performance, by up to 27,000
-triangles and 4 calls. It was 17 places before this. Not part of the prologue, and left as it is.
+**Still over.** In levels 4 to 6 the lost ships hang outside the windows, 30,000 triangles of them: `--beat=dock` is over from 16 places on Performance, in the Watch Room and the Commons, by up to
+26,500 triangles and 3 calls. In those two rooms alone it was 17 places before this. Not part of the prologue, and left as it is.
 
 ## 2026-12-27 · ORION's walking frame in the place of the drone (DECISIONS D-65)
 

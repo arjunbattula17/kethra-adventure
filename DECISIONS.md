@@ -3031,5 +3031,5 @@ to 27,200, were over before any of this. Quality was over by up to 15 calls from
   sink into it.
 - The shadows under the people are one mesh.
 - A single thing no part of which can be seen through a doorway is left out on every tier; it was only on Performance. So is a flat sign seen from behind, and anything under two pixels.
-  On Quality the ship takes 260 draw calls at the most, and took 365.
+  On Quality the ship takes 256 draw calls at the most, and took 365.
 - The Watch Room's status lights, a centimetre or two each, are not drawn from more than 24 m off.

@@ -51,7 +51,7 @@ node tools/test-relink.mjs      # a puzzle's rules, in Node (also test-bypass, t
 node tools/test-story.mjs       # the story's data, in Node: beats, checkpoints, saves, lines, logs, recipes, the run's timetable
 node tools/test-orion-walk.mjs  # ORION's walking frame, in Node: no foot slides, no joint leaves its range, and it finds its way wherever there is one; --part=1/4 for a share
 node tools/test-orion.mjs       # what it does with the player, in Node: it leads, waits, comes back, and is never seen to jump, over the ship's own layout; --part=1/4 for a share
-node tools/test-story-flow.mjs  # the whole story with real key presses; --part=night|turret|bridge|quill|carrow|mbeki|run|home plays one part, --timing at a person's pace
+node tools/test-story-flow.mjs  # the whole story with real key presses; --part=night|turret|bridge|quill|carrow|mbeki|run|home plays one part, --timing at a person's pace and says how long it took
 node tools/test-orion-flow.mjs  # ORION in the real ship: followed, stood behind, walked away from, run past, talked to; and when the amber marker comes up. --film=file.webm records it
 node tools/test-run-lost.mjs    # the last level going wrong: repairs by hand, one left too long, no hull left, the lever not reached
 node tools/test-hud-layout.mjs  # what the story puts on the screen, at five window sizes, two of them with the largest text: nothing overlaps, nothing is cut off
@@ -68,7 +68,10 @@ node tools/test-rooms.mjs       # the eight optional rooms: their doors, everyth
 node tools/test-interruptions.mjs # what goes on in the game interrupted: a menu over a cutscene, E in mid-jump, the graphics reset, Back; --only=name,name
 node stress_tests/run.mjs       # saves and checkpoints, unasked-for input, reduced motion
 node tools/test-title.mjs http://localhost:4180/kethra-adventure/   # the title and New game's black hole
+node tools/test-low-merge.mjs   # what is left out of a frame cannot be seen: every room from every side, with it and without, on Performance and on Quality; --spots=commons,spine for some of it
 ```
+On a machine without a graphics card a frame can take a quarter of a second: there `SLOW=3` before the tests that walk about and play (the story, ORION, the rooms, the levels, the layout, the
+interruptions, the stress suite) has them wait three times as long for everything.
 Measurement and looking: `perf-wake.mjs` (draw calls, triangles and frame time for every view of
 the ship, on Performance at 6× slower and on Quality), `budget-scan.mjs` (draw calls and triangles from
 everywhere a player can stand, against the budgets), `ship-count.mjs` (each zone's meshes),

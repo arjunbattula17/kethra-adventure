@@ -230,6 +230,8 @@ async function talk() {
   const choose = async (label) => {
     const { talk: rows } = await play.state();
     const n = rows.findIndex((r) => label.test(r));
+    // Read first: a key pressed the moment they come up is taken for one left over from the line before.
+    await page.waitForTimeout(400);
     await play.press(`Digit${n + 1}`);
     await play.until('the talk to be over', (v) => v.talk.length === 0 && v.free, 40);
   };
