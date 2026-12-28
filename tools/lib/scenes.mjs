@@ -35,11 +35,11 @@ export const SCENES = {
     clock: () => window.__DEBUG__.engine.getCurrentScene()?.singularity?.t,
   },
   opening: {
-    seconds: 17,
+    seconds: 13.1,
     query: 'newGame=1',
     ready: () => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'OutsideScene' && window.__DEBUG__.flow.state === 'opening',
     start: () => {},
-    at: [0.5, 2, 3.5, 5, 6.5, 8, 9.5, 11, 12.5, 14, 16.5],
+    at: [0.5, 2, 3.5, 5, 6, 7, 8, 9, 10, 11.1, 12, 13],
     clock: () => window.__DEBUG__.engine.getCurrentScene()?.clock,
   },
   strike: {

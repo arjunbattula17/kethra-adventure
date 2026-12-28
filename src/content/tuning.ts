@@ -176,21 +176,35 @@ export const SHIP_PULL = {
 } as const;
 
 /**
- * The opening (src/ship/outside/OutsideScene.ts, `cruise`), in seconds: the line cut to on black, then the ship from close
- * by, the slow way back from it into open space, and the caption over that.
+ * The opening (src/ship/outside/OutsideScene.ts, `cruise`): a line cut to on black; then the ship from behind, in a bright
+ * galaxy, and nothing wrong; a slow look to the right, past her side; and a very long way off, something that is. Seconds,
+ * degrees (yaw is from the way she is heading, round to starboard), and the scene's units: the hull is 8.7 long.
  */
 export const OPENING = {
   /** How long the line on black is up at the least. It goes up at once, and what the shot needs is made behind it. */
   WHEN: 2.8,
-  /** The way back: how long it takes. After it the camera all but stands. */
-  PULL_BACK: 12,
-  CAPTION_AT: 8.6,
-  CAPTION_HOLD: 5.2,
-  /** The cut to the Commons: here at the soonest, and as soon after as there is a ship to stand in, waited for this long at most. */
-  CUT: 17,
+  /** Behind her, counted from when the black over it begins to lift, which takes the first second and a half; then the look to the right. */
+  BEHIND: 5.1,
+  LOOK: 6,
+  /** Then on what is there: this long at the least, and until there is a ship to be aboard, but no longer than this for all of it. Then the cut to the Commons. */
+  THERE: 2,
   LONGEST: 46,
-  /** The hole ahead: how far off it is (hull lengths of the scene, one is about 9), and how big, in its own radius, as the camera first sees it, at the end of the way back, and if the shot is held to its longest. */
-  HOLE: { FAR: 400, SIZE: [0.4, 2.4, 4] },
+  /** Where the eye is as it begins, and how fast it drifts forward meanwhile; once there is only the warp to look at the drift dies away over so long. */
+  EYE: [-15.6, 3.3, 6.2],
+  DRIFT: 0.34,
+  DRIFT_DIES: 9,
+  /** Where it looks before the turn and after it, and through which lens. */
+  FROM: { YAW: -12, PITCH: -7.2, LENS: 44 },
+  TO: { YAW: 62, PITCH: 4.5, LENS: 39 },
+  /** The caption comes this long into the turn, as the warp comes into the picture, and is up for so long once it is typed: past the cut, which takes it away. */
+  CAPTION_AT: 3.7,
+  CAPTION_HOLD: 3.4,
+  /**
+   * The warp: where it is; how big, as the hole's own radius against how far off it is; how much that swells and sinks as it breathes, and how
+   * long a breath is; how far round it the sky is bent (in its radii); and the light behind it that is drawn out into the ring: how far off its middle that
+   * is and how wide (degrees), and how bright.
+   */
+  WARP: { YAW: 65.5, PITCH: 6.2, SIZE: 0.00092, BREATH: 0.24, SECONDS: 5.4, REACH: 70, RING: { OFF: 0.48, WIDE: 1.35, STRENGTH: 0.12 } },
 } as const;
 
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */

@@ -3089,3 +3089,19 @@ holds, a line each, what it left open and how that was settled.
 - What catches her is three puffs of her thrusters, two under the nose and one at a wing. Her main engines stay dark until she runs: they point the wrong way to hold her.
 - The lights go out, come nearly back and dip once more, in 0.4 s: one flicker to the eye. Small lamps, so the flash guard is not asked.
 - On a machine too slow to have faded the menu by then, the hole waits for it, so the order holds at any frame rate.
+
+**The opening.**
+- "The earlier version" is the opening of D-64 (`6ece653`): her stern, the camera behind and above her, a blue night with a warm star in it. Its place and its colours are back, brighter; the lit window
+  with the crew behind it, and the way back from it, are out.
+- The hold behind her is 5.1 s on the clock, because the black is still lifting over the first of them: about 4 s are seen. Then 6 s of turning, eased from rest to rest, and 2 s on the warp: the cut comes at 13.1 s.
+- If the ship is not built by then it holds on the warp until she is (46 s at the very most), the drift dying away: the still picture of the brief's 2 s, only longer.
+- The search caption goes with the cut. A caption that outlives its picture was the old way, and the Commons should come up clean.
+- "Warm windows" are her own ports, lit, and gold where they are blue everywhere else: somebody is up in there.
+- The bright band is the galaxy the stars were already strewn along, now with a glow, dust lanes and a warm middle; there are two colours of cloud and 9,000 more stars (5,000 on Performance).
+  All of it is this shot's alone: every sky after the signal is as it was.
+- The warp is the title's lens at about a hundredth of the size (`LensPass`, no new shader). The faint ring is a light behind it, bent round by that same lens, and it breathes 24% in and out over 5.4 s.
+- The rest of the picture is untouched by it, and the ship is out of the frame before it is in the middle: her lights, her heading and the camera are what they would be without it.
+- There was no music under the opening: the track for it is not in `public/music` yet, and the music is the owner's. `audio/openingPad.ts` keeps its place with four slow chords, on the music's own
+  slider, with the signal's phrase all but lost under the last one; it is not heard, or made, once `tracks.json` has an `opening`.
+- The room behind the window (`ship/outside/lounge.ts`) is in `src/archive`.
+- Under reduced motion there is no turn: the view from behind her, a moment's dark, and the view of the warp, which does not breathe.

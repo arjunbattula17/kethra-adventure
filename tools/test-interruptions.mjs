@@ -796,7 +796,7 @@ const TESTS = {
       AudioScheduledSourceNode.prototype.stop = function (at) { if (this.context.state !== 'running') waiting++; return stop.call(this, at); };
       const timer = setInterval(() => {
         const D = window.__DEBUG__;
-        if (D?.flow.state !== 'opening' || !(D.engine.getCurrentScene()?.clock > 15)) return;
+        if (D?.flow.state !== 'opening' || !(D.engine.getCurrentScene()?.clock > 10)) return;
         clearInterval(timer);
         console.log(`there ${waiting}`);
       }, 50);

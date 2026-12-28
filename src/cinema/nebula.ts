@@ -7,8 +7,8 @@ import { unbounded } from './unbounded';
  * Deep sky for the cutscenes outside: clouds of gas, dark lanes and filaments right round the ship,
  * worked out once on the card into one map (noise in three dimensions, so it has no seam and no pinch
  * at the poles) and read once a pixel from then on. The map holds shapes only; the colours are the
- * scene's, so one bake serves the sky before the white sky and the strange one after it, and each of
- * the four endings its own.
+ * scene's, so one bake serves the sky before the white sky and the strange one after it. A sky can have clouds of two
+ * colours, and the galaxy's own band across it: a long glow with lanes of dust in it, warm toward its core.
  */
 const BAKE = /* glsl */ `
   precision highp float;
@@ -68,6 +68,12 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uStar;
   uniform vec3 uStarDir;
   uniform float uGain;
+  uniform vec3 uGas2;
+  uniform float uBand;
+  uniform vec3 uBandPole;
+  uniform vec3 uBandCore;
+  uniform vec3 uBandCool;
+  uniform vec3 uBandWarm;
   varying vec3 vDir;
   void main() {
     vec3 d = normalize(vDir);
@@ -78,10 +84,26 @@ const FRAGMENT = /* glsl */ `
     // The star lights the gas round it from inside.
     float near = max(dot(d, uStarDir), 0.0);
     float glow = pow(near, 6.0) * 0.5 + pow(near, 40.0) * 0.8;
-    vec3 col = uFar * (0.35 + 0.65 * s.a) + uGas * body * body * (1.0 + 2.2 * glow);
+    vec3 gas = mix(uGas, uGas2, smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(dot(d, vec3(2.9, 4.1, -2.3)) + 3.0 * (s.a - 0.5))));
+    vec3 col = uFar * (0.35 + 0.65 * s.a) + gas * body * body * (1.0 + 2.2 * glow);
     col += uHot * s.b * body * (0.6 + 2.0 * glow);
     col += uStar * glow * (0.25 + 0.9 * body);
     col *= 1.0 - 0.8 * s.g * smoothstep(0.02, 0.4, body);
+    if (uBand > 0.0) {
+      // The map again, three times as fine (mirrored, not repeated, up and down): what is in the band itself.
+      vec4 f = textureLod(uMap, vec2(uv.x * 3.0, abs(mod(uv.y * 3.0, 2.0) - 1.0)), 0.0);
+      float lat = dot(d, uBandPole);
+      float off = lat + (f.a - 0.5) * 0.09 + (s.a - 0.5) * 0.1;
+      float hub = pow(max(dot(d, uBandCore), 0.0), 22.0);
+      float warm = clamp(0.12 + hub * 1.1, 0.0, 1.0);
+      // Lanes of dust along the middle of it, soft at their edges, and what is behind them only dimmed.
+      float lane = exp(-(lat + (f.a - 0.5) * 0.16) * (lat + (f.a - 0.5) * 0.16) * 420.0);
+      float dust = 1.0 - exp(-lane * (0.15 + 0.95 * f.a) - 1.1 * smoothstep(0.35, 1.1, f.a * 0.8 + s.a * 0.45) * exp(-lat * lat * 60.0));
+      float much = 0.14 * exp(-off * off * 26.0) + exp(-off * off * 170.0);
+      // The clouds stand off from it a little: it is the brightest thing there.
+      col *= 1.0 - 0.45 * exp(-lat * lat * 60.0) * min(uBand, 1.0);
+      col += mix(uBandCool, uBandWarm, warm) * much * (0.35 + 0.95 * f.a) * (0.7 + 1.0 * hub) * (1.0 - 0.72 * dust) * uBand;
+    }
     // Dithered: a gradient this dark bands in eight bits.
     float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     gl_FragColor = vec4(max(col * uGain + (n - 0.5) * 0.0016, 0.0), 1.0);
@@ -93,10 +115,21 @@ export interface NebulaLook {
   /** Where there is nothing. */
   far: THREE.ColorRepresentation;
   gas: THREE.ColorRepresentation;
+  /** Of the other clouds, where there are two kinds: as `gas` if not. */
+  gas2?: THREE.ColorRepresentation;
   /** The filaments. */
   hot: THREE.ColorRepresentation;
   /** What the star adds to the gas about it. */
   star: THREE.ColorRepresentation;
+}
+
+/** The galaxy's band across a sky: which way its pole and its core are, in the world, and its light away from the core and at it. */
+export interface Band {
+  pole: THREE.Vector3;
+  core: THREE.Vector3;
+  cool: THREE.ColorRepresentation;
+  warm: THREE.ColorRepresentation;
+  gain: number;
 }
 
 export interface Nebula {
@@ -106,6 +139,8 @@ export interface Nebula {
   star: THREE.Vector3;
   look(l: NebulaLook, gains?: [far: number, gas: number, hot: number, star: number]): void;
   setGain(k: number): void;
+  /** The galaxy's band, or none. */
+  setBand(band: Band | null): void;
   update(camera: THREE.Camera): void;
   dispose(): void;
 }
@@ -126,7 +161,14 @@ export async function buildNebula(renderer: THREE.WebGLRenderer, o: { seed: numb
     uStar: { value: new THREE.Color() },
     uStarDir: { value: starLocal },
     uGain: { value: 1 },
+    uGas2: { value: new THREE.Color() },
+    uBand: { value: 0 },
+    uBandPole: { value: new THREE.Vector3(0, 1, 0) },
+    uBandCore: { value: new THREE.Vector3(1, 0, 0) },
+    uBandCool: { value: new THREE.Color() },
+    uBandWarm: { value: new THREE.Color() },
   };
+  let band: Band | null = null;
   const mesh = unbounded(new THREE.Mesh(new THREE.SphereGeometry(9.5, 32, 16), new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending })));
   mesh.name = 'cinema-nebula';
   mesh.renderOrder = SKY_ORDER + 1;
@@ -136,6 +178,7 @@ export async function buildNebula(renderer: THREE.WebGLRenderer, o: { seed: numb
     look(l, [far, gas, hot, glow] = [1, 1, 1, 1]) {
       uniforms.uFar.value.set(l.far).multiplyScalar(far);
       uniforms.uGas.value.set(l.gas).multiplyScalar(gas);
+      uniforms.uGas2.value.set(l.gas2 ?? l.gas).multiplyScalar(gas);
       uniforms.uHot.value.set(l.hot).multiplyScalar(hot);
       uniforms.uStar.value.set(l.star).multiplyScalar(glow);
     },
@@ -143,9 +186,19 @@ export async function buildNebula(renderer: THREE.WebGLRenderer, o: { seed: numb
       uniforms.uGain.value = k;
       mesh.visible = k > 0;
     },
+    setBand(b) {
+      band = b;
+      uniforms.uBand.value = b?.gain ?? 0;
+      if (!b) return;
+      uniforms.uBandCool.value.set(b.cool);
+      uniforms.uBandWarm.value.set(b.warm);
+    },
     update(camera) {
       camera.getWorldPosition(mesh.position);
       starLocal.copy(star).applyQuaternion(turn.copy(mesh.quaternion).invert());
+      if (!band) return;
+      uniforms.uBandPole.value.copy(band.pole).applyQuaternion(turn);
+      uniforms.uBandCore.value.copy(band.core).applyQuaternion(turn);
     },
     dispose() {
       target.dispose();

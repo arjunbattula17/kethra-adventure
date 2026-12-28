@@ -177,7 +177,7 @@ const CASES = {
   async late() {
     const page = await newGame();
     await offered(page);
-    await page.waitForTimeout(24000);
+    await page.waitForTimeout(9000);
     const mid = await snap(page);
     if (mid.kind === 'OutsideScene') await holdUntilGone(page, () => page.keyboard.down('Enter'), () => page.keyboard.up('Enter'));
     const s = await aboard(page, 90);

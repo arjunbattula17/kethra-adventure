@@ -10,18 +10,20 @@ import { AudioSystem } from '../../audio/AudioSystem';
 import { CinemaSounds } from '../../audio/cinemaSounds';
 import { hushCinema, prepareCinemaSound } from '../../audio/cinemaRig';
 import { Music } from '../../audio/Music';
+import { startOpeningPad } from '../../audio/openingPad';
+import type { OpeningPad } from '../../audio/openingPad';
 import { ShipSounds } from '../../audio/shipSounds';
 import { CameraRig } from '../../cinema/cameraRig';
 import { Flares } from '../../cinema/flares';
 import { setLens } from '../../cinema/lens';
 import { buildNebula } from '../../cinema/nebula';
-import type { Nebula, NebulaLook } from '../../cinema/nebula';
+import type { Band, Nebula, NebulaLook } from '../../cinema/nebula';
 import { ScreenStage } from '../../cinema/screenStage';
 import { Star } from '../../cinema/star';
-import { clamp01, mix, range, smooth, swell, track } from '../../cinema/timing';
+import { mix, range, smooth, swell, track } from '../../cinema/timing';
 import { ShipBeacons } from '../../galaxy/shipBeacons';
 import { getPointSprite } from '../../galaxy/spaceDressing';
-import { buildSpaceSky } from '../../galaxy/spaceSky';
+import { BAND_POLE, buildSpaceSky } from '../../galaxy/spaceSky';
 import type { SpaceSky } from '../../galaxy/spaceSky';
 import { buildAir } from '../../galaxy/planetAir';
 import { PLANETS } from '../../galaxy/planetData';
@@ -39,7 +41,6 @@ import { UIManager } from '../../ui/UIManager';
 import { orionSays, says } from '../../ui/say';
 import { Crossing } from '../eva/Crossing';
 import { Fleet, Glow, Hulk, Yard, anchorageHull, freighter, relayHull } from './hulks';
-import { Lounge } from './lounge';
 
 /**
  * Everything in the story that is seen from outside the Wren (DECISIONS D-64), as one place: the ship of the
@@ -47,7 +48,7 @@ import { Lounge } from './lounge';
  * skies they are under. It is made once, before the opening, and put aside whole while the player is aboard
  * (Engine.setScene's `keep`), so that every cut to the outside is already on the graphics card.
  *
- *  - `cruise`, the opening: back from a lit window in her side until she is small, and what is ahead of her;
+ *  - `cruise`, the opening: from behind her, in a bright galaxy, and then to the right, where something very far off is not as it should be;
  *  - `adrift`: thrown out of the fold, dark and tumbling, as it shuts behind her;
  *  - `graveyard`: back from the Med Bay's glass until all of them are in view, and the glow they face;
  *  - `crossing` and `return`: the tether to the Meridian and back, in the player's hands (ship/eva);
@@ -78,50 +79,39 @@ class Rail {
   }
 }
 
-/**
- * A camera's way back from something, paced by how big it leaves it: `pace` says how far off it is at which second,
- * and between those it shrinks evenly to the eye, close by and far away alike. The keys give the way only.
- */
-class WayBack {
-  private readonly path: CameraPath;
-  private readonly clock: (readonly [number, number])[];
-  /** How far off the path is, its logarithm, at each step along it. */
-  private readonly along: number[] = [];
-
-  constructor(keys: readonly Key[], from: THREE.Vector3, pace: readonly (readonly [at: number, off: number])[]) {
-    this.path = new CameraPath(keys.map(([, eye, look, fov]) => ({ position: new THREE.Vector3(...eye), target: new THREE.Vector3(...look), fov })), { pace: 'keys' });
-    this.clock = pace.map(([at, off]) => [at, Math.log(off)] as const);
-    const probe = new THREE.PerspectiveCamera();
-    for (let i = 0; i <= 240; i++) {
-      this.path.apply(probe, i / 240);
-      this.along.push(Math.max(Math.log(probe.position.distanceTo(from)), this.along.at(-1) ?? -Infinity));
-    }
-  }
-
-  apply(camera: THREE.PerspectiveCamera, t: number): void {
-    const off = track(t, this.clock);
-    const { along } = this;
-    let i = 0;
-    while (i < along.length - 2 && along[i + 1] < off) i++;
-    const step = along[i + 1] - along[i];
-    this.path.apply(camera, (i + (step > 0 ? clamp01((off - along[i]) / step) : 0)) / (along.length - 1));
-  }
-}
-
 /** The hull is built 12 long; the shots are composed round a ship of about 9. */
 const SHIP_SCALE = 0.72;
-/** The room behind the window: its metres to the hull's own units, and where in the hull the middle of its glass is. */
-const LOUNGE = { scale: 0.088, at: new THREE.Vector3(4.05, 0.12, 1.36) } as const;
+const DEG = Math.PI / 180;
+/** The way something is, so many degrees round to starboard from the way she is heading, and so many up. */
+const toward = (yaw: number, pitch: number, out = new THREE.Vector3()): THREE.Vector3 => out.set(Math.cos(yaw * DEG) * Math.cos(pitch * DEG), Math.sin(pitch * DEG), Math.sin(yaw * DEG) * Math.cos(pitch * DEG));
 
 const HOME_SKY: NebulaLook = { far: 0x0a1424, gas: 0x2c62a0, hot: 0x9cc4ff, star: 0xffd2a0 };
 const HOME_GAINS: [number, number, number, number] = [0.08, 0.15, 0.06, 0.14];
 const STRANGE_SKY: NebulaLook = { far: 0x070c14, gas: 0x24605e, hot: 0x7a8fd8, star: 0x8fe0d0 };
 const STRANGE_GAINS: [number, number, number, number] = [0.07, 0.2, 0.09, 0.22];
 const STRANGE_TURN = new THREE.Euler(0.9, 2.3, 0.4);
+/** The last quiet night: every cloud lit, blue and rose, and the whole galaxy across it, climbing from behind her to the right. */
+const BRIGHT_SKY: NebulaLook = { far: 0x14264a, gas: 0x2f86d8, gas2: 0xc04a9a, hot: 0xffd0ea, star: 0xffcf9a };
+const BRIGHT_GAINS: [number, number, number, number] = [0.1, 0.24, 0.14, 0.13];
+/** Where the band crosses the way she is heading, and how steeply it climbs from there (degrees). */
+const BAND = { from: -20, climbs: 13, core: 20 } as const;
+const GALAXY: Band = {
+  pole: new THREE.Vector3(Math.sin(BAND.climbs * DEG) * Math.sin(BAND.from * DEG), Math.cos(BAND.climbs * DEG), -Math.sin(BAND.climbs * DEG) * Math.cos(BAND.from * DEG)),
+  core: toward(BAND.core, Math.atan(Math.tan(BAND.climbs * DEG) * Math.sin((BAND.core - BAND.from) * DEG)) / DEG),
+  cool: 0xa9bcff,
+  warm: 0xffc27c,
+  gain: 0.5,
+};
+/** Her lit ports and the bridge's windows, against her lamps' own blue: somebody is up in there. */
+const WARM_WINDOWS = new THREE.Color(7.5, 2.1, 0.5);
+/** The light on her, against the title's: gold from the middle of the galaxy, blue on the side turned to the eye, and the rose of the clouds from below. */
+const GOLD = new THREE.Color(1.12, 0.92, 0.66);
+const NIGHT = new THREE.Color(0.95, 1.0, 1.3);
+const ROSE = new THREE.Color(0.5, 0.2, 0.42);
 
 const LOOK = {
-  /** Under way at two in the morning. */
-  cruise: { exposure: 1.1, knee: 0.66, shoulder: 0.72, gamma: 1.06, toe: 0, cool: [0.88, 0.98, 1.1], warm: [1.08, 1.0, 0.92], vignette: 0.62 },
+  /** Under way at two in the morning, and all well. */
+  cruise: { exposure: 1.2, knee: 0.7, shoulder: 0.68, gamma: 1.03, toe: 0, cool: [0.9, 0.98, 1.1], warm: [1.1, 1.0, 0.92], vignette: 0.74 },
   dead: { exposure: 1.18, knee: 0.6, shoulder: 0.8, gamma: 1.12, toe: 0, cool: [0.8, 0.97, 1.12], warm: [1.1, 1.0, 0.86], vignette: 0.5 },
   graveyard: { exposure: 1.2, knee: 0.66, shoulder: 0.76, gamma: 1.12, toe: 0, cool: [0.82, 1.0, 1.08], warm: [1.02, 1.02, 0.96], vignette: 0.56 },
   harbour: { exposure: 1.14, knee: 0.64, shoulder: 0.78, gamma: 1.08, toe: 0, cool: [0.88, 0.97, 1.08], warm: [1.12, 1.0, 0.86], vignette: 0.56 },
@@ -155,6 +145,8 @@ const WHITE_FRAGMENT = /* glsl */ `
 const STREAK = { count: 200, lowCount: 90, trail: 0.045, half: 46, clearY: 2.4, clearZ: 4.4 } as const;
 const CABIN = new THREE.Color(0xffc27a);
 
+const FILL_DIR = new THREE.Vector3(0.45, 0.35, 0.82).normalize();
+
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 const _m3 = new THREE.Matrix3();
@@ -183,6 +175,8 @@ interface Staged {
   cues?: readonly (readonly [at: number, run: () => void])[];
   /** Over when it says so, not when its time is up: the crossings. */
   over?(): boolean;
+  /** Its time is up, or it was skipped: before anything else is on the screen. */
+  ended?(skipped: boolean): void;
   leave?(): void;
   /** In the player's hands: no bars, no skipping. */
   played?: boolean;
@@ -221,10 +215,12 @@ export class OutsideScene implements GameScene {
   low = false;
   readonly rig = new CameraRig({ omega: 4.5, zeta: 0.55 });
   readonly flares = new Flares(10);
-  /** The scene's two lamps: over the table in the opening, and then the suit's and TICK's in the crossings. */
+  /** The scene's two lamps: the suit's and TICK's, in the crossings. */
   readonly lamps = [new THREE.PointLight(0xffc489, 0, 0, 2), new THREE.PointLight(0xffd2a0, 0, 0, 2)] as const;
   readonly keyDir = new THREE.Vector3(5, -0.1, -10).normalize();
   readonly starDir = new THREE.Vector3(5, -0.55, -10).normalize();
+  /** Toward the soft light on the side of her that is turned to the eye. */
+  readonly fillDir = FILL_DIR.clone();
 
   private engine!: Engine;
   private beacons!: ShipBeacons;
@@ -234,16 +230,16 @@ export class OutsideScene implements GameScene {
   private world: PlanetInstance | null = null;
   private worldAir: ReturnType<typeof buildAir> | null = null;
   private readonly eyeOf = new THREE.PerspectiveCamera();
-  private lounge: Lounge | null = null;
   private streaks!: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   private dust!: THREE.Points;
   private white!: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private readonly lens = new LensPass();
   private lensLinked: Promise<void> | null = null;
   private readonly grading: GradeProfile = { ...GRADES.space, cool: [...GRADES.space.cool], warm: [...GRADES.space.warm] };
-  private readonly hullCut = { uCutMin: { value: new THREE.Vector3() }, uCutMax: { value: new THREE.Vector3() }, uCutAt: { value: new THREE.Vector3() }, uCutScale: { value: 1 }, uCut: { value: 0 } };
 
   private crossing: Crossing | null = null;
+  /** What plays under the opening while it has no music of its own. */
+  private pad: OpeningPad | null = null;
   private shots!: Record<Shot, Staged>;
   private shot: Staged | null = null;
   private name: Shot = 'cruise';
@@ -271,7 +267,7 @@ export class OutsideScene implements GameScene {
         keyDir: this.keyDir,
         sunDir: this.starDir,
         bounceDir: new THREE.Vector3(0, -1, 0),
-        fillDir: new THREE.Vector3(0.45, 0.35, 0.82).normalize(),
+        fillDir: this.fillDir,
         // No world under this ship: its shader's planet is put where nothing reflects it.
         planetCenter: new THREE.Vector3(0, -1e6, 0),
         planetRadius: 1,
@@ -280,7 +276,6 @@ export class OutsideScene implements GameScene {
       displayFontsReady(),
     ]);
     const { ship } = this;
-    this.cutHull();
     ship.setFade(1);
     ship.group.scale.setScalar(SHIP_SCALE);
     scene.add(ship.group);
@@ -290,7 +285,7 @@ export class OutsideScene implements GameScene {
     this.built = { key: u.uKeyColor.value.clone(), sun: u.uSunColor.value.clone(), fill: u.uFillColor.value.clone(), bounce: u.uBounceColor.value.clone(), lamps: u.uLampColor.value.clone() };
     await rest();
 
-    this.sky = buildSpaceSky({ seed: 0x1a7 });
+    this.sky = buildSpaceSky({ seed: 0x1a7, more: low ? 5000 : 9000 });
     scene.add(this.sky.group);
     this.nebula = await buildNebula(engine.renderer, { seed: 3, low, pace: () => pacer?.breathe() ?? Promise.resolve() });
     scene.add(this.nebula.mesh);
@@ -311,12 +306,6 @@ export class OutsideScene implements GameScene {
     behind([0.4, 0.2, 0], [5.9, 1.5, 1.5]);
     behind([-2.6, 0.1, 0], [3.4, 0.9, 5.2]);
     scene.add(this.star.group, this.flares.mesh, ...this.lamps);
-    await rest();
-
-    this.lounge = new Lounge();
-    this.lounge.group.scale.setScalar(LOUNGE.scale);
-    this.lounge.group.position.copy(LOUNGE.at);
-    ship.body.add(this.lounge.group);
     await rest();
 
     // What there is where the signal takes them, and the two places anybody lives.
@@ -361,24 +350,6 @@ export class OutsideScene implements GameScene {
   /** Linking the hole's lens is ~0.7 s of the driver's time: asked for ahead, before the first frame that has the hole in it. */
   linkLens(): Promise<void> {
     return (this.lensLinked ??= this.lens.compile(this.engine.renderer).catch(() => {}));
-  }
-
-  /** The hull with a hole in it, where the room behind the window is. */
-  private cutHull(): void {
-    this.ship.group.traverse((o) => {
-      const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-      if (!mesh.isMesh || !(mesh.name === 'title-ship-hull' || mesh.name === 'title-ship-markings')) return;
-      const m = mesh.material;
-      Object.assign(m.uniforms, this.hullCut);
-      m.fragmentShader = m.fragmentShader
-        .replace('varying vec3 vLocal;', 'varying vec3 vLocal;\n  uniform vec3 uCutMin;\n  uniform vec3 uCutMax;\n  uniform vec3 uCutAt;\n  uniform float uCutScale;\n  uniform float uCut;')
-        .replace('void main() {', 'void main() {\n    vec3 cut = (vLocal - uCutAt) / uCutScale;\n    if (uCut > 0.5 && all(greaterThan(cut, uCutMin)) && all(lessThan(cut, uCutMax))) discard;');
-    });
-    this.hullCut.uCutMin.value.copy(Lounge.CUT.min);
-    this.hullCut.uCutMax.value.copy(Lounge.CUT.max);
-    this.hullCut.uCutAt.value.copy(LOUNGE.at);
-    this.hullCut.uCutScale.value = LOUNGE.scale;
-    this.hullCut.uCut.value = 1;
   }
 
   /** The world at home, the title screen's: under the relay, for the last shot. */
@@ -462,8 +433,6 @@ export class OutsideScene implements GameScene {
     const { ship } = this;
     for (const o of [this.fleet.group, this.glow.mesh, this.meridian.mesh, this.anchorage.mesh, this.relay.mesh, this.dust, this.streaks, this.white]) o.visible = false;
     if (this.world) this.world.group.visible = false;
-    if (this.lounge) this.lounge.group.visible = false;
-    this.hullCut.uCut.value = 0;
     this.crossing?.hide();
     for (const lamp of this.lamps) lamp.intensity = 0;
     ship.group.visible = true;
@@ -488,6 +457,9 @@ export class OutsideScene implements GameScene {
     u.uTubes.value = 1;
     u.uCabinColor.value.setRGB(0, 0, 0);
     u.uMarkerColor.value.setRGB(0.86, 0.93, 1.0);
+    u.uPortTint.value.setRGB(1, 1, 1);
+    u.uPortsLit.value = 0;
+    this.fillDir.copy(FILL_DIR);
     this.lightUp(1);
     this.engine.setScreenEffect(null);
   }
@@ -506,6 +478,8 @@ export class OutsideScene implements GameScene {
   under(home: boolean, gain = 1): void {
     this.nebula.look(home ? HOME_SKY : STRANGE_SKY, home ? HOME_GAINS : STRANGE_GAINS);
     this.nebula.setGain(gain);
+    this.nebula.setBand(null);
+    this.sky.setRich(false);
     for (const o of [this.nebula.mesh, this.sky.group]) {
       if (home) o.rotation.set(0, 0, 0);
       else o.rotation.copy(STRANGE_TURN);
@@ -533,15 +507,6 @@ export class OutsideScene implements GameScene {
     const on = (offset: number) => (t + offset) % 2.4 < 0.16;
     this.beacons.port.light(on(0) ? level : 0);
     this.beacons.starboard.light(on(1.2) ? level : 0);
-  }
-
-  /** The camera placed by its rail in the hull's own axes, so that it goes with her. */
-  private alongside(rail: Rail | WayBack, t: number): void {
-    const { camera, ship } = this;
-    rail.apply(camera, t);
-    ship.group.updateWorldMatrix(true, true);
-    camera.position.applyMatrix4(ship.body.matrixWorld);
-    camera.quaternion.premultiply(_q.setFromRotationMatrix(new THREE.Matrix4().extractRotation(ship.body.matrixWorld)));
   }
 
   /** Where the hole is as this frame's camera sees it, for the lens. */
@@ -594,99 +559,109 @@ export class OutsideScene implements GameScene {
   }
 
   /**
-   * The opening: the Wren under way among a few stars. Close by her side at first, at a lit window with three
-   * people behind it, and then slowly back until she is small; and what is a long way ahead of her is in the
-   * picture by then, a dark spot the stars bend round, a little bigger every time one looks. Nothing pulls at her
-   * and nothing bends her: it is only there.
+   * The opening: the Wren under way, seen from behind and a little above, every lamp and window of her lit, in as bright a
+   * galaxy as there is. Then the eye turns to the right, slowly and all in one move, past her side and along the band to
+   * open space; and there, very far off, a small patch of the sky is not as it should be: a dark point, the stars and
+   * the cloud round it drawn out into a faint ring, and all of that swelling and sinking, slowly. It is the title's own
+   * lens (lensPass.ts), at a hundredth of the size. Nothing pulls at her, and nothing about her changes: it is only there.
    */
   private cruise(): Staged {
     const O = OPENING;
-    const rail = new WayBack(
-      [
-        [0, [3.3, 0.62, 2.95], [4.08, 0.08, 1.1], 40],
-        [1, [2.3, 0.98, 3.9], [3.95, 0.07, 0.9], 40],
-        [2, [-3.6, 2.5, 7.3], [3.9, 0.15, 0], 42],
-        [3, [-20, 5.9, 13.4], [9.5, 1.0, -5.4], 46],
-        [4, [-29, 7.4, 17.2], [13, 1.4, -7.2], 46],
-      ],
-      LOUNGE.at,
-      [[0, 1.83], [2.6, 2.5], [O.PULL_BACK, 27.5], [O.LONGEST, 37]],
-    );
-    // Well off, and a little to port of where she is heading.
-    const hole = holeAt(new THREE.Vector3(0.95, 0.05, -0.27).normalize().multiplyScalar(O.HOLE.FAR), new THREE.Vector3(-0.3, 0.94, 0.1));
+    const W = O.WARP;
+    const cut = O.BEHIND + O.LOOK + O.THERE;
+    const hole = holeAt(new THREE.Vector3(), new THREE.Vector3(-0.3, 0.94, 0.1));
+    const there = toward(W.YAW, W.PITCH);
+    /** The light that is behind it, all but in line: what the ring is made of. */
+    const behind = toward(W.YAW + W.RING.OFF, W.PITCH - W.RING.OFF * 0.6);
+    const ring = new THREE.Color(0.72, 0.86, 1.0);
+    const FAR = 1000;
+    const look = new THREE.Vector3();
+    /** How far round the eye has turned, 0 to 1: from rest, to rest, and never in a hurry. */
+    const turned = (t: number) => (motion.reduced ? Number(t >= O.BEHIND + O.LOOK / 2) : 0.5 - 0.5 * Math.cos(Math.PI * range(t, O.BEHIND, O.BEHIND + O.LOOK)));
     return {
-      seconds: O.CUT,
-      over: () => this.clock >= O.CUT && (this.until?.() !== false || this.clock >= O.LONGEST),
+      seconds: cut,
+      over: () => this.clock >= cut && (this.until?.() !== false || this.clock >= O.LONGEST),
       enter: () => {
         this.under(true);
-        // The star is behind what she is flying into: it lights the cloud there, her decks, and the edge of the dark spot.
-        this.sun(0.9, -0.1, -0.42, 0.55);
-        this.lounge!.group.visible = true;
-        this.hullCut.uCut.value = 1;
+        this.nebula.look(BRIGHT_SKY, BRIGHT_GAINS);
+        this.nebula.setBand(GALAXY);
+        this.sky.setRich(true);
+        this.sky.setBrightness(1.4);
+        this.sky.group.quaternion.setFromUnitVectors(BAND_POLE, GALAXY.pole);
+        // A warm star low on her far side; and a clear light on this one, from over the eye's own shoulder.
+        this.starDir.copy(toward(-39, 5));
+        this.keyDir.set(-0.52, 0.7, 0.5).normalize();
+        this.fillDir.set(-0.7, 0.12, 0.7).normalize();
         this.dust.visible = true;
         this.ship.group.rotation.set(0.05, 0, 0.03);
-        const s = LOUNGE.scale * SHIP_SCALE;
-        this.lamps[0].color.set(0xffb978);
-        this.lamps[1].color.set(0xffd2a0);
-        this.lamps[0].intensity = 34 * s * s;
-        this.lamps[1].intensity = 15 * s * s;
-        const { shade } = this.lounge!.frame;
-        shade.uKeyColor.value.copy(this.built.key).multiplyScalar(0.34);
-        shade.uFillDir.value.set(0.2, 0.35, 0.9).normalize();
-        shade.uFillColor.value.setRGB(0.2, 0.26, 0.36);
-        shade.uGlowColor.value.setRGB(0, 0, 0);
+        this.shade.uPortTint.value.copy(WARM_WINDOWS);
+        this.shade.uPortsLit.value = 1;
       },
       cues: [
         [0.1, () => Music.play('opening')],
-        [O.CAPTION_AT, () => void StoryCard.foot(text('pro.caption'), O.CAPTION_HOLD)],
+        [O.BEHIND + O.CAPTION_AT, () => void StoryCard.foot(text('pro.caption'), O.CAPTION_HOLD)],
       ],
       frame: (t, dt) => {
-        const { ship } = this;
-        // Under reduced motion the camera stands where the way back ends.
-        const at = motion.reduced ? O.PULL_BACK : t;
-        this.lightUp(1.1);
-        ship.update(this.elapsed, 0.55, 0.35);
-        this.shade.uCabinColor.value.copy(CABIN).multiplyScalar(1.1);
-        this.fly(dt, motion.reduced ? 4 : 9, 0.03);
-        this.blink(t, 6);
-        this.alongside(rail, at);
-        this.lamps.forEach((lamp, i) => lamp.position.copy(ship.body.localToWorld(_v.copy(Lounge.LAMPS[i]).multiplyScalar(LOUNGE.scale).add(LOUNGE.at))));
-        const facing = smooth(1.4 * clamp01(-_w.copy(this.camera.position).sub(ship.group.position).normalize().x));
-        this.burn(0.5 * facing);
-        this.lounge!.update(dt, 0);
-        this.rig.handheld = 0.16;
-        this.star.setDust(0.45);
-        this.shoot(dt, LOOK.cruise, this.camera.fov);
+        const { camera, ship } = this;
+        if (this.rolling) this.accompany(t);
+        this.lightUp(1);
+        this.shade.uKeyColor.value.multiply(GOLD);
+        this.shade.uFillColor.value.multiply(NIGHT);
+        this.shade.uBounceColor.value.copy(ROSE);
+        ship.update(this.elapsed, 0.8, 0.35);
+        this.shade.uCabinColor.value.copy(CABIN).multiplyScalar(1.6);
+        this.fly(dt, motion.reduced ? 3 : 6, 0.03);
+        this.blink(t, 7);
 
-        const [first, back, last] = O.HOLE.SIZE;
-        const size = t < O.PULL_BACK ? mix(first, back, smooth(t / O.PULL_BACK)) : mix(back, last, range(t, O.PULL_BACK, O.LONGEST));
+        const k = turned(t);
+        // Under reduced motion the eye stands still, and is at the second place after a moment's dark in place of a turn.
+        const on = motion.reduced ? 0 : O.DRIFT * (Math.min(t, cut) + O.DRIFT_DIES * (1 - Math.exp(-Math.max(0, t - cut) / O.DRIFT_DIES)));
+        camera.position.set(O.EYE[0] + on, O.EYE[1], O.EYE[2]);
+        camera.up.set(0, 1, 0);
+        camera.lookAt(look.copy(camera.position).add(toward(mix(O.FROM.YAW, O.TO.YAW, k), mix(O.FROM.PITCH, O.TO.PITCH, k), _v)));
+        this.rig.handheld = 0.1;
+        this.burn(0.75);
+        this.star.level = 0.62;
+        this.star.setDust(0.4);
+        // Beyond everything, and so never any nearer.
+        hole.at.copy(camera.position).addScaledVector(there, FAR);
+        this.flares.set(4, _w.copy(camera.position).addScaledVector(behind, FAR * 1.4), ring, W.RING.STRENGTH, FAR * 1.4 * Math.tan(W.RING.WIDE * DEG));
+        this.shoot(dt, LOOK.cruise, mix(O.FROM.LENS, O.TO.LENS, k));
+
         const l = this.lens.uniforms;
-        this.lens.enabled = true;
+        const breath = motion.reduced ? 0 : Math.sin((t * 2 * Math.PI) / W.SECONDS);
+        // Drawn from the first frame, under the black, which is where its program is first used; and then only while it has something to bend.
+        this.lens.enabled = motion.reduced || t < 0.25 || camera.getWorldDirection(look).dot(there) > 0.55;
         this.engine.setScreenEffect(this.lens);
-        l.uRs.value = size;
+        l.uRs.value = FAR * W.SIZE * (1 + W.BREATH * breath);
         l.uDiskGain.value = 0;
         l.uDiskOut.value = 6;
         l.uDiskHeat.value = 0.7;
         l.uTime.value = this.elapsed * 0.25;
         l.uFar.value = 9;
-        // Its reach is short: she is well outside it, and her lines stay straight.
-        l.uReach.value = 3.5;
+        l.uReach.value = W.REACH;
         l.uSteps.value = this.low ? 48 : 72;
         l.uRing.value = 0;
-        l.uRim.value.set(5.7, 8.2);
-        for (const off of [l.uFlash, l.uSwirl, l.uCA, l.uEat, l.uHaze, l.uShift]) off.value = 0;
+        l.uRim.value.set(3.4, 5.4);
+        for (const off of [l.uFlash, l.uSwirl, l.uCA, l.uHaze, l.uShift]) off.value = 0;
+        l.uEat.value = motion.reduced ? swell(t, O.BEHIND + O.LOOK / 2 - 0.6, 0.6, 0, 0.7) : 0;
         l.uShock.value.set(-1, 0, 0.05);
         l.uImplode.value.set(1, 0, 0.02);
         this.aimLens(hole);
       },
+      // It goes on across the cut, and dies away over the first moments in the Commons.
+      ended: (skipped) => this.pad?.stop(skipped ? 1.2 : 3.5),
       leave: () => {
         this.lens.enabled = false;
         this.engine.setScreenEffect(null);
-        // Seen once: the room, and the three of them, are not wanted again.
-        this.lounge?.dispose();
-        this.lounge = null;
       },
     };
+  }
+
+  /** The opening's own music, if there is any; and something in its place until there is. */
+  private accompany(t: number): void {
+    if (Music.hasTrack('opening')) this.pad?.stop(2);
+    else this.pad ??= startOpeningPad(t);
   }
 
   /** Out of the fold: dark, turning over and over, as what threw her out shuts behind her. */
@@ -1078,10 +1053,13 @@ export class OutsideScene implements GameScene {
     this.rolling = false;
     this.skip?.dispose();
     this.skip = null;
+    this.shot?.ended?.(skipped);
+    // What is written at the foot of a shot goes with it: a cut takes everything at once.
+    document.querySelectorAll('.story-card.at-foot').forEach((el) => el.remove());
     if (skipped) {
       hushCinema();
       UIManager.clearCaption();
-      document.querySelectorAll('.story-card.at-foot, .story-card.act-card').forEach((el) => el.remove());
+      document.querySelectorAll('.story-card.act-card').forEach((el) => el.remove());
     }
     const { resolve } = this;
     this.resolve = null;
@@ -1115,8 +1093,8 @@ export class OutsideScene implements GameScene {
 
   dispose(): void {
     this.end(false);
+    this.pad?.stop(0.2);
     this.crossing?.dispose();
-    this.lounge?.dispose();
     this.ship.dispose();
     this.beacons.dispose();
     this.screen.dispose();
