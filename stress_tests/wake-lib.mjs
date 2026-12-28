@@ -43,7 +43,8 @@ export async function newPage(browser, { width = 1280, height = 720, storage = n
   page.problems = [];
   page.on('pageerror', (e) => page.problems.push(`error: ${e.message}`));
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') page.problems.push(`${m.type()}: ${m.text()}`);
+    // Not what a software renderer says about itself.
+    if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message|KHR_parallel_shader_compile/.test(m.text())) page.problems.push(`${m.type()}: ${m.text()}`);
   });
   page.on('response', (r) => {
     if (r.status() >= 400) page.problems.push(`${r.status()} ${r.url()}`);
@@ -145,8 +146,8 @@ export async function through(page, done, seconds = 60) {
       const d = window.__DEBUG__;
       const scene = d.engine.getCurrentScene();
       const director = d.flow.director;
-      const goal = director?.orion.senses.goal ? director.orion.goal : null;
       const at = director?.objectiveAt();
+      const goal = at && director.orion.goal.tx === at.x && director.orion.goal.tz === at.z ? director.orion.goal : null;
       return {
         kind: scene?.kind ?? null, showing: scene?.showing ?? null, busy: d.flow.isTransitioning(), flow: d.flow.state, beat: director?.beat ?? null,
         free: director?.free ?? false, enabled: scene?.player?.enabled ?? false, going: scene?.crossing?.going ?? false,

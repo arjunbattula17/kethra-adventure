@@ -104,8 +104,10 @@ const tag = async (name) => {
 };
 const problems = [];
 page.on('pageerror', (e) => problems.push(`error: ${e.message}`));
+/** What a software renderer says about itself, and not about the game. */
+const DRIVER = /GL Driver Message|KHR_parallel_shader_compile/;
 page.on('console', (m) => {
-  if (m.type() === 'error' || m.type() === 'warning') problems.push(`${m.type()}: ${m.text()}`);
+  if ((m.type() === 'error' || m.type() === 'warning') && !DRIVER.test(m.text())) problems.push(`${m.type()}: ${m.text()}`);
 });
 page.on('response', (r) => {
   if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`);
@@ -214,16 +216,21 @@ async function night() {
 
   // The two prompts that teach moving, at the first moment there is anything to move.
   const gate = () => page.evaluate(() => document.querySelector('.gate .gate-title')?.textContent ?? null);
+  /** What the prompt says, given a moment to change to `words`. */
+  const prompted = async (words) => {
+    await page.waitForFunction((words) => document.querySelector('.gate .gate-title')?.textContent === words, words, { timeout: 1500 * SLOW, polling: 50 }).catch(() => {});
+    return gate();
+  };
   check('the first prompt: "Click to look around"', (await gate()) === 'Click to look around', String(await gate()));
   await capture();
-  await hold(0.25);
-  check('then the mouse', (await gate()) === 'Now move the mouse to look around', String(await gate()));
+  const second = await prompted('Now move the mouse to look around');
+  check('then the mouse', second === 'Now move the mouse to look around', String(second));
   for (let i = 0; i < 4; i++) {
     await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { movementX: 90, movementY: 0, bubbles: true })));
     await hold(0.06);
   }
-  await hold(0.2);
-  check('then W A S D', (await gate()) === 'Use W A S D to move', String(await gate()));
+  const third = await prompted('Use W A S D to move');
+  check('then W A S D', third === 'Use W A S D to move', String(third));
   for (const key of ['KeyS', 'KeyA', 'KeyW']) {
     if (!(await page.evaluate(() => window.__DEBUG__.flow.director.teaching))) break;
     await page.keyboard.down(key);
@@ -247,18 +254,18 @@ async function night() {
   await lap('the strike, and the doors');
   // After ORION: to one sealed bulkhead and then to the other, until their legs go.
   const first = (await state()).stand;
-  let second = null;
+  let next = null;
   for (const end = Date.now() + 90000 * SLOW; Date.now() < end; ) {
     const s = await state();
     if (s.beat !== 'dark' || !s.free) break;
-    if (s.stand && Math.hypot(s.stand[0] - first[0], s.stand[1] - first[1]) > 3) second = s.stand;
+    if (s.stand && Math.hypot(s.stand[0] - first[0], s.stand[1] - first[1]) > 3) next = s.stand;
     await toObjective().catch((e) => {
       // The deck coming up takes the last of the walk out of their hands.
       if (!/out of their hands|timed out|could not/.test(e.message)) throw e;
     });
     await hold(0.4);
   }
-  check('ORION led to one sealed bulkhead, and then to another', second !== null, `${first?.map((v) => v.toFixed(1))}, then ${second?.map((v) => v.toFixed(1))}`);
+  check('ORION led to one sealed bulkhead, and then to another', next !== null, `${first?.map((v) => v.toFixed(1))}, then ${next?.map((v) => v.toFixed(1))}`);
   await until('passing out', (v) => v.beat !== 'dark' || !v.free, 20);
   await lap('two sealed bulkheads');
   await outside('adrift', 60);
@@ -342,8 +349,9 @@ async function quill() {
   await atBeat('thaw');
   await toObjective();
   await use(/thaw|quill/i);
-  await hold(1.6);
-  if (TIMING) await hold(33);
+  await page.waitForSelector('.thaw-card.visible', { timeout: 8000 * SLOW });
+  if (TIMING) await take(33);
+  else await hold(1);
   check('thaw can be finished', await solve('thaw'));
   const choice = await say(1, 'to Quill');
   check('Quill can be told the truth, or something softer', choice.length === 2, choice.join(' | '));

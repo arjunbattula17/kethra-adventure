@@ -130,10 +130,11 @@ const state = () =>
         const t = director?.objectiveAt();
         return t ? [t.x, t.y, t.z] : null;
       })(),
-      /** Where the player is to stand for it: what ORION leads to. */
+      /** Where the player is to stand for it: what ORION leads to, where it leads at all (not to the coffee). */
       stand: (() => {
         const g = director?.orion.goal;
-        return director?.orion.senses.goal ? [g.x, g.z] : null;
+        const t = director?.objectiveAt();
+        return t && g.tx === t.x && g.tz === t.z ? [g.x, g.z] : null;
       })(),
       prompt: document.querySelector('#interact-prompt.visible')?.textContent.trim() ?? null,
       talk: [...document.querySelectorAll('.talk-answer:not(.leaving) .talk-words')].map((b) => b.textContent),
