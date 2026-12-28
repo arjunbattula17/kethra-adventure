@@ -49,7 +49,7 @@ export class Helpers {
     d.on(robots.brew.target, talkTo('brew'), open, () => void this.brew(), 3);
     d.on(robots.haul.target, () => (gameState.hasFlag('haul_free') ? talkTo('haul') : t('prompt.haul')), open, () => void this.haul(), 3);
     d.on(robots.mend.target, talkTo('mend'), () => open() && reached(d.beat, 'loop'), () => void this.mend(), 2.4);
-    d.on(d.orion.proxy, talkTo('orion'), () => d.orion.here && d.orion.mind.hears(d.orion.senses) && !this.talking && !running(d.beat), () => void this.orion(), ORION.TALK_FAR, true);
+    d.on(d.orion.proxy, talkTo('orion'), () => d.orion.here && reached(d.beat, 'console') && d.orion.mind.hears(d.orion.senses) && !this.talking && !running(d.beat), () => void this.orion(), ORION.TALK_FAR, true);
     for (const pad of story.pads) d.on(pad.target, () => t('prompt.log', { title: t(`log.${pad.id}.title`) }), () => this.padThere(pad.id) && pad.id !== 'last' && !(pad.id === 'tape' && d.beat === 'plan'), () => {
       Logs.read(pad.id);
       this.pads();

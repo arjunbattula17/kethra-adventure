@@ -7,8 +7,7 @@ import type { HeadShape, Ring } from './body';
  * What each person in the game looks like: a body in proportion, their clothes, their head and hair, and the
  * thing they are most often holding (on the `prop` bone, which is scaled away when their hands are empty).
  */
-/** `you` is only ever seen from behind (ship/outside/lounge.ts). */
-export type PersonId = 'you' | 'mbeki' | 'quill' | 'carrow' | 'teo' | 'brask' | 'dweller1' | 'dweller2' | 'dweller3' | 'child';
+export type PersonId = 'mbeki' | 'quill' | 'carrow' | 'teo' | 'brask' | 'dweller1' | 'dweller2' | 'dweller3' | 'child';
 
 export interface Look {
   /** Their height over the body's own 1.76 m. */
@@ -529,7 +528,6 @@ function dweller(o: { skin: number; coat: number; under: number; legs: number; h
 }
 
 export const LOOKS: Record<PersonId, Look> = {
-  you: { scale: 1.0, geometry: () => dweller({ skin: 0xb98563, coat: 0x35506e, under: 0x2a2f36, legs: 0x2b3036, hair: 0x2a1f1a }) },
   mbeki: { scale: 1.035, geometry: mbeki },
   quill: { scale: 0.955, geometry: quill },
   carrow: { scale: 0.965, geometry: carrow },

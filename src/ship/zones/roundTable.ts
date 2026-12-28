@@ -26,8 +26,9 @@ export type TableState = 'evening' | 'left' | 'home';
 
 export interface CrewTable {
   set(state: TableState): void;
-  /** What the wall screen shows. */
+  /** What the wall screen shows; and its middle, for somebody to look at. */
   wall(mode: WallMode): void;
+  readonly screen: THREE.Vector3;
   /** The player's mug under the coffee machine's spout: there to be taken, and rattling, 0 to 1. */
   mug(there: boolean, rattle?: number): void;
   /** The mug wherever a hand has it, or gravity (its foot, and how it is turned); null puts it back under the spout. */
@@ -37,6 +38,8 @@ export interface CrewTable {
   spill(on: boolean): void;
   /** The lamp over the table: 0 off, 1 as it hangs. */
   lamp(k: number): void;
+  /** Its breaker has gone: no light from it, whatever it is set to. */
+  dark(on: boolean): void;
   /** Whether the player is where any of it can be made out: from the Watch Room it is thirty metres off, through two doorways. */
   near(on: boolean): void;
 }
@@ -235,6 +238,9 @@ export function buildCrewTable(z: ZoneBuild): CrewTable {
   let there = false;
   let rattle = 0;
   let inHand = false;
+  /** Its breaker: whether it has gone, and how bright the lamp would be otherwise. */
+  let out = false;
+  let hung = 1;
   z.ticks.push((_dt, elapsed) => {
     if (!there || inHand) return;
     const shake = motion.reduced ? 0 : rattle;
@@ -248,6 +254,7 @@ export function buildCrewTable(z: ZoneBuild): CrewTable {
       lay(state);
     },
     wall: (mode) => wall.set(mode),
+    screen: new THREE.Vector3(face - 0.1, W.y, W.z),
     mug(on, r = 0) {
       there = on;
       rattle = r;
@@ -267,7 +274,13 @@ export function buildCrewTable(z: ZoneBuild): CrewTable {
       gone = on;
       lay(now);
     },
-    lamp(k) {
+    dark(on) {
+      out = on;
+      this.lamp(hung);
+    },
+    lamp(level) {
+      hung = level;
+      const k = out ? 0 : level;
       glow.value = Math.min(1, k) * 0.55;
       fixture.intensity = 6.4 * k;
       const evening = k > 1;
@@ -352,8 +365,6 @@ function wallPainter(): { paint: (g: CanvasRenderingContext2D, seconds: number) 
         g.font = font(30);
         g.textAlign = 'left';
         g.fillText(t('commons.wall.signal'), 24, 34);
-        g.textAlign = 'right';
-        g.fillText('01:58', w - 24, 34);
         g.globalAlpha = 0.25;
         g.fillRect(24, 60, w - 48, 2);
         g.globalAlpha = 1;

@@ -60,6 +60,8 @@ export class AutoDoors {
   onMove: ((door: AutoDoor, opening: boolean) => void) | null = null;
   /** ORION's walking frame, while it is aboard. */
   guest: DoorGuest | null = null;
+  /** Doors that a scene holds open, power or none. */
+  readonly held = new Set<AutoId>();
   private readonly byId = new Map<string, AutoDoor>();
   private readonly places = new Map<AutoId, { th: Through; turn: [THREE.Quaternion, THREE.Quaternion] }>();
   private readonly glow: { value: number };
@@ -138,7 +140,7 @@ export class AutoDoors {
         const from = this.away(d.portal, guest.x, guest.z);
         open = from < IN_DOORWAY || (from < reach && guest.through(d.id));
       }
-      const go = (this.live && open) || (d.slide > 0 && player.overlaps(d.closedBox));
+      const go = this.held.has(d.id) || (this.live && open) || (d.slide > 0 && player.overlaps(d.closedBox));
       if (go !== d.opening) {
         d.opening = go;
         this.onMove?.(d, go);

@@ -9,7 +9,7 @@
 //   node tools/capture-cutscenes.mjs <outDir> [scene ...] [--tier=high] [--reduced] [--size=1280x720]
 //        [--at=1.2,3.4] [--burst=from:to:every] [--no-stills]
 //
-// Scenes: blackhole opening strike adrift wake lights seat graveyard crossing return dock jump relay.
+// Scenes: blackhole opening strike collapse adrift wake lights seat graveyard crossing return dock jump relay.
 // Writes <outDir>/<scene>/<seconds>.png, burst-<seconds>.jpg and frames.json.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';

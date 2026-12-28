@@ -118,6 +118,9 @@ const SEEN_BY: [Beat, ZoneId[]][] = [
   ['thaw', ['lifeSupport']],
 ];
 
+/** The prologue: the last quiet night, and the end of it. */
+const NIGHT: ReadonlySet<Beat> = new Set(['coffee', 'strike', 'dark']);
+
 /**
  * Plays the story aboard the Wren (beats.ts, DECISIONS D-44, D-50 and D-64). The first act's three levels are
  * here: waking on the deck of the Watch Room, the walk through the dark ship to the power board, every light
@@ -157,6 +160,8 @@ export class WakeDirector {
   readonly clearance: ClearanceGame;
   /** What is beyond the glass. */
   readonly outlook = new Outlook();
+  /** The ship's lamps are going out in the middle of a scene: ORION's own comes on. */
+  failing = false;
   /** What E does in the rooms nobody has to visit. */
   readonly rooms: RoomActions;
   /** The robots, the datapads, and ORION being asked something. */
@@ -352,7 +357,8 @@ export class WakeDirector {
     const { ship } = scene;
     const dark = darkAt(beat);
     const lit = !dark;
-    const night = beat === 'coffee' || beat === 'strike' || beat === 'dark';
+    const night = NIGHT.has(beat);
+    this.failing = false;
     scene.power.apply(lit ? 'full' : 'emergency');
     this.fault.setActive(!lit);
     ship.terminal.setFault(!lit);
@@ -389,7 +395,6 @@ export class WakeDirector {
     ship.table.lamp(lit ? 1 : 0);
     ship.comms.still(home);
     ship.story.bulkheads.clear();
-    ship.story.clocks(false);
     ship.story.manifold.mended(reached(beat, 'thaw'));
     for (const id of ['breach', 'vents', 'breakers', 'coolant', 'dark'] as const) ship.story.broken[id].set(0);
     this.podStates(beat);
@@ -1120,7 +1125,7 @@ export class WakeDirector {
     this.chapterOf(this.beat)?.update?.(dt);
     this.helpers.update(dt, here);
     this.cast.update(dt);
-    scene.ship.story.update(dt, motion.gameTime);
+    scene.ship.story.update(dt, motion.gameTime, p);
     if (this.beat === 'clearance' || reached(this.beat, 'wake')) this.clearance.update(dt);
     if (this.beat === 'clearance' && this.playing) this.outward();
 
@@ -1131,7 +1136,7 @@ export class WakeDirector {
     if (!this.directing) this.tutorial?.update(dt);
 
     const free = this.free;
-    this.orion.update(dt, { about: this.guided, live: free && !this.arcade.active && !PanelManager.isOpen, dark: darkAt(this.beat) || running(this.beat) });
+    this.orion.update(dt, { about: this.guided, live: free && !this.arcade.active && !PanelManager.isOpen, dark: darkAt(this.beat) || running(this.beat) || this.failing });
     this.marker.update(dt, camera, free && !PanelManager.isOpen);
 
     const map = this.map;
@@ -1153,8 +1158,9 @@ export class WakeDirector {
     this.minimap.update(map);
   }
 
-  /** Whether ORION's frame is about: from the wake on, and aboard. */
+  /** Whether ORION's frame is about: in the prologue, and from the wake on, aboard. */
   private get guided(): boolean {
+    if (NIGHT.has(this.beat)) return true;
     return reached(this.beat, 'console') && aboard(this.beat) && this.beat !== 'home';
   }
 

@@ -27,6 +27,12 @@ export function says(who: Speaker, key: StringKey, vars?: Record<string, string>
   return seconds;
 }
 
+/** Somebody speaking for exactly `seconds`: where lines are timed to something else, or it to them. */
+export function saysFor(who: Speaker, key: StringKey, seconds: number): void {
+  last = who;
+  UIManager.showCaption(t(key), seconds * 1000, { name: t(`name.${who}`), id: who });
+}
+
 /** Says a line and waits until it has been up for its time. */
 export function speak(who: Speaker, key: StringKey, vars?: Record<string, string>): Promise<void> {
   return clock.wait(says(who, key, vars) + SPEECH.GAP);

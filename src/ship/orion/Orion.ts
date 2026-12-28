@@ -54,8 +54,8 @@ export class Orion {
   private readonly scene: ShipInteriorScene;
   private readonly sounds = new OrionSounds();
   private readonly fixture: Fixture;
-  /** The locked doors: each one's collider, which is empty once the way through is clear, and how it last stood. */
-  private readonly doors: { id: string; collider: THREE.Box3; open: boolean }[];
+  /** The locked doors and the bulkheads: each one's collider, which is empty while the way through is clear, and how it last stood. */
+  private readonly doors: { id: string; collider: THREE.Box3; open: boolean; bulkhead: boolean }[];
   /** What stands in its way and may yet move: the locked doors' leaves. */
   private readonly solids: ShipInteriorScene['player']['colliders'];
   /** Where it does not stand about: at anything the player walks up to and uses. */
@@ -80,14 +80,17 @@ export class Orion {
   constructor(scene: ShipInteriorScene, nav = Orion.nav()) {
     this.scene = scene;
     this.nav = nav;
-    const { kit, autos, doors } = scene.ship;
+    const { kit, autos, doors, story } = scene.ship;
     // The player's colliders, but for the leaves that part for it.
     const leaves = new Set(autos.doors.map((door) => door.collider));
     const locked = new Set(LOCKED_IDS.map((id) => doors[id].door.collider));
     this.solids = scene.player.colliders.filter(({ box }) => locked.has(box));
     nav.settle(scene.player.colliders.filter(({ box }) => !leaves.has(box) && !locked.has(box)));
     nav.build(this.solids, this.keepOff);
-    this.doors = LOCKED_IDS.map((id) => ({ id, collider: doors[id].door.collider, open: false }));
+    this.doors = [
+      ...LOCKED_IDS.map((id) => ({ id: id as string, collider: doors[id].door.collider, open: false, bulkhead: false })),
+      ...story.bulkheads.openings.map(({ portal, collider }) => ({ id: portal, collider, open: true, bulkhead: true })),
+    ];
 
     const { visible } = scene.sight;
     this.mind = new OrionMind(ORION, this.gait, nav, [navPath(), navPath(), navPath()], (x, z) => {
@@ -141,6 +144,19 @@ export class Orion {
     this.mind.changed();
   }
 
+  /** Up, and standing at a place a scene has for it, where it stays until there is somewhere to lead. */
+  station(x: number, z: number, yaw: number): void {
+    const { position } = this.scene.player.rig;
+    this.lastX = position.x;
+    this.lastZ = position.z;
+    this.drowsy = false;
+    this.aim(null, null);
+    this.mind.place(x, z, yaw);
+    this.mind.stay(true);
+    this.lit = 0;
+    this.show(true);
+  }
+
   /** The next time it is put down it is still asleep, and gets up. */
   sleep(): void {
     this.drowsy = true;
@@ -168,14 +184,14 @@ export class Orion {
     else if (!on && i >= 0) fixtures.splice(i, 1);
   }
 
-  /** The locked doors as they stand: one that has opened, or shut, means the deck is read again. */
+  /** The locked doors and the bulkheads as they stand: one that has opened, or shut, means the deck is read again. */
   private readDoors(): void {
     let changed = false;
     for (const door of this.doors) {
       const open = door.collider.isEmpty();
       if (open === door.open) continue;
       door.open = open;
-      if (this.nav.setOpen(door.id, open)) changed = true;
+      if (door.bulkhead ? this.nav.seal(door.id, !open) : this.nav.setOpen(door.id, open)) changed = true;
     }
     if (changed) this.reread();
   }

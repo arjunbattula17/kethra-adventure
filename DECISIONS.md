@@ -2966,3 +2966,20 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
   "over there" is somewhere.
 - "At the table" is within four metres of its middle, which takes in where the player begins; the six seconds do not run while a tutorial prompt is up.
 - The mug comes up in the hand and is dropped as the ship shakes: it used to rattle where it stood and walk off the counter.
+
+**The strike, the lockdown and passing out.**
+- The doors are timed by the captions and not by a number: `strikeScript.ts` adds up how long the eight lines are on screen, and the shutters start with "Doors are closing!" and end with
+  Carrow's last word, 13.4 s apart. A line made longer in `strings.ts` makes the doors slower by itself.
+- The bulkheads are roller shutters of eight slats now and not panels that drop. The order: the one before the bridge corridor (out of sight), the three side rooms, then the Watch
+  Room's passage, Electrical and the port passage, and the crew's own last. The way into the hall toward the Bridge has no shutter: it is the way to the first checkpoint.
+- "Never trap the player" is taken to mean anywhere: a shutter with the player beyond it or under it stops two metres off the deck for as long as that takes, and shuts once they are
+  clear. It waits for ORION's frame too.
+- The crew run into the Med Bay through its door and to their own pods. They used to be taken away in the hall, which a player who ran with them could see.
+- The look toward whoever speaks turns no faster than 1.5 radians a second, stops once they are in the picture, hardly turns somebody who is walking, and lets go at the first
+  movement of the mouse. None under reduced motion.
+- ORION's frame is aboard from the coffee on: it stands by the table, comes over to say "Not you", and leads. It used to be first seen after the wake.
+- The two bulkheads are the one between the hall and the bridge corridor, and the one from the Commons to the Turret Bay. The old run through the Turret Bay to the helm door is gone,
+  and with it the small clocks along it.
+- The times before 02:09 on the wall screen are gone too: the opening says 01:40 and the screen said 01:58.
+- The look at the lever is of the Bridge's drive lever, with every screen behind it reading HELM LOCKED, out of focus. It is made with the ship and never drawn at another time.
+- Hearing closes over (`AudioSystem.muffle`) by one filter after everything, music too: the music itself is not touched.

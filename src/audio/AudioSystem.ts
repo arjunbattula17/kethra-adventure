@@ -8,6 +8,8 @@
  */
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+/** After the master, open: what closes over everything heard as somebody goes under (muffle). */
+let hearing: BiquadFilterNode | null = null;
 let sfxBus: GainNode | null = null;
 let musicBus: GainNode | null = null;
 /** Between the music bus and the master: the ship's beds, hums and music, ducked while the arcade plays. */
@@ -16,6 +18,9 @@ let ambienceDuck: GainNode | null = null;
 let arcadeBus: GainNode | null = null;
 let unlocked = false;
 let muted = false;
+/** Hertz: past what anybody hears, and what is left of it under water. */
+const HEARING_OPEN = 22000;
+const HEARING_SHUT = 210;
 const volumes = { master: 0.8, music: 0.6, sfx: 0.8 };
 const masterLevel = () => (muted ? 0 : volumes.master * 0.62);
 let held = false;
@@ -36,7 +41,12 @@ function getCtx(): AudioContext | null {
     if (!ctx) return null;
     master = ctx.createGain();
     master.gain.value = masterLevel();
-    master.connect(ctx.destination);
+    hearing = ctx.createBiquadFilter();
+    hearing.type = 'lowpass';
+    hearing.frequency.value = HEARING_OPEN;
+    hearing.Q.value = 0.4;
+    master.connect(hearing);
+    hearing.connect(ctx.destination);
     sfxBus = ctx.createGain();
     sfxBus.gain.value = volumes.sfx;
     sfxBus.connect(master);
@@ -208,6 +218,18 @@ export const AudioSystem = {
     gain.cancelScheduledValues(now);
     gain.setTargetAtTime(volumes.music * to, now, 0.2);
     gain.setTargetAtTime(volumes.music, now + seconds, 0.5);
+  },
+
+  /** Everything heard as from farther and farther under: 0 as it is, 1 all but gone. */
+  muffle(k: number): void {
+    if (!ctx || !hearing) return;
+    const to = HEARING_OPEN * (HEARING_SHUT / HEARING_OPEN) ** Math.min(1, Math.max(0, k));
+    hearing.frequency.setTargetAtTime(to, ctx.currentTime, k <= 0 ? 0.02 : 0.12);
+  },
+
+  /** How far up the frequencies hearing goes now, in hertz (the test tools read it). */
+  hearsUpTo(): number {
+    return hearing?.frequency.value ?? HEARING_OPEN;
   },
 
   /** The sound button: everything off, or back at the sliders' levels. */

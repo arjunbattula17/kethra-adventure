@@ -731,22 +731,82 @@ export const PROLOGUE = {
   HINT_WITHIN: 4,
   /** The mug: seconds to lift it off the tray, how long it is in the hand, and how long it takes to reach the deck; and where the hand has it, from the eye (metres: across, up, ahead). */
   MUG: { TAKE: 0.4, DROP: 1.15, FALL: 0.46, HAND: [0.17, -0.27, -0.46] },
-  /** From the mug: the rattle, the tone and the waveform, the drill, Mbeki's shout, the course change, the helm, and the last line. */
+  /** From the mug: the first shake, and ORION's first word. What follows goes by how long the lines take. */
   RATTLE: 0.4,
-  DRILL: 2.6,
-  GO: 5.2,
-  TILT: 9.4,
-  HELM: 12.2,
-  HERO: 16.6,
+  FIRST_WORD: 1.0,
   /** How far the deck leans as the ship turns by itself, in degrees. */
   LEAN: 3.2,
-  /** Lost in the dark: a section of lights goes out this long after the one before. */
-  SECTION: 0.55,
-  /** The clock on the screens as it is reached: Commons, port passage, Turret Bay, fore corridor. */
-  CLOCK: ['02:09', '02:12', '02:13', '02:14'],
   /** The white: how long it takes to fill the screen, and how long it stays before the black. */
   WHITE_UP: 1.5,
-  WHITE_HOLD: 1.1,
+  WHITE_HOLD: 0.9,
+} as const;
+
+/**
+ * The strike, the lockdown and what comes after (src/ship/story/lockdown.ts): seconds and metres. The doors are timed by
+ * the lines: they begin with "Doors are closing!" and the last of them is down as the crew's last word is.
+ */
+export const LOCKDOWN = {
+  /** How long a line is up when nobody has time for one: a moment, and a little for each word. Then the gap to the next. */
+  SPOKEN: 1.15,
+  SPOKEN_WORD: 0.2,
+  SPOKEN_GAP: 0.12,
+  /**
+   * When each bulkhead starts down and when it is shut, as shares of the time the lines give them. The one before the
+   * bridge corridor first, out of sight; then the rooms round the Commons; then the ways out of it, the crew's last.
+   */
+  DOORS: {
+    spine: [0, 0.16],
+    staffRoom: [0.02, 0.68],
+    survey: [0.05, 0.73],
+    crewQuarters: [0.09, 0.78],
+    watch: [0.2, 0.92],
+    electrical: [0.26, 0.95],
+    port: [0.32, 0.975],
+    aft: [0.46, 1],
+  },
+  /** The crew's door waits for them: how far down it is at each share of the time. */
+  AFT_PATH: [[0.46, 0], [0.76, 0.24], [0.81, 0.3], [1, 1]],
+  /** With the player on the far side of one, or under it, it stops here, this far off the deck; and comes down in this long once they are clear. */
+  HELD_AT: 2.02,
+  LET_GO: 1.7,
+  /**
+   * The look toward whoever is speaking: it turns until they are this near the middle of the view (radians), as fast as
+   * the rest is far times PULL and no faster than FASTEST (radians a second), gathering and losing speed at EASE, for so
+   * many seconds at most; and a player on the move no farther than WALKING. The player's own looking about (radians a
+   * second) sends it away, for so long.
+   */
+  GLANCE: { IN_VIEW: 0.3, PULL: 2.2, FASTEST: 1.5, EASE: 5, SECONDS: 2.4, WALKING: 0.4, YIELDS_TO: 0.35, AWAY: 1.2 },
+  /** The Med Bay's door opens for the crew when one of them is this near it, and shuts once the last is this far past it. */
+  POD_DOOR: [3.6, 1.3],
+  /** ORION at a sealed bulkhead: it is near enough to try it, the player near enough to see; and how long it waits for them, from when they could have. */
+  TRY_WITHIN: 4.4,
+  /** From the panel's refusal to what ORION says of it, and from that to the way to the next. */
+  THEN: 0.55,
+  /** The lights go out in the part of the ship this far behind the player. */
+  BEHIND: 3.4,
+} as const;
+
+/** Passing out at the second bulkhead (src/ship/wake/cine/passingOut.ts), in seconds from when the view begins to swim. */
+export const PASSING_OUT = {
+  /** The knees go, and reach the deck; then the rest of the body does. */
+  KNEES: 1.7,
+  KNEEL: 2.3,
+  FALL: 4.0,
+  FLOOR: 4.55,
+  /** ORION's last two lines. */
+  STAY: 1.9,
+  MAYDAY: 5.0,
+  /** Everything is black by here. */
+  BLACK: 7.9,
+  /** One hard, short look at something that is not remembered: when it comes, how long it is. Then black again, and the white begins to come up. */
+  FLICKER: 9.2,
+  FLICKER_SECONDS: 0.4,
+  WHITE: 10.5,
+  /** The eye's height on the knees and on the deck, in metres. */
+  KNEEL_EYE: 0.92,
+  FLOOR_EYE: 0.2,
+  /** Where the hand on the lever is seen from, and what the eye is on: the Bridge, in the ship's metres. */
+  MEMORY: { EYE: [-13.7, 1.55, -9.22], LOOK: [-13.5, 1.14, -10.02] },
 } as const;
 
 /** The coffee machine on the prologue's quiet night (src/ship/zones/coffeeMachine.ts): metres and seconds. */

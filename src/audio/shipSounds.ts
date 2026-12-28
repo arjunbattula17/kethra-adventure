@@ -136,6 +136,13 @@ export interface SignalTone {
   stop(seconds: number): void;
 }
 
+/** The lockdown (ShipSounds.startLockdown). */
+export interface LockdownSound {
+  /** How loud the klaxon is, and the shutters' motors under it: both 0 to 1. */
+  set(klaxon: number, motors: number): void;
+  stop(seconds: number): void;
+}
+
 /** The suit's thrusters, or the Wren's (ShipSounds.startThrusters). */
 export interface Thrusters {
   /** `power`: how far the drive is open; `slide`: how hard the ship is being pushed sideways. Both 0 to 1. */
@@ -720,11 +727,150 @@ export const ShipSounds = {
     if (hard > 0.7) burst(0.8, { at: 0.12, freq: 300, to: 140, q: 4, vol: 0.05, attack: 0.1 });
   },
   /** A bulkhead coming down, or a door blown shut. */
-  slam(): void {
-    note(41, 0, 0.6, 'sine', 0.16);
-    burst(0.32, { freq: 420, to: 90, q: 0.7, vol: 0.2, type: 'lowpass' });
-    burst(0.06, { freq: 1700, q: 1.2, vol: 0.07 });
-    burst(1.1, { at: 0.1, freq: 230, q: 9, vol: 0.05 });
+  slam(level = 1): void {
+    note(41, 0, 0.6, 'sine', 0.16 * level);
+    burst(0.32, { freq: 420, to: 90, q: 0.7, vol: 0.2 * level, type: 'lowpass' });
+    burst(0.06, { freq: 1700, q: 1.2, vol: 0.07 * level });
+    burst(1.1, { at: 0.1, freq: 230, q: 9, vol: 0.05 * level });
+  },
+  /** Somebody going down on the deck, heard from inside: the knees, or the rest of them (`hard`, 0 to 1). */
+  bodyFall(hard: number): void {
+    note(62 - 14 * hard, 0, 0.28 + 0.2 * hard, 'sine', 0.1 + 0.1 * hard);
+    burst(0.16 + 0.12 * hard, { freq: 420, to: 120, q: 0.8, vol: 0.1 + 0.1 * hard, type: 'lowpass' });
+    burst(0.3, { at: 0.05, freq: 900, to: 300, q: 0.6, vol: 0.02, attack: 0.04 });
+  },
+  /** A thing remembered for `seconds` and cut off: a ringing, a breath held, and the pawls of a lever under a hand. */
+  remembered(seconds: number): void {
+    const out = AudioSystem.eventOutput();
+    if (!out) return;
+    const { ctx, bus } = out;
+    const t0 = ctx.currentTime;
+    const all = ctx.createGain();
+    all.gain.setValueAtTime(1, t0);
+    all.gain.setValueAtTime(1, t0 + seconds - 0.012);
+    all.gain.linearRampToValueAtTime(0, t0 + seconds);
+    all.connect(bus);
+    const voice = (type: OscillatorType, freq: number, vol: number): void => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      osc.connect(g);
+      g.connect(all);
+      osc.start(t0);
+      osc.stop(t0 + seconds + 0.02);
+    };
+    voice('sine', 2637, 0.03);
+    voice('sine', 2793.8, 0.022);
+    voice('sawtooth', 55, 0.06);
+    const hiss = noiseSource(ctx);
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1900;
+    band.Q.value = 0.6;
+    const g = ctx.createGain();
+    g.gain.value = 0.07;
+    hiss.connect(band);
+    band.connect(g);
+    g.connect(all);
+    hiss.start(t0, Math.random() * 0.4);
+    hiss.stop(t0 + seconds + 0.02);
+    for (const at of [0.03, 0.14, 0.25]) burst(0.035, { at, freq: 1050 + at * 900, q: 3, vol: 0.16 });
+    note(58, 0.27, 0.13, 'sine', 0.2);
+  },
+  /** A bulkhead reaching the deck: a heavy clunk, the bolts after it, and the frame ringing. `near` 0 to 1. */
+  bulkhead(near: number): void {
+    const k = 0.3 + 0.7 * near;
+    note(36, 0, 0.75, 'sine', 0.2 * k);
+    burst(0.36, { freq: 380, to: 70, q: 0.7, vol: 0.24 * k, type: 'lowpass' });
+    burst(0.05, { freq: 1500, q: 1.4, vol: 0.09 * k * near });
+    for (const at of [0.16, 0.24]) {
+      burst(0.05, { at, freq: 700, q: 2, vol: 0.1 * k, type: 'lowpass' });
+      note(82, at, 0.12, 'triangle', 0.05 * k);
+    }
+    burst(1.4, { at: 0.06, freq: 164, q: 14, vol: 0.09 * k });
+  },
+  /** ORION at a panel that will not have it: three keys, and no. */
+  panelNo(): void {
+    for (const [at, f] of [[0, 740], [0.11, 880], [0.22, 740]] as const) note(f, at, 0.06, 'square', 0.012);
+    for (const at of [0.42, 0.66]) {
+      note(116.5, at, 0.17, 'sawtooth', 0.05);
+      note(123.5, at, 0.17, 'square', 0.022);
+    }
+  },
+  /** The klaxon, two tones in turn, and the motors, chains and slats of the shutters coming down: for as long as they do. */
+  startLockdown(): LockdownSound {
+    const out = AudioSystem.effectsOutput();
+    if (!out) return { set: () => {}, stop: () => {} };
+    const { ctx, bus } = out;
+    const running: AudioScheduledSourceNode[] = [];
+    const run = <T extends AudioScheduledSourceNode>(node: T): T => {
+      node.start();
+      running.push(node);
+      return node;
+    };
+    const gain = (to: AudioNode | AudioParam, value: number): GainNode => {
+      const g = ctx.createGain();
+      g.gain.value = value;
+      g.connect(to as AudioNode);
+      return g;
+    };
+    const filter = (type: BiquadFilterType, freq: number, q: number, to: AudioNode): BiquadFilterNode => {
+      const node = ctx.createBiquadFilter();
+      node.type = type;
+      node.frequency.value = freq;
+      node.Q.value = q;
+      node.connect(to);
+      return node;
+    };
+    const horn = gain(bus, 0);
+    const mouth = filter('bandpass', 760, 0.9, horn);
+    // The two tones: one square wave, a turn a second, throws every voice up a fourth and down again.
+    const turn = ctx.createOscillator();
+    turn.type = 'square';
+    turn.frequency.value = 1.04;
+    run(turn);
+    for (const [low, type, vol] of [[349.2, 'sawtooth', 0.5], [351.4, 'sawtooth', 0.35], [174.6, 'square', 0.3]] as const) {
+      const voice = ctx.createOscillator();
+      voice.type = type;
+      voice.frequency.value = low * 1.1675;
+      turn.connect(gain(voice.frequency, low * 0.1675));
+      voice.connect(gain(mouth, vol));
+      run(voice);
+    }
+    const works = gain(bus, 0);
+    const hum = ctx.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 47;
+    hum.connect(filter('lowpass', 210, 1, gain(works, 0.5)));
+    run(hum);
+    run(noiseSource(ctx, LASTING)).connect(filter('lowpass', 150, 0.8, gain(works, 1.1)));
+    // The slats over their guides: a rattle, nine a second.
+    const teeth = gain(works, 0.12);
+    const pawl = ctx.createOscillator();
+    pawl.type = 'sawtooth';
+    pawl.frequency.value = 9;
+    pawl.connect(gain(teeth.gain, 0.12));
+    run(pawl);
+    run(noiseSource(ctx, LASTING)).connect(filter('bandpass', 1350, 1.6, teeth));
+    let stopped = false;
+    let last = [-1, -1];
+    return {
+      set(klaxon, motors) {
+        if (stopped || (Math.abs(klaxon - last[0]) < 0.01 && Math.abs(motors - last[1]) < 0.01)) return;
+        last = [klaxon, motors];
+        horn.gain.setTargetAtTime(0.085 * klaxon, ctx.currentTime, 0.08);
+        works.gain.setTargetAtTime(0.11 * motors, ctx.currentTime, 0.12);
+      },
+      stop(seconds) {
+        if (stopped) return;
+        stopped = true;
+        const now = ctx.currentTime;
+        for (const g of [horn, works]) g.gain.setTargetAtTime(0, now, Math.max(0.02, seconds / 4));
+        for (const node of running) node.stop(now + seconds + 0.3);
+      },
+    };
   },
   /** The drive lever, both hands on it: the pawls going by, and home. */
   lever(): void {

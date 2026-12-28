@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { MANIFOLD, RUN_SPOTS, SUIT_LOCKER, WORKBENCH, ZONES, portal } from '../interior/shipLayout';
+import { MANIFOLD, RUN_SPOTS, SUIT_LOCKER, WORKBENCH, ZONES } from '../interior/shipLayout';
 import type { RunSpot, ZoneId } from '../interior/shipLayout';
 import { Fused, bar, chamferBox, fusedMaterial, lettering, paintedLight, piping } from '../interior/fittings';
 import { drumOf, rod, slab } from '../interior/furniture';
-import { aimTarget, block, box3, screen } from '../interior/zoneKit';
-import type { Fixture, Screen, ShipKit, ZoneBuild } from '../interior/zoneKit';
+import { aimTarget, block } from '../interior/zoneKit';
+import type { Fixture, ShipKit, ZoneBuild } from '../interior/zoneKit';
 import { SKIN } from '../interior/zoneShell';
 import { Vapour } from './engine/vapour';
-import { signalAt } from './roundTable';
+import { buildBulkheads } from './bulkheads';
+import type { Bulkheads } from './bulkheads';
 import { V } from './rooms/common';
 import type { LogId } from '../../content/logs';
 import { t } from '../../content/strings';
@@ -15,9 +16,8 @@ import { motion } from '../../motion';
 
 /**
  * What the story needs of the ship that is nobody's furniture (DECISIONS D-64): the coolant manifold, the
- * places that break in the run and how they look broken, the bulkheads that drop in the prologue, the small
- * screens with the time on them, and the datapads. Built with the zones they stand in and batched with them,
- * except for what moves.
+ * places that break in the run and how they look broken, the bulkheads that come down in the prologue
+ * (bulkheads.ts), and the datapads. Built with the zones they stand in and batched with them, except for what moves.
  */
 export interface Spot {
   /** What the crosshair finds, and where it is. */
@@ -29,16 +29,6 @@ export interface Spot {
 export interface Broken extends Spot {
   /** 0 whole, 1 as bad as it gets. */
   set(k: number): void;
-}
-
-export type BulkheadId = 'fore' | 'watch' | 'aft' | 'electrical' | 'port' | 'spine';
-
-export interface Bulkheads {
-  /** Drops one, or draws it back up; `now` with no fall. Resolves nothing: listen for `onSlam`. */
-  drop(id: BulkheadId, now?: boolean): void;
-  /** Draws them all up, out of sight: as the ship is for all but a minute of the game. */
-  clear(): void;
-  onSlam: ((id: BulkheadId) => void) | null;
 }
 
 export interface Pad {
@@ -54,8 +44,6 @@ export interface StoryPieces {
   suit: Spot;
   broken: Record<RunSpot, Broken>;
   bulkheads: Bulkheads;
-  /** The little screens along the way forward: dark, or the signal and the time. */
-  clocks(on: boolean): void;
   pads: Pad[];
   /** Which pads are there to be picked up. */
   showPads(there: (id: LogId) => boolean): void;
@@ -63,8 +51,8 @@ export interface StoryPieces {
   loose: THREE.Object3D[];
   /** Whether the player is in Electrical: the lever by its door is on a wall nobody sees from outside it. */
   near(electrical: boolean): void;
-  /** Once a frame: the bulkheads falling, and the pads' slow pulse. */
-  update(dt: number, elapsed: number): void;
+  /** Once a frame: the bulkheads' beacons, and the pads' slow pulse. `eye`: where the player is. */
+  update(dt: number, elapsed: number, eye: { x: number; z: number }): void;
 }
 
 /** The datapads: which room each is in, where it is let fall from onto whatever is there, and which way it lies. */
@@ -325,113 +313,7 @@ export function buildStoryPieces(zones: Record<Exclude<ZoneId, 'watch'>, ZoneBui
   };
   broken.breach.set(0);
 
-  // ---- the bulkheads: ribbed steel that drops out of the head of a doorway. Kept in one mesh, and out of the way.
-  const openings: Record<BulkheadId, string> = { fore: 'commonsFore', watch: 'passCommons', aft: 'commonsAft', electrical: 'commonsElec', port: 'commonsPort', spine: 'spineCorridor' };
-  const ids = Object.keys(openings) as BulkheadId[];
-  const leaf = new Fused().add(chamferBox(3.24, 2.84, 0.1, 0.02), f.greyDark, 0, 1.42, 0);
-  for (let i = 0; i < 6; i++) leaf.add(chamferBox(3.1, 0.12, 0.17, 0.03), f.steelDark, 0, 0.42 + i * 0.44, 0);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 9; i++) leaf.add(new THREE.BoxGeometry(0.2, 0.17, 0.004).applyMatrix4(new THREE.Matrix4().makeShear(0.9, 0, 0, 0, 0, 0)), i % 2 ? f.amber : f.black, -1.44 + i * 0.36, 0.17, side * 0.054);
-    leaf.add(new THREE.BoxGeometry(3.1, 0.02, 0.01), f.ledAmber, 0, 2.6, side * 0.09);
-  }
-  const shutters = new THREE.InstancedMesh(leaf.geometry(), plain, ids.length);
-  shutters.name = 'bulkheads';
-  shutters.frustumCulled = false;
-  kit.noMerge.add(shutters);
-  const loose: THREE.Object3D[] = [shutters];
-  const falls = ids.map((id) => {
-    const p = portal(openings[id]);
-    const wide = p.width / 3.2;
-    const tall = p.height / 2.8;
-    const at = p.axis === 'z' ? V(p.centre, 0, p.at) : V(p.at, 0, p.centre);
-    const shut = p.axis === 'z' ? box3(p.centre - p.width / 2, 0, p.at - 0.15, p.centre + p.width / 2, p.height, p.at + 0.15) : box3(p.at - 0.15, 0, p.centre - p.width / 2, p.at + 0.15, p.height, p.centre + p.width / 2);
-    const collider = shut.clone().makeEmpty();
-    colliders.push(collider);
-    return { id, at, scale: V(wide, tall, 1), turn: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), p.axis === 'z' ? 0 : Math.PI / 2), tall: p.height, k: 0, want: 0, speed: 0, shut, collider };
-  });
-  const m4 = new THREE.Matrix4();
-  const place = (i: number) => {
-    const fall = falls[i];
-    // Up, it is not drawn at all: there is nothing in the ship over the doorways for it to be in.
-    if (fall.k <= 0) m4.makeScale(0, 0, 0);
-    else m4.compose(V(fall.at.x, fall.tall * (1 - fall.k), fall.at.z), fall.turn, V(fall.scale.x, fall.scale.y * Math.max(0.02, fall.k), 1));
-    shutters.setMatrixAt(i, m4);
-    shutters.instanceMatrix.needsUpdate = true;
-    shutters.visible = falls.some((f2) => f2.k > 0);
-  };
-  falls.forEach((_f, i) => place(i));
-  const bulkheads: Bulkheads = {
-    onSlam: null,
-    drop(id, now = false) {
-      const i = ids.indexOf(id);
-      const fall = falls[i];
-      fall.want = 1;
-      fall.collider.copy(fall.shut);
-      if (now) {
-        fall.k = 1;
-        place(i);
-      }
-    },
-    clear() {
-      falls.forEach((fall, i) => {
-        fall.k = fall.want = fall.speed = 0;
-        fall.collider.makeEmpty();
-        place(i);
-      });
-    },
-  };
-  const falling = (dt: number) => {
-    falls.forEach((fall, i) => {
-      if (fall.k >= fall.want) return;
-      fall.speed += dt * 7;
-      fall.k = Math.min(1, fall.k + fall.speed * dt);
-      if (fall.k >= 1) bulkheads.onSlam?.(fall.id);
-      place(i);
-    });
-  };
-  // ---- the time, on a small screen in each of the rooms on the way forward.
-  let clocksOn = false;
-  const clockAt: [Exclude<ZoneId, 'watch'>, number, number, number, number, string][] = [
-    ['portPassage', -31.3, 1.95, ZONES.portPassage.z0 + SKIN, 0, '02:12'],
-    ['turret', ZONES.turret.x1 - SKIN, 2.0, 5.2, -Math.PI / 2, '02:13'],
-    ['foreCorridor', -19.6, 1.95, ZONES.foreCorridor.z1 - SKIN, Math.PI, '02:14'],
-  ];
-  const clockScreens: Screen[] = clockAt.map(([zone, x, y, z, yaw, time]) => {
-    const host = new THREE.Group();
-    host.position.set(x, y, z);
-    host.rotation.y = yaw;
-    zones[zone].group.add(host);
-    slab(host, 1.02, 0.62, 0.07, f.steelDark, 0, 0, 0.035, 0.016);
-    let phase = 0;
-    const sc = screen(zones[zone], host, 0.92, 0.52, (g, w, h) => {
-      g.fillStyle = clocksOn ? '#170506' : '#030506';
-      g.fillRect(0, 0, w, h);
-      if (!clocksOn) return;
-      g.strokeStyle = g.fillStyle = '#ff5a4f';
-      g.lineWidth = 6;
-      g.beginPath();
-      for (let px = 0; px <= w; px += 5) {
-        const v = h * 0.4 - signalAt((px / w) * 8 + phase) * h * 0.28;
-        if (px === 0) g.moveTo(px, v);
-        else g.lineTo(px, v);
-      }
-      g.stroke();
-      g.font = '700 84px Rajdhani, sans-serif';
-      g.textAlign = 'right';
-      g.textBaseline = 'alphabetic';
-      g.fillText(time, w - 18, h - 18);
-    }, { live: true, px: 384 });
-    sc.mesh.position.z = 0.073;
-    let since = 0;
-    zones[zone].ticks.push((dt) => {
-      if (!clocksOn) return;
-      phase += dt * 3.4;
-      if ((since += dt) < 0.1) return;
-      since = 0;
-      sc.repaint();
-    });
-    return sc;
-  });
+  const { bulkheads, loose } = buildBulkheads(zones, kit, colliders);
 
   // ---- the datapads, each with an amber mark hanging over it: one mesh for all of them.
   const padShape = new Fused()
@@ -471,6 +353,7 @@ export function buildStoryPieces(zones: Record<Exclude<ZoneId, 'watch'>, ZoneBui
   }
   // The Watch Room is built apart from the other rooms: its pad is put where its console's shelf is.
   lay('day1', 'watch', 1.22, 1.02, -4.62, 0.35, zones.watchPass);
+  const m4 = new THREE.Matrix4();
   let there = pads.map(() => false);
   const showPads: StoryPieces['showPads'] = (on) => {
     there = pads.map((p) => on(p.id));
@@ -497,22 +380,14 @@ export function buildStoryPieces(zones: Record<Exclude<ZoneId, 'watch'>, ZoneBui
     suit,
     broken,
     bulkheads,
-    clocks(on) {
-      clocksOn = on;
-      for (const sc of clockScreens) {
-        sc.mesh.visible = on;
-        sc.material.emissiveIntensity = on ? 1.1 : 0.2;
-        sc.repaint();
-      }
-    },
     pads,
     showPads,
     loose,
     near(electrical) {
       handle.visible = electrical;
     },
-    update(dt, elapsed) {
-      falling(dt);
+    update(dt, elapsed, eye) {
+      bulkheads.update(dt, eye);
       if (all.visible) padGlow.value = motion.reduced ? 1 : 1 + 0.35 * Math.sin(elapsed * 2.6);
     },
   };

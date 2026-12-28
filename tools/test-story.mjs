@@ -15,20 +15,30 @@ const { check, done } = checks();
 const all = Object.entries(STRINGS);
 const said = new Set(all.map(([, v]) => v));
 
-// ---- what the bible has somebody say, word for word.
+// ---- what the bible, and the brief for the prologue after it, have somebody say, word for word.
 const LINES = [
-  'ARK SURVEY SHIP WREN · DAY 23 OF 30 · SEARCHING FOR THE THRUSH',
+  'DAY 23 · 01:40 · FIFTY MINUTES EARLIER',
+  'ARK SURVEY SHIP WREN · SEARCHING FOR THE LOST FREIGHTER MERIDIAN',
   'Third time this week. If it dies, I mutiny.',
   'It’s still repeating. Same structure. Nobody sends a signal with grammar by accident.',
   'Two more days of search, then we turn around. Whatever’s out there isn’t our job.',
   'I know why you pushed for this. I hope we find them, Scout.',
   'Signal strength rising. Probably nothing. Probably.',
-  'White-sky drill. All crew to cryo pods. Now.',
-  'Pods are shielded. Go, go!',
-  'Course change. I didn’t order it.',
-  'The helm’s flying itself toward that thing. Someone has to lock it out.',
-  'Then get to your pod. Don’t be a hero.',
-  '…reroute…port side…',
+  'Machine’s over there, Scout. The one I keep taping back together.',
+  'Wait, wait. Something’s on every channel at once.',
+  'That’s not me steering. I swear that’s not me.',
+  'Doors are closing! I can’t stop them, I can’t...',
+  'Pods! Everyone to the pods, go, go!',
+  'The signal’s spiking, it’s right on top of us!',
+  'Pods are shielded! Move!',
+  'Scout, come on, don’t be a hero!',
+  'Not you. I need you. Follow me.',
+  'No. No, no. This was open a second ago.',
+  'Other way. There’s another way. There has to be.',
+  'Power’s dropping everywhere. I’m losing... I’m losing the ship.',
+  'It’s sealed too. I’m sorry. I’m so sorry.',
+  'Stay with me. Stay... Scout? Scout!',
+  'Mayday, mayday. This is Wren. Anybody. Anybody at all.',
   '02:31.',
   'NO CHART MATCH.',
   'One crew member awake. That’s you. The others are in their pods.',
@@ -111,7 +121,7 @@ check('ORION: 3 to 5 ahead, 8 behind, four looks a second at most', ORION.LEAD_G
 check('the thaw is held for thirty seconds', THAW.SECONDS === 30);
 check('the Thrush is four hundred metres off', EVA.LENGTH === 400);
 check('a check is short', CHECK.PRESS.NEED <= 4 && CHECK.KEYS.NEED <= 6 && CHECK.HOLD.NEED <= 5);
-check('the clock on the way to the helm', ['02:09', '02:12', '02:14'].every((c) => PROLOGUE.CLOCK.includes(c)));
+check('the clock the player does not remember: when the helm was locked', t('pro.memory.clock') === '02:14' && t('pro.time') === '02:31.');
 
 // ---- three hundred names
 const given = t('names.given').split(/\s+/);

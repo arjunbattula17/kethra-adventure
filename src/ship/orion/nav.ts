@@ -257,6 +257,17 @@ export class OrionNav {
     return true;
   }
 
+  /** Shuts an opening off, or clears it again: a bulkhead down in it. Nobody goes and waits by one, as by a door. True as `setOpen` is. */
+  seal(id: string, shut: boolean): boolean {
+    const i = this.portals.findIndex((q) => q.id === id);
+    if (i < 0 || this.low[i] < 0 || this.high[i] < 0) return false;
+    const opens = shut ? 0 : 1;
+    if (this.opens[i] === opens) return false;
+    this.opens[i] = opens;
+    this.open[i] = opens === 1 && this.portals[i].kind !== 'locked' ? 1 : 0;
+    return true;
+  }
+
   isOpen(portal: number): boolean {
     return this.open[portal] === 1;
   }
