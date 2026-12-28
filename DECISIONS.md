@@ -3057,7 +3057,7 @@ and failed there on the build before as well: they wait by the game's own now, o
 | `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 251 pass |
 | `collision-check` | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
-| `test-low-merge`: what is left out of a frame cannot be seen, on Performance and now on Quality | all @lowmerge pass |
+| `test-low-merge`: what is left out of a frame cannot be seen, on Performance and now on Quality | all 111 pass |
 
 **Performance** (`docs/PERF_LOG.md`, 2026-12-28). Counted and not timed. That night: at most 147 draw calls and 148,785 triangles on Performance (150 and 150,000), 249 and 265,734 on Quality (350 and
 300,000). Nothing is compiled after the hole opens. The download is 27 KB bigger, compressed.

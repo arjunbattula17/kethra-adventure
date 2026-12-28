@@ -45,9 +45,9 @@ drawing it; what looks at the picture ran with it.
 | `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 251 pass |
 | `collision-check`: the Wren, the *Meridian* and the Anchorage | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
-| `test-low-merge`: what is left out of a frame cannot be seen, on Performance and on Quality | all @lowmerge pass |
+| `test-low-merge`: what is left out of a frame cannot be seen, on Performance and on Quality | all 111 pass |
 
-@total passed, 0 failed.
+2131 passed, 0 failed.
 
 ### What to watch a first-time player for
 Who, set-up, what to say and the questions afterwards are as in the procedure further down (question 6 becomes: "Who did you want to get home, and why?").
