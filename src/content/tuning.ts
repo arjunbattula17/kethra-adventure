@@ -105,6 +105,29 @@ export const TUTORIAL = {
   MOVE: 1.2,
 } as const;
 
+/**
+ * New game, the title's menu going into the black hole (src/ui/titleDevour.ts), on the event's own clock: when it
+ * begins and when the last of it is gone are beats of that clock (galaxy/title/singularity/timeline.ts, `devour`, `devoured`).
+ */
+export const SWALLOW = {
+  /** Seconds between one piece setting off and the next: `SPREAD` shared out among them, kept between the two. */
+  STAGGER: [0.06, 0.09],
+  SPREAD: 0.78,
+  /** How far round the hole a piece winds on its way in (radians), and the share of that it turns by itself. */
+  SWING: 1.6,
+  TURN: 0.3,
+  /** By the time it is there: how long it has been drawn along its way, how thin across it, and how big it still is. */
+  LONG: 1.6,
+  THIN: 0.4,
+  SMALL: 0.14,
+  /** Where it ends, and how far outside the horizon it begins to blur and fade: in radii of the hole's shadow. Then the blur, in CSS pixels. */
+  INSIDE: 0.4,
+  EDGE: 3.4,
+  BLUR: 7,
+  /** Reduced motion: the share of the way in it moves, how small it gets, and how long it takes to fade. */
+  GENTLE: { MOVE: 0.09, SMALL: 0.84, SECONDS: 0.95 },
+} as const;
+
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */
 export const HUD = {
   CONTROLS_SLIDE: 0.2,

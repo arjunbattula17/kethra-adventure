@@ -38,6 +38,9 @@ const HOLD_AT = 0.3;
 const HOLD_MAX = 3;
 const LINK_SETTLE = 0.35;
 
+/** How long the disk takes to come up to its full light, from the birth (seconds). */
+const DISK_LIGHTS = 1.5;
+
 /** Under reduced motion the event is shorter and still: no shake, no swirl, no shockwave, no camera move. */
 const GENTLE_SPEED = 1.8;
 
@@ -106,7 +109,6 @@ export class Singularity {
   private eat = 0;
   private shockR = -1;
   private shockA = 0;
-  private pull = 0;
 
   // The ship's run.
   private shipStart: { p: THREE.Vector3; q: THREE.Quaternion; away: THREE.Quaternion; awayDir: THREE.Vector3 } | null = null;
@@ -124,7 +126,7 @@ export class Singularity {
   private q2 = new THREE.Quaternion();
   private m3 = new THREE.Matrix3();
   private holeView = new THREE.Vector3();
-  private frameOut: SingularityFrame = { t: 0, x: 0, y: 0, horizon: 0, shockRadius: 0, shockAmp: 0, shakeX: 0, shakeY: 0, pull: 0, eat: 0 };
+  private frameOut: SingularityFrame = { t: 0, x: 0, y: 0, horizon: 0 };
 
   constructor(o: SingularityOptions) {
     this.centre = o.centre.clone();
@@ -236,7 +238,7 @@ export class Singularity {
 
     // The disk ignites over a second and a half, spreads, heats, and spins faster as we near it.
     // In the fall the disk fills the frame: each pixel of it is kept from blowing out to white.
-    u.uDiskGain.value = born ? smooth(since / (T.peak - T.birth)) * (1 - 0.35 * plunge) : 0;
+    u.uDiskGain.value = born ? smooth(since / DISK_LIGHTS) * (1 - 0.35 * plunge) : 0;
     u.uDiskOut.value = 4 + 9 * smooth(since / 2.6);
     u.uDiskHeat.value = 0.75 + 0.2 * grow + 0.25 * plunge;
     this.diskTime += step * (0.5 + 1.6 * grow + 7 * plunge);
@@ -276,7 +278,6 @@ export class Singularity {
     this.shipSwirl += step * (lost > 0 ? 0.4 + 1.6 * lost : 0);
     this.shipWell.uniforms.uWell.value.set(Math.pow(shipReat, 1.5), this.shipSwirl, 0.6 * lost, 6);
     this.embers.set(born ? smooth(since / 0.9) * (1 + 0.8 * plunge) * (1 - this.eat) : 0, this.diskTime);
-    this.pull = smooth(range(t, T.birth + 0.4, T.plunge));
 
     // The camera: a kick at the birth, a rumble that builds, turned to face the hole, then the fall.
     const kick = born ? Math.exp(-since * 3.2) * 0.32 : 0;
@@ -326,7 +327,7 @@ export class Singularity {
     // dragged back toward the hole, faster and faster, in uneven surges rather than on one clean curve
     // (tau runs a little fast, then a little slow, and never backwards).
     const escape = 2.4 * smooth(range(t, T.fight, T.fight + 1.7));
-    const dragT = Math.max(t - T.peak, 0);
+    const dragT = Math.max(t - T.fight - 1.3, 0);
     const tau = dragT + 0.11 * Math.sin(dragT * 2.7) * smooth(dragT / 0.8) + 0.05 * Math.sin(dragT * 5.3 + 1.2) * smooth(dragT / 1.2);
     const drag = 0.5 * 7 * Math.max(tau, 0) ** 2;
     group.position.copy(st.p).addScaledVector(st.awayDir, escape - drag);
@@ -356,7 +357,7 @@ export class Singularity {
     const dt = this.shipT < 0 ? 0 : Math.min(Math.max(t - this.shipT, 0), 0.1);
     this.shipT = t;
     if (dt > 0) {
-      const fightBack = range(t, T.peak, T.shipLost) * (1 - adrift);
+      const fightBack = range(t, T.fight + 1.3, T.shipLost) * (1 - adrift);
       const tumble = smooth(range(t, T.shipLost - 0.3, T.shipLost + 1.6));
       const plunge = range(t, T.plunge, T.horizon);
       const rate = tumble * (1 + 0.25 * Math.sin(t * 0.8 + 0.6)) * (1 + 0.8 * plunge);
@@ -432,12 +433,6 @@ export class Singularity {
     f.x = (ndcX * 0.5 + 0.5) * w;
     f.y = (0.5 - ndcY * 0.5) * h;
     f.horizon = (Math.tan(Math.min(shadow, 1.5)) / tanV) * h * 0.5;
-    f.shockRadius = this.shockR >= 0 ? this.shockR * h : 0;
-    f.shockAmp = this.shockA * h;
-    f.shakeX = this.shake.x * 26;
-    f.shakeY = this.shake.y * 26;
-    f.pull = this.pull;
-    f.eat = this.eat;
     this.hooks?.onFrame?.(f);
   }
 

@@ -10,7 +10,7 @@ import { PACE } from '../core/prepare';
 import { motion } from '../motion';
 import type { TitleScene } from '../galaxy/title/TitleScene';
 import type { KethraTitleScene } from '../galaxy/title/kethraTitle';
-import { createTitleFade } from './titleDevour';
+import { createTitleDevour } from './titleDevour';
 import { prepareSingularitySound, startSingularitySound } from '../audio/singularitySound';
 import { UIManager } from './UIManager';
 import type { Level } from '../core/LevelsReached';
@@ -36,8 +36,9 @@ import { LEVELS_ALL } from '../ship/wake/beats';
  * require, are on the end card (ui/EndCard.ts).
  *
  * New game leaves another way when the ship-over-Kethra backdrop is up: the menu stops taking input at
- * once and fades out while a black hole opens in its sky and eats the picture (collapse;
- * galaxy/title/singularity), and the game loads in the dark it leaves (UIManager.enterVoid).
+ * once, a black hole opens in its sky, and everything on the page winds into it, a piece at a time; then the
+ * ship, and then the picture (collapse; galaxy/title/singularity). The game loads in the dark it leaves
+ * (UIManager.enterVoid).
  */
 
 interface TitleOptions {
@@ -347,11 +348,11 @@ export const TitleScreen = {
 
   /**
    * New game: the black hole (galaxy/title/singularity). The backdrop's scene runs the event and reports
-   * every frame. Every piece of the title's UI stops taking input at once and fades out together on the
-   * same clock, gone as the explosion peaks (titleDevour.ts); the sound follows that clock too
-   * (singularitySound.ts). It ends on black: the screen is covered (UIManager.enterVoid) before anything
-   * is removed, then `then` starts the game in that dark. Without the ship-over-Kethra backdrop on
-   * screen (still coming, failed, or the Isilthe one) New game leaves the usual way.
+   * every frame. The whole of the title's UI stops taking input at once and is drawn into the hole on the
+   * same clock, one piece after another (titleDevour.ts), the sound button with it, which comes back with the
+   * opening; the sound follows that clock too (singularitySound.ts). It ends on black: the screen is covered
+   * (UIManager.enterVoid) before anything is removed, then `then` starts the game in that dark. Without the
+   * ship-over-Kethra backdrop on screen (still coming, failed, or the Isilthe one) New game leaves the usual way.
    */
   collapse(then: () => void): void {
     if (leaving || !root) return;
@@ -372,7 +373,9 @@ export const TitleScreen = {
     el.classList.add('collapsing');
     el.inert = true;
     document.body.classList.add('title-collapsing');
-    const fade = createTitleFade(el);
+    const speaker = document.querySelector<HTMLElement>('.sound-button');
+    const devour = createTitleDevour(el, motion.reduced, speaker ? [speaker] : []);
+    devour.onGo = (pan, size) => sound.whoosh(pan, size);
     // A key or a click hurries it along.
     const hurry = () => live.hurry();
     window.addEventListener('keydown', hurry);
@@ -381,7 +384,7 @@ export const TitleScreen = {
     const event = live.collapse({
       onFrame: (f) => {
         lastFrame = performance.now();
-        fade.frame(f);
+        devour.frame(f);
         sound.frame(f.t);
       },
       onCue: (c) => sound.cue(c),
@@ -408,6 +411,7 @@ export const TitleScreen = {
       window.removeEventListener('pointerdown', hurry);
       document.body.classList.remove('title-collapsing');
       UIManager.enterVoid();
+      devour.dispose();
       sound.stop();
       el.remove();
       root = null;

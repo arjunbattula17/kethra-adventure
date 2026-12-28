@@ -1160,6 +1160,9 @@ body.ending-open #ui-root > :not(.panel-overlay):not(.end-card) { visibility: hi
   color: var(--ink-bright);
   cursor: pointer;
 }
+/* Gone into New game's black hole with the rest of the title: back as the game comes up out of that dark. */
+.sound-button { transition: opacity 0.6s linear; }
+body.from-void .sound-button { opacity: 0; pointer-events: none; transition: none; }
 .sound-button svg { display: block; width: 26px; height: 26px; }
 .sound-button kbd { font-family: var(--font-display); font-weight: 700; font-size: 13px; color: var(--ink-dim); }
 .sound-button.muted { color: #ff9d3c; border-color: #ff9d3c; }
@@ -1317,9 +1320,9 @@ body.conducting #status-bar,
 body.conducting #toast-stack { opacity: 0; transition: opacity var(--dur-small) var(--ease-accelerate); }
 
 /* New game's black hole (galaxy/title/singularity, ui/titleDevour.ts). While it runs nothing on the title
-   takes a pointer and there is no cursor (the UI itself fades out, ui/titleDevour.ts). */
+   takes a pointer and there is no cursor (the UI itself is moved in by ui/titleDevour.ts). */
 body.title-collapsing, body.title-collapsing * { cursor: none !important; }
-.title-screen.collapsing, .title-screen.collapsing * { pointer-events: none; }
+.title-screen.collapsing, .title-screen.collapsing *, body.title-collapsing .sound-button { pointer-events: none; }
 /* The dark it leaves: the cover and the loading screen are as near black as the palette goes (--abyss,
    one step off the black hole's last frame, which no display shows), and the loading bar only comes
    up if the load runs long (UIManager.enterVoid). */

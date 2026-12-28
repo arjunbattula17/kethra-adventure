@@ -109,7 +109,8 @@ else as before: hover and keyboard focus are one state, Enter/Space pick, arrows
 ## Testing
 `node tools/test-title.mjs <base>`: the ship scene with and without a save (its parts, Kethra
 turning); with `?title=isilthe`, Isilthe's parts, Isilthe turning, the rocks drifting, the figure
-breathing, the pointer lean; and the menu, panels, button sweep, reduced motion, New game and Continue.
+breathing, the pointer lean; and the menu, panels, button sweep, reduced motion, New game (every piece's way
+into the hole, measured frame by frame on a clock of the test's own) and Continue. `--only=` runs parts of it.
 `node tools/capture-title.mjs <label> <base> --sizes=1920x1080,1280x1024 --at=4,14 [--bare]`:
 screenshots on this machine's GPU into renders/title/. `node tools/title-bench.mjs` as before.
 
@@ -138,13 +139,17 @@ before any backdrop has arrived), leave the old way.
   monotonic, with tidal stretching near the hole), a differential swirl about the disk axis and a
   flattening into its plane. The ship has its own well that holds until its engines fail. At K = W = 0
   the shaders take their original path.
-- **Menu** (`ui/titleDevour.ts`): the pieces (corner readouts, kicker, wordmark letter by letter,
-  orbit halves, tagline, buttons) jolt with the shockwave, tremble, tear loose nearest first and spiral
-  in, stretched toward the hole; the pressed button goes last. The letters and the pieces' layers are
-  made when the title is built (`prepareDevour`), while it is invisible: done at the click, that
-  repainted the whole menu column in one frame of over 200 ms on Intel UHD. Reduced motion: the
-  pieces fade in the same order, the camera holds still, no shake, swirl or shockwave, and the event
-  runs 1.8 times as fast.
+- **Menu** (`ui/titleDevour.ts`, numbers in `tuning.ts` SWALLOW): each piece of the title's UI (kicker,
+  wordmark, tagline, each button, each corner readout, the sound button) goes in whole, the nearest to the
+  hole first and the next 60-90 ms later. Each leaves from rest and gains speed all the way, on a curve that
+  winds round the hole with the disk; it is drawn out to 1.6 along its way and squeezed to 0.4 across it,
+  turns a little, and blurs and fades over the last of the way to the horizon. The hole's place and the size
+  of its shadow come from the scene each frame, so the pieces end where the picture shows it. All of it is
+  gone in 1.6 s, just before the ship begins to fight. The pieces get their compositor layers at the click,
+  in the silence before the hole opens; none before that, or the idle title loses frames. Nothing takes a
+  click from the moment New game is pressed. Reduced motion: every piece fades and shrinks a little way
+  toward the hole, together, the camera holds still, no shake, swirl or shockwave, and the event runs
+  1.8 times as fast.
 - **Sound** (`audio/singularitySound.ts`): synthesized, driven by the same clock (beds set per frame,
   hits on the cues); its noise and reverb buffers are made when the browser is idle after the title's
   first gesture.
