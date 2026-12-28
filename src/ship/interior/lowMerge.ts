@@ -139,8 +139,8 @@ type Edges = [number, number, number, number] | null;
  * Nothing drawn changes: the same triangles with the same materials, in the same places.
  *
  * The other tiers have the last of it without the merge (`apart`): the ship as it was built, less every
- * single thing none of which can be seen. The Watch Room is 150 draws on Quality wherever a strip of it
- * shows, and forty places in the ship went over that tier's 350 for it (docs/PERF_LOG.md, 2026-12-28).
+ * single thing none of which can be seen. The Watch Room is 150 draws on Quality, all of them made wherever
+ * a strip of it showed, and six places in the ship went over that tier's 350 for it (docs/PERF_LOG.md, 2026-12-28).
  */
 export class LowMerge {
   readonly group = new THREE.Group();
