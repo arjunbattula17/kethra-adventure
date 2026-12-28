@@ -75,7 +75,11 @@ const SPOTS = {
   'the Anchorage, its hall': [122, 14],
   'the Deflectors': [-11.2, 5.4],
 };
-const BEARINGS = 24;
+/** `--bearings=8` looks round in fewer steps and `--spots=commons,spine` stands only where a name holds one of those: for a machine that draws without a graphics card, where all of it takes hours. */
+const opt = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const words = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const BEARINGS = Number(opt('bearings') ?? 24);
+const ONLY = opt('spots')?.toLowerCase().split(',');
 const TILTS = [0, -0.5, 0.5];
 /** The most pixels of a 1024 x 576 view that may differ, all of them in hairlines: gaps between panels (see above). */
 const CRACK = 48;
@@ -91,11 +95,11 @@ const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP)
   args: ['--use-gl=angle', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
 
-const [part, parts] = (process.argv[3] ?? '1/1').split('/').map(Number);
-const HERE = Object.entries(SPOTS).filter((_, i) => i % parts === part - 1);
+const [part, parts] = (words[1] ?? '1/1').split('/').map(Number);
+const HERE = Object.entries(SPOTS).filter(([name]) => !ONLY || ONLY.some((word) => name.toLowerCase().includes(word))).filter((_, i) => i % parts === part - 1);
 
 const WAYS = { built: ['built for the Performance tier', 'low'], 'brought-down': ['built for Quality, then brought down', 'high'] };
-for (const [how, tier] of WAYS[process.argv[2]] ? [WAYS[process.argv[2]]] : Object.values(WAYS)) {
+for (const [how, tier] of WAYS[words[0]] ? [WAYS[words[0]]] : Object.values(WAYS)) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1 });
   await page.goto(`${BASE}?beat=helmLog&coach=off&tier=${tier}&seed=7`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'ShipInteriorScene' && !window.__DEBUG__.flow.isTransitioning() && window.__DEBUG__.flow.director?.free, undefined, { timeout: 240000, polling: 250 });

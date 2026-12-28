@@ -8,9 +8,10 @@
 // and away again the moment the objective changes. This part takes that long: it is the wait that is tested.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/test-orion-flow.mjs [--part=lit|dark|talk|marker] [--film=docs/screens/orion/orion.webm] [--tier=low]
+//   node tools/test-orion-flow.mjs [--part=lit|dark|talk|marker] [--film=docs/screens/orion/orion.webm] [--tier=low] [--size=960x540]
 //
-// --film records the canvas while it walks (the lit part). CDP=... uses a browser already running.
+// --film records the canvas while it walks (the lit part). CDP=... uses a browser already running. On a machine without a
+// graphics card: SLOW=3 and a small --size; at a few frames a second nobody, ORION included, walks well.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { MARKER, ORION, PLAYER } from '../src/content/tuning.ts';
@@ -21,6 +22,7 @@ const opt = (name, d) => process.argv.find((a) => a.startsWith(`--${name}=`))?.s
 const PART = opt('part', null);
 const FILM = opt('film', null);
 const TIER = opt('tier', FILM ? 'high' : 'low');
+const [W, H] = opt('size', FILM ? '1280x720' : '960x540').split('x').map(Number);
 const { check, finish } = checker();
 const browser = await openBrowser();
 const near = (n, digits = 1) => Number(n.toFixed(digits));
@@ -73,8 +75,8 @@ function always(where, frames) {
 }
 
 async function lit() {
-  const { page, errors } = await board(browser.context, { beat: 'loop', tier: TIER, width: FILM ? 1280 : 960, height: FILM ? 720 : 540 });
-  const play = player(page, { width: FILM ? 1280 : 960, height: FILM ? 720 : 540 });
+  const { page, errors } = await board(browser.context, { beat: 'loop', tier: TIER, width: W, height: H });
+  const play = player(page, { width: W, height: H });
   await watch(page);
   await play.capture();
   if (FILM) {
@@ -119,7 +121,7 @@ async function lit() {
 
   // Standing still: it stands too, and turns to them.
   from = await mark(page);
-  await page.waitForTimeout(3600);
+  await play.pass(3.6);
   f = (await since(page, from)).slice(-20);
   const still = Math.hypot(f[0].x - f[f.length - 1].x, f[0].z - f[f.length - 1].z);
   check('stood still behind, it stops and turns to them', still < 0.05 && facing(f[f.length - 1]) < 0.4 && apart(f[f.length - 1]) < ORION.LEASH_FAR, `${near(apart(f[f.length - 1]))} m off, ${near((facing(f[f.length - 1]) * 180) / Math.PI, 0)}° from facing them`);
@@ -133,7 +135,7 @@ async function lit() {
     await play.walkTo(x, z, 0.5);
   }
   const away = await play.state();
-  await page.waitForTimeout(3000);
+  await play.pass(3);
   f = await since(page, from);
   const last = f[f.length - 1];
   const sees = await page.evaluate(() => { const { orion, scene } = window.__DEBUG__.flow.director; const p = scene.player.rig.position; return orion.nav.sees(orion.gait.x, orion.gait.z, p.x, p.z); });
@@ -154,7 +156,7 @@ async function lit() {
   check('run at and past, it keeps up', f.every((x) => apart(x) < ORION.LEASH_FAR + 5) && ran > PLAYER.WALK_SPEED, `${near(Math.max(...f.map(apart)))} m apart at the most, the player at up to ${near(Math.min(ran, 9))} m/s`);
 
   await play.toObjective();
-  await page.waitForTimeout(5200);
+  await play.pass(5.2);
   f = (await since(page, 0)).slice(-1);
   const target = (await play.state()).target;
   check('at the objective it stands beside it, and turns to the player', f[0].state === 'park' && Math.hypot(f[0].x - target[0], f[0].z - target[2]) < ORION.STOP_FAR + 1.6 && facing(f[0]) < ORION.GLANCE_ANGLE + 0.1, `${near(Math.hypot(f[0].x - target[0], f[0].z - target[2]))} m from it, ${f[0].state}`);
@@ -180,12 +182,12 @@ async function lit() {
 }
 
 async function dark() {
-  const { page, errors } = await board(browser.context, { beat: 'console', tier: TIER, width: 960, height: 540 });
-  const play = player(page, { width: 960, height: 540 });
+  const { page, errors } = await board(browser.context, { beat: 'console', tier: TIER, width: W, height: H });
+  const play = player(page, { width: W, height: H });
   await watch(page);
   await play.capture();
   await play.toObjective();
-  await page.waitForTimeout(1500);
+  await play.pass(1.5);
   const f = await since(page, 0);
   always('in the blackout', f);
   const lamp = f.slice(Math.floor(f.length / 3)).map((x) => x.light);
@@ -197,8 +199,8 @@ async function dark() {
 
 /** E on it: it stops, stands facing them and can be spoken to; told to stay, it stays, and asked to lead, it leads. */
 async function talk() {
-  const { page, errors } = await board(browser.context, { beat: 'loop', tier: TIER, width: 960, height: 540 });
-  const play = player(page, { width: 960, height: 540 });
+  const { page, errors } = await board(browser.context, { beat: 'loop', tier: TIER, width: W, height: H });
+  const play = player(page, { width: W, height: H });
   await watch(page);
   await play.capture();
   const at = () =>
@@ -214,7 +216,7 @@ async function talk() {
     for (let i = 0; i < 5; i++) {
       let o = await at();
       if (!o.sees || o.far > ORION.TALK_FAR - 0.5) await play.goTo(o.x, o.z, 4.5);
-      await page.waitForTimeout(1300);
+      await play.pass(1.3);
       o = await at();
       await play.aim(o.x, 1.15, o.z);
       if (await play.until('the prompt to talk to it', (v) => /ORION/.test(v.prompt ?? ''), 2).then(() => true, () => false)) {
@@ -231,7 +233,7 @@ async function talk() {
     await play.press(`Digit${n + 1}`);
     await play.until('the talk to be over', (v) => v.talk.length === 0 && v.free, 40);
   };
-  await page.waitForTimeout(1600);
+  await play.pass(1.6);
   const card = await hail();
   const o = (await since(page, 0)).at(-1);
   check('stopped, and looking at it where it waits: E, and it stands turned to them with something to ask', (await at()).still && facing(o) < 0.35 && card.talk.length === 3, `from ${near(card.from)} m: ${card.talk.join(' / ')}`);
@@ -239,15 +241,15 @@ async function talk() {
   const from = await at();
   const goal = (await play.state()).stand;
   await play.goTo(-15.2, 40, 0.8);
-  await page.waitForTimeout(1500);
+  await play.pass(1.5);
   const kept = await at();
   // They go close by it on their way: it may take a step aside for them.
   check('told to stay, it stays', kept.stayed && Math.hypot(kept.x - from.x, kept.z - from.z) < 2.2, `moved ${near(Math.hypot(kept.x - from.x, kept.z - from.z), 2)} m`);
   await hail();
   await choose(/Lead me there/);
-  await page.waitForTimeout(1500);
+  await play.pass(1.5);
   await play.goTo(goal[0], goal[1], 0.5);
-  await page.waitForTimeout(1500);
+  await play.pass(1.5);
   check('asked to lead, it leads there', (await since(page, 0)).at(-1).state === 'park', (await since(page, 0)).at(-1).state);
   check('talking to it: no console errors', errors.length === 0, [...new Set(errors)].slice(0, 2).join(' | '));
   await page.close();

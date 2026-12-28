@@ -104,7 +104,7 @@ function findWay(boxes, from, to) {
 }
 
 /** @param slow how many times longer than usual to wait for anything: a cold, throttled machine */
-export function player(page, { width: W = 1280, height: H = 720, slow: SLOW = 1 } = {}) {
+export function player(page, { width: W = 1280, height: H = 720, slow: SLOW = Number(process.env.SLOW ?? 1) } = {}) {
 const state = () =>
   page.evaluate(() => {
     const d = window.__DEBUG__;
@@ -280,5 +280,12 @@ async function use(label, seconds = 6) {
   return s;
 }
 
-return { state, until, capture, face, aim, wayTo, goTo, walkTo, press, toObjective, use };
+/** Waits until `seconds` of the game's own time have gone by, which on a slow machine is longer than that. */
+async function pass(seconds) {
+  const now = () => window.__DEBUG__.motion.clocks.game.time;
+  const until = (await page.evaluate(now)) + seconds;
+  await page.waitForFunction((t) => window.__DEBUG__.motion.clocks.game.time >= t, until, { timeout: seconds * 12000 * SLOW + 5000, polling: 50 });
+}
+
+return { state, until, capture, face, aim, wayTo, goTo, walkTo, press, toObjective, use, pass };
 }

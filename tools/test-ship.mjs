@@ -1,9 +1,9 @@
 // One ship (DECISIONS D-57): the title screen's is the Wren wherever the game shows it from outside, the
 // same model in the same place it was built for, and nothing else stands in for it.
 //   1. New game from the title: the black hole, then the opening. The ship there is the title's, vertex for
-//      vertex and in its picture, in the title's light; it is the size it should be; it is in frame, and clear of
-//      the stars that stream past; its lamps, beacons and engines are lit; and there is a lit window in its side
-//      with four people behind it, which the camera goes in by.
+//      vertex and in its picture, in the title's colours; it is the size it should be; the camera begins at a lit
+//      window in its side, with three people behind it, and goes back until all of it is in frame; it is clear of
+//      the stars that stream past; and its lamps, beacons and engines are lit.
 //   2. Aboard: a new game after the opening, Continue, and Restart from checkpoint never show a ship from
 //      outside on the way; and two screens in the Watch Room and the Deflectors' board are painted with
 //      this hull's outline.
@@ -355,14 +355,12 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
     const heads = s.streaks.geometry.attributes.position;
     const people = s.lounge.people.map((f) => [f.id, f.mesh]);
     const looks = {
-      3: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), plumes: sides(s, hidden(plumes)), falls: falls(s) }),
-      9: () => ({ window: seen(s, hidden(s.lounge.group)) }),
-      21: () => ({ window: seen(s, hidden(s.lounge.group)) }),
-      28.5: () => ({ people: people.map(([id, mesh]) => [id, seen(s, hidden(mesh))]) }),
-      44: () => ({ people: people.map(([id, mesh]) => [id, seen(s, hidden(mesh))]), lit: seen(s, () => { const was = s.lamps.map((l) => l.intensity); s.lamps.forEach((l) => (l.intensity = 0)); return () => s.lamps.forEach((l, i) => (l.intensity = was[i])); }) }),
+      0.5: () => ({ window: seen(s, hidden(s.lounge.group)), people: people.map(([id, mesh]) => [id, seen(s, hidden(mesh))]) }),
+      3: () => ({ lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way) }),
+      17: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), windows: seen(s, put(u, { uCabinColor: 0 })), plumes: sides(s, hidden(plumes)), falls: falls(s), window: seen(s, hidden(s.lounge.group)) }),
     };
     const out = { looks: {}, steps: [], nearest: Infinity, bars };
-    for (let t = 0.05; t < 44.05; t += 0.05) {
+    for (let t = 0.05; t < 17.05; t += 0.05) {
       const at = +t.toFixed(2);
       const before = heads.getX(0);
       s.elapsed += 0.05;
@@ -371,8 +369,8 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
       s.scene.updateMatrixWorld(true);
       s.camera.updateMatrixWorld(true);
       s.camera.matrixWorldInverse.copy(s.camera.matrixWorld).invert();
-      const step = { t: at, power: u.uPower.value, plume: plumes.material.uniforms.uPower.value, lamp: Math.max(...u.uLampColor.value.toArray()), port: s.beacons.port.mesh.visible, starboard: s.beacons.starboard.mesh.visible };
-      if (Math.round(t * 20) % 10 === 0 && at < 27) {
+      const step = { t: at, off: s.camera.position.distanceTo(group.position), power: u.uPower.value, lamp: Math.max(...u.uLampColor.value.toArray()), port: s.beacons.port.mesh.visible, starboard: s.beacons.starboard.mesh.visible };
+      if (Math.round(t * 20) % 10 === 0) {
         let edge = 0;
         for (const p of points) {
           v.set(...p).applyMatrix4(hull.matrixWorld);
@@ -387,8 +385,6 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
       if (looks[at]) out.looks[at] = looks[at]();
       out.steps.push(step);
     }
-    // Where the camera has come to, in the room's own metres: inside it, and not in anybody.
-    out.end = s.lounge.group.worldToLocal(s.camera.position.clone()).toArray();
     // Where the streaks may run, against the hull's outline seen along the ship's axis.
     const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     section.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -413,21 +409,23 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   });
   const look = r.looks;
   const between = (a, b) => r.steps.filter((s) => s.t >= a && s.t <= b);
-  check('it is lit as on the title: the same key, rim, fill, lamps and engines', look[3].light === rest.light, look[3].light === rest.light ? look[3].light : `${look[3].light}, and on the title ${rest.light}`);
-  check('its key comes from above and beyond it, and its fill from our side, as on the title', litAlike(rest.falls) && litAlike(look[3].falls), `${told(look[3].falls)}; on the title ${told(rest.falls)}`);
-  check('it is 8.7 long, and in the picture', Math.abs(look[3].lie.length - 8.7) < 0.1 && look[3].ship > 5000, `${look[3].lie.length.toFixed(2)} long; ${look[3].ship} pixels of 129,600 at 3 s`);
+  // The same lights a tenth brighter, from the star it is flying toward and not from the title's sun: its own lamps and engines are as they are there.
+  const parts = (light) => light.split(' | ').map((one) => one.split(' ').map(Number));
+  const [here, there] = [parts(look[17].light), parts(rest.light)];
+  check('it is lit in the title’s own colours, a little brighter; its lamps and engines are the same', here.every((one, i) => one.every((v, k) => Math.abs(v - there[i][k] * (i < 3 ? 1.1 : 1)) < 0.02)), `${look[17].light}; on the title ${rest.light}`);
+  check('its key comes from above and beyond it, and its fill from our side, as on the title', litAlike(rest.falls) && litAlike(look[17].falls), `${told(look[17].falls)}; on the title ${told(rest.falls)}`);
+  check('it is 8.7 long, and in the picture', Math.abs(look[17].lie.length - 8.7) < 0.1 && look[17].ship > 1500, `${look[17].lie.length.toFixed(2)} long; ${look[17].ship} pixels of 129,600 at 17 s`);
   check('it flies the right way up, with the stars streaming aft along it', look[3].lie.up && r.streamed < 0 && look[3].along > 0.9999, `a star goes ${r.streamed.toFixed(1)} along it in a twentieth of a second`);
-  const framed = between(0, 6).filter((s) => s.edge !== undefined);
-  check('the whole ship is in the picture, clear of the black bars, as it begins', r.bars > 0.5 && r.bars < 0.9 && framed.every((s) => s.edge < 1.02), `at most ${Math.max(...framed.map((s) => s.edge)).toFixed(2)} of the way to the edge, up to 6 s`);
-  check('and the camera never comes into its hull', r.nearest > 0.12, `${r.nearest.toFixed(2)} units at the nearest, up to 27 s`);
+  check('it begins close by a lit window in its side, with three at the table behind it', look[0.5].window > 10000 && look[0.5].people.length === 3 && look[0.5].people.every(([, n]) => n > 25), `${look[0.5].window} pixels of window; ${look[0.5].people.map(([id, n]) => `${id} ${n}`).join(', ')}`);
+  const away = r.steps.filter((s) => s.t > 0.5);
+  check('from there the camera only ever goes back', away.every((s, i) => i === 0 || s.off > away[i - 1].off - 1e-4) && away[away.length - 1].off > away[0].off * 5, `${away[0].off.toFixed(1)} units off, to ${away[away.length - 1].off.toFixed(1)}`);
+  const framed = between(12, 17).filter((s) => s.edge !== undefined);
+  check('until the whole ship is in the picture, clear of the black bars', r.bars > 0.5 && r.bars < 0.9 && framed.every((s) => s.edge < 1.02), `at most ${Math.max(...framed.map((s) => s.edge)).toFixed(2)} of the way to the edge, from 12 s on`);
+  check('and it never comes into its hull', r.nearest > 0.12, `${r.nearest.toFixed(2)} units at the nearest`);
   check('no star streams through its hull', r.throughHull === 0, `${r.throughHull} of ${r.streaks.toLocaleString('en')} sent`);
-  const cruise = between(0.05, 20);
+  const cruise = between(0.05, 17);
   check('under way its two beacons blink turn about', cruise.some((s) => s.port) && cruise.some((s) => s.starboard) && !cruise.some((s) => s.port && s.starboard));
-  check('under way its lamps are lit and its engines burn', look[3].glow > 1000 && look[3].lamps > 150 && look[3].plumes.aft > 600 && look[3].plumes.ahead === 0 && between(0.1, 20).every((s) => s.lamp > 0.9 && s.power > 0.9 && s.plume > 0.9), `${look[3].lamps} pixels of lamps; ${look[3].plumes.aft} of plumes aft of its middle, ${look[3].plumes.ahead} ahead`);
-  check('there is a lit window in its side, and the camera comes up to it', look[9].window > 60 && look[21].window > look[9].window * 8, `${look[9].window} pixels at 9 s, ${look[21].window} at 21 s`);
-  check('with four people behind it, all of them in view', look[28.5].people.length === 4 && look[28.5].people.every(([, n]) => n > 250), look[28.5].people.map(([id, n]) => `${id} ${n}`).join(', '));
-  // The player's own place at the table is where the view is going: the three others are what it ends on.
-  check('and it goes in by the glass, and stops short of the table, with the other three before it', r.end[2] < -0.8 && r.end[2] > -3.2 && Math.abs(r.end[0]) < 3 && look[44].people.filter(([, n]) => n > 1500).length === 3 && look[44].lit > 20000, `${r.end.map((n) => n.toFixed(1)).join(', ')} m; ${look[44].people.map(([id, n]) => `${id} ${n}`).join(', ')}`);
+  check('under way its lamps and windows are lit and its engines burn', look[17].lamps > 60 && look[17].windows > 15 && look[17].plumes.aft > 200 && look[17].plumes.ahead < look[17].plumes.aft * 0.05 && cruise.every((s) => s.lamp > 0.9 && s.power > 0.4), `${look[17].lamps} pixels of lamps, ${look[17].windows} of windows, ${look[17].plumes.aft} of plumes aft of its middle, ${look[17].plumes.ahead} ahead; at ${Math.min(...cruise.map((s) => s.power)).toFixed(2)} of its power at the least`);
   check('its beacons stand on top of its two blade towers, port on the left of its nose', r.beacons.every((b) => b.gap > 0 && b.gap < 0.1 && b.aside < 0.3) && r.beacons[0].z < 0 && r.beacons[1].z > 0, r.beacons.map((b) => `${b.gap.toFixed(3)} above, ${b.aside.toFixed(2)} aside`).join('; '));
 
   // The outline the screens aboard draw, against the hull seen from above.

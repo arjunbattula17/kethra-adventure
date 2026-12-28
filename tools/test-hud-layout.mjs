@@ -4,7 +4,7 @@
 // nothing may reach past the edge of the window.
 //
 //   npm run build && npx vite preview --port 4180 --strictPort     (in another terminal)
-//   node tools/test-hud-layout.mjs [run|check|talk|pods|outside|cards|panels ...]      (all of them by default)
+//   node tools/test-hud-layout.mjs [run|check|talk|robot|pods|panels|tether|laser|cards ...]      (all of them by default)
 //   --shots=<folder> keeps a picture of each. CDP=... uses a browser already running: tools/lib/browser.mjs
 import { mkdirSync } from 'node:fs';
 import './lib/ts-hooks.mjs';

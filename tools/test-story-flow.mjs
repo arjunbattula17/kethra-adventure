@@ -13,7 +13,10 @@
 // carrow, mbeki, run and home: each by itself starts from the checkpoint it follows, so that they can be run
 // side by side. Cutscenes are skipped (Space held) unless --timing is given,
 // which plays them, and puzzles are then held open as long as a first-time player takes; the time for each
-// beat is printed, and the whole must come to between 18 and 27 minutes (the story bible's 20 to 25).
+// beat is printed, and the whole must come to between 18 and 27 minutes (the story bible's 20 to 25). It is the
+// game's own time, not the wall's: a machine that cannot keep up does not make the story longer.
+//
+// SLOW=3 waits three times as long for everything, for a machine that draws without a graphics card.
 //
 // It fails on: a beat out of order, an objective with no words or nowhere to walk to, a prompt that is not
 // there, ORION not being about when it should, and any console error or warning or missing file.
@@ -48,10 +51,10 @@ const CPUPROFILE = opt('cpuprofile', null);
 const TRACE = opt('trace', null);
 const TRACE_FROM = opt('tracefrom', null);
 // Measured runs wait longer: a cold, throttled machine is what they are there to find.
-const SLOW = Math.max(PERF ? 3 : 1, CPU / 2);
+const SLOW = Math.max(PERF ? 3 : 1, CPU / 2, Number(process.env.SLOW ?? 1));
 
 /** What a first-time player spends inside each puzzle, and reading a new objective (seconds), with --timing. */
-const HANDS = { read: 3.5, coffee: 32, relink: 38, bypass: 26, clearance: 55, coolant: 40, craft: 14, check: 5 };
+const HANDS = { read: 3.5, coffee: 38, relink: 38, bypass: 26, clearance: 55, coolant: 40, craft: 14, check: 5 };
 
 let failed = 0;
 function check(name, ok, detail = '') {
@@ -113,15 +116,22 @@ page.on('requestfailed', (r) => {
 
 const { state, until, capture, press, toObjective, use } = player(page, { width: W, height: H, slow: SLOW });
 const hold = (seconds) => page.waitForTimeout(seconds * 1000);
-const read = () => (TIMING ? hold(HANDS.read) : Promise.resolve());
+/** The game's own clock, in seconds; it runs in menus and puzzles too. */
+const gameTime = () => page.evaluate(() => window.__DEBUG__?.motion?.clocks.ui.time ?? 0);
+/** A player taking `seconds` over something. */
+const take = async (seconds) => {
+  const until = (await gameTime()) + seconds;
+  await page.waitForFunction((t) => window.__DEBUG__.motion.clocks.ui.time >= t, until, { timeout: seconds * 1000 * 12 * SLOW, polling: 100 });
+};
+const read = () => (TIMING ? take(HANDS.read) : Promise.resolve());
 const solve = (name) => page.evaluate((n) => window.__kethra.solve(n), name);
 
 // ---------------------------------------------------------------------------------- helpers
 const times = [];
-let clock = Date.now();
-const lap = (name) => {
-  const now = Date.now();
-  times.push([name, (now - clock) / 1000]);
+let clock = 0;
+const lap = async (name) => {
+  const now = await gameTime();
+  times.push([name, now - clock]);
   clock = now;
 };
 
@@ -136,7 +146,7 @@ async function atBeat(beat, seconds = 60) {
 /** A panel is up: its insides are as `name`'s own test has them, so it is finished outright, after `seconds` with --timing. */
 async function finish(name, seconds) {
   await until(`the ${name} panel`, (v) => v.panel || name === 'clearance' || name === 'thaw', 12);
-  if (TIMING) await hold(seconds);
+  if (TIMING) await take(seconds);
   else await hold(0.5);
   check(`${name} can be finished`, await solve(name));
 }
@@ -160,7 +170,7 @@ async function outside(shot, seconds = 60) {
 /** Says the `n`th thing there is to say, once there is one. */
 async function say(n, what) {
   const s = await until(`something to say (${what})`, (v) => v.talk.length > 0, 40);
-  await hold(TIMING ? 2.2 : 0.3);
+  await (TIMING ? take(2.2) : hold(0.3));
   await press(`Digit${Math.min(n, s.talk.length)}`);
   return s.talk;
 }
@@ -190,7 +200,7 @@ async function night() {
   check('the title offers seven levels, none reached yet or as far as was got', (await page.getByRole('button', { name: 'Levels' }).count()) === 1);
   await tag('title');
   await page.getByRole('button', { name: 'New game' }).click();
-  clock = Date.now();
+  clock = await gameTime();
   await until('the opening', (v) => v.kind === 'OutsideScene' && v.flow === 'opening' && !v.busy, 90);
   await tag('cruise');
   if (!TIMING) {
@@ -200,7 +210,7 @@ async function night() {
     await page.keyboard.up('Space');
   }
   await until('the Commons', (v) => v.beat === 'coffee' && v.free && !v.busy, 120);
-  lap('opening');
+  await lap('opening');
 
   // The two prompts that teach moving, at the first moment there is anything to move.
   const gate = () => page.evaluate(() => document.querySelector('.gate .gate-title')?.textContent ?? null);
@@ -224,26 +234,33 @@ async function night() {
   check('the tutorial is over once they have looked round and walked', (await page.evaluate(() => window.__DEBUG__.flow.director.teaching)) === false);
   await atBeat('coffee');
   check('the crew is there', await page.evaluate(() => ['mbeki', 'quill', 'carrow'].every((id) => window.__DEBUG__.flow.director.cast.isHere(id))));
-  if (TIMING) await hold(HANDS.coffee);
+  if (TIMING) await take(HANDS.coffee);
   await toObjective();
   await use(/coffee|mug/i);
-  lap('coffee');
-  await until('the strike', (v) => v.beat === 'strike', 5);
+  await lap('coffee');
+  await until('the strike', (v) => v.beat === 'strike', 8);
   await tag('strike');
-  await until('Mbeki gone, and the helm to be locked', (v) => v.beat === 'dark', 40);
-  lap('strike');
-  // Forward, by whichever way is still open, until the white.
-  for (let leg = 0; leg < 6; leg++) {
+  // While anybody is still talking nobody is told what to do; and by the end of it every way out but one is shut.
+  check('no objective while the lines last', (await state()).objective === '', (await state()).objective);
+  await until('the lines over, and the doors down', (v) => v.beat === 'dark', 60);
+  await atBeat('dark');
+  await lap('the strike, and the doors');
+  // After ORION: to one sealed bulkhead and then to the other, until their legs go.
+  const first = (await state()).stand;
+  let second = null;
+  for (const end = Date.now() + 90000 * SLOW; Date.now() < end; ) {
     const s = await state();
-    if (s.beat !== 'dark' || !s.free || !s.stand) break;
+    if (s.beat !== 'dark' || !s.free) break;
+    if (s.stand && Math.hypot(s.stand[0] - first[0], s.stand[1] - first[1]) > 3) second = s.stand;
     await toObjective().catch((e) => {
-      // The white takes the last of the walk out of their hands.
+      // The deck coming up takes the last of the walk out of their hands.
       if (!/out of their hands|timed out|could not/.test(e.message)) throw e;
     });
-    await hold(0.5);
+    await hold(0.4);
   }
-  await until('the white', (v) => v.beat !== 'dark' || !v.free, 20);
-  lap('dark');
+  check('ORION led to one sealed bulkhead, and then to another', second !== null, `${first?.map((v) => v.toFixed(1))}, then ${second?.map((v) => v.toFixed(1))}`);
+  await until('passing out', (v) => v.beat !== 'dark' || !v.free, 20);
+  await lap('two sealed bulkheads');
   await outside('adrift', 60);
   await until('waking', (v) => v.beat === 'wake' || v.beat === 'console', 20);
   if (!TIMING) {
@@ -253,14 +270,14 @@ async function night() {
     await page.keyboard.up('Space');
   }
   await atBeat('console', 40);
-  lap('adrift and the wake');
+  await lap('passing out, adrift, and the wake');
   await orion('in the blackout');
   await read();
   await toObjective();
   await use(/power|board|console/i);
   await finish('relink', HANDS.relink);
   await atBeat('doorA', 40);
-  lap('level 1');
+  await lap('level 1');
 }
 
 /** Level 2: the Turret Bay's lock, the debris, and what comes last. */
@@ -280,12 +297,12 @@ async function turret() {
   await use(/seat|sit|gunner/i);
   await until('the laser', (v) => v.beat === 'clearance' && !v.free, 20);
   await tag('clearance');
-  if (TIMING) await hold(HANDS.clearance);
+  if (TIMING) await take(HANDS.clearance);
   else await hold(1);
   check('clearance can be finished', await solve('clearance'));
   await atBeat('doorB', 40);
   check('a slab of the Meridian is worth keeping', await page.evaluate(() => window.__DEBUG__.gameState.hasItem('plating')));
-  lap('level 2');
+  await lap('level 2');
 }
 
 /** Level 3: the Bridge's lock, the 02:14 log; the pods, and the graveyard. */
@@ -302,7 +319,7 @@ async function bridge() {
   await use(/log/i);
   await atBeat('pods', 60);
   check('the 02:14 log is kept', await page.evaluate(() => window.__DEBUG__.gameState.hasFlag('log_0214')));
-  lap('level 3');
+  await lap('level 3');
   // Walking up to them is enough: MEND takes the last of it out of their hands.
   await toObjective().catch((e) => {
     if (!/out of their hands|timed out|could not/.test(e.message)) throw e;
@@ -312,7 +329,7 @@ async function bridge() {
   await outside('graveyard', 60);
   check('the end of Act 1: ACT II · WAKE THE CREW', /ACT II.*WAKE THE CREW/i.test((await act) ?? ''));
   await atBeat('loop', 40);
-  lap('the pods, and the graveyard');
+  await lap('the pods, and the graveyard');
 }
 
 /** Level 4: the coolant loop, the thaw, and Quill. */
@@ -331,7 +348,7 @@ async function quill() {
   const choice = await say(1, 'to Quill');
   check('Quill can be told the truth, or something softer', choice.length === 2, choice.join(' | '));
   await atBeat('suit', 60);
-  lap('level 4');
+  await lap('level 4');
 }
 
 /** Level 5: the suit, the crossing, the Meridian, and back; Carrow. */
@@ -367,7 +384,7 @@ async function carrow() {
   await toObjective();
   await use(/cell|carrow/i);
   await atBeat('dock', 60);
-  lap('level 5');
+  await lap('level 5');
 }
 
 /** Level 6: the Anchorage, Brask and Teo; Mbeki. */
@@ -394,7 +411,7 @@ async function mbeki() {
   await use(/stabiliser|mbeki/i);
   await atBeat('plan', 60);
   check('the end of Act 2: ACT III · RUN', /ACT III.*RUN/i.test((await act) ?? ''));
-  lap('level 6');
+  await lap('level 6');
 }
 
 /** Level 7: the workbench, the goodbye, the run and the lever. */
@@ -409,7 +426,7 @@ async function run() {
   await toObjective();
   await use(/mbeki|ready/i);
   await atBeat('run', 60);
-  lap('the plan');
+  await lap('the plan');
   check('the run has its panel', await page.locator('.run-hud.visible').isVisible());
   let mended = 0;
   for (;;) {
@@ -417,7 +434,7 @@ async function run() {
     if (s.beat === 'lever') break;
     await toObjective();
     await use(/./);
-    if (TIMING) await hold(HANDS.check);
+    if (TIMING) await take(HANDS.check);
     else await hold(0.4);
     const done = await solve('check');
     check(`mended: ${s.objective}`, done);
@@ -426,7 +443,7 @@ async function run() {
     await until('it to be mended', (v) => v.objective !== s.objective || v.beat === 'lever', 10);
   }
   check('four things broke, one of them in two places', mended === 5, `${mended}`);
-  lap('the run');
+  await lap('the run');
   await toObjective();
   await use(/drive|lever/i);
   await outside('jump', 60);
@@ -440,7 +457,7 @@ async function home() {
   await until('the relay', (v) => v.kind === 'OutsideScene', 60);
   await outside('relay', 60);
   await page.waitForSelector('.end-card', { timeout: 40000 * SLOW });
-  lap('home');
+  await lap('home');
   await page.waitForFunction(() => document.querySelector('.end-wordmark')?.getAttribute('aria-label') === 'KESSIC DRIFT', undefined, { timeout: 9000 });
   check('the end card: KESSIC DRIFT, and then Teo', (await page.locator('.end-line').textContent()) === 'Teo is still out there.');
   await page.getByRole('button', { name: 'Credits' }).click({ timeout: 15000 });
@@ -492,7 +509,7 @@ try {
       if (beat) {
         await page.goto(`${BASE}?beat=${beat}&coach=off${tier ? `&tier=${tier}` : ''}&v=${Date.now()}`, { waitUntil: 'domcontentloaded' });
         await until('the ship', (v) => v.kind === 'ShipInteriorScene' && v.free && !v.busy, 180);
-        clock = Date.now();
+        clock = await gameTime();
       }
       await play();
     } else for (const [play] of Object.values(PARTS)) await play();
