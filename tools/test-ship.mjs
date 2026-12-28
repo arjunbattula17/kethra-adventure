@@ -418,7 +418,9 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   check('it flies the right way up, with the stars streaming aft along it', look[3].lie.up && r.streamed < 0 && look[3].along > 0.9999, `a star goes ${r.streamed.toFixed(1)} along it in a twentieth of a second`);
   check('it begins close by a lit window in its side, with three at the table behind it', look[0.5].window > 10000 && look[0.5].people.length === 3 && look[0.5].people.every(([, n]) => n > 25), `${look[0.5].window} pixels of window; ${look[0.5].people.map(([id, n]) => `${id} ${n}`).join(', ')}`);
   const away = r.steps.filter((s) => s.t > 0.5);
-  check('from there the camera only ever goes back', away.every((s, i) => i === 0 || s.off > away[i - 1].off - 1e-4) && away[away.length - 1].off > away[0].off * 5, `${away[0].off.toFixed(1)} units off, to ${away[away.length - 1].off.toFixed(1)}`);
+  // The hand that holds it is never quite still: a hundredth of a unit, on a ship 8.7 long.
+  const back = Math.max(...away.map((s, i) => (i ? away[i - 1].off - s.off : 0)));
+  check('from there the camera only ever goes back', back < 0.01 && away[away.length - 1].off > away[0].off * 5, `${away[0].off.toFixed(1)} units off, to ${away[away.length - 1].off.toFixed(1)}; ${back.toFixed(4)} the other way at the most`);
   const framed = between(12, 17).filter((s) => s.edge !== undefined);
   check('until the whole ship is in the picture, clear of the black bars', r.bars > 0.5 && r.bars < 0.9 && framed.every((s) => s.edge < 1.02), `at most ${Math.max(...framed.map((s) => s.edge)).toFixed(2)} of the way to the edge, from 12 s on`);
   check('and it never comes into its hull', r.nearest > 0.12, `${r.nearest.toFixed(2)} units at the nearest`);

@@ -3033,3 +3033,38 @@ to 27,200, were over before any of this. Quality was over by up to 15 calls from
 - A single thing no part of which can be seen through a doorway is left out on every tier; it was only on Performance. So is a flat sign seen from behind, and anything under two pixels.
   On Quality the ship takes 256 draw calls at the most, and took 365.
 - The Watch Room's status lights, a centimetre or two each, are not drawn from more than 24 m off.
+
+**Length.** 19:47 from New game to the end card, played in one go by the same pretend first-time player as before (it was 19:36); 2:38 of it is the prologue. Part by part: `docs/PLAYTEST_REPORT.md`.
+
+**Tests.** Run on 2026-12-28 on the build this entry describes, with no console error in any. It was a machine without a graphics card, where a frame takes a quarter of a second or more, so whatever
+looks only at what the game does ran with its draw calls going nowhere, as `test-interruptions` always has; what looks at the picture ran with it drawn. Some tests waited by the clock on the wall
+and failed there on the build before as well: they wait by the game's own now, or longer when told to (`SLOW`).
+
+| Check | Result |
+|---|---|
+| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 690 pass |
+| `test-title`: the menu swallowed, the ship's struggle, any key, reduced motion | all 75 pass |
+| `test-opening` (new), `test-opening-skip` | all 33 pass |
+| `test-prologue` (new): the coffee, the doors with the lines, two sealed bulkheads, passing out | all 85 pass |
+| `test-talk` (new): everybody who can be spoken to, every key and the mouse | all 80 pass |
+| `test-story-flow`: the whole story in one go, at a player's pace, with real keys | all 72 pass |
+| `test-orion-flow`: ORION followed, left, passed, talked to and kept waiting; the blackout; the marker's wait | all 35 pass |
+| `test-run-lost` | all 20 pass |
+| `stress_tests`: every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 278 pass |
+| `test-interruptions` | all 73 pass |
+| `test-ship`: one ship everywhere, the opening's shot, the graveyard, the relay, the spacewalk | all 46 pass |
+| `test-hud-layout`: at five window sizes | all 28 pass |
+| `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 251 pass |
+| `collision-check` | all 185 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
+| `test-low-merge`: what is left out of a frame cannot be seen, on Performance and now on Quality | all @lowmerge pass |
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-28). Counted and not timed. That night: at most 147 draw calls and 148,785 triangles on Performance (150 and 150,000), 249 and 265,734 on Quality (350 and
+300,000). Nothing is compiled after the hole opens. The download is 27 KB bigger, compressed.
+
+**Remaining.**
+- Nobody has seen this on a real graphics card, or heard its new sounds. The sounds were measured, not listened to.
+- **The music** is as it was, and the owner's: the opening's section plays under the new opening.
+- **Two sevens.** The slab says HULL 07, as asked, and the *Wren* has had 07 and AR-07 painted on her since she was built for the title. Nobody in the story remarks on it.
+- Levels 4 to 6 are over the budget on Performance from sixteen places, for the lost ships outside the windows, as they were before.
+- **To undo:** `git revert` the commits after `6ece653` up to the one that adds this paragraph, newest first.

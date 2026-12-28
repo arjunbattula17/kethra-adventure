@@ -1,51 +1,53 @@
 # Playtest Report
 
-## The story, start to finish (2026-12-26, DECISIONS D-64)
+## The story, start to finish (2026-12-28, DECISIONS D-64 and D-66)
 
-Run against the production build on an Intel UHD laptop (Windows 11), in installed Chrome driven by Playwright. **No person who has not seen it has
-played this build.** Not run on a Chromebook, a Mac or Safari.
+Run against the production build with the polished opening and prologue, in Chromium driven by Playwright, on a machine without a graphics card. **No person who has not seen it has
+played this build**, and nobody has yet seen it on a real graphics card or heard its new sounds. Not run on a Chromebook, a Mac or Safari.
 
 ### Time per part
-`node tools/test-story-flow.mjs <address> --timing`, alone on the machine: a pretend first-time player who reads each objective (3.5 s), spends 38 s on Relink, 26 s on each
-lock, 55 s at the laser and 40 s on the coolant loop, skips no scene, and goes straight from one thing to the next. Nobody who looks round, talks to the robots or reads
-the notes will be as quick; the story bible asks for 20 to 25 minutes.
+`node tools/test-story-flow.mjs <address> --timing`, in one go, by the game's own clock: a pretend first-time player who reads each objective (3.5 s), stays 38 s over the coffee, spends 38 s on
+Relink, 26 s on each lock, 55 s at the laser and 40 s on the coolant loop, skips no scene, and goes straight from one thing to the next. Nobody who looks round, talks to the robots or reads
+the notes will be as quick; the story bible asks for 20 to 25 minutes. It was 19:36 with the prologue of 2026-12-26, which took 2:26 of it.
 
 | Part | Time |
 |---|---|
-| Prologue: the opening, coffee, the strike, lost in the dark, adrift | 2:26 |
-| Level 1 · Blackout | 1:00 |
+| Prologue: the opening, coffee, the doors, two sealed bulkheads, adrift | 2:38 |
+| Level 1 · Blackout | 1:03 |
 | Level 2 · Turret | 1:49 |
 | Level 3 · Bridge, the pods and the graveyard | 2:10 |
-| Level 4 · Cold Restart | 2:16 |
-| Level 5 · Dead Weight | 2:33 |
-| Level 6 · The Price | 2:23 |
-| Level 7 · Run: the workbench and the goodbye | 1:00 |
-| Level 7 · Run: the run, to the lever | 2:23 |
-| Epilogue, to the end card | 1:35 |
-| **From New game to the end card** | **19:36** |
+| Level 4 · Cold Restart | 2:14 |
+| Level 5 · Dead Weight | 2:36 |
+| Level 6 · The Price | 2:19 |
+| Level 7 · Run: the workbench and the goodbye | 1:12 |
+| Level 7 · Run: the run, to the lever | 2:18 |
+| Epilogue, to the end card | 1:29 |
+| **From New game to the end card** | **19:47** |
 
 ### What passes
-Run on 2026-12-27, with ORION's walking frame in the place of the drone (DECISIONS D-65); no more than two browser suites at a time (more of them at once starve each other on this
-laptop, and fail for it), with no console error in any.
+Run on 2026-12-28 with the polished opening and prologue (DECISIONS D-66), on a machine without a graphics card, with no console error in any. What looks only at what the game does ran without
+drawing it; what looks at the picture ran with it.
 
 | Check | Result |
 |---|---|
-| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 667 pass |
-| `test-story-flow`: the whole story with real keys, ORION leading | all 82 pass |
+| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 690 pass |
+| `test-title`: the menu swallowed, the ship's struggle, any key, reduced motion | all 75 pass |
+| `test-opening`, `test-opening-skip`: fifty minutes earlier, and skipping it seven ways | all 33 pass |
+| `test-prologue`: the coffee, the doors with the lines, two sealed bulkheads, passing out | all 85 pass |
+| `test-talk`: everybody who can be spoken to, every key and the mouse | all 80 pass |
+| `test-story-flow`: the whole story in one go with real keys | all 72 pass |
 | `test-orion-flow`: ORION followed, left, passed, talked to and kept waiting; the blackout; the marker’s wait | all 35 pass |
 | `test-run-lost`: the three repairs by hand, one left too long, no hull left, the lever missed | all 20 pass |
 | `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 278 pass |
 | `test-interruptions`: menus, resets, held keys and Back in the middle of things | all 73 pass |
-| `test-ship`: one ship everywhere, the graveyard, the Anchorage, the relay, the spacewalk | all 48 pass |
-| `test-hud-layout`: what the story puts on the screen, at five window sizes | all 26 pass |
-| `test-opening-skip` | all 17 pass |
-| `test-title`, `test-levels` | all 113 pass |
-| `test-rooms`, `test-engine-room`, `test-arcade` | all 205 pass |
+| `test-ship`: one ship everywhere, the opening's shot, the graveyard, the Anchorage, the relay, the spacewalk | all 46 pass |
+| `test-hud-layout`: what the story puts on the screen, at five window sizes | all 28 pass |
+| `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 251 pass |
 | `collision-check`: the Wren, the *Meridian* and the Anchorage | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
-| `test-low-merge`: the lowest setting draws the same picture | all 104 pass |
+| `test-low-merge`: what is left out of a frame cannot be seen, on Performance and on Quality | all @lowmerge pass |
 
-1922 passed, 0 failed.
+@total passed, 0 failed.
 
 ### What to watch a first-time player for
 Who, set-up, what to say and the questions afterwards are as in the procedure further down (question 6 becomes: "Who did you want to get home, and why?").
