@@ -51,10 +51,10 @@ if (want('relink')) {
   await page.keyboard.press('KeyE');
   await page.keyboard.press('KeyE');
   await wait(page, 1.6);
-  check('relink: E twice opens one board', (await page.locator('.panel-overlay.visible canvas').count()) === 1);
+  check('relink: E twice opens one board', (await page.locator('.panel-overlay.visible .relink-board').count()) === 1);
   // Yellow, with the keyboard: the cursor starts on its breaker (CB-4, door locks, row 4, column 1);
   // pick it up, draw up two cells, put it down.
-  const picture = () => page.evaluate(() => document.querySelector('.panel-overlay.visible canvas')?.toDataURL().length ?? 0);
+  const picture = () => page.evaluate(() => document.querySelector('.panel-overlay.visible .relink-board')?.toDataURL().length ?? 0);
   const empty = await picture();
   for (const code of ['Space', 'ArrowUp', 'ArrowUp', 'Space']) await page.keyboard.press(code);
   await wait(page, 0.4);

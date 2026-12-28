@@ -3017,7 +3017,7 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - The name over the hatch was hidden behind the engines. It is on the house above them, and can be read from a hundred metres down the tether.
 - The files, the rooms and the item are renamed with it. A save from before keeps its hull plate.
 
-**Relink's look.** The rules, the board and the hints are untouched; `art.ts` draws it, and `docs/screens/relink-ports/` has it before and after.
+**Relink's look.** The rules, the board and the hints are untouched; `art.ts` draws it, and `docs/screens/relink-ports/` has it before and after (since D-67, in its cabinet).
 - The cells no wire can take are the panel's vents. They used to be hatched. So all that is metal on the board says "not here", and nothing on it is only for show but the four screws.
 - A cable is a quarter of a cell wide, where a wire was more than half: with sheen, shadow and clamps on it a wider one hid the board. It is clamped on the way out of each bend and every
   third cell of a straight run, and goes into its port through a collar.
@@ -3105,3 +3105,17 @@ holds, a line each, what it left open and how that was settled.
   slider, with the signal's phrase all but lost under the last one; it is not heard, or made, once `tracks.json` has an `opening`.
 - The room behind the window (`ship/outside/lounge.ts`) is in `src/archive`.
 - Under reduced motion there is no turn: the view from behind her, a moment's dark, and the view of the warp, which does not breathe.
+
+**Relink's cabinet.** The board, its rules, its hints, its ports and its cables are as D-66 left them, and it is as large as it was in every window (`tools/test-relink-cabinet.mjs`).
+- The cabinet fills the window: the board had no room to give up above and below, so the player has their face in it, and the two lines of words are on small dark plates over its back.
+- It is several pictures in the same panel and not one canvas (`cabinet.ts`): the back of it painted once for a window's size, the door turned by the page itself, and two narrow canvases beside the
+  board for what moves, thirty times a second. The board's own canvas is only painted when the board changes, as before, and there is nothing more in the 3D scene: that is not drawn at all with a panel up.
+- The door opens 117 degrees, so that the brief's three things on its inside are in the window at 16:9 and most of the way at 4:3. The board takes a hand while it is still swinging.
+- The gauge is in the corner, and the breakers and the lamps under it: beside it there is the board. There are five lamps, one to a circuit, and the needle goes up a fifth of its way with each: the fifth is the green.
+- The breakers go over at 0.22, 0.46 and 0.70 s after the last circuit, and the panel closes at 1.5 s, from 0.9: they would not have been seen.
+- The sparking cable is the one that was in the burnt connector under it, and it has marked the board's frame beside it. It asks the flash guard before each spark, though it lights less than half a hundredth of the window.
+- Nothing on the cabinet is in a circuit's own colour but the faded lines of the diagram, which is a schematic: it says which circuits there are, and nothing of how a wire runs on the board.
+- A click on any of it does nothing. A click on the wall at its right closes the panel, as one beside any other panel does.
+- Three small sounds: the door, each breaker, and the spark, which is hardly there.
+- Carrow's checklist is ours. She has not found her screwdriver.
+- Under reduced motion the door is open from the start, and nothing sways, sparks or drifts.

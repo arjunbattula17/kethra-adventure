@@ -319,14 +319,37 @@ export const RELINK = {
   REFUSE_SECONDS: 0.12,
   /** A circuit's one pulse as it is joined. */
   JOIN_PULSE: 0.45,
-  /** The panel closes by itself this long after the board is solved. */
-  SOLVED_CLOSE: 0.9,
+  /** The panel closes by itself this long after the board is solved: once the breakers are up (RELINK_CABINET). */
+  SOLVED_CLOSE: 1.5,
   /** Smallest cell on screen, in CSS pixels, and a cell's size at 1080p. */
   MIN_CELL: 48,
   CELL_PX: 112,
   /** Screen height taken by the line over the board, the line under it and the strip below for ORION's (relink.css), and the width kept clear beside it. */
   CHROME_PX: 158,
   SIDE_PX: 48,
+} as const;
+
+/** The opened cabinet Relink's board hangs in (src/ship/relink/cabinet.ts): decoration, all of it. Sizes are in the board's cells. */
+export const RELINK_CABINET = {
+  /** The room inside it at each side of the board, and the most of what the window has there that it may take. */
+  BAY: 2.3,
+  BAY_MOST: 0.53,
+  /** Its door: seconds to swing open, how far (degrees), and how far off the eye is, in window widths. */
+  DOOR: { SECONDS: 0.4, OPEN: 117, EYE: 1.6 },
+  /**
+   * The needle of BUS LOAD, from 0 to 1 across its dial: where it stands with every circuit joined, where the green
+   * begins, and its spring (a second's pull back to where it is going, and how soon it stops swinging).
+   */
+  LOAD: { FULL: 0.93, GREEN: 0.84, STIFF: 130, DAMP: 12 },
+  /** The breakers, once the board is solved: seconds to the first, between two of them, and for one to go over. */
+  BREAKERS: { COUNT: 3, FIRST: 0.22, EVERY: 0.24, SECONDS: 0.11 },
+  /** The loose cables: how far they swing by themselves (degrees), how long a swing is, and what the door adds as it opens. */
+  SWAY: { DEGREES: 1.1, SECONDS: 3.7, DOOR: 5, DOOR_DIES: 1.1 },
+  /** The one that sparks: seconds from one to the next, the least and the most, how long one lasts, and how far it throws. */
+  SPARK: { EVERY: [3.4, 6.8], SECONDS: 0.24, REACH: 0.3 },
+  /** Specks of dust in each side, and how often a second what moves is painted. */
+  DUST: 20,
+  FRAMES: 30,
 } as const;
 
 /**

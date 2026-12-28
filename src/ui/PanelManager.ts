@@ -136,6 +136,8 @@ class PanelManagerImpl {
     if (!from?.width) return;
     const to = next.getBoundingClientRect();
     if (Math.abs(from.width - to.width) < 1 && Math.abs(from.height - to.height) < 1) return;
+    // One as large as the window has no frame to grow: it is there whole, and may measure itself at once.
+    if (to.width >= window.innerWidth && to.height >= window.innerHeight) return;
     next.style.overflow = 'hidden';
     const a = motion.ui.animate(
       next,

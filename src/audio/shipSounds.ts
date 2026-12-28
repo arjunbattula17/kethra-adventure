@@ -336,6 +336,24 @@ export const ShipSounds = {
     note(f, 0, 0.32, 'sine', 0.07);
     note(f * 2, 0.02, 0.2, 'sine', 0.02);
   },
+  /** The cabinet's door: a latch, a dry hinge, and the thin steel fetching up against its stop. */
+  cabinetDoor(): void {
+    burst(0.03, { freq: 2100, q: 3, vol: 0.05 });
+    sweep(300, 470, 0.3, 'triangle', 0.01, 0.05);
+    burst(0.3, { at: 0.05, freq: 620, to: 1050, q: 2.4, vol: 0.014, attack: 0.06 });
+    note(118, 0.35, 0.22, 'triangle', 0.035);
+    burst(0.05, { at: 0.35, freq: 760, q: 1.4, vol: 0.036 });
+  },
+  /** One of its breakers going over, the `n`th: a clack, each a little higher. */
+  breakerUp(n: number): void {
+    burst(0.028, { freq: 1450 + n * 150, q: 2.6, vol: 0.075 });
+    note(146 + n * 18, 0.004, 0.09, 'triangle', 0.036);
+  },
+  /** The torn cable in it, sparking: hardly there. */
+  looseSpark(): void {
+    burst(0.03, { freq: 5200, q: 0.9, vol: 0.014, type: 'highpass' });
+    burst(0.02, { at: 0.055, freq: 6400, q: 1, vol: 0.009, type: 'highpass' });
+  },
   /** The board solved: the chord resolves. */
   relinkSolved(): void {
     for (const [i, f] of [220, 329.63, 440, 659.25, 880].entries()) note(f, i * 0.05, 1.3, 'sine', 0.05);

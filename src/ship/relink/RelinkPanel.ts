@@ -5,6 +5,8 @@ import { HintLadder, RelinkGame, hintTimes } from './rules';
 import type { MoveResult } from './rules';
 import { cellCentre, FRAME, geometry, paintCursor, paintGhost, paintLabel, paintPanel, paintPort, paintRefused, paintWire } from './art';
 import type { Geo, Labels } from './art';
+import { Cabinet } from './cabinet';
+import { paintScorch } from './cabinetArt';
 import { ShipLive } from './shipLive';
 import { RELINK, THEME_STATS } from '../../content/tuning';
 import { BINDINGS } from '../../content/controls';
@@ -13,7 +15,7 @@ import { PanelManager } from '../../ui/PanelManager';
 import { ControlsPanel } from '../../ui/ControlsPanel';
 import { orionSays } from '../../ui/say';
 import { ShipSounds } from '../../audio/shipSounds';
-import { motion, MotionScope } from '../../motion';
+import { DUR, motion, MotionScope } from '../../motion';
 import { registerMiniGame, registerSolver } from '../../debug/hooks';
 import { gameState } from '../../core/GameState';
 
@@ -24,9 +26,10 @@ import { gameState } from '../../core/GameState';
  * keys into moves. The board's state lives here between openings, so Esc closes the panel and keeps
  * what was drawn. A circuit joined on the board answers in the ship (shipLive.ts).
  *
- * The board has the screen to itself while it is open (relink.css): one line over it says what to do,
- * one under it has the two keys. Help comes to someone who is stuck and to nobody else (rules.ts,
- * HintLadder): a line from ORION, the ghost of a wire, then a button that draws one.
+ * The board has the screen to itself while it is open (relink.css), but for the cabinet it hangs in
+ * (cabinet.ts), which is dressing: one line over it says what to do, one under it has the two keys.
+ * Help comes to someone who is stuck and to nobody else (rules.ts, HintLadder): a line from ORION,
+ * the ghost of a wire, then a button that draws one.
  *
  * It opens through PanelManager, which pauses the game clock, so everything here that moves runs on the
  * ui clock. The picture is painted again only when something in it has changed.
@@ -58,10 +61,15 @@ export class RelinkPanel {
   private opened = false;
   private openNow = false;
 
+  /** What the board hangs in. It is kept from one opening to the next: it is a large picture to paint. */
+  private readonly cabinet = new Cabinet();
+
   // What exists only while the panel is open.
   private root: HTMLDivElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private showOne: HTMLButtonElement | null = null;
+  /** The cabinet is not where the board is yet: the window has another size, or this has just been made. */
+  private unplaced = true;
   private geo: Geo = geometry(RELINK.MIN_CELL);
   private ratio = 1;
   private words: Labels | null = null;
@@ -132,10 +140,15 @@ export class RelinkPanel {
   warmPanel(): { root: HTMLElement; paint: () => void } | null {
     if (this.openNow || this.isSolved) return null;
     this.build();
+    let warmed = 0;
     return {
       root: this.root!,
       paint: () => {
-        if (!this.openNow) this.paint();
+        if (this.openNow) return;
+        this.paint();
+        // Its door from both sides, a frame or two each.
+        this.cabinet.stand(warmed++ > 1);
+        this.cabinet.paint(this.now());
       },
     };
   }
@@ -176,6 +189,8 @@ export class RelinkPanel {
     this.lastFrame = this.now();
     this.ticker = this.fx.every(EVERY_FRAME, () => this.frame());
     this.paint();
+    this.cabinet.paint(this.lastFrame);
+    this.cabinet.open(this.lastFrame);
     this.canvas!.focus({ preventScroll: true });
   }
 
@@ -209,6 +224,9 @@ export class RelinkPanel {
     // Right click clears a wire; the browser's own menu would cover the board.
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     this.words = labels();
+    root.prepend(this.cabinet.behind);
+    root.append(this.cabinet.before);
+    this.cabinet.joined(this.game.connectedCount, -1e3);
     this.size();
   }
 
@@ -235,8 +253,19 @@ export class RelinkPanel {
     if (ctx) {
       ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
       paintPanel(ctx, this.geo);
+      paintScorch(ctx, this.geo);
     }
-    this.dirty = true;
+    this.dirty = this.unplaced = true;
+  }
+
+  /** The cabinet round the board, wherever the page has put that: once the panel is on the page. */
+  private place(): void {
+    const { root, canvas, cabinet } = this;
+    if (!root?.clientWidth || !canvas) return;
+    this.unplaced = false;
+    const line = root.querySelector<HTMLElement>('.relink-line')!;
+    const board = { x: canvas.offsetLeft, y: canvas.offsetTop, w: this.geo.w, h: this.geo.h };
+    cabinet.layout(root.clientWidth, root.clientHeight, board, line.offsetTop + line.offsetHeight, this.geo.c, this.ratio);
   }
 
   private closed(): void {
@@ -257,6 +286,8 @@ export class RelinkPanel {
     this.pointer = null;
     this.refused.clear();
     this.root = this.canvas = this.panel = this.showOne = null;
+    // It will not be opened again: once its picture has faded, the cabinet's canvases go.
+    if (this.isSolved) this.fx.after(DUR.large, () => this.cabinet.release());
     if (this.isSolved && !this.reported) {
       this.reported = true;
       this.report();
@@ -330,6 +361,7 @@ export class RelinkPanel {
 
   private changed(): void {
     for (const wire of BOARD.wires) this.ship.set(wire.system, this.game.isConnected(wire.id));
+    this.cabinet.joined(this.game.connectedCount, this.now());
     this.dirty = true;
     if (this.game.solved) this.succeed();
   }
@@ -375,6 +407,8 @@ export class RelinkPanel {
     this.pointed = null;
     this.hovered = null;
     this.root?.classList.add('solved');
+    this.cabinet.joined(this.game.connectedCount, now);
+    this.cabinet.solved(now);
     if (this.showOne) this.showOne.hidden = true;
     this.ship.finish();
     ShipSounds.relinkSolved();
@@ -564,6 +598,7 @@ export class RelinkPanel {
     for (const [key, until] of this.refused) if (now >= until && this.refused.delete(key)) this.dirty = true;
     const moving = this.pointed !== null || [...this.joinedAt.values()].some((at) => now - at < RELINK.JOIN_PULSE + 0.05);
     if (this.dirty || moving) this.paint();
+    this.cabinet.frame(now, dt);
   }
 
   /** A joined circuit's one pulse, 0 to 1 and back. */
@@ -594,6 +629,7 @@ export class RelinkPanel {
   private paint(): void {
     const ctx = this.canvas?.getContext('2d');
     if (!this.canvas || !this.panel || !ctx || !this.words) return;
+    if (this.unplaced) this.place();
     this.dirty = false;
     const now = this.now();
     const g = this.geo;

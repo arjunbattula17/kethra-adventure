@@ -42,8 +42,8 @@ const BEND = 0.42;
 const CLAMP = 0.15;
 const CLAMP_EVERY = 3;
 
-const TAU = Math.PI * 2;
-const FACE = "'Rajdhani', 'Segoe UI', system-ui, sans-serif";
+export const TAU = Math.PI * 2;
+export const FACE = "'Rajdhani', 'Segoe UI', system-ui, sans-serif";
 
 type XY = readonly [number, number];
 
@@ -69,17 +69,17 @@ function rgb(hex: string): [number, number, number] {
 }
 
 /** A colour pulled toward white, 0 to 1, or toward black, 0 to -1. */
-function shade(hex: string, k: number, alpha = 1): string {
+export function shade(hex: string, k: number, alpha = 1): string {
   const [r, g, b] = rgb(hex).map((v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)));
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-const grey = (v: number, alpha = 1): string => `rgba(${Math.round(v * 0.94)}, ${Math.round(v * 0.985)}, ${Math.round(v * 1.04)}, ${alpha})`;
+export const grey = (v: number, alpha = 1): string => `rgba(${Math.round(v * 0.94)}, ${Math.round(v * 0.985)}, ${Math.round(v * 1.04)}, ${alpha})`;
 
 // ------------------------------------------------------------------ the panel
 
 /** A rectangle with its corners cut off. */
-function chamfered(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cut: number): void {
+export function chamfered(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cut: number): void {
   ctx.beginPath();
   ctx.moveTo(x + cut, y);
   ctx.lineTo(x + w - cut, y);
@@ -92,7 +92,7 @@ function chamfered(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function down(ctx: CanvasRenderingContext2D, y: number, h: number, colours: readonly string[]): CanvasGradient {
+export function down(ctx: CanvasRenderingContext2D, y: number, h: number, colours: readonly string[]): CanvasGradient {
   const fill = ctx.createLinearGradient(0, y, 0, y + h);
   colours.forEach((colour, i) => fill.addColorStop(i / (colours.length - 1), colour));
   return fill;
@@ -109,7 +109,7 @@ function brushed(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 
 /** A cap screw let into the metal, with a six-sided socket. */
-function screw(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number): void {
+export function screw(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number): void {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
   ctx.beginPath();
   ctx.arc(x, y, r * 1.28, 0, TAU);

@@ -1,17 +1,22 @@
 /* Relink, the ship's power bus on the wall panel in Electrical (src/ship/relink/RelinkPanel.ts): the
-   board in its metal frame, a line over it and a line under it, on a plain dark wall. The frame and all
-   in it are drawn on the canvas (art.ts). */
+   board in its metal frame, a line over it and a line under it, in an opened cabinet as large as the
+   window. The frame and all in it are drawn on the board's canvas (art.ts), the cabinet on others
+   behind it (cabinet.ts). */
 .panel-overlay:has(.relink-panel) {
   padding: 0;
-  background: radial-gradient(90% 80% at 50% 46%, #171b20, #0c0f13 78%);
+  overflow: hidden;
+  background: #0f1215;
   backdrop-filter: none;
 }
 /* Its corners and edges are for panels that stand over something. */
 #ui-root .relink-panel,
 .relink-panel {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   max-width: none;
   max-height: none;
@@ -22,8 +27,22 @@
   background: none;
   box-shadow: none;
   clip-path: none;
+  pointer-events: none;
 }
 .relink-panel::before, .relink-panel::after { content: none; }
+.relink-panel > :is(.relink-line, .relink-board, .relink-foot) { position: relative; z-index: 2; }
+
+/* The cabinet: behind the board, and its door in front of it. None of it is there to be clicked: a click on it does
+   nothing at all, and one on the wall beside it is a click outside the panel. */
+.relink-cabinet, .relink-doorway { position: absolute; inset: 0; overflow: hidden; }
+.relink-cabinet { z-index: 0; }
+.relink-doorway { z-index: 3; }
+.relink-cabinet > *, .relink-shade, .relink-door, .relink-door canvas { position: absolute; }
+.relink-panel .relink-body { pointer-events: auto; }
+.relink-shade { background: #060708; }
+.relink-door { transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+.relink-door-front, .relink-door-inside { backface-visibility: hidden; }
+.relink-door-inside { position: absolute; inset: 0; transform: rotateY(180deg); background: linear-gradient(#3b3d3e, #1b1c1e); }
 
 .relink-panel .relink-line {
   display: flex;
@@ -40,11 +59,17 @@
   color: #c6ccd2;
   text-align: center;
 }
+/* What is written is on something plain and dark, whatever of the cabinet is behind it. */
+.relink-panel :is(.relink-line, .relink-keys), body:has(.panel-overlay.visible .relink-panel) #cinematic-caption span {
+  background: rgba(9, 12, 15, 0.8);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
 .relink-line b { font-family: var(--font-display); font-weight: 700; font-size: calc(21px * var(--text-scale)); line-height: 1.15; letter-spacing: 0.06em; color: #ffffff; }
 .relink-panel.solved .relink-line b { color: #3ddc84; }
 
 /* The board takes the finger or the mouse itself: no scroll, no pinch, no text selection mid-drag. */
-.relink-board { display: block; touch-action: none; user-select: none; cursor: pointer; outline: none; }
+.relink-board { display: block; touch-action: none; user-select: none; cursor: pointer; outline: none; pointer-events: auto; }
 
 .relink-foot {
   display: flex;
@@ -56,7 +81,7 @@
   font-size: calc(15px * var(--text-scale));
   color: #98a1aa;
 }
-.relink-keys { display: inline-flex; align-items: baseline; gap: 6px; }
+.relink-keys { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 12px; }
 .relink-keys b { color: #ffffff; }
 .relink-keys i { margin: 0 6px; font-style: normal; }
 .relink-show-one {
@@ -66,6 +91,7 @@
   background: #1a2129;
   color: #ffffff;
   cursor: pointer;
+  pointer-events: auto;
 }
 .relink-show-one:hover, .relink-show-one:focus-visible { border-color: #ffffff; outline: none; }
 .relink-show-one[hidden] { display: none; }
@@ -74,5 +100,5 @@
 body:has(.panel-overlay.visible .relink-panel) :is(.hud-left, #status-bar, #minimap, #toast-stack, .sound-button, #crosshair, .level-card) { visibility: hidden; }
 /* ORION's line, when there is one, under the board's own last line. */
 body:has(.panel-overlay.visible .relink-panel) #cinematic-caption { top: auto; bottom: 0; padding: 0 16px 10px; background: none; }
-body:has(.panel-overlay.visible .relink-panel) #cinematic-caption span { font-size: calc(17px * var(--text-scale)); }
+body:has(.panel-overlay.visible .relink-panel) #cinematic-caption span { padding: 2px 12px; font-size: calc(17px * var(--text-scale)); }
 body:has(.panel-overlay.visible .relink-panel) #cinematic-caption span::before { display: none; }

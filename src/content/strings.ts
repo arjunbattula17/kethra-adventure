@@ -799,6 +799,18 @@ export const STRINGS = {
   'relink.port.doors': 'Doors',
   'relink.reset': 'Reset',
   'relink.showOne': 'Show me one wire',
+  // What is on the cabinet the board hangs in: its gauge, its label, and the inside of its door.
+  'relink.cabinet.load': 'BUS LOAD',
+  'relink.cabinet.warning': 'HIGH VOLTAGE · AUTHORISED CREW ONLY',
+  'relink.cabinet.plate': 'CABIN POWER BUS',
+  'relink.cabinet.diagram': 'CABIN BUS · WIRING',
+  'relink.cabinet.list': 'MAINTENANCE',
+  'relink.cabinet.list.1': 'Fuses',
+  'relink.cabinet.list.2': 'Clamps, all of them',
+  'relink.cabinet.list.3': 'Oil the door',
+  'relink.cabinet.list.4': 'Find my screwdriver',
+  'relink.cabinet.list.5': 'Burnt plug. Tomorrow!',
+  'relink.cabinet.list.who': 'I. Carrow, day 22',
   // The power board's own screen, on the wall.
   'relink.solved': 'Ship power bus restored',
   'relink.fault': 'Power fault',
