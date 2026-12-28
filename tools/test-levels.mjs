@@ -9,6 +9,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { patient } from './lib/browser.mjs';
 
 const outDir = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? null;
 const PART = process.argv.find((a) => a.startsWith('--part='))?.slice(7) ?? null;
@@ -27,7 +28,7 @@ const browser = process.env.CDP ? await chromium.connectOverCDP(process.env.CDP)
 });
 const errors = [];
 const newPage = async (context) => {
-  const page = await context.newPage();
+  const page = patient(await context.newPage());
   // Against a dev server: its live reload would restart the page when a file changes mid-run.
   await page.routeWebSocket(/./, () => {});
   // Every level card that comes up, as it does: one is on screen for two seconds or so, which a slow machine can spend answering.

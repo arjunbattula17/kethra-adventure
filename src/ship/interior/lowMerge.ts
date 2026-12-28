@@ -160,10 +160,13 @@ export class LowMerge {
     return made;
   }
 
-  /** Nothing merged: only what of the ship's single things is drawn is chosen, as `update` goes. */
+  /**
+   * Nothing merged: only what of the ship's single things is drawn is chosen, as `update` goes. A room's small parts
+   * are one thing here, drawn whole: from how near (`within`) is for the scene to say, of the room and not of a part.
+   */
   static *apart(owners: MergeOwner[], noMerge: Set<THREE.Object3D>, floors: Set<THREE.Object3D>): Steps<LowMerge> {
     const made = new LowMerge();
-    yield* made.gather(owners, noMerge, floors);
+    yield* made.gather(owners.map(({ zones, root }) => ({ zones, root })), noMerge, floors);
     return made;
   }
 
