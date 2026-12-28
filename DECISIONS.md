@@ -3015,3 +3015,11 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - ORION's line about the slab says whose ship it is and no longer who Teo is, so the line at the bunk does: "Name on the bunk: Teo. Navigator. Your sibling."
 - The name over the hatch was hidden behind the engines. It is on the house above them, and can be read from a hundred metres down the tether.
 - The files, the rooms and the item are renamed with it. A save from before keeps its hull plate.
+
+**Relink's look.** The rules, the board and the hints are untouched; `art.ts` draws it, and `docs/screens/relink-ports/` has it before and after.
+- The cells no wire can take are the panel's vents. They used to be hatched. So all that is metal on the board says "not here", and nothing on it is only for show but the four screws.
+- A cable is a quarter of a cell wide, where a wire was more than half: with sheen, shadow and clamps on it a wider one hid the board. It is clamped on the way out of each bend and every
+  third cell of a straight run, and goes into its port through a collar.
+- A cable that is not joined yet is duller, has no light round it, and ends in a plug.
+- The word under a port is on a tag across the foot of its housing. The lamp's light falls on the housing and not on the lamp itself, which would wash its colour out.
+- The frame takes its room from the cells: 103 pixels each at 1080p, from 111, and 49 in the smallest window it is tested at.

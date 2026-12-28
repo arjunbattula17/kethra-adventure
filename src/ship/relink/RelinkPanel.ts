@@ -3,7 +3,7 @@ import { BOARD } from './board';
 import type { Cell, SystemKind, WireDef, WireId } from './board';
 import { HintLadder, RelinkGame, hintTimes } from './rules';
 import type { MoveResult } from './rules';
-import { cellCentre, geometry, MARGIN, paintCells, paintCursor, paintGhost, paintLabel, paintPort, paintRefused, paintWire } from './art';
+import { cellCentre, FRAME, geometry, paintCursor, paintGhost, paintLabel, paintPanel, paintPort, paintRefused, paintWire } from './art';
 import type { Geo, Labels } from './art';
 import { ShipLive } from './shipLive';
 import { RELINK, THEME_STATS } from '../../content/tuning';
@@ -65,8 +65,8 @@ export class RelinkPanel {
   private geo: Geo = geometry(RELINK.MIN_CELL);
   private ratio = 1;
   private words: Labels | null = null;
-  /** The cells never change: painted once per size. */
-  private cells: HTMLCanvasElement | null = null;
+  /** The panel never changes: painted once per size. */
+  private panel: HTMLCanvasElement | null = null;
   private dirty = true;
   private ticker: { cancel(): void } | null = null;
   private closeTimer: { cancel(): void } | null = null;
@@ -216,8 +216,8 @@ export class RelinkPanel {
   private size(): void {
     const canvas = this.canvas;
     if (!canvas) return;
-    const roomW = (window.innerWidth - RELINK.SIDE_PX - 2 * MARGIN) / BOARD.cols;
-    const roomH = (window.innerHeight - RELINK.CHROME_PX - 2 * MARGIN) / BOARD.rows;
+    const roomW = (window.innerWidth - RELINK.SIDE_PX) / (BOARD.cols + 2 * FRAME);
+    const roomH = (window.innerHeight - RELINK.CHROME_PX) / (BOARD.rows + 2 * FRAME);
     const most = Math.max(RELINK.MIN_CELL, RELINK.CELL_PX * (window.innerHeight / 1080));
     const cell = Math.max(24, Math.floor(Math.min(roomW, roomH, most)));
     this.ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -228,13 +228,13 @@ export class RelinkPanel {
     canvas.height = Math.round(this.geo.h * this.ratio);
     // For the tests and capture tools: where the grid is, in CSS pixels from the canvas's corner.
     canvas.dataset.grid = JSON.stringify({ x: this.geo.gx, y: this.geo.gy, cell, rows: BOARD.rows, cols: BOARD.cols });
-    this.cells = document.createElement('canvas');
-    this.cells.width = canvas.width;
-    this.cells.height = canvas.height;
-    const ctx = this.cells.getContext('2d');
+    this.panel = document.createElement('canvas');
+    this.panel.width = canvas.width;
+    this.panel.height = canvas.height;
+    const ctx = this.panel.getContext('2d');
     if (ctx) {
       ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-      paintCells(ctx, this.geo);
+      paintPanel(ctx, this.geo);
     }
     this.dirty = true;
   }
@@ -256,7 +256,7 @@ export class RelinkPanel {
     this.hovered = null;
     this.pointer = null;
     this.refused.clear();
-    this.root = this.canvas = this.cells = this.showOne = null;
+    this.root = this.canvas = this.panel = this.showOne = null;
     if (this.isSolved && !this.reported) {
       this.reported = true;
       this.report();
@@ -593,13 +593,13 @@ export class RelinkPanel {
 
   private paint(): void {
     const ctx = this.canvas?.getContext('2d');
-    if (!this.canvas || !this.cells || !ctx || !this.words) return;
+    if (!this.canvas || !this.panel || !ctx || !this.words) return;
     this.dirty = false;
     const now = this.now();
     const g = this.geo;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.drawImage(this.cells, 0, 0);
+    ctx.drawImage(this.panel, 0, 0);
     ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';

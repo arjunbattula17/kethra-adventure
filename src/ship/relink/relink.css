@@ -1,10 +1,9 @@
 /* Relink, the ship's power bus on the wall panel in Electrical (src/ship/relink/RelinkPanel.ts): the
-   board on one flat ground, a line over it and a line under it. The board itself is drawn on the canvas
-   (art.ts, COLOURS), whose ground is this same colour. */
+   board in its metal frame, a line over it and a line under it, on a plain dark wall. The frame and all
+   in it are drawn on the canvas (art.ts). */
 .panel-overlay:has(.relink-panel) {
-  --relink-ground: #0e1217;
   padding: 0;
-  background: var(--relink-ground);
+  background: radial-gradient(90% 80% at 50% 46%, #171b20, #0c0f13 78%);
   backdrop-filter: none;
 }
 /* Its corners and edges are for panels that stand over something. */
