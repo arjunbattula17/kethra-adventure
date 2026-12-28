@@ -13,6 +13,23 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-28 (Claude Code): the opening and the prologue, polished
+
+**What the team asked for,** in a brief that settles it section by section: the menu swallowed one piece at a time, a ship that fights, "fifty minutes earlier", the arrow over the coffee machine,
+the doors timed to the lines, two sealed bulkheads and the look at 02:14, every line ORION and the crew say in the crisis, the length of ORION's steps, how choosing something to say works,
+the new names of the lost ships, and a picture for the look of the wiring board.
+
+**What the AI did (DECISIONS D-66):** all the code, the sounds of the lockdown and the fall (made in code), and the tests. It wrote the coffee talks (three things to say to each of the
+crew, and nine answers), one line each for MEND and Teo, and settled what the brief left open; each of those choices is a line in D-66.
+The picture was used for the ports, the cables and the metal, as the brief asked. Nothing in it was copied into the game.
+
+**New assets:** none. No model, picture, sound or font file was added.
+
+**What the AI could not do:** hear the game, or see it on a real graphics card. Its machine draws in software, so the pictures are the game's own and the frame rates are not.
+
+**What the team should be able to explain:** why the doors end with the last word (the times are added up from how long each line is on the screen); why ORION's feet do not slide at a run
+(a step it cannot reach is crossed with its feet off the deck, not dragged); and why the ship's tumble is the same every time though it looks like chance (its noise starts from a fixed number).
+
 ## Session 2026-12-27 (Claude Code, model Claude Opus 5.6): ORION's walking frame, back
 
 **What the team asked for:** "why did ORION's design change?", and then: "yes remove the lantern one and add back the original."

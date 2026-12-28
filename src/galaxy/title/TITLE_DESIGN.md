@@ -116,8 +116,8 @@ screenshots on this machine's GPU into renders/title/. `node tools/title-bench.m
 
 ## New game: the black hole (`singularity/`)
 New game on the ship-over-Kethra title no longer fades out. After a beat of silence a black hole is
-born in the sky between the moon and the sunrise and eats the picture and the menu; the game loads in
-the black it leaves and fades up into the intro. Continue, and New game on the Isilthe backdrop (or
+born in the sky between the moon and the sunrise and eats the menu, then the ship, then the picture; the game
+loads in the black it leaves, and the first thing in it is the opening's line, "FIFTY MINUTES EARLIER". Continue, and New game on the Isilthe backdrop (or
 before any backdrop has arrived), leave the old way.
 
 - **One clock** (`timeline.ts`, seconds since the click): hush 0, warn 0.15 (the corner readouts lose the
@@ -165,12 +165,12 @@ before any backdrop has arrived), leave the old way.
   hits on the cues); its noise and reverb buffers are made when the browser is idle after the title's
   first gesture.
 - **The dark** (`UIManager.enterVoid`): the screen is covered in true black before anything is
-  removed; the loading screen stays black (its bar only shows after 3.5 s); the next uncover is a 1.6 s
-  fade up instead of the scan line. With a save loaded New game still reloads clean: `boot.ts` marks
+  removed; the loading screen stays black (its bar only shows after 3.5 s); the opening's line is cut to
+  in it, and once the scene behind that is made the black lifts in 1.3 s, not by the scan line. With a save loaded New game still reloads clean: `boot.ts` marks
   the reload in session storage and `index.html` paints the empty page black, so the dark carries on.
 
-Measured on the Intel UHD laptop (production build, 1920x1080, Performance): click to black 6.7-6.9 s,
-black to the intro fully up 3.2-3.5 s (1.6 s of it the fade). The event's frames: median 18 ms in a cool
+Click to black is 9.6 s by the event's own clock. It was 6.7-6.9 s, measured on the Intel UHD laptop (production build,
+1920x1080, Performance), before the ship fought its way in; black to the picture fully up was 3.2-3.5 s then. The event's frames: median 18 ms in a cool
 run, 33 ms (a 30 fps cadence) when the machine is warm, with 10-15 frames of 50-120 ms where the disk
 fills most of the frame. A first-ever click on the page stalls ~0.8 s while the browser starts the
 audio device; the old exit had the same stall (measured with `?title=isilthe`), and here it falls in

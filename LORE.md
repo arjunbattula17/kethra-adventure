@@ -23,8 +23,8 @@ not named in this story, and nor is anything that sends the signal: *a machine d
 | 8 months ago | The ARK freighter *Meridian* (hull 07) goes quiet in the Kessic Drift. Your older sibling Teo was her navigator. Two more ARK ships, the *Halcyon* and the *Vesper*, vanish on the same run. | your own logs; the last slab in the turret; the *Meridian* |
 | Day 1 | ARK hires the survey ship *Wren*, thirty days, to look for the freighter *Meridian*, the *Halcyon* and the *Vesper*. You pushed for it. Mbeki argued against it. | your log, his unsent letter |
 | Day 22 | Quill notices a repeating signal with grammar in it. | Comms |
-| Day 23, 02:00 | The signal surges and the ship steers toward it by itself. ORION calls the drill: everyone to the pods. You go back to lock the helm. | the prologue |
-| 02:14 | You lock out the helm and the debris laser by hand, and leave yourself a warning. | the locked doors; the log on the Bridge |
+| Day 23, 01:40 | Fifty minutes before the white sky: coffee at the crew's table, with something dark on the horizon that nobody has seen yet. Then the signal surges, the ship steers toward it by itself, and its doors come down. The crew reach their pods. ORION leads you to one way out and then another; both are sealed, the power is failing, and you pass out in front of the second. | the opening; the prologue |
+| 02:14 | You come to for a few minutes, run for the Bridge, lock out the helm and the debris laser by hand, and leave yourself a warning. You remember none of it but a hand on a lever and a clock. | the locked doors; the log on the Bridge |
 | 02:31 | The white sky. The surge burns out three pods' controllers: they keep the crew alive, and will not open. | the Med Bay |
 | Hours later | The *Wren* is among the wrecks of everything the signal has ever taken, every one of them facing it. The next pulse is in thirty-one hours. | the end of Act I |
 

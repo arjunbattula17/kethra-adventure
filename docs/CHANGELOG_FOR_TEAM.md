@@ -6,6 +6,31 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The opening and the prologue, polished (2026-12-28)
+
+Details: DECISIONS D-66. On the branch `feat/prologue-polish`; not on `master` yet. Pictures and clips: `docs/screens/prologue-polish/`.
+- **New game:** the menu is swallowed again, one piece after another, each on its own curve into the hole. Then the ship fights: it lights its engines, holds for a
+  moment, loses, tumbles, and is pulled in and drawn out until it is gone.
+- **The opening:** it says that what you just saw is still to come. "Day 23, 01:40, fifty minutes earlier": the *Wren* from close by, calm, and as the camera
+  goes back, a small dark spot far ahead of her that grows. Then you are standing in the Commons with the crew.
+- **The coffee:** the machine glows and steams on the counter with a small arrow bouncing over it. Stand about for six seconds and Carrow tells you where it is.
+- **The lockdown:** the doors come down slowly, one at a time, and the last of them shuts on the last word anybody says. You can walk about all the while, and
+  no door shuts with you on the wrong side of it. Then "Follow ORION", to one sealed bulkhead and to another, with the lights going out behind you. Then the deck,
+  a hand on a lever, 02:14, and white.
+- **ORION's walk:** long, unhurried steps. It goes faster by stepping farther, never by shuffling.
+- **Talking:** the camera goes to whoever you talk to, and what you can say stands on the right as up to three large buttons. Mouse, `W` and `S` or the arrows,
+  `E`, `Enter`, `Space`, `1` to `3`, and `Esc` to leave. Each of the crew has a talk of their own over the coffee.
+- **The lost freighter is the *Meridian*.** The old name did not read as a ship. The other two lost ships are the *Halcyon* and the *Vesper*.
+- **The power board** has a new look: eight-sided metal ports with a lamp in them, thick rubber cables with clamps, a brushed-metal panel. The rules, the board and the hints are the same.
+- **What did not change:** everything after the prologue but how talking looks and the ship's name; saves; the music.
+- **How to change it:** the lines are in `src/content/strings.ts` (make one longer and the doors take longer by themselves), the numbers in `src/content/tuning.ts`: `SWALLOW`,
+  `SHIP_PULL`, `OPENING`, `PROLOGUE`, `LOCKDOWN`, `PASSING_OUT`, `ORION`, `SPEECH`.
+- **How to check it:** `node tools/test-title.mjs <address>`, `test-opening.mjs`, `test-prologue.mjs`, `test-talk.mjs`, `test-orion-walk.mjs`, `test-relink.mjs`.
+- **Rubric line:** storytelling (you know from the first line that this night goes wrong), design (nobody is told what to do while somebody is still talking), polish.
+- **To a judge, in two sentences:** "The black hole you see when you press New game is fifty minutes away from where the story starts, so you drink your coffee knowing something the crew does not.
+  And the doors do not run on a timer: they run on how long the lines take to read, so nothing shuts before you have been told why."
+- **Still open:** the frame rate on a real graphics card and the new sounds by ear. There was neither to check them with.
+
 ## ORION walks with you again (2026-12-27)
 
 Details: DECISIONS D-65. On `master`.

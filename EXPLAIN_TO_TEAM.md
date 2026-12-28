@@ -288,6 +288,12 @@ player is doing, in order. Each chapter is one file: `prologue`, `pods` (Quill),
   continues from every one of them and looks.
 - *"Can I get stuck by saying the wrong thing?"* No. Every answer goes on; two of the harbourmaster's need a stat and say so. What you say
   changes what it costs, not whether it happens.
+- *"Why does the story start fifty minutes before the black hole?"* So that you drink your coffee knowing something the crew does not. New game shows
+  you the end of the night; the first words after it say how long is left.
+- *"How do the doors know when everybody has finished talking?"* They are not told: it is worked out first. Each line is on the screen for as long as it takes to
+  read, by its number of words. `strikeScript.ts` adds those up, and the doors are given that long to come down. Write a longer line and they are slower.
+- *"What if I am standing in the doorway?"* That door waits, two metres off the deck, until you are out from under it and on the side you can go on from. The rest go on without it.
+- *"What are the hand and the clock?"* The one thing in the story you are shown before you can understand it: at 02:14 you got up and locked the helm. You find out when you play the log on the Bridge.
 - *"What do the levels have to do with each other?"* What you pick up in one is what you build the repair kit from in the last. How you talk in
   one decides whether you can talk Brask down. And half a core left aboard is more hull when you run.
 
@@ -303,6 +309,8 @@ to do next. `body.ts` draws it, `gait.ts` walks it, `nav.ts` finds its way, `min
   four times a second.
 - *"What if I go the wrong way?"* It lets you. It stops at about eight metres, turns to face you and blinks; if it cannot see you it comes
   back until it can.
+- *"Why does it not scurry when I run?"* It is never allowed more than two steps a second, or to set its feet more than 1.7 metres apart. To go faster it steps farther, and
+  when that is not enough it crosses the rest with all its feet off the deck for a quarter of a second, the way anybody running does.
 - *"What if I run?"* It runs too, faster than you can on the straight. At a sharp doorway it is slower, because it can only turn as fast
   as it can plant its feet, so it gives up some of its lead there and makes it up after. If you do get past it, it may be put down again
   farther on, but only somewhere you could not see it go or come.
@@ -319,8 +327,16 @@ the ship. So a cut between inside and outside loads nothing.
 - *"How are there so many ships in the graveyard?"* Six hulls, used over and over: the graphics card is told "this shape, in all of these places" once for each.
   Ninety ships on the lowest setting, a hundred and fifty above it, and the whole shot is about twenty draw calls.
 - *"Is that the same ship as on the title?"* Yes, vertex for vertex. `tools/test-ship.mjs` compares them.
-- *"How does the camera go in through the window?"* The hull's own shader leaves out the few plates in front of the lit room, and a small room with four
-  figures in it stands in the hole. It ends at their table, and the next thing you see is the same table from your own eyes.
+- *"Who is that in the window as the opening starts?"* The hull's own shader leaves out the few plates in front of the lit room, and a small room with three
+  figures in it stands in the hole. The fourth is you, getting a coffee. Then the camera only ever goes back, until that room is one of the lights in her side.
+- *"Is the dark spot ahead of her a picture?"* No: it is the same black hole as New game's, a long way off. Every ray of the picture that passes near it is bent round it.
+
+## Talking to people (`src/ui/Conversation.ts`, `src/ship/story/talk.ts`, `framing.ts`)
+**What:** look at somebody and press E: the camera goes to them, they say something, and up to three things you can say back stand on the right.
+**Why:** a choice you scroll through is read; a line of small print saying "press 1 to 3" is not. And everybody aboard works the same way, so it is learned once.
+- *"Why does the camera come closer?"* So that you see who is speaking, not where you happened to be looking. It takes a step at the most and a longer lens for the rest, or it would go through the table.
+- *"What stops a key I am still holding from picking an answer?"* A key only counts if it was pressed after the answers came up, and a quarter of a second later at that.
+- *"How is it tested?"* `tools/test-talk.mjs` talks to everybody with real keys and a real mouse, and measures that the camera is there in half a second and puts you back exactly where you stood.
 
 ## The run (`src/ship/story/run.ts`, `src/ship/check/`)
 **What:** three stretches of the debris field with things breaking, and the lever at the end. Every time in it is in the `RUN` table of `src/content/tuning.ts`.

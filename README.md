@@ -1,7 +1,7 @@
 # TSA Video Game Design entry — team #____
 
 A deep-space puzzle RPG that runs in the browser: the story of the survey ship *Wren* and the four people
-aboard her, inside the Kessic Drift. A quiet night is taken away in under a minute; you wake alone on a dark
+aboard her, looking for the lost freighter *Meridian* inside the Kessic Drift. A quiet night is taken away in about a minute; you wake alone on a dark
 ship, bring it back to life, wake your crew one at a time, and get everybody out before the signal comes again.
 A prologue, seven levels in three acts and an epilogue: about twenty minutes. No combat: progress comes from
 puzzles, a spacewalk, talking to people and one frantic run, and what your character learns from one changes
@@ -59,6 +59,8 @@ node tools/test-ship.mjs        # one ship, the title screen's, wherever it is s
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
 node tools/test-opening.mjs        # the opening: the line on black, the way back from the ship, the hole ahead, the cut
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard in the Commons
+node tools/test-prologue.mjs       # the coffee, the doors coming down with the lines, the two sealed bulkheads, passing out; name parts to run some of it
+node tools/test-talk.mjs           # talking to people: who is in the picture, what can be said, every key and the mouse, leaving
 node tools/collision-check.mjs  # the Wren, the Meridian and the Anchorage: where a player can walk, every save's place, every doorway's width, each walk's length
 node tools/test-engine.mjs      # the drives' clock and their sound, in Node
 node tools/test-engine-room.mjs # the engine rooms: running, idling in the blackout, the ladders and the catwalk, the shake
@@ -92,17 +94,17 @@ software renderer unless `--no-draw` is given, which leaves the drawing out and 
 | `src/cinema/` | what every cutscene is staged with: the screen pass (shock ring, light shafts, zoom blur, focus and eyelids), the camera's weight, lens flares, a star, sparks, lit air, the clouds of a sky, the grades, shapes in time |
 | `src/galaxy/` | the title's backdrop and black hole, the Wren from outside (`title/titleShip.ts`), the sky |
 | `src/ship/` | the Wren: `ShipInteriorScene.ts` |
-| `src/ship/story/` | the story's chapters, one file each: `prologue`, `pods`, `weight`, `price`, `run`, `home`; `helpers.ts`, the robots' talk and the logs |
+| `src/ship/story/` | the story's chapters, one file each: `prologue`, `pods`, `weight`, `price`, `run`, `home`; what the prologue is made of (`strikeScript.ts`, its lines and times; `lockdown.ts`, the doors; `glance.ts`, looking to whoever speaks; `wayOut.ts`, the two sealed bulkheads); `talk.ts` and `framing.ts`, a conversation and where the eye is in it; `helpers.ts`, the robots' talk and the logs |
 | `src/ship/crew/`, `robots/` | the people aboard and the five robots |
 | `src/ship/orion/` | ORION's walking frame: its body (`body.ts`), its walk (`gait.ts`), its way over the ship's own layout and colliders (`nav.ts`), and what it does with the player (`mind.ts`) |
 | `src/ship/outside/` | everything seen from outside, one scene with eight shots: the opening, adrift, the graveyard, the crossings, the Anchorage, the jump, the relay |
 | `src/ship/eva/`, `coolant/`, `thaw/`, `clearance/`, `craft/`, `check/` | the spacewalk, the coolant loop, the thaw, the debris laser, the workbench, the repair checks |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
-| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `engine/`, the drive and its steam; `rooms/`, the eight rooms behind doors that open by themselves; `away/`, the Meridian and the Anchorage; `storyPieces.ts`, what the story adds to the rooms |
+| `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `bulkheads.ts`, the shutters over the ways out; `engine/`, the drive and its steam; `rooms/`, the eight rooms behind doors that open by themselves; `away/`, the Meridian and the Anchorage; `storyPieces.ts`, what the story adds to the rooms |
 | `src/ship/rooms/` | what E does in the optional rooms: ORION's lines, sitting down and getting up |
 | `src/ship/wake/` | the beats aboard and the director that plays them; `cine/`, the cutscenes aboard: waking, every light returning, taking and leaving a seat |
 | `src/ship/relink/`, `bypass/` | the puzzles: rules in one file, picture in another |
-| `src/ui/` | title and level select, level cards, pause, settings, HUD, captions and talk cards, story cards, logs, destination marker, the run's panel, minimap, controls panel, end card |
+| `src/ui/` | title and level select, level cards, pause, settings, HUD, captions, conversations (`Conversation.ts`), story cards, logs, destination marker, the run's panel, minimap, controls panel, end card |
 | `src/rpg/` | the character sheet and stats |
 | `src/audio/` | every sound, synthesized; a sound bed per area (`zoneBeds.ts`) |
 | `src/archive/` | what has left the game, kept and not built (see its README) |

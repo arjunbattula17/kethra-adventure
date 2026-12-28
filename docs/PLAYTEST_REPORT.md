@@ -53,11 +53,12 @@ The moments are these:
 
 | Moment | What to watch for | Notes |
 |---|---|---|
-| The opening | Do they watch it to the table? Do they know they are one of the four? | |
-| Coffee | Do they talk to anybody before they take the mug? To whom? Do they notice "Scout"? | |
-| The strike | Do they know what they have been asked to do, and why them? | |
-| Lost in the dark | Do they turn when the bulkhead falls, or push at it? Seconds until they turn | |
-| "02:31." and waking | Do they say what they think happened? (They are meant to know they went somewhere, and not what they did) | |
+| New game | Do they see the ship try to get away? What do they say when it goes? | |
+| The opening | Do they read "fifty minutes earlier", and take it that the black hole is still to come? When do they notice the dark spot? | |
+| Coffee | Seconds until they walk to the machine. Does Carrow have to tell them? Do they talk to anybody first, and which of the three things do they say? Do they move with the mouse or the keys? | |
+| The lockdown | Do they stay and listen, or run for a door? Does a door ever seem to shut in their face? Can they say afterwards who said what? | |
+| Two sealed bulkheads | Do they follow ORION without being told twice? At the second one, do they think they did something wrong? | |
+| Passing out, "02:31." and waking | Do they see the hand on the lever, and the clock? Do they remember it at the log on the helm? (They are meant to know they went somewhere, and not what they did) | |
 | ORION's walking frame | Seconds until they follow it. Do they ever lose it? Do they press E on it, and what do they ask? Does the walk look right? Is it ever in their way? | |
 | The amber diamond | Does it ever come up? Where had they got stuck? | |
 | Relink | Seconds to solve. Do they read the line at the top? (The board was made plainer: is it?) | |

@@ -10,9 +10,10 @@ with the character's skills and stats changing how the puzzles play, and no comb
 
 ## Description
 You are the survey lead of the *Wren*, a small ship with a crew of four, inside the Kessic Drift: a
-stretch of space ships do not come back from. On the last quiet night a signal takes hold of the ship.
-Everybody else is sent to the pods, and you run for the helm. You wake on the deck with the lights out,
-the crew asleep and in trouble, and a graveyard of dead ships outside the glass. Bring the power back,
+stretch of space ships do not come back from. You are looking for one of them, the lost freighter
+*Meridian*. On the last quiet night a signal takes hold of the ship: its doors come down, the crew
+reach their pods, and you do not. You wake on the deck with the lights out, the crew asleep and in
+trouble, and a graveyard of dead ships outside the glass. Bring the power back,
 wake them one at a time, and get everybody out before the signal comes again. A short prologue, seven
 levels in three acts, and an epilogue: about twenty minutes. The whole ship can be walked, and
 six of its rooms are there only to be looked round. Rated E: the only things in your way are
@@ -45,7 +46,10 @@ pause menu. While you play, the keys you need right now are also listed on the l
 | Hide or show the controls panel | `H` `Click its tab` |
 | Hide or show the minimap | `M` |
 | Sound on or off | `N` `Click the speaker` |
-| Talking: choose an answer | `1` `2` `3` `4` `Click` |
+| Talking: move between what you can say | `W` `S` `↑` `↓` `Mouse` |
+| Talking: say it, or go on | `E` `Enter` `Space` `Click` |
+| Talking: say one outright | `1` `2` `3` |
+| Talking: leave | `Esc` |
 | Power bus: draw a wire | `Mouse drag` |
 | Power bus: move the cursor | `←` `→` `↑` `↓` |
 | Power bus: pick up or put down a wire | `Space` |
@@ -74,7 +78,8 @@ pause menu. While you play, the keys you need right now are also listed on the l
 - **Interact:** When a prompt appears at the centre of the screen.
 - **Hide or show the controls panel:** The tab on the panel’s edge folds it to the screen’s left edge and back.
 - **Sound on or off:** The speaker button is in the top right corner. Volume sliders are in Settings.
-- **Talking: choose an answer:** E talks to whoever you are looking at. Walking away ends it.
+- **Talking: move between what you can say:** E talks to whoever you are looking at. Your feet stay where they are until you have done.
+- **Talking: leave:** Where the story lets you.
 - **Power bus: draw a wire:** Drag from a port on the junction, or from the end of a wire, through the cells to the port that looks the same. Wires cannot cross. Drag back along a wire to shorten it.
 - **Power bus: pick up or put down a wire:** On a breaker, a system or the end of a wire; the arrow keys then extend it.
 - **Door lock: touch the feed to a wire:** Drag the feed’s copper end onto a wire’s end, or click the wire’s end.
@@ -94,7 +99,7 @@ Buttons in every menu work with the mouse, or with `Tab` and `Enter`.
 
 ## How to play
 **Follow ORION.** The ship's computer has a body: four steel slabs on one axle, with a lamp on one corner. It
-walks about 5 metres ahead of you to whatever there is to do next, round the furniture and through the doorways.
+walks about 4 metres ahead of you to whatever there is to do next, round the furniture and through the doorways.
 Stop and it waits, facing you. Run and it runs. Go another way and it lets you, and comes back for you when it has
 lost sight of you. At the thing itself it stands beside it and points it out: look at the thing and press `E`.
 Stop and look at ORION and press `E` to ask it where to go or what happened, or to tell it to stay where it is.
@@ -102,79 +107,86 @@ Stop and look at ORION and press `E` to ask it where to go or what happened, or 
 The line at the top left says what the objective is, and the map at the lower left shows the rooms round you,
 where you are, where ORION is, and which way the objective lies. If you have been on one objective for
 45 seconds, a small amber diamond fades in over it with the distance in metres (30 seconds in the last
-level); at the edge of the screen it points the way. There are no arrows.
+level); at the edge of the screen it points the way. The one arrow in the game is over the coffee machine, on the first night.
 
-**People talk in short lines.** Look at somebody and press `E` to talk to them. When there is something for
-you to say, a card shows the choices: press the number. No choice ends the story or shuts a door; two of the
-harbourmaster's need a stat to be high enough, and say so.
+**People talk in short lines.** Look at somebody and press `E` to talk to them. The view goes to them and your
+feet stay where they are; what they say is near the foot of the screen, and up to three things you can say back
+stand on the right. Point at one with the mouse, or move with `W` and `S` or the up and down arrows; a click, `E`,
+`Enter` or `Space` says it, and `1` to `3` say one outright. `Esc` leaves, unless the story needs your answer. No
+choice ends the story or shuts a door; two of the harbourmaster's need a stat to be high enough, and say so on a tag.
 
 **The levels.** A card names each level as it starts and again when it is complete. The game saves
 at each, and between. **Levels** on the title screen starts again from any level you have already reached.
 
 ### Prologue · The last quiet night
-1. The opening ends inside the ship, at the crew's table in the Commons. Two prompts then appear in the
-   middle of the screen, one at a time, and each waits until you have done it: click to look around and move
-   the mouse; walk with `W` `A` `S` `D`.
-2. **Grab a coffee.** Talk to Mbeki, Quill and Carrow first, if you like. The mug is on the counter.
-3. **Lock out the helm.** The lights fail one stretch after another behind you: go forward. When a
-   bulkhead shuts in front of you, turn: ORION's voice says which way is left.
+1. The opening is the *Wren* from outside, fifty minutes before the black hole that New game ends in, and cuts
+   to the Commons, where you are standing at the crew's table. Two prompts then appear in the middle of the
+   screen, one at a time, and each waits until you have done it: click to look around and move the mouse; walk
+   with `W` `A` `S` `D`.
+2. **Grab a coffee.** Talk to Mbeki, Quill and Carrow first, if you like: each has something on their mind, and
+   there are three things you can say to it. The machine is the glowing one on the galley's counter, under a small
+   bouncing arrow. What happens next starts when you pick the mug up.
+3. **The doors come down,** slowly and one at a time, while ORION and the crew are talking. You can walk about
+   meanwhile, and none of them shuts with you on the wrong side of it.
+4. **Follow ORION.** It leads you to one way out and then to another. Nothing you could have done opens either:
+   where that walk ends is the story's doing, and not a mistake of yours.
 
 ### Level 1 · Blackout
-4. **Wake.** You come to on your back on the deck of the Watch Room, look round, push yourself up and stand
+5. **Wake.** You come to on your back on the deck of the Watch Room, look round, push yourself up and stand
    (about ten seconds; hold `Space` to skip).
-5. **Find Electrical.** The ship is dark. Follow ORION's lamp through the Commons to the power board.
-6. **Relink (the power).** The board has pairs of ports, the two of a pair with the same colour and the same
+6. **Find Electrical.** The ship is dark. Follow ORION's lamp through the Commons to the power board.
+7. **Relink (the power).** The board has pairs of ports, the two of a pair with the same colour and the same
    name on them: drag a wire from one to the other. Wires cannot cross or overlap, and cannot go through
-   another pair's port; a wire can be as long as it needs to be. Drag back along a wire to shorten it;
+   another pair's port or over a vent; a wire can be as long as it needs to be. Drag back along a wire to shorten it;
    right-click a wire to clear it; `R` resets the board.
-7. **Every light comes on at once.**
+8. **Every light comes on at once.**
 
 ### Level 2 · Turret
-8. **Bypass (the lock).** The Turret Bay's door has no power: use the hotwire box beside it. Step 1: drag the
+9. **Bypass (the lock).** The Turret Bay's door has no power: use the hotwire box beside it. Step 1: drag the
    feed's copper end (12 V from the ship's bus) onto the wire of the part that needs 12 V; read the rating
    plates under the parts. Step 2: press `Space` when the needle is in the green. A good pulse draws the bolt
    back one notch; a near miss lets it slide back one; one nowhere near the green trips the bus for a couple
    of seconds. Three good pulses open the doors.
-9. **Clearance (the debris laser).** Take the gunner's seat. Rock is drifting on to the hull in
+10. **Clearance (the debris laser).** Take the gunner's seat. Rock is drifting on to the hull in
    3 rounds: put the crosshair on it with the mouse, `W` `A` `S` `D` or the arrow keys, and hold the
    mouse button or `Space`. A rock that gets through costs one of the shield's 3 marks; with none left that
    round is dealt again. `T` turns aim assist on: the turret then turns by itself and you only fire. The last
    thing out there is large and slow, and is not a rock.
 
 ### Level 3 · Bridge
-10. **The Bridge door** is at the bow end of the fore corridor, taped across: "HELM OFF. ASK ME WHY." Its
+11. **The Bridge door** is at the bow end of the fore corridor, taped across: "HELM OFF. ASK ME WHY." Its
     hotwire box is burned: follow each wire by its colour, find the missing number on the lock's own plate, and
     mind that the green band is narrower and moves.
-11. **The log.** Play what somebody left on the helm. Then the Med Bay, where the crew are.
+12. **The log.** Play what somebody left on the helm. Then the Med Bay, where the crew are.
 
 ### Level 4 · Cold Restart
-12. **The coolant loop,** in Life Support. Click a pipe to turn it (or move with the arrow keys and press
+13. **The coolant loop,** in Life Support. Click a pipe to turn it (or move with the arrow keys and press
     `Space`) until coolant runs from the pump all the way round to the pod. A pipe carrying coolant lights up.
-13. **The thaw.** Hold `Space` for heat and let go to cool, and keep the needle in the green band as it climbs,
+14. **The thaw.** Hold `Space` for heat and let go to cool, and keep the needle in the green band as it climbs,
     for 30 seconds. Out of the band the clock waits for you; it cannot be failed.
 
 ### Level 5 · Dead Weight
-14. **The spacewalk.** Put the suit on, on the Bridge. The tether pulls you across 400 metres by itself: swing
+15. **The spacewalk.** Put the suit on, on the Bridge. The tether pulls you across 400 metres by itself: swing
     round it with `W` `A` `S` `D`, the arrow keys or the mouse, and keep clear of the debris. TICK, the little
     robot on the line, calls out what is coming. A knock costs a little of the suit's charge and never ends it.
-15. **The Meridian.** Find her last log, take a power cell from the rack, and come back. Fit it to Carrow's pod.
+16. **The freighter *Meridian*.** Find her last log, take a power cell from the rack, and come back. Fit it to Carrow's pod.
 
 ### Level 6 · The Price
-16. **Vessek Anchorage.** Take the helm and drift in on the thrusters. Talk to the harbourmaster: how you ask
+17. **Vessek Anchorage.** Take the helm and drift in on the thrusters. Talk to the harbourmaster: how you ask
     decides what it costs. Then take what you came for back to Mbeki's pod.
 
 ### Level 7 · Run
-17. **The workbench.** Carrow has a plan. Build hull patches, fuse packs and coolant sealant out of what you
+18. **The workbench.** Carrow has a plan. Build hull patches, fuse packs and coolant sealant out of what you
     have brought back; better salvage makes a stronger part, and a stronger part makes its repair shorter.
-18. **The run.** 3 minutes to the next pulse, and the ship breaks as she goes: never more than two things at once.
+19. **The run.** 3 minutes to the next pulse, and the ship breaks as she goes: never more than two things at once.
     The panel at the top shows the pulse, the way to the edge and the hull; the map flashes red where something
     has gone. Get there and press `E`. Each repair ends in one short check: press when the needle is in the
     green, press the key that lights, or hold and let go before the red. Things left too long cost hull; with
     none left, the last stretch begins again. A cup of coffee from BREW, in the Commons, steadies your hands.
-19. **The lever.** Mbeki calls it. Get to the Bridge and pull it.
+20. **The lever.** Mbeki calls it. Get to the Bridge and pull it.
 
 ### Epilogue
-20. Go back to the Commons, and sit down.
+21. Go back to the Commons, and sit down.
 
 **The other rooms (optional).** Once the power is back, the doors of eight more rooms slide open as
 you walk up to them, and shut behind you: Comms and Deflectors off the fore corridor, Life Support
