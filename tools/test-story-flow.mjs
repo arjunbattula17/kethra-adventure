@@ -470,7 +470,9 @@ async function run() {
   }
   check('four things broke, one of them in two places', mended === 5, `${mended}`);
   await lap('the run');
-  await toObjective();
+  // There is not long for it: at a run, as anybody would.
+  await page.keyboard.down('ShiftLeft');
+  await toObjective().finally(() => page.keyboard.up('ShiftLeft'));
   await use(/drive|lever/i);
   await outside('jump', 60);
 }

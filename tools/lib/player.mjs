@@ -223,7 +223,17 @@ async function goTo(x, z, near = 0.4) {
     corners = await wayTo(x, z);
   }
   if (!corners) throw new Error(`no way to ${x}, ${z} from where the player stands`);
-  for (let i = 0; i < corners.length; i++) await walkTo(corners[i][0], corners[i][1], i === corners.length - 1 ? near : 0.35, 40);
+  let again = 0;
+  for (let i = 0; i < corners.length; i++) {
+    try {
+      await walkTo(corners[i][0], corners[i][1], i === corners.length - 1 ? near : 0.35, 40);
+    } catch (e) {
+      // Up against a door's frame, having cut the corner before it: they step round it, as anybody would.
+      if (!/^stuck/.test(e.message) || again++ >= 2) throw e;
+      corners = (await wayTo(x, z)) ?? [];
+      i = -1;
+    }
+  }
 }
 
 /** Moves the view by `off` radians with the mouse, as much of it as one movement can. */
@@ -240,11 +250,16 @@ async function walkTo(x, z, near = 0.4, seconds = 30, enough = null) {
   await face(x, z, 0.1);
   await page.keyboard.down('KeyW');
   let stuckAt = null;
+  let closest = Infinity;
   try {
     for (;;) {
       await felt(50);
       s = await state();
-      if (Math.hypot(x - s.x, z - s.z) <= near || (enough && (await enough()))) return;
+      const left = Math.hypot(x - s.x, z - s.z);
+      if (left <= near || (enough && (await enough()))) return;
+      // At ten frames a second a step is as long as that: come close and gone by is there too, or they would turn about it for good.
+      closest = Math.min(closest, left);
+      if (closest < near + 0.3 && left > closest + 0.05) return;
       if (!s.free || !s.enabled) throw new Error(`the walk to ${x}, ${z} was taken out of their hands`);
       const off = wrap(Math.atan2(-(x - s.x), -(z - s.z)) - s.yaw);
       // Past it, or well off line: stand still and turn before going on.
