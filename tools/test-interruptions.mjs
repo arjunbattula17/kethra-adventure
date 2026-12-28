@@ -445,6 +445,8 @@ const TESTS = {
 
   async ready() {
     const page = await open('newGame=1&coach=off', { noTier: true, ready: () => window.__DEBUG__?.flow.state === 'opening' && !window.__DEBUG__.flow.isTransitioning(), before: (page) => page.addInitScript(() => localStorage.setItem('kethra_settings_v2', JSON.stringify({ tier: 'low', shadows: false, ao: false, bloom: true }))) });
+    // Held on its last picture until the choice is made: on a slow machine it is over the moment the ship is ready.
+    await page.evaluate(() => (window.__DEBUG__.engine.getCurrentScene().until = () => false));
     const made = await wait(page, () => window.__DEBUG__.flow.shipPrep?.finished, undefined, 60000);
     await choose(page, 'Balanced');
     await page.keyboard.down('Space');

@@ -279,16 +279,32 @@ export class OrionMind {
     this.lookAt = 0;
   }
 
-  /** Whether the way it is walking goes through an opening (a place in nav.portals) that it has not come through yet. */
+  /**
+   * Whether the way it is walking goes through an opening (a place in nav.portals) that it has not come through yet. Leading,
+   * that is the player's way to the thing and not only the few metres of it that it is ahead by: a door close to where it
+   * stood when they set off is told in time to be out of its way.
+   */
   goesBy(portal: number): boolean {
-    const { own, gait } = this;
     if (!this.hasWay || this.mode === 'idle' || (this.mode === 'waiting' && !this.going)) return false;
-    for (let k = 0; k < own.doorCount; k++) {
-      if (own.doors[k] !== portal) continue;
-      const { axis, at } = this.nav.portals[portal];
-      const here = (axis === 'z' ? gait.z : gait.x) - at;
-      const end = own.points[2 * own.count - (axis === 'z' ? 1 : 2)] - at;
-      return here * end < 0;
+    return this.comesTo(this.own, portal) || (this.mode === 'leading' && this.led && this.comesTo(this.way, portal));
+  }
+
+  /** Whether the frame has yet to come to where a way goes through an opening. By the way itself: it may well end on the side it began. */
+  private comesTo(way: NavPath, portal: number): boolean {
+    if (!way.doors.subarray(0, way.doorCount).includes(portal)) return false;
+    const { axis, at, centre, width } = this.nav.portals[portal];
+    const p = way.points;
+    const [n, m] = axis === 'z' ? [1, 0] : [0, 1];
+    let run = 0;
+    for (let i = 2; i < 2 * way.count; i += 2) {
+      const from = p[i - 2 + n] - at;
+      const to = p[i + n] - at;
+      const len = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+      if (from * to <= 0 && from !== to) {
+        const k = from / (from - to);
+        if (Math.abs(p[i - 2 + m] + (p[i + m] - p[i - 2 + m]) * k - centre) <= width / 2) return reachedOn(way, this.gait.x, this.gait.z) < run + k * len;
+      }
+      run += len;
     }
     return false;
   }

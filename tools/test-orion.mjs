@@ -3,7 +3,8 @@
 // than 8 m behind it stops, turns to them and waits; out of their sight it comes back until it can see them; passed,
 // it is in front again; at the thing it stands beside it, points it out and faces them; it blocks no doorway; it never
 // vanishes and never jumps where it could be seen to; and it looks for the way no more than four times a second. And
-// that whatever it does its feet stay where they are planted, no joint leaves its range, and it touches no wall.
+// that whatever it does its feet stay where they are planted, no joint leaves its range, and it touches no wall. And the
+// doors that open by themselves are open by the time it is in them.
 //
 // The walks are over the ship's own layout (interior/shipLayout.ts), with a player who follows the same way at the
 // game's own paces. How it walks and finds its way are tools/test-orion-walk.mjs's; the frame in the real ship, with
@@ -15,8 +16,8 @@ import { checks, stream } from './lib/ts-hooks.mjs';
 import { DT, HALF_WIDTH, ORION, OrionGait, STACKS, TABLES, Watch, half, inJoint, navPath, onDeck, ship, through, wrap } from './lib/orionWatch.mjs';
 
 const { OrionMind } = await import('../src/ship/orion/mind.ts');
-const { PLAYER } = await import('../src/content/tuning.ts');
-const { CAPSULES, LOCKED_IDS, MANIFOLD, PORTALS, RELINK_TERMINAL, SEATS, SUIT_LOCKER, WAKE_SPOT, WORKBENCH, portal, portalApproach } = await import('../src/ship/interior/shipLayout.ts');
+const { AUTO_DOOR, PLAYER } = await import('../src/content/tuning.ts');
+const { AUTO_IDS, CAPSULES, LOCKED_IDS, MANIFOLD, PORTALS, RELINK_TERMINAL, SEATS, SUIT_LOCKER, WAKE_SPOT, WORKBENCH, ZONES, portal, portalApproach } = await import('../src/ship/interior/shipLayout.ts');
 
 const [PART, PARTS] = (/^--part=(\d+)\/(\d+)$/.exec(process.argv.find((a) => a.startsWith('--part=')) ?? '') ?? [0, 1, 1]).slice(1).map(Number);
 let block = 0;
@@ -227,6 +228,50 @@ if (mine()) {
   }
   check('run past: it is in front again before long', Math.max(0, ...lost) * DT < 3.5, `behind them for ${(Math.max(0, ...lost) * DT).toFixed(1)} s at the most`);
   check('run past: on its feet, and never seen to jump', w.sound, w.soundly);
+}
+
+// ---- a door that opens by itself hears of it in time, wherever the way goes from there: also where it doubles back past the
+// room it comes out of. The door is interior/autoDoor.ts's, by the same numbers.
+if (mine()) {
+  /** Metres from the wall within which it is in the doorway, whatever it means to do there (IN_DOORWAY). */
+  const IN_DOORWAY = 0.85;
+  const late = [];
+  const left = [];
+  let ways = 0;
+  for (const id of AUTO_IDS) {
+    const door = portal(id);
+    const room = ZONES[id];
+    const from = { x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 };
+    const away = (x, z) => Math.hypot(door.axis === 'z' ? z - door.at : x - door.at, Math.max(0, Math.abs(door.axis === 'z' ? x - door.centre : z - door.centre) - door.width / 2) * AUTO_DOOR.ASIDE);
+    for (const [where, goal] of [['the Bridge', HELM], ['Life Support', goalAt(MANIFOLD.stand, MANIFOLD)], ['the stern', { x: -15.2, z: 66, tx: -15.2, tz: 68 }]]) {
+      if (id === 'lifeSupport' && where === 'Life Support') continue;
+      for (const pace of [WALK, RUN]) {
+        const w = new Walk(from, goal, { watched: false });
+        const index = w.nav.portals.indexOf(door);
+        let slide = 0;
+        let opening = false;
+        let least = 1;
+        const step = w.step.bind(w);
+        w.step = (...a) => {
+          step(...a);
+          const { gait, mind, s } = w;
+          const reach = opening ? AUTO_DOOR.SHUT_BEYOND : AUTO_DOOR.OPEN_WITHIN;
+          const off = away(gait.x, gait.z);
+          opening = away(s.px, s.pz) < reach || off < IN_DOORWAY || (off < reach && mind.goesBy(index));
+          slide = Math.min(1, Math.max(0, slide + (opening ? DT : -DT) / AUTO_DOOR.SECONDS));
+          const [n, across] = door.axis === 'z' ? [gait.z - door.at, gait.x - door.centre] : [gait.x - door.at, gait.z - door.centre];
+          if (Math.abs(n) < 0.22 && Math.abs(across) < door.width / 2) least = Math.min(least, slide);
+        };
+        w.stand(1);
+        w.follow(goal, pace, 14);
+        ways++;
+        if (least <= 0.5) late.push(`${id} to ${where}${pace === RUN ? ', running' : ''}: ${least.toFixed(2)}`);
+        if (away(w.s.px, w.s.pz) > AUTO_DOOR.SHUT_BEYOND + 1 && away(w.gait.x, w.gait.z) > IN_DOORWAY + 0.2 && slide > 0) left.push(`${id} to ${where}`);
+      }
+    }
+  }
+  check(`a door it leads through is out of its way when it gets there: ${ways} ways out of the ${AUTO_IDS.length} rooms with one`, late.length === 0, late.slice(0, 4).join('; '));
+  check('and shuts behind the two of them', left.length === 0, left.slice(0, 4).join('; '));
 }
 
 // ---- in and out of the rooms any way they like, for some minutes: whatever they do, it is sound, and never far off for long.
