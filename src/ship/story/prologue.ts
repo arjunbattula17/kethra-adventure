@@ -27,6 +27,8 @@ const EYE = 1.7;
 /** Where on the coffee machine to look for it, from its middle (metres across and up). */
 const LOOKS = [[0, 0], [0, 0.32], [-0.26, 0.1], [0.26, 0.1]] as const;
 const DEG = Math.PI / 180;
+/** The conductor's name for the player passing out, for as long as the display is away for it. */
+const UNDER = 'passing-out';
 /** Where Quill stands with her tablet, between the table and the screen; and Carrow with her mug, between the table and the galley. */
 const QUILL = { x: -6.35, z: 26.35, yaw: -2.35 } as const;
 const CARROW = { x: -8.0, z: 30.75, yaw: -2.0 } as const;
@@ -364,6 +366,8 @@ export class Prologue implements Chapter {
     const { d } = this;
     const { player } = d.scene;
     d.takeControl(false);
+    // The game's own display goes too: nothing is left on the screen but what they see.
+    motion.conductor.hold(UNDER);
     d.pointAt(null, null);
     gameState.setObjective('');
     player.heel.x = player.heel.y = player.heel.roll = 0;
@@ -391,6 +395,7 @@ export class Prologue implements Chapter {
       d.cast.hideAll();
       d.begin('wake');
     }, up);
+    motion.conductor.release(UNDER);
   }
 
   /** Nothing of the strike goes on: its sounds, its shutters, its lights. */
@@ -403,6 +408,7 @@ export class Prologue implements Chapter {
   }
 
   dispose(): void {
+    motion.conductor.release(UNDER);
     this.tone?.stop(0.1);
     this.quiet();
     this.under?.end();

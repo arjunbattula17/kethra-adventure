@@ -387,7 +387,7 @@ const PARTS = {
         was = said || was;
         if (!T.pro.under) break;
         const { camera, player } = T.scene;
-        rows.push({ t, show: under.showing, eye: camera.position.y, roll: camera.rotation.z, x: player.rig.position.x, z: player.rig.position.z, lids: u.uLids.value.x, fade: u.uFade.value, blur: u.uBlur.value, white: Number(under.wash.style.opacity || 0), hand: T.pro.memory.group.visible });
+        rows.push({ t, show: under.showing, eye: camera.position.y, roll: camera.rotation.z, x: player.rig.position.x, z: player.rig.position.z, lids: u.uLids.value.x, fade: u.uFade.value, blur: u.uBlur.value, white: Number(under.wash.style.opacity || 0), hand: T.pro.memory.group.visible, alone: document.body.classList.contains('conducting') });
         if (t > 20) break;
       }
       const card = document.querySelector('.story-card')?.textContent ?? '';
@@ -399,6 +399,7 @@ const PARTS = {
     const { rows } = seen;
     const at = (t) => rows.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
     check('ORION’s last two lines over it', JSON.stringify(seen.captions.map(([c]) => c)) === JSON.stringify(SAID.slice(12, 14)), JSON.stringify(seen.captions));
+    check('the game’s own display is away for all of it', rows.every((r) => r.alone));
     check('the eye sinks: to the knees, and then to the deck', at(1).eye > 1.5 && Math.abs(at(PASSING_OUT.KNEEL + 0.3).eye - PASSING_OUT.KNEEL_EYE) < 0.12 && at(PASSING_OUT.FLOOR + 0.4).eye < 0.3, `${[1, PASSING_OUT.KNEEL + 0.3, PASSING_OUT.FLOOR + 0.4].map((t) => at(t).eye.toFixed(2)).join(', ')} m`);
     check('the view swims, and closes in', Math.max(...rows.slice(0, 240).map((r) => r.blur)) > 0.006 && at(PASSING_OUT.FLOOR + 1.8).lids < 0.4);
     const dark = rows.filter((r) => r.show === 'black');
@@ -422,6 +423,12 @@ const PARTS = {
       return { beat: T.d.beat, doors: Math.max(...Object.values(T.down())), held: T.ship.autos.held.size, shot };
     });
     check('and the story goes on to the waking, every bulkhead up', woke.beat === 'wake' && woke.doors === 0 && woke.held === 0 && woke.shot, JSON.stringify(woke));
+    // And back once they are on their feet again, hours later.
+    const later = await page.evaluate(async () => {
+      await T.run(60, () => !(T.d.beat === 'console' && T.d.free), 30);
+      return { beat: T.d.beat, free: T.d.free, alone: document.body.classList.contains('conducting') };
+    });
+    check('and is back when they wake', later.beat === 'console' && later.free && !later.alone, JSON.stringify(later));
     await page.close();
   },
 
