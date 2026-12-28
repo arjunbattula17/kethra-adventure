@@ -11,7 +11,8 @@ export const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-advent
  * frames a second the game's own time is behind the clock on the wall, and a wait made for one is over too soon.
  */
 export const SLOW = Math.max(1, Number(process.env.SLOW ?? 1));
-function patient(page) {
+export function patient(page) {
+  if (SLOW === 1) return page;
   const { waitForFunction, waitForSelector, waitForTimeout } = page;
   const longer = (options = {}) => ({ ...options, timeout: (options.timeout ?? 30000) * SLOW });
   page.waitForFunction = (test, arg, options) => waitForFunction.call(page, test, arg, longer(options));
@@ -31,7 +32,7 @@ export async function openBrowser() {
   // game in any other stands still.
   const newPage = async () => {
     const context = await browser.newContext();
-    const page = SLOW > 1 ? patient(await context.newPage()) : await context.newPage();
+    const page = patient(await context.newPage());
     page.once('close', () => void context.close().catch(() => {}));
     return page;
   };

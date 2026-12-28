@@ -65,6 +65,8 @@ const places = await page.evaluate(
     for (const [id, { x0, x1, z0, z1 }] of zones.filter(([id]) => !only || only.includes(id))) for (let x = x0 + edge; x <= x1 - edge + 0.1; x += grid) for (let z = z0 + edge; z <= z1 - edge + 0.1; z += grid) all.push([id, x, z]);
     const out = [];
     for (const [id, x, z] of all.filter((_, i) => i % parts === part - 1)) {
+      // One the player was beside a moment ago would still be open.
+      for (const door of scene.ship.autos.doors) door.slide = 0;
       const place = { at: `${id} (${x.toFixed(1)}, ${z.toFixed(1)})`, calls: 0, callsAt: 0, triangles: 0, trianglesAt: 0 };
       scene.player.rig.position.set(x, 0, z);
       scene.camera.position.set(0, eye, 0);

@@ -455,10 +455,15 @@ async function run() {
   await lap('the plan');
   check('the run has its panel', await page.locator('.run-hud.visible').isVisible());
   let mended = 0;
+  // Nobody strolls to a hole in the hull.
+  const atARun = async () => {
+    await page.keyboard.down('ShiftLeft');
+    await toObjective().finally(() => page.keyboard.up('ShiftLeft'));
+  };
   for (;;) {
     const s = await until('something broken, or the lever', (v) => (v.stand !== null && v.free) || v.beat === 'lever', 60);
     if (s.beat === 'lever') break;
-    await toObjective();
+    await atARun();
     await use(/./);
     if (TIMING) await take(HANDS.check);
     else await hold(0.4);
@@ -470,9 +475,7 @@ async function run() {
   }
   check('four things broke, one of them in two places', mended === 5, `${mended}`);
   await lap('the run');
-  // There is not long for it: at a run, as anybody would.
-  await page.keyboard.down('ShiftLeft');
-  await toObjective().finally(() => page.keyboard.up('ShiftLeft'));
+  await atARun();
   await use(/drive|lever/i);
   await outside('jump', 60);
 }

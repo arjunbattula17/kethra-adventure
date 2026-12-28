@@ -769,9 +769,9 @@ export const CREW = { WALK: 1.45, RUN: 5.2 } as const;
 /** What is drawn more simply, or not at all, from far enough off (metres, through the ROOM_LENS). */
 export const FAR_OFF = {
   /** From farther than this somebody is drawn with their other body, of two fifths of the triangles: on Performance, and above it. */
-  PERSON: { LOW: 4, FULL: 7 },
+  PERSON: { LOW: 2.4, FULL: 6 },
   /** Their distance has to come back by this much before they are drawn whole again. */
-  PERSON_BACK: 0.4,
+  PERSON_BACK: 0.2,
   /** The Watch Room's status lights, a centimetre or two each: from this near the middle of it. */
   STATUS_LIGHTS: 24,
 } as const;

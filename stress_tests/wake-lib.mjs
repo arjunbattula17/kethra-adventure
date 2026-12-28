@@ -1,6 +1,7 @@
 // Shared by the stress scenarios for the game aboard the Wren (s01 to s03): one browser, pages that
 // collect every console error, warning and failed request, and the few moves each scenario needs.
 import { chromium } from 'playwright';
+import { patient } from '../tools/lib/browser.mjs';
 import { BOX, RELINK_TERMINAL, SEATS, boxPoint, portal, portalApproach } from '../src/ship/interior/shipLayout.ts';
 
 export const BASE = process.env.BASE_URL || 'http://localhost:4180/kethra-adventure/';
@@ -39,7 +40,7 @@ export async function newPage(browser, { width = 1280, height = 720, storage = n
       for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
     }, storage);
   }
-  const page = await context.newPage();
+  const page = patient(await context.newPage());
   page.problems = [];
   page.on('pageerror', (e) => page.problems.push(`error: ${e.message}`));
   page.on('console', (m) => {
