@@ -129,6 +129,7 @@ export class RelinkPanel {
   dispose(): void {
     this.unregisterSolver();
     if (this.openNow) PanelManager.close('relink');
+    this.cabinet.release();
     this.ship.dispose();
     this.fx.dispose();
   }
