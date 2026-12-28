@@ -45,8 +45,8 @@ export interface DoorGuest {
   z: number;
   through(id: AutoId): boolean;
 }
-/** Metres from the wall within which the guest is in the doorway, and the door waits for it to be clear. */
-const IN_DOORWAY = 1;
+/** Metres from the wall within which the guest is in the doorway, and the door waits for it to be clear: less than it ever stands about from one. */
+const IN_DOORWAY = 0.85;
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();

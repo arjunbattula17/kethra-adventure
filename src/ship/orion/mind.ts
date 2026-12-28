@@ -279,10 +279,17 @@ export class OrionMind {
     this.lookAt = 0;
   }
 
-  /** Whether the way it is walking goes through an opening (a place in nav.portals). */
+  /** Whether the way it is walking goes through an opening (a place in nav.portals) that it has not come through yet. */
   goesBy(portal: number): boolean {
+    const { own, gait } = this;
     if (!this.hasWay || this.mode === 'idle' || (this.mode === 'waiting' && !this.going)) return false;
-    for (let k = 0; k < this.own.doorCount; k++) if (this.own.doors[k] === portal) return true;
+    for (let k = 0; k < own.doorCount; k++) {
+      if (own.doors[k] !== portal) continue;
+      const { axis, at } = this.nav.portals[portal];
+      const here = (axis === 'z' ? gait.z : gait.x) - at;
+      const end = own.points[2 * own.count - (axis === 'z' ? 1 : 2)] - at;
+      return here * end < 0;
+    }
     return false;
   }
 
