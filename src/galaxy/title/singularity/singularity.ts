@@ -6,11 +6,11 @@ import { createGravityWell } from './gravityWell';
 import type { GravityWell } from './gravityWell';
 import { buildEmbers } from './embers';
 import type { Embers } from './embers';
-import { planShipPull } from './shipPull';
+import { PUFF_COUNT, planShipPull } from './shipPull';
 import type { ShipPull } from './shipPull';
 import { buildThrusterPuffs } from './thrusterPuffs';
 import type { ThrusterPuffs } from './thrusterPuffs';
-import { HURRY, TIMELINE, clamp01, range, shipEffort, smooth } from './timeline';
+import { HURRY, TIMELINE, clamp01, range, shipEffort, shipLamps, smooth } from './timeline';
 import type { Cue } from './timeline';
 import { SHIP_PULL } from '../../../content/tuning';
 import { motion } from '../../../motion';
@@ -70,7 +70,8 @@ const GENTLE_SPEED = 1.8;
  *  - birth: the hole opens with a flash, and a shockwave refracts across the screen.
  *    The disk ignites and spins up, Kethra's limb, the sun and the stars bend into an Einstein ring, rocks,
  *    dust and sparks wind into it.
- *  - fight: the ship burns everything it has to get away, and slips back.
+ *  - budge: the first tug. The ship lurches toward it, dips and rolls, shudders, flickers, and is caught.
+ *  - fight: it burns everything it has to get away, and slips back.
  *  - shipLost: its engines cough and die, and it tumbles.
  *  - capture: it falls, faster and faster, drawn out toward the hole.
  *  - vanish: it is gone, with one last flash. All this while the camera only leans after it, a little late.
@@ -80,12 +81,12 @@ const GENTLE_SPEED = 1.8;
 export class Singularity {
   readonly lens = new LensPass();
   readonly well: GravityWell = createGravityWell();
-  /** The big rocks' own: they are nearest us and across the ship, and are gone before it fights for its life. */
+  /** The big rocks' own: they are nearest us and would cross the ship, and are gone by the time it has budged. */
   readonly rockWell: GravityWell = createGravityWell();
   /** The ship's own well: it holds out against the pull until it is caught (shipPull.ts). */
   readonly shipWell: GravityWell = createGravityWell();
   readonly embers: Embers;
-  readonly puffs: ThrusterPuffs = buildThrusterPuffs(SHIP_PULL.PUFFS);
+  readonly puffs: ThrusterPuffs = buildThrusterPuffs(PUFF_COUNT);
 
   active = false;
   /** Seconds since the click, on the event's own clock. */
@@ -124,7 +125,7 @@ export class Singularity {
   /** This frame's step of the event's clock. */
   private step = 0;
 
-  /** The ship's struggle, worked out as it begins; where it was then as seen from the camera, and where it is. */
+  /** The ship's struggle, worked out as the first of it is felt; where it was then as seen from the camera, and where it is. */
   private pull: ShipPull | null = null;
   private shipFrom = new THREE.Vector3();
   private shipSeen = new THREE.Vector3();
@@ -231,7 +232,7 @@ export class Singularity {
     }
     this.lens.enabled = this.lensReady || this.held >= HOLD_MAX;
     // The title's UI has gone by the time the ship is to feel anything (ui/titleFade.ts). On a machine too slow for that, this waits.
-    if (!this.cleared && this.t + dt * this.speed >= TIMELINE.fight) dt = 0;
+    if (!this.cleared && this.t + dt * this.speed >= TIMELINE.budge) dt = 0;
     const step = (this.step = dt * this.speed);
     this.t += step;
     const t = this.t;
@@ -295,8 +296,8 @@ export class Singularity {
     const reat = born ? 1 + 38 * Math.pow(smooth((since - 0.15) / (T.plunge - T.birth)), 1.5) + 90 * plunge * plunge : 0;
     this.swirlPhase += step * (born ? 0.6 + 3.5 * grow + 10 * plunge : 0);
     this.well.uniforms.uWell.value.set(Math.pow(reat, 1.5), this.swirlPhase, born ? 0.85 * smooth(since / 3) : 0, 6);
-    const rocks = born ? 52 * Math.pow(range(t, T.birth + 0.05, T.fight + 0.15), 1.9) : 0;
-    this.rockWell.uniforms.uWell.value.set(Math.pow(rocks, 1.5), 0.5 * this.swirlPhase, 0.5 * range(t, T.birth, T.fight), 6);
+    const rocks = born ? 52 * Math.pow(range(t, T.birth + 0.05, T.budge + 0.5), 1.9) : 0;
+    this.rockWell.uniforms.uWell.value.set(Math.pow(rocks, 1.5), 0.5 * this.swirlPhase, 0.5 * range(t, T.birth, T.budge + 0.4), 6);
     // Under reduced motion the ship does not struggle: its well draws it in where it is, slowly. Otherwise driveShip.
     if (g) {
       const lost = smooth(range(t, T.shipLost + 0.3, T.shipLost + 2.6));
@@ -317,7 +318,7 @@ export class Singularity {
     );
     this.lookBlend = g ? 0 : smooth(range(t, T.vanish - 0.35, T.horizon - 0.2));
     this.fall = g ? 0 : Math.pow(plunge, 2.2) * 0.6;
-    this.fovExtra = g ? 0 : 38 * smooth(plunge) - SHIP_PULL.CLOSER * smooth(range(t, T.fight, T.capture)) * (1 - plunge);
+    this.fovExtra = g ? 0 : 38 * smooth(plunge) - SHIP_PULL.CLOSER * smooth(range(t, T.budge, T.capture)) * (1 - plunge);
     this.roll = g ? 0 : 0.12 * this.lookBlend + 0.7 * Math.pow(plunge, 1.6) + Math.sin(t * 7.3) * this.shakeAmp * 0.08;
 
     // The grade: a flash at the birth, then the light is taken, warmer and darker at the corners.
@@ -333,7 +334,7 @@ export class Singularity {
    * more than 1 while it tries to get away.
    */
   driveShip(group: THREE.Object3D, thrust: number): number {
-    if (!this.active || this.gentle || this.t < TIMELINE.fight) return thrust;
+    if (!this.active || this.gentle || this.t < TIMELINE.budge) return thrust;
     if (!this.pull) {
       this.pull = planShipPull({ position: group.position, quaternion: group.quaternion }, group.scale.x, this.centre, this.axis);
       this.puffs.load(this.pull.puffs);
@@ -353,9 +354,14 @@ export class Singularity {
     return Math.max(thrust * (1 - range(this.t, TIMELINE.fight, TIMELINE.fight + 0.3)), shipEffort(this.t));
   }
 
-  /** How much of its own small drift the ship still makes: none once it is fighting. */
+  /** How much of its own small drift the ship still makes: none once it has felt the hole. */
   get shipAdrift(): number {
-    return this.gentle ? 1 : 1 - smooth(range(this.t, TIMELINE.fight - 0.6, TIMELINE.fight));
+    return this.gentle ? 1 : 1 - smooth(range(this.t, TIMELINE.budge - 0.6, TIMELINE.budge));
+  }
+
+  /** How bright its running lights are, of what they were. */
+  get shipLit(): number {
+    return this.gentle ? 1 : shipLamps(this.t);
   }
 
   /** Applied after the scene has placed its camera at rest, aimed at `look`. */

@@ -114,12 +114,28 @@ export const TITLE_FADE = { SECONDS: 1.2, SMALL: 0.97, SINK: 0.012 } as const;
 
 /**
  * New game, the ship losing its fight with the black hole (galaxy/title/singularity/shipPull.ts). Lengths are the title
- * scene's units: the ship is 12 long and starts about 31 from the hole. The beats are the event's own (timeline.ts):
- * it fights from `fight`, has lost by `shipLost`, is caught for good at `capture` and gone at `vanish`.
+ * scene's units: the ship is 12 long and starts about 31 from the hole. The beats are the event's own (timeline.ts): it
+ * budges at `budge`, fights from `fight`, has lost by `shipLost`, is caught for good at `capture` and gone at `vanish`.
  */
 export const SHIP_PULL = {
   /** The same struggle every time. */
   SEED: 1718436,
+  /** The first tug, before anybody aboard has done anything: */
+  BUDGE: {
+    /** how far it lurches toward the hole (a unit is five or six metres of her), and the share of that it never gets back; */
+    LURCH: 0.85,
+    KEPT: 0.5,
+    /** how far the nose dips and how far it rolls over (degrees), when each is farthest (seconds in), and how it is caught: how many times a second it would swing, and how soon that dies (seconds); */
+    DIP: 4.3,
+    ROLL: 4.6,
+    FARTHEST: [0.34, 0.46],
+    SWINGS: 0.85,
+    CAUGHT: 0.3,
+    /** the shudder that goes through the hull: how far (units, degrees), how many times a second, and how soon it dies away (the inverse of seconds). */
+    SHUDDER: [0.085, 0.65],
+    SHUDDER_HZ: 13,
+    SHUDDER_DIES: 2.9,
+  },
   /** Trying to get away: seconds it holds its heading with everything lit; then how fast it comes round (radians a second), and how far it leans into that (radians). */
   HOLD: 0.4,
   TURN: 1.15,

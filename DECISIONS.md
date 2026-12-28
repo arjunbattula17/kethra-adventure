@@ -3080,3 +3080,12 @@ holds, a line each, what it left open and how that was settled.
 - Continue takes 1.2 s to leave, from 0.6: the backdrop goes to black as the menu goes and not before it.
 - The page's clock was counted twice in any frame longer than a tenth of a second, so every animation of the interface jumped on a slow machine. Mended (`motion/core.ts`): the new test
   caught the menu losing a third of itself in one frame.
+
+**The ship's pull.**
+- The first tug comes 0.6 s after the hole opens and 0.2 s after the last of the menu: 1.5 s of it, then the fight, the tumble and the fall as long as the brief has them (1.5, 2.5, 1.5).
+  The whole way out is 9.9 s, from 9.6.
+- "A few metres" is 0.85 of the title's units, five metres or so of the *Wren*. She gets half of it back.
+- She rolls to the side the hole is on, and the nose dips though the hole is above it: the brief's dip, and it reads as a blow and not as a turn toward it.
+- What catches her is three puffs of her thrusters, two under the nose and one at a wing. Her main engines stay dark until she runs: they point the wrong way to hold her.
+- The lights go out, come nearly back and dip once more, in 0.4 s: one flicker to the eye. Small lamps, so the flash guard is not asked.
+- On a machine too slow to have faded the menu by then, the hole waits for it, so the order holds at any frame rate.

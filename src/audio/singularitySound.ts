@@ -1,6 +1,6 @@
 import { AudioSystem } from './AudioSystem';
 import { SIGNAL } from '../content/tuning';
-import { TIMELINE, range, shipEffort } from '../galaxy/title/singularity/timeline';
+import { CATCHES, TIMELINE, range, shipEffort, shipLamps } from '../galaxy/title/singularity/timeline';
 import type { Cue } from '../galaxy/title/singularity/timeline';
 
 /**
@@ -12,7 +12,8 @@ import type { Cue } from '../galaxy/title/singularity/timeline';
  * sub-bass fade up in the quiet; the corner readouts glitch out. The point inhales (a rising band of
  * noise), then the birth: a falling sub drop and a roar of saturated noise into a long, dark reverb.
  * Under the feeding, a rumble that opens up, a saw cluster climbing an octave and more, and sparks of
- * accretion crackling across the stereo field. Then the ship:
+ * accretion crackling across the stereo field. Then the ship: a blow through the hull as she is first tugged,
+ * what is loose aboard rattling after it, her lights cutting out and in, three puffs that hold her;
  * its engines straining up in pitch until they cough and die, the hull groaning, closer together and higher
  * as it is pulled about, and over it the story's own signal, its phrase climbing two octaves to the moment the
  * ship is gone, which is one deep whoomp. A high blue-shifted shimmer in the fall; at the horizon every layer
@@ -205,6 +206,11 @@ export function startSingularitySound(): SingularitySound {
   signal.connect(gain(send, 0.7));
   const signalVoices = [osc('sine', 329.6), osc('sine', 659.3)];
   signalVoices.forEach((o, i) => o.connect(gain(signal, i ? 0.45 : 1)));
+  // Her lamps' supply, heard only as it fails: a buzz, louder the darker they are.
+  const buzzLp = filter('lowpass', 1500, 1);
+  const buzz = gain(dry);
+  osc('sawtooth', 100).connect(buzzLp);
+  buzzLp.connect(buzz);
 
   /** A one-shot noise burst through a filter whose frequency sweeps, panned. */
   const burst = (at: number, dur: number, opts: { from: number; to: number; type?: BiquadFilterType; q?: number; vol: number; attack?: number; pan?: number; wet?: number; shape?: boolean }) => {
@@ -296,7 +302,7 @@ export function startSingularitySound(): SingularitySound {
     }
   };
   /** When the hull gives, on the event's clock: closer together as it goes. */
-  const cries = [T.fight + 0.9, T.shipLost + 0.1, T.shipLost + 0.95, T.shipLost + 1.65, T.capture - 0.3, T.capture + 0.15, T.capture + 0.55, T.capture + 0.9];
+  const cries = [T.budge + 0.14, T.fight + 0.9, T.shipLost + 0.1, T.shipLost + 0.95, T.shipLost + 1.65, T.capture - 0.3, T.capture + 0.15, T.capture + 0.55, T.capture + 0.9];
   let cried = 0;
 
   let lastTime = c.currentTime;
@@ -306,7 +312,7 @@ export function startSingularitySound(): SingularitySound {
   /** Every bed at once. */
   const cutBeds = (at: number) => {
     cut = true;
-    for (const g of [sub, rumble, rise, tinnitus, groan, shimmer, engine, strain, signal]) {
+    for (const g of [sub, rumble, rise, tinnitus, groan, shimmer, engine, strain, signal, buzz]) {
       g.gain.cancelScheduledValues(at);
       g.gain.setTargetAtTime(0, at, 0.006);
     }
@@ -334,6 +340,17 @@ export function startSingularitySound(): SingularitySound {
           sweep(at, 1.2, 62, 31, 0.35, { type: 'triangle' });
           burst(at, 1.8, { from: 2200, to: 140, type: 'lowpass', vol: 0.5, shape: true, wet: 1.1 });
           burst(at, 0.07, { from: 6000, to: 2500, type: 'highpass', vol: 0.18 });
+          break;
+        case 'budge':
+          // Something takes hold of her: a blow through the hull, what is loose in it rattling until it lies still, and the puffs that catch her.
+          sweep(at, 1.2, 76, 33, 0.4, { type: 'triangle', attack: 0.03, wet: 0.6 });
+          burst(at, 0.55, { from: 460, to: 90, type: 'lowpass', vol: 0.2, attack: 0.03, pan: 0.35, wet: 0.5 });
+          for (let i = 0; i < 14; i++) {
+            const late = 0.07 + i * 0.07 + Math.random() * 0.05;
+            const f = 700 + Math.random() * 2200;
+            burst(at + late, 0.03 + Math.random() * 0.05, { from: f, to: f * 0.8, q: 6, vol: 0.06 * Math.exp(-late * 2.4), pan: 0.1 + Math.random() * 0.5, wet: 0.3 });
+          }
+          for (const late of CATCHES) burst(at + late, 0.3, { from: 2900, to: 1500, type: 'highpass', vol: 0.032, attack: 0.02, pan: 0.15, wet: 0.2 });
           break;
         case 'vanish':
           // The last of the ship: a deep whoomp, and the air going out of everything else for a moment.
@@ -382,13 +399,14 @@ export function startSingularitySound(): SingularitySound {
       strainers.forEach((o, i) => set(o.frequency, strainBase[i] * drive * (1 + 0.012 * Math.sin(t * 23 + i)), 0.04));
       set(strainLp.frequency, 260 + 520 * held);
       set(strain.gain, 0.021 * Math.min(effort, 2.7), 0.03);
+      set(buzz.gain, 0.03 * (1 - shipLamps(t)), 0.008);
       while (cried < cries.length && t >= cries[cried]) {
         const k = cried / (cries.length - 1);
         if (t < T.vanish) cry(now, k, 0.35 - 0.6 * k);
         cried++;
       }
-      // The signal, climbing with the ship's fall, and gone with it.
-      const climb = range(t, T.fight, T.vanish);
+      // The signal, there from the first tug, climbing with the ship's fall, and gone with it.
+      const climb = range(t, T.budge, T.vanish);
       const says = SIGNAL.STEPS[Math.floor(t / SIGNAL.SECONDS) % SIGNAL.STEPS.length] === '1';
       signalVoices.forEach((o, i) => set(o.frequency, (i ? 659.3 : 329.6) * 2 ** (2 * climb ** 1.6), 0.05));
       set(signal.gain, t < T.vanish && says ? 0.05 * climb ** 0.7 : 0, 0.018);

@@ -284,6 +284,8 @@ export class KethraTitleScene implements GameScene {
   /** Flight time at elapsed 0 (negative: the wait before it sets off). */
   private flightClock = -FLIGHT.delay;
   private thrust = 1;
+  /** Its running lights' colour, as built. */
+  private readonly lamps = new THREE.Color();
   private turnQ = new THREE.Quaternion();
   private bankQ = new THREE.Quaternion();
   private offset = new THREE.Vector3();
@@ -405,6 +407,7 @@ export class KethraTitleScene implements GameScene {
     await pacer?.tick();
 
     this.ship = await shipping;
+    this.lamps.copy(this.ship.shade.uLampColor.value);
     this.flyShip(this.flightClock);
     this.scene.add(this.ship.group);
     step('ship');
@@ -592,6 +595,7 @@ export class KethraTitleScene implements GameScene {
     this.flyShip(this.flightTime(e + this.flightClock));
     const burn = hole ? hole.driveShip(this.ship.group, this.thrust) : this.thrust;
     this.ship.update(e, burn, Math.max(0, 1 - burn) * (hole?.shipAdrift ?? 1));
+    if (hole) this.ship.shade.uLampColor.value.copy(this.lamps).multiplyScalar(hole.shipLit);
     // More dust lit up as the hole feeds on it.
     if (hole) this.fx.setDust(0.9 + 0.8 * clamp01((hole.t - 1.2) / 2.5));
 

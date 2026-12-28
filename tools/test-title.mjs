@@ -14,8 +14,8 @@ import { chromium } from 'playwright';
 import { takeClock } from './lib/clock.mjs';
 import './lib/ts-hooks.mjs';
 
-const { TIMELINE, shipEffort } = await import('../src/galaxy/title/singularity/timeline.ts');
-const { TITLE_FADE } = await import('../src/content/tuning.ts');
+const { TIMELINE, shipEffort, shipLamps } = await import('../src/galaxy/title/singularity/timeline.ts');
+const { SHIP_PULL, TITLE_FADE } = await import('../src/content/tuning.ts');
 const BASE = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://localhost:4190/kethra-adventure/';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const runs = (part) => !only || only.includes(part);
@@ -99,7 +99,7 @@ async function pick(page, label, { looks = [], over = () => document.body.classL
       if (!hole?.active || !hole.pull) continue;
       const p = hole.pull.probe(hole.t);
       const nose = hole.centre.clone().set(1, 0, 0).applyQuaternion(p.quaternion);
-      out.ship.push({ t: hole.t, r: p.distance, spin: p.spin.toArray(), nose: nose.toArray(), off: (nose.angleTo(hole.centre.clone().sub(p.middle)) * 180) / Math.PI, drawnOut: p.stretch, seen: ship.group.visible, flash: hole.lens.uniforms.uFlash.value });
+      out.ship.push({ t: hole.t, r: p.distance, at: p.middle.toArray(), turn: p.quaternion.toArray(), lamps: ship.shade.uLampColor.value.r, spin: p.spin.toArray(), nose: nose.toArray(), off: (nose.angleTo(hole.centre.clone().sub(p.middle)) * 180) / Math.PI, drawnOut: p.stretch, seen: ship.group.visible, flash: hole.lens.uniforms.uFlash.value });
     }
     window.__clock.release();
     return out;
@@ -244,19 +244,42 @@ if (runs('newgame')) {
   const { page, context, errors } = await open({ clock: true });
   await backdropLive(page);
   await page.waitForTimeout(5000);
-  const went = await pick(page, 'New game', { looks: [1.2, 2.2, 2.9, 4.3, 5.2, 7.2, 7.9, 8.2, 8.7] });
+  const went = await pick(page, 'New game', { looks: [1.2, 1.7, 2.2, 3.2, 4.6, 5.5, 7.5, 8.2, 8.5, 9] });
   const { ship, programs } = went;
   const { gone } = checkFade('New game', went);
-  check('New game: the UI has gone before the ship begins to react', gone.t < TIMELINE.fight && ship[0].t > gone.t, `gone at ${gone.t.toFixed(2)} s, the ship from ${ship[0].t.toFixed(2)} s`);
+  check('New game: the UI has gone before the ship begins to react', gone.t < TIMELINE.budge && ship[0].t > gone.t, `gone at ${gone.t.toFixed(2)} s, the ship from ${ship[0].t.toFixed(2)} s`);
   // The ship: it fights, loses, and falls in, as a heavy thing would, and never by turning round and sliding back.
   const T = TIMELINE;
+  const lasts = [T.fight - T.budge, T.shipLost - T.fight, T.capture - T.shipLost, T.vanish - T.capture];
+  check('it budges for 1.5 s, tries to escape for 1.5, is out of control for 2.5 and pulled in over 1.5', lasts.every((v, i) => Math.abs(v - [1.5, 1.5, 2.5, 1.5][i]) < 1e-9), lasts.map((v) => v.toFixed(1)).join(', '));
   const during = (a, b) => ship.filter((f) => f.t >= a && f.t < b);
   const size = (v) => Math.hypot(...v);
   const between = (a, b) => (Math.acos(Math.min(1, Math.max(-1, a.reduce((s, x, i) => s + x * b[i], 0) / size(a) / size(b)))) * 180) / Math.PI;
+  // The first of it: a tug, felt all through her, and caught.
+  const tug = during(T.budge, T.fight);
+  const DEG = Math.PI / 180;
+  // Her attitude against the one she had: small turns, so twice a quaternion's own parts, about her axes: roll, yaw, pitch.
+  const [qx, qy, qz, qw] = tug[0].turn;
+  const tipped = tug.map(({ turn: [x, y, z, w] }) => [qw * x - qx * w - qy * z + qz * y, qw * y + qx * z - qy * w - qz * x, qw * z - qx * y + qy * x - qz * w].map((v) => (2 * v) / DEG));
+  const lurch = tug.map((f) => tug[0].r - f.r);
+  check('first it budges: a lurch toward the hole, of a few metres', Math.max(...lurch) > 0.5 && Math.max(...lurch) < 1.3 && lurch.indexOf(Math.max(...lurch)) / 60 < 0.6, `${Math.max(...lurch).toFixed(2)} units, of a hull 12 long, ${(lurch.indexOf(Math.max(...lurch)) / 60).toFixed(2)} s in`);
+  const [rolls, , dips] = [0, 1, 2].map((i) => tipped.map((v) => v[i]));
+  const [roll, dip] = [Math.max(...rolls.map(Math.abs)), -Math.min(...dips)];
+  check('the nose dips, and it rolls, by 3 to 5 degrees each', roll >= 3 && roll <= 5.3 && dip >= 3 && dip <= 5.3, `rolled ${roll.toFixed(1)}, nose down ${dip.toFixed(1)}`);
+  // What is quick in it: where the hull is against the middle of where it was and will be, three frames off.
+  const shaking = tug.map((f, i) => (i < 3 || i > tug.length - 4 ? 0 : size(f.at.map((v, k) => v - (tug[i - 3].at[k] + tug[i + 3].at[k]) / 2))));
+  const [early, late] = [Math.max(...shaking.slice(0, 25)), Math.max(...shaking.slice(60))];
+  check('a shudder goes through the hull and dies away', early > 0.03 && late < early / 6, `${early.toFixed(3)} units off its way at first, ${late.toFixed(3)} by the end`);
+  const lit = ship.map((f) => f.lamps / tug[0].lamps);
+  const outs = lit.filter((v, i) => v < 0.5 && (i === 0 || lit[i - 1] >= 0.5)).length;
+  check('its running lights flicker, once, and stay on after that', Math.min(...lit) < 0.2 && outs <= 2 && lit.every((v, i) => ship[i].t < T.budge + 0.55 || v > 0.999) && shipLamps(T.budge) === 1, `down to ${(Math.min(...lit) * 100).toFixed(0)}%`);
+  const end = tug.at(-1);
+  const pace = size(end.at.map((v, k) => v - tug.at(-6).at[k])) * 12;
+  check('and it steadies, a little nearer than it was: somebody has caught it', size(tipped.at(-1)) < 0.4 && pace < 0.1 && Math.abs(lurch.at(-1) - SHIP_PULL.BUDGE.LURCH * SHIP_PULL.BUDGE.KEPT) < 0.05, `${size(tipped.at(-1)).toFixed(2)} degrees off, ${lurch.at(-1).toFixed(2)} units nearer`);
   const before = during(T.fight, T.fight + 0.35);
   check('the ship burns more than it can keep up, holding its heading for a moment', shipEffort(T.fight + 0.5) > 1.5 && before.every((f) => size(f.spin) < 0.12), `${shipEffort(T.shipLost - 0.1).toFixed(1)} times flat out`);
-  const slipped = ship[0].r - during(T.shipLost - 0.05, T.shipLost).at(-1).r;
-  check('and begins to slip back all the same', slipped > 0.3 && slipped < 3, `${slipped.toFixed(1)} units of ${ship[0].r.toFixed(0)}`);
+  const slipped = before[0].r - during(T.shipLost - 0.05, T.shipLost).at(-1).r;
+  check('and begins to slip back all the same', slipped > 0.3 && slipped < 3, `${slipped.toFixed(1)} units of ${before[0].r.toFixed(0)}`);
   const lost = during(T.shipLost, T.vanish);
   const share = [0, 1, 2].map((i) => lost.reduce((s, f) => s + Math.abs(f.spin[i]), 0) / 60);
   check('out of control, it turns about all three of its axes at once', Math.min(...share) > 0.45 * Math.max(...share), `roll ${share[0].toFixed(1)}, yaw ${share[1].toFixed(1)}, pitch ${share[2].toFixed(1)} rad`);

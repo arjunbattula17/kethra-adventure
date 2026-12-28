@@ -121,12 +121,15 @@ loads in the black it leaves, and the first thing in it is the opening's line, "
 backdrop (or before any backdrop has arrived) fade the same menu while the backdrop goes to black with it.
 
 - **One clock** (`timeline.ts`, seconds since the click): hush 0, warn 0.15 (the corner readouts lose the
-  signal), implode 0.32 (light converges on the point), birth 0.8 (flash, shockwave), the menu gone by 1.2, fight 2.6 (the ship tries to get away), shipLost 4.1 (it tumbles), capture 6.6 (it
-  falls), vanish 8.1 (it is gone, with a last flash), plunge 8.2 (the camera falls in, a dolly zoom), horizon
-  9.05 (black, the sound cuts), end 9.6 (hand-over). The scene's update drives it, so a slow frame slows
+  signal), implode 0.32 (light converges on the point), birth 0.8 (flash, shockwave), the menu gone by 1.2, budge 1.4 (the ship feels the first tug), fight 2.9 (it
+  tries to get away), shipLost 4.4 (it tumbles), capture 6.9 (it falls), vanish 8.4 (it is gone, with a last flash), plunge 8.5
+  (the camera falls in, a dolly zoom), horizon 9.35 (black, the sound cuts), end 9.9 (hand-over). The scene's update drives it, so a slow frame slows
   everything together. A key or click after the birth plays the rest three times as fast.
-- **The ship** (`shipPull.ts`, numbers in `tuning.ts` SHIP_PULL): worked out once, as the fight begins, and read
-  back by the clock, so it is the same every time. It lights its engines past what they can keep up, holds its
+- **The ship** (`shipPull.ts`, numbers in `tuning.ts` SHIP_PULL): worked out once, as it feels the first tug, and read
+  back by the clock, so it is the same every time. First it budges: a lurch of a few metres toward the hole, the nose
+  down four degrees and as much of a roll to the side the hole is on, each brought back on a spring that goes a little past; a
+  shudder at 13 a second that dies away; the running lights out, nearly back, and a last dip (`shipLamps`, which the
+  sound follows too); three puffs, and it is steady, half of the lurch nearer than it was. Then it lights its engines past what they can keep up, holds its
   heading for a moment, then leans over and comes round, already slipping back. That turn never ends: it goes
   over into a tumble about all three of its axes at once, whose lean a smooth seeded noise keeps turning, quicker
   and shakier as it nears. The fall is an inverse square, integrated, with the strength that brings it in on the
@@ -134,7 +137,7 @@ backdrop (or before any backdrop has arrived) fade the same menu while the backd
   first. Its engines fail in four last bursts (`shipEffort`, which the sound follows too), and sixteen puffs of its
   attitude thrusters (`thrusterPuffs.ts`, one draw) catch nothing. Until it is gone the camera only leans after it,
   a little late, with a faint trembling. The big rocks along the bottom have a well of their own and are gone
-  before the fight, so nothing passes in front of it. Reduced motion: it does not tumble; its well draws it in
+  while it budges, so nothing passes in front of it. Reduced motion: it does not tumble; its well draws it in
   where it is.
 - **Lens** (`lensPass.ts`): a full-screen pass between the scene and the bloom
   (`Engine.setScreenEffect`). Each pixel's ray is traced past a Schwarzschild hole (leapfrog steps of
@@ -165,7 +168,7 @@ backdrop (or before any backdrop has arrived) fade the same menu while the backd
   in it, and once the scene behind that is made the black lifts in 1.3 s, not by the scan line. With a save loaded New game still reloads clean: `boot.ts` marks
   the reload in session storage and `index.html` paints the empty page black, so the dark carries on.
 
-Click to black is 9.6 s by the event's own clock. It was 6.7-6.9 s, measured on the Intel UHD laptop (production build,
+Click to black is 9.9 s by the event's own clock. It was 6.7-6.9 s, measured on the Intel UHD laptop (production build,
 1920x1080, Performance), before the ship fought its way in; black to the picture fully up was 3.2-3.5 s then. The event's frames: median 18 ms in a cool
 run, 33 ms (a 30 fps cadence) when the machine is warm, with 10-15 frames of 50-120 ms where the disk
 fills most of the frame. A first-ever click on the page stalls ~0.8 s while the browser starts the

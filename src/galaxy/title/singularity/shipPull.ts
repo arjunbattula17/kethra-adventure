@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import { SHIP_PULL as P } from '../../../content/tuning';
 import { mulberry32 } from '../../../core/rng';
 import { makeNoise } from '../asteroids';
-import { TIMELINE as T, range, shipEffort, smooth } from './timeline';
+import { CATCHES, TIMELINE as T, range, shipEffort, smooth } from './timeline';
 
 /**
- * The ship losing its fight with New game's black hole. It is worked out once, as the fight begins, from where
+ * The ship losing its fight with New game's black hole. It is worked out once, as she feels the first of it, from where
  * the ship is then, and read back by the event's clock: the same struggle every time, whatever the frame rate,
  * and at any pace (Singularity.hurry).
  *
+ *  - It budges. A tug, and she lurches toward the hole; the nose goes down and she rolls a little over; a shudder runs
+ *    through the hull and dies away. Two puffs under the nose and one at a wing, and she is steady again, a little
+ *    nearer than she was: somebody has caught her.
  *  - It tries to get away. Everything it has is lit; it holds its heading for a moment, then leans over and
  *    begins to come round, already slipping backwards.
  *  - It loses control. The turn it was making never ends: it goes over into a tumble about all three of its axes
@@ -53,11 +56,13 @@ export interface ShipPull {
   /** Puts the ship where it is `t` seconds into the event, writes where its middle is seen, and says what the pull does to its shape there. */
   at(t: number, ship: PullPose, seen: THREE.Vector3): PullShape;
   puffs: readonly Puff[];
-  /** For the tests: the ship's middle as seen, its spin (radians a second, in its own axes: roll, yaw, pitch), and how far along it is in being drawn out (0 to 1). */
+  /** For the tests: the ship's middle as seen, its spin once it fights (radians a second, in its own axes: roll, yaw, pitch), and how far along it is in being drawn out (0 to 1). */
   probe(t: number): { middle: THREE.Vector3; distance: number; spin: THREE.Vector3; quaternion: THREE.Quaternion; stretch: number };
 }
 
 const STEP = 1 / 120;
+const _tip = new THREE.Quaternion();
+const turnedBy = (tip: THREE.Euler): THREE.Quaternion => _tip.setFromEuler(tip);
 /** How long an attitude thruster pushes for, in seconds. */
 export const PUSH = 0.16;
 /** The hole's middle, as far as the fall goes: nearer than this the pull has no meaning. */
@@ -79,6 +84,22 @@ const PORTS: readonly (readonly [readonly [number, number, number], readonly [nu
   [[-3.4, -1.9, 0.4], [-0.1, -1, 0.2]],
 ];
 
+/** The three puffs that hold (CATCHES): from which port each is, under the nose and at a wing, and how strong. */
+const HOLDS = [[2, 0.8], [3, 0.9], [7, 0.7]] as const;
+/** Every puff there is: those, and the ones that fail. */
+export const PUFF_COUNT = CATCHES.length + P.PUFFS;
+
+/**
+ * A thing knocked and caught, `t` seconds in: up to 1 by `peak`, and back to 0 on a spring that `catches` it, going a
+ * little too far the other way first. Its pace is smooth all through, and by `rest` it is still.
+ */
+function knocked(t: number, peak: number, swings: number, catches: number, rest: number): number {
+  if (t <= peak) return smooth(t / peak);
+  const x = t - peak;
+  const w = 2 * Math.PI * swings;
+  return Math.exp(-x / catches) * (Math.cos(w * x) + Math.sin(w * x) / (w * catches)) * (1 - smooth(range(t, rest - 0.35, rest)));
+}
+
 export function planShipPull(start: PullPose, scale: number, centre: THREE.Vector3, axis: THREE.Vector3): ShipPull {
   const noise = makeNoise(P.SEED);
   /** Smooth noise, -1 to 1, along a line of its own through the field for each `lane`. */
@@ -87,8 +108,42 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
 
   /** When its middle reaches the hole. */
   const due = T.vanish - P.TAIL;
-  const count = Math.ceil((T.vanish - T.fight) / STEP) + 2;
+  const count = Math.ceil((T.vanish - T.budge) / STEP) + 2;
   const track = { p: new Float32Array(count * 3), q: new Float32Array(count * 4), w: new Float32Array(count * 3) };
+  /** Where in the track the fight begins, and where she is then. */
+  const first = Math.round((T.fight - T.budge) / STEP);
+  const caught = { position: new THREE.Vector3(), quaternion: start.quaternion };
+
+  // ---- the first tug
+  {
+    const B = P.BUDGE;
+    const rest = T.fight - T.budge;
+    const toward = new THREE.Vector3().subVectors(centre, start.position).normalize();
+    // She rolls over to the side it is on.
+    const side = Math.sign(toward.clone().applyQuaternion(start.quaternion.clone().invert()).z) || 1;
+    const at = new THREE.Vector3();
+    const tip = new THREE.Euler();
+    const turned = new THREE.Quaternion();
+    const DEG = Math.PI / 180;
+    for (let i = 0; i <= first; i++) {
+      const t = i * STEP;
+      const lurch = B.LURCH * (t < B.FARTHEST[0] ? smooth(t / B.FARTHEST[0]) : B.KEPT + (1 - B.KEPT) * knocked(t, B.FARTHEST[0], B.SWINGS * 0.6, B.CAUGHT, rest));
+      const dip = knocked(t, B.FARTHEST[0], B.SWINGS, B.CAUGHT, rest);
+      const roll = knocked(t, B.FARTHEST[1], B.SWINGS, B.CAUGHT, rest);
+      const shudder = smooth(t / 0.07) * Math.exp(-t * B.SHUDDER_DIES) * (1 - smooth(range(t, rest - 0.4, rest)));
+      const y = t * B.SHUDDER_HZ;
+      const [far, turn] = B.SHUDDER;
+      at.copy(start.position).addScaledVector(toward, lurch);
+      if (i === first) caught.position.copy(at);
+      at.x += shudder * far * drift(11, y);
+      at.y += shudder * far * drift(12, y);
+      at.z += shudder * far * drift(13, y);
+      tip.set((side * B.ROLL * roll + shudder * turn * drift(14, y)) * DEG, shudder * turn * 0.6 * drift(15, y) * DEG, (-B.DIP * dip + shudder * turn * drift(16, y)) * DEG);
+      turned.copy(start.quaternion).multiply(turnedBy(tip));
+      at.toArray(track.p, i * 3);
+      turned.toArray(track.q, i * 4);
+    }
+  }
 
   // ---- the puffs' times: one after another from just before it lets go to just after it is caught, and weaker
   const from = T.shipLost - 0.3;
@@ -108,14 +163,14 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
   const inward = new THREE.Vector3();
   /** Works its turning out into the track; with `falling`, where the track has it by then counts as well. */
   const turn = (falling: boolean): void => {
-    q.copy(start.quaternion);
+    q.copy(caught.quaternion);
     spin.set(0, 0, 0);
     /** The tumble's own pace, which only ever gathers: which way it goes over is the noise's business. */
     let pace = 0;
     let banked = 0;
     let fired = 0;
-    for (let i = 0; i < count; i++) {
-      const t = T.fight + i * STEP;
+    for (let i = first; i < count; i++) {
+      const t = T.budge + i * STEP;
       q.toArray(track.q, i * 4);
       spin.toArray(track.w, i * 3);
       // Its own hand on it: coming round to port, leaning into it.
@@ -129,7 +184,7 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
       push.z += 0.26 * strain * drift(3, s * 1.9);
       // The hole's: all three axes at once, the lean of it turned about by the noise.
       const lost = smooth(range(t, T.shipLost - 0.35, T.shipLost + 0.75));
-      let caught = 0;
+      let taken = 0;
       if (lost > 0) {
         const x = s * P.WANDER_HZ;
         about.set(slant.x + P.WANDER * drift(4, x, 2), slant.y + P.WANDER * drift(5, x, 2), slant.z + P.WANDER * drift(6, x, 2)).normalize();
@@ -139,8 +194,8 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
         pace += (rate - pace) * (1 - Math.exp(-STEP * 3.5));
         // Close in, the near end is pulled harder than the far one: it is swung end on, still rolling. The nose
         // goes first: stern first it would be running backwards into the hole, all its tumbling undone.
-        caught = falling ? smooth(range(t, T.capture - 0.5, T.capture + 0.55)) : 0;
-        if (caught > 0) {
+        taken = falling ? smooth(range(t, T.capture - 0.5, T.capture + 0.55)) : 0;
+        if (taken > 0) {
           bow.set(1, 0, 0).applyQuaternion(q);
           // At the very end the way in turns too fast to mean anything: it keeps the last it had.
           if (t < due - 0.12) inward.copy(centre).sub(about.fromArray(track.p, i * 3)).normalize();
@@ -148,11 +203,11 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
           about.crossVectors(bow, inward).normalize().multiplyScalar(off * P.TIDE).applyQuaternion(turnBy.copy(q).invert());
           about.addScaledVector(push, 0.35);
           about.x += rate * 0.7 * Math.sign(P.SLANT[0]);
-          push.lerp(about, caught);
+          push.lerp(about, taken);
         }
       } else pace = spin.length();
-      spin.lerp(push, 1 - Math.exp(-STEP * (lost > 0 ? P.ANSWERS + 5 * (1 - lost) + 3 * caught : 7)));
-      if (lost > 0) spin.setLength(THREE.MathUtils.lerp(spin.length(), pace, lost * (1 - caught)));
+      spin.lerp(push, 1 - Math.exp(-STEP * (lost > 0 ? P.ANSWERS + 5 * (1 - lost) + 3 * taken : 7)));
+      if (lost > 0) spin.setLength(THREE.MathUtils.lerp(spin.length(), pace, lost * (1 - taken)));
       // A puff takes a little off it while it pushes, and tips it somewhere else.
       for (let k = fired; k < fires.length && fires[k] <= t; k++) {
         if (t > fires[k] + PUSH) {
@@ -178,11 +233,11 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
   const facing = new THREE.Quaternion();
   /** Runs the fall at a given strength; returns when it reaches the hole (Infinity if it has not by the end). */
   const fall = (strength: number, keep: boolean): number => {
-    p.copy(start.position);
+    p.copy(caught.position);
     v.set(0, 0, 0);
     let there = Infinity;
-    for (let i = 0; i < count; i++) {
-      const t = T.fight + i * STEP;
+    for (let i = first; i < count; i++) {
+      const t = T.budge + i * STEP;
       if (keep) p.toArray(track.p, i * 3);
       d.subVectors(p, centre);
       const r = d.length();
@@ -223,7 +278,7 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
   const shaken = new THREE.Vector3();
   /** Where the middle of it is seen, `t` seconds in, with the shaking on top of the fall. */
   const read = (t: number) => {
-    const x = THREE.MathUtils.clamp((t - T.fight) / STEP, 0, count - 1.001);
+    const x = THREE.MathUtils.clamp((t - T.budge) / STEP, 0, count - 1.001);
     const i = Math.floor(x);
     const k = x - i;
     pose.p.fromArray(track.p, i * 3).lerp(shaken.fromArray(track.p, i * 3 + 3), k);
@@ -240,19 +295,26 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
     return pose;
   };
 
-  const puffs: Puff[] = fires.map((at, i) => {
+  const puff = (at: number, [port, jet]: (typeof PORTS)[number], strength: number, seconds: number): Puff => {
     const seen = read(at);
-    const [port, jet] = PORTS[Math.floor(rand() * PORTS.length)];
     const arm = new THREE.Vector3(...port).multiplyScalar(scale).applyQuaternion(seen.q);
     const out = new THREE.Vector3(...jet).normalize().applyQuaternion(seen.q);
     const here = seen.p.clone();
     const carried = read(at + 0.05).p.clone().sub(here).multiplyScalar(20);
     // The hull is turning under it as well.
-    const turning = new THREE.Vector3().fromArray(track.w, Math.floor((at - T.fight) / STEP) * 3).applyQuaternion(seen.q);
+    const turning = new THREE.Vector3().fromArray(track.w, Math.floor((at - T.budge) / STEP) * 3).applyQuaternion(seen.q);
     carried.add(turning.cross(arm));
-    const [short, long] = P.PUFF_SECONDS;
-    return { at, seconds: short + (long - short) * rand(), strength: (1 - 0.55 * (i / fires.length)) * (0.75 + 0.25 * rand()), from: here.add(arm), jet: out, carried };
-  });
+    return { at, seconds, strength, from: here.add(arm), jet: out, carried };
+  };
+  const [short, long] = P.PUFF_SECONDS;
+  const puffs: Puff[] = [
+    ...HOLDS.map(([port, strength], i) => puff(T.budge + CATCHES[i], PORTS[port], strength, short)),
+    ...fires.map((at, i) => {
+      const port = PORTS[Math.floor(rand() * PORTS.length)];
+      const seconds = short + (long - short) * rand();
+      return puff(at, port, (1 - 0.55 * (i / fires.length)) * (0.75 + 0.25 * rand()), seconds);
+    }),
+  ];
 
   const shape: PullShape = { swallowed: 0, wind: 0, flat: 0, toward: new THREE.Vector3(1, 0, 0), long: 1, thin: 1 };
   return {
@@ -277,7 +339,7 @@ export function planShipPull(start: PullPose, scale: number, centre: THREE.Vecto
     },
     probe(t) {
       const { p: seen, q: turned, r, stretch } = read(t);
-      const i = THREE.MathUtils.clamp(Math.round((t - T.fight) / STEP), 0, count - 1);
+      const i = THREE.MathUtils.clamp(Math.round((t - T.budge) / STEP), 0, count - 1);
       return { middle: seen.clone(), distance: r, spin: new THREE.Vector3().fromArray(track.w, i * 3), quaternion: turned.clone(), stretch };
     },
   };
