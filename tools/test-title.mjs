@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 import { takeClock } from './lib/clock.mjs';
 import './lib/ts-hooks.mjs';
 
-const { TIMELINE } = await import('../src/galaxy/title/singularity/timeline.ts');
+const { TIMELINE, shipEffort } = await import('../src/galaxy/title/singularity/timeline.ts');
 const { SWALLOW } = await import('../src/content/tuning.ts');
 const BASE = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://localhost:4190/kethra-adventure/';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
@@ -64,17 +64,30 @@ async function newGame(page) {
     const events = (sel) => getComputedStyle(document.querySelector(sel)).pointerEvents;
     return { inert: document.querySelector('.title-screen').inert, buttons: events('.title-screen .title-btn'), sound: events('.sound-button') };
   });
-  const { names, home, frames } = await page.evaluate(async () => {
+  const { names, home, frames, ship, programs } = await page.evaluate(async (looks) => {
     const parts = [...document.querySelectorAll('.ts-kicker, .ts-title, .ts-tagline, .title-btn, .ts-hud-track, .ts-hud-place, .ts-hud-end'), document.querySelector('.sound-button')];
     const middle = (e) => {
       const r = e.getBoundingClientRect();
       return [r.left + r.width / 2, r.top + r.height / 2];
     };
     const out = { names: parts.map((e) => (e.classList.contains('title-btn') ? e.querySelector('.tb-label').textContent : e.classList[0])), home: parts.map(middle), frames: [] };
-    const hole = window.__DEBUG__.engine.getCurrentScene().singularity;
+    const { engine } = window.__DEBUG__;
+    const { singularity: hole, ship } = engine.getCurrentScene();
+    const count = () => engine.renderer.info.programs.length;
+    out.programs = [count()];
+    out.ship = [];
     for (let i = 0; i < 1200 && !document.body.classList.contains('from-void'); i++) {
-      await window.__clock.step(1, 1000 / 60, false);
+      // Drawn now and then, to see that nothing is left to compile.
+      const drawn = looks.length > 0 && hole.t >= looks[0];
+      if (drawn) looks.shift();
+      await window.__clock.step(1, 1000 / 60, drawn);
+      if (drawn) out.programs.push(count());
       if (!hole.active) continue;
+      if (hole.pull) {
+        const p = hole.pull.probe(hole.t);
+        const nose = hole.centre.clone().set(1, 0, 0).applyQuaternion(p.quaternion);
+        out.ship.push({ t: hole.t, r: p.distance, spin: p.spin.toArray(), nose: nose.toArray(), off: (nose.angleTo(hole.centre.clone().sub(p.middle)) * 180) / Math.PI, drawnOut: p.stretch, seen: ship.group.visible, flash: hole.lens.uniforms.uFlash.value });
+      }
       out.frames.push({
         t: hole.t,
         hole: [hole.frameOut.x, hole.frameOut.y],
@@ -87,7 +100,7 @@ async function newGame(page) {
     }
     window.__clock.release();
     return out;
-  });
+  }, [1.2, 2.2, 2.9, 4.3, 5.2, 7.2, 7.9, 8.2, 8.7]);
   const pieces = names.map((name, i) => {
     const far = (p) => Math.hypot(p.x - p.hole[0], p.y - p.hole[1]);
     const angle = (p) => Math.atan2(p.y - p.hole[1], p.x - p.hole[0]);
@@ -117,7 +130,7 @@ async function newGame(page) {
       moved: Math.max(0, ...track.map((p) => Math.hypot(p.x - home[i][0], p.y - home[i][1]))) / reach,
     };
   });
-  return { atOnce, frames, pieces: pieces.sort((p, q) => p.reach - q.reach) };
+  return { atOnce, frames, ship, programs, pieces: pieces.sort((p, q) => p.reach - q.reach) };
 }
 const selectedLabel = async (page) => (await labels(page)).find((b) => b.selected)?.label ?? null;
 const backdropLive = (page) => page.waitForFunction(() => document.querySelector('.title-screen.backdrop-live') && window.__DEBUG__?.engine.getCurrentScene()?.kind === 'TitleScene', null, { timeout: 90000 }).then(() => true, () => false);
@@ -222,7 +235,7 @@ if (runs('newgame')) {
   const { page, context, errors } = await open({ clock: true });
   await backdropLive(page);
   await page.waitForTimeout(5000);
-  const { atOnce, frames, pieces } = await newGame(page);
+  const { atOnce, frames, pieces, ship, programs } = await newGame(page);
   const show = (f) => pieces.map((p) => `${p.name} ${f(p)}`).join(', ');
   check('New game: the whole title stops taking clicks at once', atOnce.inert === true && atOnce.buttons === 'none' && atOnce.sound === 'none', JSON.stringify(atOnce));
   check('everything on the title goes: the name, the lines, five buttons, three corners, the speaker', pieces.length === 12 && pieces.every((p) => p.goneBy < Infinity), show((p) => p.goneBy.toFixed(2)));
@@ -237,6 +250,32 @@ if (runs('newgame')) {
   check('and none comes back: closer in every frame', pieces.every((p) => p.nears));
   const last = Math.max(...pieces.map((p) => p.goneBy));
   check('all of it is gone in 1.6 s, just before the ship begins to fight', last <= TIMELINE.devoured + 0.02 && last - TIMELINE.devour <= 1.62 && last < TIMELINE.fight, `${(last - TIMELINE.devour).toFixed(2)} s of ${frames.length} frames`);
+  // The ship: it fights, loses, and falls in, as a heavy thing would, and never by turning round and sliding back.
+  const T = TIMELINE;
+  const during = (a, b) => ship.filter((f) => f.t >= a && f.t < b);
+  const size = (v) => Math.hypot(...v);
+  const between = (a, b) => (Math.acos(Math.min(1, Math.max(-1, a.reduce((s, x, i) => s + x * b[i], 0) / size(a) / size(b)))) * 180) / Math.PI;
+  const before = during(T.fight, T.fight + 0.35);
+  check('the ship burns more than it can keep up, holding its heading for a moment', shipEffort(T.fight + 0.5) > 1.5 && before.every((f) => size(f.spin) < 0.12), `${shipEffort(T.shipLost - 0.1).toFixed(1)} times flat out`);
+  const slipped = ship[0].r - during(T.shipLost - 0.05, T.shipLost).at(-1).r;
+  check('and begins to slip back all the same', slipped > 0.3 && slipped < 3, `${slipped.toFixed(1)} units of ${ship[0].r.toFixed(0)}`);
+  const lost = during(T.shipLost, T.vanish);
+  const share = [0, 1, 2].map((i) => lost.reduce((s, f) => s + Math.abs(f.spin[i]), 0) / 60);
+  check('out of control, it turns about all three of its axes at once', Math.min(...share) > 0.45 * Math.max(...share), `roll ${share[0].toFixed(1)}, yaw ${share[1].toFixed(1)}, pitch ${share[2].toFixed(1)} rad`);
+  const wander = Math.max(...lost.map((f) => between(f.spin, lost[0].spin)));
+  check('about no set axis: which way it goes over keeps changing', wander > 60, `by up to ${wander.toFixed(0)} degrees`);
+  const paces = [0, 1, 2, 3, 4, 5, 6].map((i) => during(T.shipLost + i * 0.5, T.shipLost + (i + 1) * 0.5)).map((w) => w.reduce((s, f) => s + size(f.spin), 0) / w.length);
+  check('faster and faster', paces.every((p, i) => i === 0 || p > paces[i - 1]) && paces.at(-1) > 1.8 * paces[0], `${paces.map((p) => p.toFixed(2)).join(' ')} rad/s`);
+  const snap = Math.max(...lost.slice(1).map((f, i) => size(f.spin.map((v, k) => v - lost[i].spin[k]))));
+  check('and smoothly', snap < 0.12, `at most ${snap.toFixed(2)} rad/s from one frame to the next`);
+  const falling = during(T.fight, T.vanish - 0.2);
+  check('it is never turned round to face away from the hole', Math.max(...falling.map((f) => f.off)) < 140 && falling.at(-1).off < 40, `at most ${Math.max(...falling.map((f) => f.off)).toFixed(0)} degrees off it, ${falling.at(-1).off.toFixed(0)} as it goes in`);
+  check('it never holds still on the way', lost.slice(15).every((f, i) => between(f.nose, lost[i].nose) > 4 || size(f.spin) > 0.9));
+  const speeds = [0, 1, 2, 3, 4, 5].map((i) => during(T.shipLost + i * 0.6, T.shipLost + (i + 1) * 0.6)).map((w) => (w[0].r - w.at(-1).r) / (w.at(-1).t - w[0].t));
+  const gains = speeds.slice(1).map((v, i) => v - speeds[i]);
+  check('the nearer it comes the harder it is pulled', gains.every((g) => g > 0) && gains.at(-1) > 2 * gains[0], `${speeds.map((v) => v.toFixed(1)).join(' ')} units/s`);
+  check('drawn out toward the hole before it goes, and gone with one last flash', during(T.vanish - 0.4, T.vanish).every((f) => f.drawnOut > 0.9) && during(T.vanish, T.end).every((f) => !f.seen) && during(T.vanish - 0.3, T.vanish).every((f) => f.flash < 0.01) && Math.max(...during(T.vanish, T.vanish + 0.1).map((f) => f.flash)) > 0.3);
+  check('nothing is compiled once the hole has opened', programs.every((n) => n === programs[0]), programs.join(' '));
   const dark = await page.waitForFunction(() => document.body.classList.contains('from-void'), null, { timeout: 60000 }).then(() => true, () => false);
   check('it ends on black, and the title is gone', dark && !(await page.$('.title-screen')));
   const intro = await page.waitForFunction(() => performance.getEntriesByName('intro:uncovered').length > 0, null, { timeout: 120000 }).then(() => true, () => false);

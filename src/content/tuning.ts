@@ -128,6 +128,53 @@ export const SWALLOW = {
   GENTLE: { MOVE: 0.09, SMALL: 0.84, SECONDS: 0.95 },
 } as const;
 
+/**
+ * New game, the ship losing its fight with the black hole (galaxy/title/singularity/shipPull.ts). Lengths are the title
+ * scene's units: the ship is 12 long and starts about 31 from the hole. The beats are the event's own (timeline.ts):
+ * it fights from `fight`, has lost by `shipLost`, is caught for good at `capture` and gone at `vanish`.
+ */
+export const SHIP_PULL = {
+  /** The same struggle every time. */
+  SEED: 1718436,
+  /** Trying to get away: seconds it holds its heading with everything lit; then how fast it comes round (radians a second), and how far it leans into that (radians). */
+  HOLD: 0.4,
+  TURN: 1.15,
+  BANK: 0.5,
+  /** What its engines can do against the pull (units a second, a second), at an effort of 1. */
+  ENGINES: 1.5,
+  /** How much of the hole's pull it feels as the fight begins; all of it by the time it has lost. */
+  FIRST_PULL: 0.2,
+  /** How far the turning hole carries it round, against how hard it pulls it in. */
+  CARRY: 0.16,
+  /** How fast it tumbles once it has lost control, once it is caught, and as it goes (radians a second). */
+  TUMBLE: [1.15, 1.9, 3.1],
+  /** The tumble's lean: its share about each of the ship's axes (roll, yaw, pitch), all three at once so it goes over at a slant. */
+  SLANT: [-0.6, -0.4, 0.66],
+  /** How far the noise turns that lean about, and how many times a second it changes its mind. */
+  WANDER: 1.15,
+  WANDER_HZ: 0.62,
+  /** How soon its spin answers what is pushing it (the inverse of seconds): a heavy thing, with momentum. */
+  ANSWERS: 2,
+  /** How far it is shaken off its way (units), as it loses control and as it goes, and how many times a second. */
+  WOBBLE: [0.06, 0.7],
+  WOBBLE_HZ: 1.25,
+  /** The attitude thrusters' puffs that fail to catch it: how many, how long each is seen (seconds), and how much of its spin each takes off for a moment. */
+  PUFFS: 16,
+  PUFF_SECONDS: [0.5, 0.85],
+  PUFF_CATCH: 0.09,
+  /** Falling in: how hard the hole swings it end on (the inverse of seconds). */
+  TIDE: 2.6,
+  /** How far it is drawn out along the line to the hole by the end, the whole of it alike and then the near end more than the far; and how far the last of it winds round (radians). */
+  STRETCH: [2, 1.3],
+  WIND: 0.9,
+  /** Seconds from its middle reaching the hole to the last of it going. */
+  TAIL: 0.16,
+  /** The camera: how much of the way it turns toward the ship, how soon it follows (the inverse of seconds), and how much closer it looks (degrees). */
+  FOLLOW: 0.24,
+  LAG: 1.5,
+  CLOSER: 2.2,
+} as const;
+
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */
 export const HUD = {
   CONTROLS_SLIDE: 0.2,

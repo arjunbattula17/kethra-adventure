@@ -120,12 +120,23 @@ born in the sky between the moon and the sunrise and eats the picture and the me
 the black it leaves and fades up into the intro. Continue, and New game on the Isilthe backdrop (or
 before any backdrop has arrived), leave the old way.
 
-- **One clock** (`timeline.ts`, seconds since the click): hush 0, warn 0.35 (the corner readouts
-  lose the signal), implode 0.62 (light converges on the point), birth 1.15 (flash, shockwave), fight
-  1.3 (the ship turns to run), shipLost 3.25, capture 3.7 (the camera is turned to face it), plunge
-  4.85 (it falls in, a dolly zoom), horizon 6.05 (black, the sound cuts), end 6.75 (hand-over). The
-  scene's update drives it, so a slow frame slows everything together. A key or click after the birth
-  plays the rest three times as fast.
+- **One clock** (`timeline.ts`, seconds since the click): hush 0, warn 0.15 (the corner readouts lose the
+  signal), implode 0.32 (light converges on the point), birth 0.8 (flash, shockwave), devour 0.95 to devoured
+  2.55 (the menu goes in), fight 2.6 (the ship tries to get away), shipLost 4.1 (it tumbles), capture 6.6 (it
+  falls), vanish 8.1 (it is gone, with a last flash), plunge 8.2 (the camera falls in, a dolly zoom), horizon
+  9.05 (black, the sound cuts), end 9.6 (hand-over). The scene's update drives it, so a slow frame slows
+  everything together. A key or click after the birth plays the rest three times as fast.
+- **The ship** (`shipPull.ts`, numbers in `tuning.ts` SHIP_PULL): worked out once, as the fight begins, and read
+  back by the clock, so it is the same every time. It lights its engines past what they can keep up, holds its
+  heading for a moment, then leans over and comes round, already slipping back. That turn never ends: it goes
+  over into a tumble about all three of its axes at once, whose lean a smooth seeded noise keeps turning, quicker
+  and shakier as it nears. The fall is an inverse square, integrated, with the strength that brings it in on the
+  beat. Close in the tide swings it nose first; it is drawn out along the line to the hole and swallowed near end
+  first. Its engines fail in four last bursts (`shipEffort`, which the sound follows too), and sixteen puffs of its
+  attitude thrusters (`thrusterPuffs.ts`, one draw) catch nothing. Until it is gone the camera only leans after it,
+  a little late, with a faint trembling. The big rocks along the bottom have a well of their own and are gone
+  before the fight, so nothing passes in front of it. Reduced motion: it does not tumble; its well draws it in
+  where it is.
 - **Lens** (`lensPass.ts`): a full-screen pass between the scene and the bloom
   (`Engine.setScreenEffect`). Each pixel's ray is traced past a Schwarzschild hole (leapfrog steps of
   the photon-orbit force inside ~15 Rs, the far-field series outside, blended), so the shadow, the
@@ -137,8 +148,8 @@ before any backdrop has arrived), leave the old way.
 - **Gravity well** (`gravityWell.ts`): a vertex displacement patched into the rocks', debris', dust's,
   embers' and ship's shaders: radii remapped r' = (r^1.5 - K)^(2/3) (swallowed from the inside out,
   monotonic, with tidal stretching near the hole), a differential swirl about the disk axis and a
-  flattening into its plane. The ship has its own well that holds until its engines fail. At K = W = 0
-  the shaders take their original path.
+  flattening into its plane. The big rocks and the ship have wells of their own: the rocks' takes them early, the
+  ship's holds until it is caught. At K = W = 0 the shaders take their original path.
 - **Menu** (`ui/titleDevour.ts`, numbers in `tuning.ts` SWALLOW): each piece of the title's UI (kicker,
   wordmark, tagline, each button, each corner readout, the sound button) goes in whole, the nearest to the
   hole first and the next 60-90 ms later. Each leaves from rest and gains speed all the way, on a curve that

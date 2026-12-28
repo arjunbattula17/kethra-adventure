@@ -6,8 +6,14 @@ import { createGravityWell } from './gravityWell';
 import type { GravityWell } from './gravityWell';
 import { buildEmbers } from './embers';
 import type { Embers } from './embers';
-import { TIMELINE, clamp01, range, smooth } from './timeline';
+import { planShipPull } from './shipPull';
+import type { ShipPull } from './shipPull';
+import { buildThrusterPuffs } from './thrusterPuffs';
+import type { ThrusterPuffs } from './thrusterPuffs';
+import { TIMELINE, clamp01, range, shipEffort, smooth } from './timeline';
 import type { Cue, SingularityFrame } from './timeline';
+import { SHIP_PULL } from '../../../content/tuning';
+import { motion } from '../../../motion';
 
 export { TIMELINE };
 export type { Cue, SingularityFrame };
@@ -31,7 +37,6 @@ const easeOutBack = (x: number) => {
   const k = clamp01(x) - 1;
   return 1 + (c + 1) * k * k * k + c * k * k;
 };
-const X_AXIS = new THREE.Vector3(1, 0, 0);
 
 /** Where the silence waits for the lens program, and for how long at most (seconds). */
 const HOLD_AT = 0.3;
@@ -45,35 +50,39 @@ const DISK_LIGHTS = 1.5;
 const GENTLE_SPEED = 1.8;
 
 /**
- * New game's way out of the title: the menu fades away as a black hole is born in the sky over Kethra
- * and eats the picture, and the game starts in the dark it leaves.
+ * New game's way out of the title: a black hole is born in the sky over Kethra, swallows the menu, then the ship,
+ * then the picture, and the game starts in the dark it leaves.
  *
  * One clock (seconds since the click, TIMELINE) drives everything: the lens pass (lensPass.ts), the
  * gravity well bent into the scene's own shaders (gravityWell.ts), the sparks it feeds on (embers.ts),
- * the camera, the ship, the grade, and, through the per-frame report and the cues, the menu fading
- * out (ui/titleDevour.ts) and the sound (audio/singularitySound.ts). Nothing is
- * scheduled on wall-clock timers, so a slow frame slows the whole event together and nothing drifts
- * out of step.
+ * the camera, the ship's struggle (shipPull.ts) with its failing thrusters (thrusterPuffs.ts), the grade,
+ * and, through the per-frame report and the cues, the menu going in (ui/titleDevour.ts) and the sound
+ * (audio/singularitySound.ts). Nothing is scheduled on wall-clock timers, so a slow frame slows the
+ * whole event together and nothing drifts out of step.
  *
  * The beats:
  *  - hush (0): the music stops dead; the clicked button flashes. Nothing else, on purpose.
  *  - warn: the corner readouts lose the signal. A shimmer gathers over the sky by the sun.
  *  - implode: light from the whole frame converges on that point.
- *  - birth: the hole opens with a flash; a shockwave refracts across the screen and jolts the menu.
- *  - feed: the disk ignites and spins up, Kethra's limb, the sun and the stars bend into an Einstein
- *    ring, rocks, dust and sparks wind into it. The title's UI, fading since the click, is gone by the
- *    peak (the disk at full light). The ship lights its engines and turns to run, and from the peak is
- *    dragged back, loses, and is torn apart.
- *  - capture: the camera is turned to face the hole, the shaking grows.
- *  - plunge: it falls in; the field of view opens as it goes (a dolly zoom), the light blue-shifts.
+ *  - birth: the hole opens with a flash, and a shockwave refracts across the screen.
+ *  - devour to devoured: the menu goes in, a piece at a time. The disk ignites and spins up, Kethra's limb, the
+ *    sun and the stars bend into an Einstein ring, rocks, dust and sparks wind into it.
+ *  - fight: the ship burns everything it has to get away, and slips back.
+ *  - shipLost: its engines cough and die, and it tumbles.
+ *  - capture: it falls, faster and faster, drawn out toward the hole.
+ *  - vanish: it is gone, with one last flash. All this while the camera only leans after it, a little late.
+ *  - plunge: then the camera falls in too; the field of view opens as it goes (a dolly zoom), the light blue-shifts.
  *  - horizon: black. The last sound cuts. A moment of silence, then the game.
  */
 export class Singularity {
   readonly lens = new LensPass();
   readonly well: GravityWell = createGravityWell();
-  /** The ship's own well: it holds out against the pull until its engines fail. */
+  /** The big rocks' own: they are nearest us and across the ship, and are gone before it fights for its life. */
+  readonly rockWell: GravityWell = createGravityWell();
+  /** The ship's own well: it holds out against the pull until it is caught (shipPull.ts). */
   readonly shipWell: GravityWell = createGravityWell();
   readonly embers: Embers;
+  readonly puffs: ThrusterPuffs = buildThrusterPuffs(SHIP_PULL.PUFFS);
 
   active = false;
   /** Seconds since the click, on the event's own clock. */
@@ -109,21 +118,22 @@ export class Singularity {
   private eat = 0;
   private shockR = -1;
   private shockA = 0;
+  /** This frame's step of the event's clock. */
+  private step = 0;
 
-  // The ship's run.
-  private shipStart: { p: THREE.Vector3; q: THREE.Quaternion; away: THREE.Quaternion; awayDir: THREE.Vector3 } | null = null;
-  /** The tumble, in the ship's own frame, with its angular velocity (rad/s) and what it eases toward. */
-  private spin = new THREE.Quaternion();
-  private spinVel = new THREE.Vector3();
-  private spinTarget = new THREE.Vector3();
-  /** The event's clock at the ship's last update (-1 before the first). */
-  private shipT = -1;
+  /** The ship's struggle, worked out as it begins; where it was then as seen from the camera, and where it is. */
+  private pull: ShipPull | null = null;
+  private shipFrom = new THREE.Vector3();
+  private shipSeen = new THREE.Vector3();
+  /** How far the camera has leaned after the ship: an offset to the way it looks. */
+  private lean = new THREE.Vector3();
+  /** Whether the flash guard let the last flash through. */
+  private lastFlash = false;
 
   // Scratch.
   private v3 = new THREE.Vector3();
   private v3b = new THREE.Vector3();
-  private q = new THREE.Quaternion();
-  private q2 = new THREE.Quaternion();
+  private stretch = new THREE.Matrix4();
   private m3 = new THREE.Matrix3();
   private holeView = new THREE.Vector3();
   private frameOut: SingularityFrame = { t: 0, x: 0, y: 0, horizon: 0 };
@@ -136,7 +146,7 @@ export class Singularity {
     this.diskX.crossVectors(this.axis, new THREE.Vector3(0, 0, 1)).normalize();
     if (this.diskX.lengthSq() < 0.5) this.diskX.set(1, 0, 0);
     this.diskZ.crossVectors(this.diskX, this.axis).normalize();
-    for (const w of [this.well, this.shipWell]) {
+    for (const w of [this.well, this.rockWell, this.shipWell]) {
       w.uniforms.uWellPos.value.copy(this.centre);
       w.uniforms.uWellAxis.value.copy(this.axis);
       w.uniforms.uWell.value.set(0, 0, 0, 6);
@@ -146,13 +156,15 @@ export class Singularity {
   }
 
   /**
-   * Bends the scene's shaders (the ship's with its own well). Called at the end of the backdrop's init,
+   * Bends the scene's shaders (the big rocks' and the ship's with wells of their own). Called at the end of the backdrop's init,
    * so the bent programs are the ones the engine compiles while it prepares.
    */
-  prepare(world: THREE.Object3D[], ship: THREE.Object3D): void {
+  prepare(world: THREE.Object3D[], rocks: THREE.Object3D, ship: THREE.Object3D): void {
     for (const root of world) this.well.patch(root);
+    this.rockWell.patch(rocks);
     this.well.patch(this.embers.points);
     this.shipWell.patch(ship);
+    this.shipWell.patch(this.puffs.points);
   }
 
   /** Whether the lens program is linked; until then the event holds in its silence (advance). */
@@ -186,9 +198,8 @@ export class Singularity {
     this.speed = gentle ? GENTLE_SPEED : 1;
     this.active = true;
     this.t = 0;
-    this.shipT = -1;
-    this.spin.identity();
-    this.spinVel.set(0, 0, 0);
+    this.pull = null;
+    this.lean.set(0, 0, 0);
     this.lens.enabled = false;
     hooks.setScreenEffect(this.lens);
     this.prelink(renderer);
@@ -211,7 +222,7 @@ export class Singularity {
       dt = 0;
     }
     this.lens.enabled = this.lensReady || this.held >= HOLD_MAX;
-    const step = dt * this.speed;
+    const step = (this.step = dt * this.speed);
     this.t += step;
     const t = this.t;
     const T = TIMELINE;
@@ -219,6 +230,7 @@ export class Singularity {
     for (const cue of Object.keys(T) as Cue[]) {
       if (t >= T[cue] && !this.cuesFired.has(cue)) {
         this.cuesFired.add(cue);
+        if (cue === 'vanish') this.lastFlash = !g && motion.requestFlash();
         this.hooks?.onCue?.(cue);
       }
     }
@@ -255,12 +267,14 @@ export class Singularity {
     const imp = range(t, T.implode, T.birth);
     u.uHaze.value = g ? 0 : born ? 0.35 * Math.exp(-since * 0.8) : pre;
     u.uImplode.value.set(1.25 * Math.pow(1 - imp, 1.7), imp > 0 && !born ? smooth(imp * 1.4) : 0, 0.004 + 0.018 * (1 - imp));
-    u.uFlash.value = born ? Math.exp(-since * 12) : 0;
+    const gone = t - T.vanish;
+    u.uFlash.value = born ? Math.exp(-since * 12) + (this.lastFlash && gone >= 0 ? 0.42 * Math.exp(-gone * 5.5) : 0) : 0;
 
-    // After: the shockwave, the swirl, the colour split.
-    this.shockR = born && !g && since < 2.2 ? since * 1.55 : -1;
-    this.shockA = this.shockR >= 0 ? 0.05 * Math.exp(-since * 1.5) : 0;
-    u.uShock.value.set(this.shockR, this.shockA, 0.045 + 0.07 * Math.max(since, 0));
+    // After: the shockwave (and a smaller one as the ship goes), the swirl, the colour split.
+    const wave = gone >= 0 ? gone : since;
+    this.shockR = born && !g && wave < 2.2 ? wave * 1.55 : -1;
+    this.shockA = this.shockR >= 0 ? (gone >= 0 ? 0.028 : 0.05) * Math.exp(-wave * 1.5) : 0;
+    u.uShock.value.set(this.shockR, this.shockA, 0.045 + 0.07 * Math.max(wave, 0));
     u.uSwirl.value = g || !born ? 0 : (0.55 * smooth(grow) + 2.4 * Math.pow(plunge, 1.5)) * smooth(since / 0.5);
     u.uCA.value = born ? 0.006 + 0.012 * grow + 0.05 * plunge + 0.04 * u.uFlash.value : 0;
     u.uShift.value = 0.6 * Math.pow(plunge, 1.5);
@@ -271,25 +285,29 @@ export class Singularity {
     const reat = born ? 1 + 38 * Math.pow(smooth((since - 0.15) / (T.plunge - T.birth)), 1.5) + 90 * plunge * plunge : 0;
     this.swirlPhase += step * (born ? 0.6 + 3.5 * grow + 10 * plunge : 0);
     this.well.uniforms.uWell.value.set(Math.pow(reat, 1.5), this.swirlPhase, born ? 0.85 * smooth(since / 3) : 0, 6);
-    // The ship's own well takes hold slowly once its engines are gone: it keeps its shape while it
-    // drifts and tumbles, and is drawn out only as the fall begins.
-    const lost = smooth(range(t, T.shipLost + 0.3, T.shipLost + 2.6));
-    const shipReat = 30 * Math.pow(lost, 1.8) + 90 * plunge * plunge;
-    this.shipSwirl += step * (lost > 0 ? 0.4 + 1.6 * lost : 0);
-    this.shipWell.uniforms.uWell.value.set(Math.pow(shipReat, 1.5), this.shipSwirl, 0.6 * lost, 6);
+    const rocks = born ? 52 * Math.pow(range(t, T.birth + 0.05, T.fight + 0.15), 1.9) : 0;
+    this.rockWell.uniforms.uWell.value.set(Math.pow(rocks, 1.5), 0.5 * this.swirlPhase, 0.5 * range(t, T.birth, T.fight), 6);
+    // Under reduced motion the ship does not struggle: its well draws it in where it is, slowly. Otherwise driveShip.
+    if (g) {
+      const lost = smooth(range(t, T.shipLost + 0.3, T.shipLost + 2.6));
+      const shipReat = 30 * Math.pow(lost, 1.8) + 90 * plunge * plunge;
+      this.shipSwirl += step * (lost > 0 ? 0.4 + 1.6 * lost : 0);
+      this.shipWell.uniforms.uWell.value.set(Math.pow(shipReat, 1.5), this.shipSwirl, 0.6 * lost, 6);
+    }
     this.embers.set(born ? smooth(since / 0.9) * (1 + 0.8 * plunge) * (1 - this.eat) : 0, this.diskTime);
 
-    // The camera: a kick at the birth, a rumble that builds, turned to face the hole, then the fall.
+    // The camera: a kick at the birth, then all but still while the ship fights, a faint trembling and a slow
+    // leaning after it (applyCamera); once it has gone, turned to face the hole, and the fall.
     const kick = born ? Math.exp(-since * 3.2) * 0.32 : 0;
-    this.shakeAmp = g ? 0 : kick + (born ? 0.015 + 0.07 * grow + 0.16 * plunge : pre * 0.006) * (1 - this.eat);
+    this.shakeAmp = g ? 0 : kick + (born ? 0.012 + 0.03 * grow + 0.2 * plunge : pre * 0.006) * (1 - this.eat);
     const s = t;
     this.shake.set(
       (Math.sin(s * 23.1) * 0.5 + Math.sin(s * 37.7 + 1.3) * 0.3 + Math.sin(s * 6.3 + 0.4) * 0.6) * this.shakeAmp,
       (Math.sin(s * 19.7 + 2.1) * 0.5 + Math.sin(s * 41.3 + 0.7) * 0.3 + Math.sin(s * 5.1 + 2.7) * 0.6) * this.shakeAmp,
     );
-    this.lookBlend = g ? 0 : smooth(range(t, T.capture, T.capture + 1.5));
+    this.lookBlend = g ? 0 : smooth(range(t, T.vanish - 0.35, T.horizon - 0.2));
     this.fall = g ? 0 : Math.pow(plunge, 2.2) * 0.6;
-    this.fovExtra = g ? 0 : 38 * smooth(plunge);
+    this.fovExtra = g ? 0 : 38 * smooth(plunge) - SHIP_PULL.CLOSER * smooth(range(t, T.fight, T.capture)) * (1 - plunge);
     this.roll = g ? 0 : 0.12 * this.lookBlend + 0.7 * Math.pow(plunge, 1.6) + Math.sin(t * 7.3) * this.shakeAmp * 0.08;
 
     // The grade: a flash at the birth, then the light is taken, warmer and darker at the corners.
@@ -301,84 +319,33 @@ export class Singularity {
   }
 
   /**
-   * The ship's run, applied over the pose the scene just gave it: it lights everything, turns away and
-   * pulls a little clear, is dragged back stern first, its engines sputter and die, and it tumbles in.
-   * Returns the thrust for its engines.
+   * The ship's struggle (shipPull.ts), over the pose the scene just gave it. Returns the thrust for its engines:
+   * more than 1 while it tries to get away.
    */
   driveShip(group: THREE.Object3D, thrust: number): number {
-    if (!this.active || this.gentle) return thrust;
-    const t = this.t;
-    const T = TIMELINE;
-    if (t < T.fight) return thrust;
-    if (!this.shipStart) {
-      const awayDir = group.position.clone().sub(this.centre).normalize();
-      const up = new THREE.Vector3(0, 1, 0).addScaledVector(awayDir, -awayDir.y).normalize();
-      const starboard = new THREE.Vector3().crossVectors(awayDir, up);
-      const away = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(awayDir, up, starboard));
-      this.shipStart = { p: group.position.clone(), q: group.quaternion.clone(), away, awayDir };
+    if (!this.active || this.gentle || this.t < TIMELINE.fight) return thrust;
+    if (!this.pull) {
+      this.pull = planShipPull({ position: group.position, quaternion: group.quaternion }, group.scale.x, this.centre, this.axis);
+      this.puffs.load(this.pull.puffs);
+      this.shipFrom.copy(group.position);
     }
-    const st = this.shipStart;
-    const turn = smooth(range(t, T.fight, T.fight + 1.15));
-    // Banks hard through the turn.
-    this.q.copy(st.q).slerp(st.away, turn);
-    this.q2.setFromAxisAngle(X_AXIS, Math.sin(turn * Math.PI) * 0.55);
-    this.q.multiply(this.q2);
-    // Clear of the pull a little, then, once the explosion has peaked and the title's UI is gone,
-    // dragged back toward the hole, faster and faster, in uneven surges rather than on one clean curve
-    // (tau runs a little fast, then a little slow, and never backwards).
-    const escape = 2.4 * smooth(range(t, T.fight, T.fight + 1.7));
-    const dragT = Math.max(t - T.fight - 1.3, 0);
-    const tau = dragT + 0.11 * Math.sin(dragT * 2.7) * smooth(dragT / 0.8) + 0.05 * Math.sin(dragT * 5.3 + 1.2) * smooth(dragT / 1.2);
-    const drag = 0.5 * 7 * Math.max(tau, 0) ** 2;
-    group.position.copy(st.p).addScaledVector(st.awayDir, escape - drag);
-    // The hull shudders under the strain.
-    const strain = range(t, T.fight, T.shipLost) * 0.06;
-    group.position.x += Math.sin(t * 47.0) * strain;
-    group.position.y += Math.sin(t * 53.0 + 1.0) * strain;
-    // Adrift: it bobs off the straight line as it goes.
-    const adrift = smooth(range(t, T.shipLost - 0.2, T.shipLost + 1.6));
-    group.position.y += adrift * (0.22 * Math.sin(t * 1.3 + 0.5) + 0.08 * Math.sin(t * 3.1 + 2.0));
-    group.position.x += adrift * 0.16 * Math.sin(t * 0.9 + 1.7);
+    const { swallowed, wind, flat, toward, long, thin } = this.pull.at(this.t, group, this.shipSeen);
+    this.shipWell.uniforms.uWell.value.set(swallowed, wind, flat, 6);
+    // Drawn out along the line to the hole, whichever way it is lying: its own matrix, stretched in the world.
+    group.matrixAutoUpdate = false;
+    group.updateMatrix();
+    const { x, y, z } = toward;
+    const k = long - thin;
+    this.stretch.set(thin + k * x * x, k * x * y, k * x * z, 0, k * x * y, thin + k * y * y, k * y * z, 0, k * x * z, k * y * z, thin + k * z * z, 0, 0, 0, 0, 1);
+    group.matrix.setPosition(0, 0, 0).premultiply(this.stretch).setPosition(group.position);
+    group.visible = this.t < TIMELINE.vanish;
+    this.puffs.set(this.t);
+    return Math.max(thrust * (1 - range(this.t, TIMELINE.fight, TIMELINE.fight + 0.3)), shipEffort(this.t));
+  }
 
-    // Engines: full (with a stutter of effort), then failing in bursts, then dark.
-    let engines: number;
-    if (t < T.shipLost) engines = Math.min(1, range(t, T.fight, T.fight + 0.18)) * (0.92 + 0.08 * Math.sin(t * 61));
-    else {
-      const fail = range(t, T.shipLost, T.shipLost + 0.6);
-      const sputter = Math.sin(t * 38) * Math.sin(t * 23 + 1.7) > 0.05 ? 1 : 0.15;
-      engines = (1 - fail) * sputter;
-    }
-
-    // Losing control: the spin is a body with momentum, not a turn on a fixed axis. From the peak the
-    // ship fights for its heading (a wobble that comes and goes); once its engines fail it falls into a
-    // lazy tumble whose axis wanders, nudged by the last sputtering bursts, easing up to speed through
-    // its own inertia and turning a little faster as it falls. (Until 2026-12-10 it spun about one fixed
-    // axis, ever faster, to ~9 rad/s within two seconds: the user found it too mechanical.)
-    const dt = this.shipT < 0 ? 0 : Math.min(Math.max(t - this.shipT, 0), 0.1);
-    this.shipT = t;
-    if (dt > 0) {
-      const fightBack = range(t, T.fight + 1.3, T.shipLost) * (1 - adrift);
-      const tumble = smooth(range(t, T.shipLost - 0.3, T.shipLost + 1.6));
-      const plunge = range(t, T.plunge, T.horizon);
-      const rate = tumble * (1 + 0.25 * Math.sin(t * 0.8 + 0.6)) * (1 + 0.8 * plunge);
-      // Body axes: x along the hull (roll), y up (yaw), z to starboard (pitch). About 0.5 rad/s as the
-      // engines die, 1.3 by the time the ship is lost in the lens (~4.6 s), near 2.5 in the fall.
-      this.spinTarget.set(
-        1.5 * rate + 0.4 * fightBack * Math.sin(t * 3.7),
-        (0.45 + 0.45 * Math.sin(t * 0.55 + 1.1)) * rate + 0.6 * fightBack * Math.sin(t * 2.3 + 0.4),
-        (0.7 + 0.4 * Math.sin(t * 0.7 + 2.3)) * rate + 0.45 * fightBack * Math.sin(t * 2.9 + 1.9),
-      );
-      // A dying engine's burst kicks the stern aside.
-      if (t > T.shipLost) this.spinTarget.y += 0.9 * engines;
-      this.spinVel.lerp(this.spinTarget, 1 - Math.exp(-dt * 2.2));
-      const angle = this.spinVel.length() * dt;
-      if (angle > 0) {
-        this.q2.setFromAxisAngle(this.v3.copy(this.spinVel).normalize(), angle);
-        this.spin.multiply(this.q2);
-      }
-    }
-    group.quaternion.copy(this.q).multiply(this.spin);
-    return engines;
+  /** How much of its own small drift the ship still makes: none once it is fighting. */
+  get shipAdrift(): number {
+    return this.gentle ? 1 : 1 - smooth(range(this.t, TIMELINE.fight - 0.6, TIMELINE.fight));
   }
 
   /** Applied after the scene has placed its camera at rest, aimed at `look`. */
@@ -389,7 +356,13 @@ export class Singularity {
       this.v3.copy(this.centre).sub(camera.position);
       camera.position.addScaledVector(this.v3, this.fall);
     }
-    this.v3b.copy(look).lerp(this.centre, this.lookBlend);
+    // It leans after the ship by a share of the way the ship has gone across its view, and lets go of it at the end.
+    if (this.pull) {
+      this.v3.copy(this.shipSeen).sub(camera.position).normalize();
+      this.v3.sub(this.v3b.copy(this.shipFrom).sub(camera.position).normalize()).multiplyScalar(SHIP_PULL.FOLLOW * look.distanceTo(camera.position));
+      this.lean.lerp(this.v3, 1 - Math.exp(-SHIP_PULL.LAG * this.step));
+    }
+    this.v3b.copy(look).add(this.lean).lerp(this.centre, this.lookBlend);
     camera.up.set(0, 1, 0);
     camera.lookAt(this.v3b);
     // Shake in the camera's own plane, roll about its axis.
@@ -407,8 +380,7 @@ export class Singularity {
   sync(camera: THREE.PerspectiveCamera): void {
     if (!this.active) return;
     const u = this.lens.uniforms;
-    this.well.sync(camera);
-    this.shipWell.sync(camera);
+    for (const w of [this.well, this.rockWell, this.shipWell]) w.sync(camera);
     const view = camera.matrixWorldInverse;
     this.holeView.copy(this.centre).applyMatrix4(view);
     u.uBH.value.copy(this.holeView);
@@ -450,5 +422,6 @@ export class Singularity {
     this.finish();
     this.lens.dispose();
     this.embers.dispose();
+    this.puffs.dispose();
   }
 }

@@ -427,8 +427,8 @@ export class KethraTitleScene implements GameScene {
 
     // New game's black hole: readied now with everything else, used only on that click. Its well bends
     // the rocks', the dust's and the ship's shaders, so that is done before they compile.
-    this.scene.add(this.singularity.embers.points);
-    this.singularity.prepare([this.rocks.mesh, this.debris.group, this.fx.group], this.ship.group);
+    this.scene.add(this.singularity.embers.points, this.singularity.puffs.points);
+    this.singularity.prepare([this.debris.group, this.fx.group], this.rocks.mesh, this.ship.group);
     step('singularity');
 
     // Complete from the first frame: the menu's dissolve is the only arrival.
@@ -563,6 +563,8 @@ export class KethraTitleScene implements GameScene {
     const engine = getActiveEngine();
     if (!this.singularity || this.disposed || !engine) return Promise.resolve();
     this.fx.setMeteors(false);
+    // Clicked before the ship has set off: it comes in at once, so that there is a ship to lose.
+    this.flightClock = Math.max(this.flightClock, -this.elapsed);
     return this.singularity.start({ setScreenEffect: (p) => engine.setScreenEffect(p), setGrade: (g) => engine.setGrade(g), onFrame: page.onFrame, onCue: page.onCue }, engine.renderer, motion.reduced);
   }
 
@@ -589,7 +591,8 @@ export class KethraTitleScene implements GameScene {
     const hole = this.singularity?.active ? this.singularity : null;
     hole?.advance(dt);
     this.flyShip(this.flightTime(e + this.flightClock));
-    this.ship.update(e, hole ? hole.driveShip(this.ship.group, this.thrust) : this.thrust);
+    const burn = hole ? hole.driveShip(this.ship.group, this.thrust) : this.thrust;
+    this.ship.update(e, burn, Math.max(0, 1 - burn) * (hole?.shipAdrift ?? 1));
     // More dust lit up as the hole feeds on it.
     if (hole) this.fx.setDust(0.9 + 0.8 * clamp01((hole.t - 1.2) / 2.5));
 

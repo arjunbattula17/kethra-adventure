@@ -2935,3 +2935,18 @@ the end of its axle. Along the seven ways the story sends the player, it is in s
 before it 17.8, 18.8 and two.
 
 **To undo:** `git revert` the commits after `6d8d0fe` up to the one that adds this entry, newest first.
+
+### D-66 · UPGRADE · The opening and the prologue, polished — *Done*
+The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to a commit. This entry holds, a line each, what the brief left open and how it was settled.
+
+**New game: the menu goes in.**
+- The sound button goes in with the rest, being on the title's screen, and comes back as the opening fades up. The dark behind the menu fades as it goes.
+- The pieces are 60-90 ms apart as asked; with twelve of them and 1.6 seconds for them all, each has about 0.8 s for its own way.
+
+**The ship's pull.**
+- It starts out nose toward the hole, nearly, so it comes round to port to get away, about fifty degrees of a turn it never finishes.
+- Its engines are left out of the sum wherever they would push it toward the hole: the glare reads as a struggle, not as a dive.
+- It goes in nose first: the tide swings it end on. Stern first would have been the old half turn over again.
+- The big rocks along the bottom of the title go into the hole before the fight begins. They used to drift across the ship.
+- The whole way out is 9.6 s, 1.6 of the menu, 5.5 of the ship and the rest of the camera's own fall. Any key still plays it three times as fast.
+- Under reduced motion the ship does not tumble: it is drawn in where it is.

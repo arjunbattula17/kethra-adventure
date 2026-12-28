@@ -28,6 +28,33 @@ export const TIMELINE = {
 
 export type Cue = keyof typeof TIMELINE;
 
+/**
+ * How hard the ship's engines burn, `t` seconds in: 1 is flat out; it gives more than that to get away, more than it
+ * can keep up, and then they fail in a few last bursts, each weaker and further from the one before. For the plumes
+ * and the sound alike.
+ */
+export function shipEffort(t: number): number {
+  const T = TIMELINE;
+  if (t < T.fight) return 0;
+  if (t < T.shipLost) {
+    const strain = range(t, T.fight, T.shipLost);
+    return smooth((t - T.fight) / 0.3) * (1.9 + 0.8 * strain) * (1 - 0.08 * strain * (0.5 + 0.5 * Math.sin(t * 17) * Math.sin(t * 9.1 + 1.3)));
+  }
+  let burn = 0;
+  for (const [at, seconds, power] of LAST_BURSTS) {
+    const k = (t - T.shipLost - at) / seconds;
+    if (k >= 0 && k < 1) burn = Math.max(burn, power * smooth(Math.min(k / 0.18, 1)) * (1 - smooth((k - 0.35) / 0.65)));
+  }
+  return burn;
+}
+/** When each last burst begins after the ship is lost, how long it lasts (seconds), and how strong it is. */
+const LAST_BURSTS = [
+  [-0.05, 0.42, 2.65],
+  [0.46, 0.36, 1.8],
+  [1.02, 0.3, 1.1],
+  [1.75, 0.26, 0.6],
+] as const;
+
 /** What the page needs each frame to move the menu with the picture (CSS pixels, from the top left). */
 export interface SingularityFrame {
   t: number;
