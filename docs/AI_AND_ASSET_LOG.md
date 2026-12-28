@@ -13,6 +13,24 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-28, later (Claude Code): the brief's second version
+
+**What the team asked for,** in the second version of the same brief: the menu to fade and not be pulled in; the ship to budge before it fights; the opening from behind the ship in a bright
+galaxy, with a slow look to the right at a tiny warp far off; and the wiring board in an opened electrical cabinet, with a list of what is in it: the door and the three things on its inside, the
+loose cables, the gauge and its steps, the breakers, the lamps, the label, the scorch, the screwdriver and the light.
+
+**What the AI did (DECISIONS D-67):** all the code; every picture on the cabinet, drawn in code as the page opens; the sounds of the tug, the cabinet's door, its breakers and its spark, made in
+code; and the tests. It wrote the five lines of Carrow's checklist. It settled what the brief left open, a line each in D-67.
+It also made a quiet stand-in for the opening's music, four slow chords, because there is no track for that scene yet. **The music is the team's own part.** The stand-in is not in `public/music`, plays
+on the music's own slider, and is not made at all once the team's track is there.
+
+**New assets:** none. No model, picture, sound or font file was added.
+
+**What the AI could not do:** as before: hear the game, or see it on a real graphics card.
+
+**What the team should be able to explain:** why the far-off warp costs no new shader (it is the title's own lens, told that the hole is a hundredth of the size); why the ship waits for the menu
+(the black hole's clock stands still until the last of the menu has gone, however slow the computer); and how the gauge knows where to stand (it is told how many circuits are joined, and a spring does the rest).
+
 ## Session 2026-12-28 (Claude Code): the opening and the prologue, polished
 
 **What the team asked for,** in a brief that settles it section by section: the menu swallowed one piece at a time, a ship that fights, "fifty minutes earlier", the arrow over the coffee machine,

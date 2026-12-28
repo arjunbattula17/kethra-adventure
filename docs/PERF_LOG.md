@@ -4,6 +4,28 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-28, later · The brief's second version (DECISIONS D-67)
+
+Counted and not timed, and for the same reason as in the entry below. What is drawn differently is outside the ship; aboard nothing was added, and the counts below stand.
+
+`tools/perf-cutscenes.mjs`, the most in any frame of thirteen:
+
+| Scene | Performance: calls, triangles (80, 150,000) | Quality (160, 300,000) | Before |
+|---|---|---|---|
+| New game's black hole | 29, 106k | 38, 156k | the same |
+| The opening | 19, 44k | 28, 44k | 22, 92k and 31, 92k: there is no room behind a window in it now, and nobody in that |
+
+The opening has 9,000 more stars than any other sky (5,000 on Performance): they are points in the same draw call. The band and the second colour of cloud are a few lines more in the sky's own shader,
+which skips them where there is no band. Nothing is compiled once the hole has opened (`test-title`: 30 programs before it and after).
+
+**Relink's cabinet** is not in the 3D scene, and while the board is up that is not drawn at all. Its pictures are painted once, behind the ship's loading cover, and kept until the board is solved. On this
+machine with its processor held to a quarter, at 1366 x 768, opening the board takes about 100 ms of script, from 85; then both have 17 ms a frame. What moves beside the board takes half a millisecond
+to paint, thirty times a second.
+
+It turned up a mistake that would have stopped the page: with no room at all beside the board, a loop that paints rivets every so many cells of nothing never ended. `test-relink-cabinet`'s `tight` holds that.
+
+The download is 12 KB bigger, compressed.
+
 ## 2026-12-28 · The opening and the prologue, polished (DECISIONS D-66)
 
 Counted and not timed: this was made on a machine with no graphics card. **Frame rates on a real one are still to be measured** (`tools/perf-scenes.mjs`, `perf-wake.mjs`).

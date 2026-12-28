@@ -6,9 +6,31 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## A quieter way in, and an opened cabinet (2026-12-28, later the same day)
+
+Details: DECISIONS D-67. On the branch `feat/prologue-polish`; not on `master` yet. Clips: `docs/screens/prologue-polish/`. The board, before and after: `docs/screens/relink-ports/`.
+- **Leaving the title:** whatever starts play (New game, Continue or a level), the whole menu fades out together in a little over a second. Nothing is pulled into the hole any more, and nothing
+  happens to the ship until the last of the menu has gone.
+- **The ship budges first:** a tug, a dip of the nose, a shudder, its lamps out and on again, and it is caught. Only then does it run, lose, tumble and go in, as before.
+- **The opening:** "fifty minutes earlier" the *Wren* is seen from behind, every light on her lit, in a galaxy full of colour. All is well. Then the view turns slowly to the right, to open
+  space, where something very small and very far off is bending the stars into a ring. It does nothing to the ship. Then you are standing in the Commons.
+- **The power board hangs in an opened cabinet.** Its door swings open as you press `E`. Round the board are torn cables, one of them still sparking now and then, a burnt connector, and what
+  the crew left there: a wiring diagram, a warning label, Carrow's checklist, a screwdriver. A gauge, BUS LOAD, goes up a step for each pair you join and stands in the green with the last; five
+  lamps go from red to green; and at the end three breakers go over one by one. The board itself is exactly as it was, and as large.
+- **A little music in the opening.** There is no track for it in `public/music` yet, so it was silent. A quiet stand-in plays there until there is one, and then it is gone by itself.
+- **What did not change:** the coffee, the lockdown, passing out, ORION's walk, talking and the *Meridian* were held to the brief again and left as they were. So was everything after the prologue.
+- **A bug found on the way:** on a slow computer, every animation of the menus ran up to twice as fast in a slow frame. Mended for the whole game.
+- **How to change it:** `TITLE_FADE`, `SHIP_PULL` (`BUDGE` is the first tug), `OPENING` (`WARP` is the thing far off) and `RELINK_CABINET` in `src/content/tuning.ts`; what is written on the cabinet is in
+  `src/content/strings.ts`, under `relink.cabinet`.
+- **How to check it:** `node tools/test-title.mjs <address>`, `test-opening.mjs`, `test-relink-cabinet.mjs`.
+- **Rubric line:** design (the gauge tells you how far you are without a word), storytelling (it starts beautiful, and one thing in the picture is wrong), polish.
+- **To a judge, in two sentences:** "The thing on the horizon in the opening is the black hole you saw when you pressed New game, drawn by the same code at a hundredth of the size. And the power
+  board's cabinet is only there to be looked at: we have a test that takes the board's picture with and without it, and the two have to be the same to the pixel."
+- **Still open:** as below: the frame rate on a real graphics card, and the new sounds by ear.
+
 ## The opening and the prologue, polished (2026-12-28)
 
-Details: DECISIONS D-66. On `master`, and live. Pictures and clips: `docs/screens/prologue-polish/`.
+Details: DECISIONS D-66. On `master`, and live. The menu, the first moments of the pull and the opening are different again since: see above.
 - **New game:** the menu is swallowed again, one piece after another, each on its own curve into the hole. Then the ship fights: it lights its engines, holds for a
   moment, loses, tumbles, and is pulled in and drawn out until it is gone.
 - **The opening:** it says that what you just saw is still to come. "Day 23, 01:40, fifty minutes earlier": the *Wren* from close by, calm, and as the camera

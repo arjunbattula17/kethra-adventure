@@ -2938,6 +2938,7 @@ before it 17.8, 18.8 and two.
 
 ### D-66 · UPGRADE · The opening and the prologue, polished — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6ece653`; on `master` since the same day; reversible*
 The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to a commit. This entry holds, a line each, what the brief left open and how it was settled.
+(Its menu, the first moments of the pull, the opening and what is round Relink's board are D-67's since.)
 
 **New game: the menu goes in.**
 - The sound button goes in with the rest, being on the title's screen, and comes back as the opening fades up. The dark behind the menu fades as it goes.
@@ -3119,3 +3120,43 @@ holds, a line each, what it left open and how that was settled.
 - Three small sounds: the door, each breaker, and the spark, which is hardly there.
 - Carrow's checklist is ours. She has not found her screwdriver.
 - Under reduced motion the door is open from the start, and nothing sways, sparks or drifts.
+- A panel as large as the window no longer grows from the size of the one it takes the place of (`PanelManager.ts`): it measured itself while it was still small.
+
+**Held to the brief again, and left as D-66 has them:** the coffee machine and Carrow's hint, the doors that come down with the lines, the two bulkheads, the fall, 02:14 and 02:31, ORION's walk, talking, and
+the *Meridian*. Every line the brief has somebody say was compared with `strings.ts`, and every number it gives with `tuning.ts`. The old names of the three ships are nowhere in the repository.
+- One thing mended on the way: from the Med Bay or the Crew Quarters to Life Support, the door ORION leads you out of was a third open when it got there, and its slabs brushed the leaves. It was so on the live
+  build too. The door hears of it as they set off now (`orion/mind.ts`), and `test-orion` goes every way out of the eight rooms that have such a door.
+
+**Length.** 19:40 from New game to the end card, in one go (it was 19:47); 2:33 of it is the prologue, from 2:38. Part by part: `docs/PLAYTEST_REPORT.md`.
+
+**Tests.** Run on 2026-12-28 on the build this entry describes, with no console error in any, on a machine without a graphics card, as for D-66: what looks only at what the game does ran with its draw calls
+going nowhere, and what looks at the picture ran with it drawn.
+
+| Check | Result |
+|---|---|
+| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 692 pass |
+| `test-title`: the fade of whatever starts play, the budge, the struggle, any key, reduced motion | all 111 pass |
+| `test-opening`, `test-opening-skip` | all 46 pass |
+| `test-prologue` | all 85 pass |
+| `test-talk` | all 80 pass |
+| `test-relink-cabinet` (new): at seven window sizes, the door, the gauge, clicks, what moves, reduced motion | all 39 pass |
+| `test-story-flow --timing`: the whole story in one go, at a player's pace, with real keys | all 72 pass |
+| `test-orion-flow` | all 35 pass |
+| `test-run-lost` | all 20 pass |
+| `stress_tests`: every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 276 pass |
+| `test-interruptions` | all 73 pass |
+| `test-ship` | all 46 pass |
+| `test-hud-layout`: at five window sizes | all 28 pass |
+| `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 246 pass |
+| `collision-check` | all 185 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
+| `test-low-merge` | the Commons only, at six headings a place, in all three ways: all 27 pass. All of it takes hours without a graphics card, and nothing it looks at has changed since D-66 |
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-28, later). Counted and not timed. The opening takes at most 19 draw calls and 44,000 triangles on Performance and 28 and 44,000 on Quality, less than the one before
+it. Aboard nothing is added: the Commons on that night has at most 147 calls and 148,785 triangles on Performance, as before, and 249 and 252,568 on Quality. Nothing is compiled after the hole opens.
+The download is 12 KB bigger, compressed.
+
+**Remaining.**
+- Nobody has seen this on a real graphics card, or heard its new sounds: the first tug, the cabinet's door, its breakers and its spark, and the stand-in under the opening. They were measured, not listened to.
+- **The music** is the owner's, and the opening has none of its own yet: `public/music/tracks.json` lists nothing. With an `opening` track in it the stand-in is gone.
+- **To undo:** `git revert` the commits after `6a55384` up to the one that adds this paragraph, newest first. The opened cabinet alone: `ecdb54f`.

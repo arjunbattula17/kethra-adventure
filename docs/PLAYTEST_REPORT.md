@@ -1,53 +1,54 @@
 # Playtest Report
 
-## The story, start to finish (2026-12-28, DECISIONS D-64 and D-66)
+## The story, start to finish (2026-12-28, DECISIONS D-64, D-66 and D-67)
 
-Run against the production build with the polished opening and prologue, in Chromium driven by Playwright, on a machine without a graphics card. **No person who has not seen it has
+Run against the production build with the second version of the opening and the prologue, in Chromium driven by Playwright, on a machine without a graphics card. **No person who has not seen it has
 played this build**, and nobody has yet seen it on a real graphics card or heard its new sounds. Not run on a Chromebook, a Mac or Safari.
 
 ### Time per part
 `node tools/test-story-flow.mjs <address> --timing`, in one go, by the game's own clock: a pretend first-time player who reads each objective (3.5 s), stays 38 s over the coffee, spends 38 s on
 Relink, 26 s on each lock, 55 s at the laser and 40 s on the coolant loop, skips no scene, and goes straight from one thing to the next. Nobody who looks round, talks to the robots or reads
-the notes will be as quick; the story bible asks for 20 to 25 minutes. It was 19:36 with the prologue of 2026-12-26, which took 2:26 of it.
+the notes will be as quick; the story bible asks for 20 to 25 minutes. It was 19:47 with the first version of this prologue, which took 2:38 of it, and 19:36 with the prologue of 2026-12-26 (2:26).
 
 | Part | Time |
 |---|---|
-| Prologue: the opening, coffee, the doors, two sealed bulkheads, adrift | 2:38 |
+| Prologue: New game and the opening (28 s), coffee (44), the doors (23), two sealed bulkheads (23), adrift (35) | 2:33 |
 | Level 1 · Blackout | 1:03 |
 | Level 2 · Turret | 1:49 |
-| Level 3 · Bridge, the pods and the graveyard | 2:10 |
-| Level 4 · Cold Restart | 2:14 |
+| Level 3 · Bridge, the pods and the graveyard | 2:09 |
+| Level 4 · Cold Restart | 2:13 |
 | Level 5 · Dead Weight | 2:36 |
 | Level 6 · The Price | 2:19 |
 | Level 7 · Run: the workbench and the goodbye | 1:12 |
-| Level 7 · Run: the run, to the lever | 2:18 |
-| Epilogue, to the end card | 1:29 |
-| **From New game to the end card** | **19:47** |
+| Level 7 · Run: the run, to the lever | 2:17 |
+| Epilogue, to the end card | 1:28 |
+| **From New game to the end card** | **19:40** |
 
 ### What passes
-Run on 2026-12-28 with the polished opening and prologue (DECISIONS D-66), on a machine without a graphics card, with no console error in any. What looks only at what the game does ran without
-drawing it; what looks at the picture ran with it.
+Run on 2026-12-28 with the second version of the opening and the prologue (DECISIONS D-67), on a machine without a graphics card, with no console error in any. What looks only at what the game does ran
+without drawing it; what looks at the picture ran with it.
 
 | Check | Result |
 |---|---|
-| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 690 pass |
-| `test-title`: the menu swallowed, the ship's struggle, any key, reduced motion | all 75 pass |
-| `test-opening`, `test-opening-skip`: fifty minutes earlier, and skipping it seven ways | all 33 pass |
+| The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 692 pass |
+| `test-title`: the whole menu fades, whatever starts play; the ship budges, struggles and goes; any key; reduced motion | all 111 pass |
+| `test-opening`, `test-opening-skip`: fifty minutes earlier, the look to the right, and skipping it seven ways | all 46 pass |
 | `test-prologue`: the coffee, the doors with the lines, two sealed bulkheads, passing out | all 85 pass |
 | `test-talk`: everybody who can be spoken to, every key and the mouse | all 80 pass |
+| `test-relink-cabinet`: the opened cabinet covers none of the board at seven window sizes; its gauge, lamps and breakers; nothing on it can be clicked | all 39 pass |
 | `test-story-flow`: the whole story in one go with real keys | all 72 pass |
 | `test-orion-flow`: ORION followed, left, passed, talked to and kept waiting; the blackout; the marker’s wait | all 35 pass |
 | `test-run-lost`: the three repairs by hand, one left too long, no hull left, the lever missed | all 20 pass |
-| `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 278 pass |
+| `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 276 pass |
 | `test-interruptions`: menus, resets, held keys and Back in the middle of things | all 73 pass |
 | `test-ship`: one ship everywhere, the opening's shot, the graveyard, the Anchorage, the relay, the spacewalk | all 46 pass |
 | `test-hud-layout`: what the story puts on the screen, at five window sizes | all 28 pass |
-| `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 251 pass |
+| `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 246 pass |
 | `collision-check`: the Wren, the *Meridian* and the Anchorage | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
-| `test-low-merge`: what is left out of a frame cannot be seen, on Performance and on Quality | all 111 pass |
+| `test-low-merge`: what is left out of a frame cannot be seen; the Commons only, at six headings a place | all 27 pass |
 
-2131 passed, 0 failed.
+2130 passed, 0 failed.
 
 ### What to watch a first-time player for
 Who, set-up, what to say and the questions afterwards are as in the procedure further down (question 6 becomes: "Who did you want to get home, and why?").
@@ -55,15 +56,15 @@ The moments are these:
 
 | Moment | What to watch for | Notes |
 |---|---|---|
-| New game | Do they see the ship try to get away? What do they say when it goes? | |
-| The opening | Do they read "fifty minutes earlier", and take it that the black hole is still to come? When do they notice the dark spot? | |
+| New game | Do they see the first tug, before the ship runs? What do they say when it goes? | |
+| The opening | Do they read "fifty minutes earlier", and take it that the black hole is still to come? Do they see the small ring in the sky when the view has turned, and what do they take it for? | |
 | Coffee | Seconds until they walk to the machine. Does Carrow have to tell them? Do they talk to anybody first, and which of the three things do they say? Do they move with the mouse or the keys? | |
 | The lockdown | Do they stay and listen, or run for a door? Does a door ever seem to shut in their face? Can they say afterwards who said what? | |
 | Two sealed bulkheads | Do they follow ORION without being told twice? At the second one, do they think they did something wrong? | |
 | Passing out, "02:31." and waking | Do they see the hand on the lever, and the clock? Do they remember it at the log on the helm? (They are meant to know they went somewhere, and not what they did) | |
 | ORION's walking frame | Seconds until they follow it. Do they ever lose it? Do they press E on it, and what do they ask? Does the walk look right? Is it ever in their way? | |
 | The amber diamond | Does it ever come up? Where had they got stuck? | |
-| Relink | Seconds to solve. Do they read the line at the top? (The board was made plainer: is it?) | |
+| Relink | Seconds to solve. Do they read the line at the top? Do they look at the gauge? Do they try to click anything on the cabinet, or take one of its torn cables for a wire of the board's? | |
 | Clearance | Do they find T? Do they stop when the last one is not a rock? What do they say? | |
 | The log on the helm | Do they stand and listen? Do they know whose voice it is? | |
 | The graveyard | Do they notice that every ship faces the same way? The three blinks? | |

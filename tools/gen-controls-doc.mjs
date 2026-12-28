@@ -79,10 +79,10 @@ choice ends the story or shuts a door; two of the harbourmaster's need a stat to
 at each, and between. **Levels** on the title screen starts again from any level you have already reached.
 
 ### Prologue · The last quiet night
-1. The opening is the *Wren* from outside, fifty minutes before the black hole that New game ends in, and cuts
-   to the Commons, where you are standing at the crew's table. Two prompts then appear in the middle of the
-   screen, one at a time, and each waits until you have done it: click to look around and move the mouse; walk
-   with \`W\` \`A\` \`S\` \`D\`.
+1. The opening is fifty minutes before the black hole that New game ends in: the *Wren* from behind, all well, and
+   then a slow look to the right, at something very far off (hold \`Space\` to skip it). It cuts to the Commons, where
+   you are standing at the crew's table. Two prompts then appear in the middle of the screen, one at a time, and
+   each waits until you have done it: click to look around and move the mouse; walk with \`W\` \`A\` \`S\` \`D\`.
 2. **Grab a coffee.** Talk to Mbeki, Quill and Carrow first, if you like: each has something on their mind, and
    there are three things you can say to it. The machine is the glowing one on the galley's counter, under a small
    bouncing arrow. What happens next starts when you pick the mug up.
@@ -98,7 +98,8 @@ at each, and between. **Levels** on the title screen starts again from any level
 7. **Relink (the power).** The board has pairs of ports, the two of a pair with the same colour and the same
    name on them: drag a wire from one to the other. Wires cannot cross or overlap, and cannot go through
    another pair's port or over a vent; a wire can be as long as it needs to be. Drag back along a wire to shorten it;
-   right-click a wire to clear it; \`R\` resets the board.
+   right-click a wire to clear it; \`R\` resets the board. The gauge beside it, BUS LOAD, goes up a step for each pair
+   you join and is in the green with the last. Nothing else in the cabinet is there to be used.
 8. **Every light comes on at once.**
 
 ### Level 2 · Turret

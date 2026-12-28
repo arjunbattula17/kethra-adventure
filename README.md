@@ -57,10 +57,11 @@ node tools/test-run-lost.mjs    # the last level going wrong: repairs by hand, o
 node tools/test-hud-layout.mjs  # what the story puts on the screen, at five window sizes, two of them with the largest text: nothing overlaps, nothing is cut off
 node tools/test-ship.mjs        # one ship, the title screen's, wherever it is seen from outside; the graveyard, the Anchorage, the relay, the spacewalk
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
-node tools/test-opening.mjs        # the opening: the line on black, the way back from the ship, the hole ahead, the cut
+node tools/test-opening.mjs        # the opening: the line on black, the ship from behind, the look to the right, the small warp far off, the cut
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard in the Commons
 node tools/test-prologue.mjs       # the coffee, the doors coming down with the lines, the two sealed bulkheads, passing out; name parts to run some of it
 node tools/test-talk.mjs           # talking to people: who is in the picture, what can be said, every key and the mouse, leaving
+node tools/test-relink-cabinet.mjs # the opened cabinet round the power board: it covers none of the board at any window size, its gauge and breakers, and that nothing on it can be clicked
 node tools/collision-check.mjs  # the Wren, the Meridian and the Anchorage: where a player can walk, every save's place, every doorway's width, each walk's length
 node tools/test-engine.mjs      # the drives' clock and their sound, in Node
 node tools/test-engine-room.mjs # the engine rooms: running, idling in the blackout, the ladders and the catwalk, the shake
