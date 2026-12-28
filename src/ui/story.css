@@ -57,6 +57,11 @@ body:has(.talk-card.visible) #interact-prompt, body:has(.talk-card.visible) .loo
 .story-card { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 60; color: var(--ink-bright); font-family: var(--font-display); }
 .story-card.on-black { background: #000; }
 .story-card.on-black span { font-weight: 600; font-size: clamp(34px, 6vh, 64px); letter-spacing: 0.12em; }
+.story-card.cut-to span { padding: 0 6vw; font-size: clamp(18px, 3.4vh, 34px); letter-spacing: 0.3em; text-indent: 0.3em; text-align: center; }
+/* A load that runs long shows its bar, and only that, under the line that is up over it. */
+body:has(.story-card.cut-to) .loading-indicator { z-index: 61; justify-content: flex-end; padding-bottom: 14vh; background: none; }
+body:has(.story-card.cut-to) .loading-indicator.visible > * { animation: void-late 0.9s 4.5s backwards; }
+body:has(.story-card.cut-to) :is(.loading-title, .loading-lore) { display: none; }
 .story-card.at-foot {
   inset: auto 0 calc(12vh + 22px) 0;
   place-items: center;

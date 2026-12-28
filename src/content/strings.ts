@@ -29,7 +29,8 @@ export const STRINGS = {
   'name.tick': 'TICK',
 
   // Prologue: the last quiet night (ship/story/prologue.ts, ship/outside).
-  'pro.caption': 'ARK SURVEY SHIP WREN · DAY 23 OF 30 · SEARCHING FOR THE THRUSH',
+  'pro.when': 'DAY 23 · 01:40 · FIFTY MINUTES EARLIER',
+  'pro.caption': 'ARK SURVEY SHIP WREN · SEARCHING FOR THE LOST FREIGHTER MERIDIAN',
   'pro.carrow': 'Third time this week. If it dies, I mutiny.',
   'pro.quill': 'It’s still repeating. Same structure. Nobody sends a signal with grammar by accident.',
   'pro.mbeki': 'Two more days of search, then we turn around. Whatever’s out there isn’t our job.',

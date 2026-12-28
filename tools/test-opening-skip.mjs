@@ -48,7 +48,8 @@ async function newGame() {
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text());
+    // A software renderer's remarks about itself are not the game's.
+    if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message|KHR_parallel_shader_compile/.test(m.text())) errors.push(m.text());
   });
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.title-btn', { timeout: 120000 });
@@ -98,15 +99,15 @@ const CASES = {
 
   async uncovering() {
     const page = await newGame();
-    // The cover's own animation is slowed, so that the hold falls inside the uncovering. It used to
-    // be the debugger's page-wide rate: put back to 1, that left the cover's clock six minutes
-    // before its start in some runs, the cover never lifted, and the case failed on a game that
-    // was fine (2026-12-13: this build and the one before it, alike).
+    // The line it is uncovered from ("FIFTY MINUTES EARLIER", on black) goes by an animation of its own, which is
+    // slowed, so that the hold falls inside it. It used to be the debugger's page-wide rate: put back to 1,
+    // that left the cover's clock six minutes before its start in some runs, the cover never lifted, and the
+    // case failed on a game that was fine (2026-12-13: this build and the one before it, alike).
     const coverRate = (rate) =>
       page.waitForFunction((r) => {
-        const cover = document.getAnimations().find((a) => a.effect?.target?.classList.contains('scan-cover'));
-        cover?.updatePlaybackRate(r);
-        return !!cover;
+        const going = document.getAnimations().find((a) => a.effect?.target?.closest?.('.story-card.cut-to'));
+        going?.updatePlaybackRate(r);
+        return !!going;
       }, rate, { timeout: 120000, polling: 20 });
     await page.waitForFunction(() => window.__DEBUG__?.engine.getCurrentScene()?.kind === 'OutsideScene', undefined, { timeout: 120000, polling: 20 });
     await coverRate(0.025);

@@ -66,6 +66,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uShift;
   uniform float uEat;
   uniform float uHaze;
+  uniform vec2 uRim;
   varying vec2 vUv;
 
   // Sine-free hash and value noise (a sine hash bands on some GPUs).
@@ -239,8 +240,9 @@ const FRAGMENT = /* glsl */ `
       col *= 1.0 - 0.55 * back;
     }
     // Rays grazing the photon sphere circle it a different number of times from one pixel to the next,
-    // which reads as glitter: just outside the shadow they fade into the photon ring's glow.
-    float graze = smoothstep(2.62, 3.15, b);
+    // which reads as glitter: just outside the shadow they fade into the photon ring's glow. From where to where
+    // is uRim: seen from far off all of it is a few pixels wide, and the dark has to reach out past the glitter.
+    float graze = smoothstep(uRim.x, uRim.y, b);
     col *= graze;
     col = col * (1.0 - glow.a) + glow.rgb * mix(0.55, 1.0, graze);
     float ring = (b - 2.68) * 3.2;
@@ -280,6 +282,7 @@ export class LensPass extends Pass {
     uShift: { value: 0 },
     uEat: { value: 0 },
     uHaze: { value: 0 },
+    uRim: { value: new THREE.Vector2(2.62, 3.15) },
   };
   private material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, depthTest: false, depthWrite: false });
   private quad = new FullScreenQuad(this.material);

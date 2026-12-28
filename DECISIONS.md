@@ -2950,3 +2950,11 @@ The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to 
 - The big rocks along the bottom of the title go into the hole before the fight begins. They used to drift across the ship.
 - The whole way out is 9.6 s, 1.6 of the menu, 5.5 of the ship and the rest of the camera's own fall. Any key still plays it three times as fast.
 - Under reduced motion the ship does not tumble: it is drawn in where it is.
+
+**The opening.**
+- The line on black ("FIFTY MINUTES EARLIER") goes up the moment New game's dark is complete, and the scene is made behind it; it is up 2.8 s at the least.
+- It starts at the lit window the old opening ended in, now with three at the table and a chair to spare: the fourth is up for a coffee, and is the player.
+- The way back is paced by how big the ship looks, so that it shrinks evenly to the eye. Twelve seconds of it, then the caption is read, and at 17 s the cut; if the
+  ship's rooms are not made by then, the wide shot is held, up to 46 s, with the hole still growing.
+- The hole has no bright disk here and no ring: a dark spot with the cloud behind it bent round its edge. Its reach is kept short, so the ship's lines move by a pixel at most.
+- The cut to the Commons is a cut and not the scan line's wipe.

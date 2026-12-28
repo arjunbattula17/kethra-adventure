@@ -3,7 +3,7 @@ import { motion } from '../motion';
 
 /**
  * Words the story puts on the screen by itself, on the page over the 3D view: a line typed on black
- * ("02:31."), a caption at the foot of a shot, and the card between two acts. Each resolves when it is
+ * ("02:31."), one cut to, a caption at the foot of a shot, and the card between two acts. Each resolves when it is
  * gone. They run on the page's clock, so one goes on while a scene changes behind it.
  */
 const ui = new MotionScope('ui');
@@ -46,6 +46,27 @@ export const StoryCard = {
     await until;
     if (until) await fade(el, 1, 0, 0.7);
     el.remove();
+  },
+
+  /**
+   * A line on black, cut to and not faded in, over whatever is being made ready behind it. `shown` settles once it
+   * has been up `seconds`; `go` takes it away, and then the black, and settles when they have gone; `drop` takes both
+   * at once.
+   */
+  cut(text: string): { shown(seconds: number): Promise<void>; go(): Promise<void>; drop(): void } {
+    const el = layer('on-black cut-to');
+    const line = document.createElement('span');
+    line.textContent = text;
+    el.appendChild(line);
+    return {
+      shown: (seconds) => ui.wait(seconds),
+      async go() {
+        await fade(line, 1, 0, 0.45);
+        await fade(el, 1, 0, 1.3);
+        el.remove();
+      },
+      drop: () => el.remove(),
+    };
   },
 
   /** A caption typed at the foot of a shot. */

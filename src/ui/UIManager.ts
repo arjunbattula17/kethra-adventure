@@ -521,6 +521,11 @@ class UIManagerImpl {
    */
   enterVoid(): void {
     document.body.classList.add('from-void');
+    this.cutToBlack();
+  }
+
+  /** The cover put up at once: a cut, where fadeToBlack is a wipe. */
+  cutToBlack(): void {
     for (const a of this.scanAnims) a.cancel();
     this.scanAnims = [];
     const cover = this.fadeEl.querySelector('.scan-cover') as HTMLElement;
@@ -528,6 +533,19 @@ class UIManagerImpl {
     cover.style.transform = COVER_ON;
     this.fadeEl.classList.add('covered');
     this.scanCovered = true;
+  }
+
+  /** The cover taken away at once, New game's dark with it. */
+  cutFromBlack(): void {
+    for (const a of this.scanAnims) a.cancel();
+    this.scanAnims = [];
+    const cover = this.fadeEl.querySelector('.scan-cover') as HTMLElement;
+    cover.style.opacity = '1';
+    cover.style.transform = COVER_OFF;
+    this.fadeEl.classList.remove('covered');
+    this.scanCovered = false;
+    document.body.classList.remove('from-void');
+    document.getElementById('void-style')?.remove();
   }
 
   private async scan(dir: 'in' | 'out'): Promise<void> {

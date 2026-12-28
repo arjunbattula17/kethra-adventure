@@ -31,6 +31,7 @@ import { buildTitleShip } from '../../galaxy/title/titleShip';
 import type { HullShade, TitleShip } from '../../galaxy/title/titleShip';
 import { LensPass } from '../../galaxy/title/singularity/lensPass';
 import { t as text } from '../../content/strings';
+import { OPENING } from '../../content/tuning';
 import { CameraPath, motion } from '../../motion';
 import { HoldToSkip } from '../../ui/HoldToSkip';
 import { StoryCard } from '../../ui/StoryCard';
@@ -46,7 +47,7 @@ import { Lounge } from './lounge';
  * skies they are under. It is made once, before the opening, and put aside whole while the player is aboard
  * (Engine.setScene's `keep`), so that every cut to the outside is already on the graphics card.
  *
- *  - `cruise`, the opening: along the hull to a lit window with four people in it, and in through the glass;
+ *  - `cruise`, the opening: back from a lit window in her side until she is small, and what is ahead of her;
  *  - `adrift`: thrown out of the fold, dark and tumbling, as it shuts behind her;
  *  - `graveyard`: back from the Med Bay's glass until all of them are in view, and the glow they face;
  *  - `crossing` and `return`: the tether to the Thrush and back, in the player's hands (ship/eva);
@@ -77,6 +78,36 @@ class Rail {
   }
 }
 
+/**
+ * A camera's way back from something, paced by how big it leaves it: `pace` says how far off it is at which second,
+ * and between those it shrinks evenly to the eye, close by and far away alike. The keys give the way only.
+ */
+class WayBack {
+  private readonly path: CameraPath;
+  private readonly clock: (readonly [number, number])[];
+  /** How far off the path is, its logarithm, at each step along it. */
+  private readonly along: number[] = [];
+
+  constructor(keys: readonly Key[], from: THREE.Vector3, pace: readonly (readonly [at: number, off: number])[]) {
+    this.path = new CameraPath(keys.map(([, eye, look, fov]) => ({ position: new THREE.Vector3(...eye), target: new THREE.Vector3(...look), fov })), { pace: 'keys' });
+    this.clock = pace.map(([at, off]) => [at, Math.log(off)] as const);
+    const probe = new THREE.PerspectiveCamera();
+    for (let i = 0; i <= 240; i++) {
+      this.path.apply(probe, i / 240);
+      this.along.push(Math.max(Math.log(probe.position.distanceTo(from)), this.along.at(-1) ?? -Infinity));
+    }
+  }
+
+  apply(camera: THREE.PerspectiveCamera, t: number): void {
+    const off = track(t, this.clock);
+    const { along } = this;
+    let i = 0;
+    while (i < along.length - 2 && along[i + 1] < off) i++;
+    const step = along[i + 1] - along[i];
+    this.path.apply(camera, (i + (step > 0 ? clamp01((off - along[i]) / step) : 0)) / (along.length - 1));
+  }
+}
+
 /** The hull is built 12 long; the shots are composed round a ship of about 9. */
 const SHIP_SCALE = 0.72;
 /** The room behind the window: its metres to the hull's own units, and where in the hull the middle of its glass is. */
@@ -90,9 +121,7 @@ const STRANGE_TURN = new THREE.Euler(0.9, 2.3, 0.4);
 
 const LOOK = {
   /** Under way at two in the morning. */
-  cruise: { exposure: 1.08, knee: 0.66, shoulder: 0.72, gamma: 1.06, toe: 0, cool: [0.88, 0.98, 1.1], warm: [1.08, 1.0, 0.92], vignette: 0.62 },
-  /** In at the window: a warm room. */
-  indoors: { exposure: 1.24, knee: 0.7, shoulder: 0.7, gamma: 1.02, toe: 0, cool: [0.98, 0.99, 1.0], warm: [1.12, 1.0, 0.86], vignette: 0.6 },
+  cruise: { exposure: 1.1, knee: 0.66, shoulder: 0.72, gamma: 1.06, toe: 0, cool: [0.88, 0.98, 1.1], warm: [1.08, 1.0, 0.92], vignette: 0.62 },
   dead: { exposure: 1.18, knee: 0.6, shoulder: 0.8, gamma: 1.12, toe: 0, cool: [0.8, 0.97, 1.12], warm: [1.1, 1.0, 0.86], vignette: 0.5 },
   graveyard: { exposure: 1.2, knee: 0.66, shoulder: 0.76, gamma: 1.12, toe: 0, cool: [0.82, 1.0, 1.08], warm: [1.02, 1.02, 0.96], vignette: 0.56 },
   harbour: { exposure: 1.14, knee: 0.64, shoulder: 0.78, gamma: 1.08, toe: 0, cool: [0.88, 0.97, 1.08], warm: [1.12, 1.0, 0.86], vignette: 0.56 },
@@ -133,6 +162,19 @@ const _q = new THREE.Quaternion();
 const _white = new THREE.Color(1, 1, 1);
 const _tint = new THREE.Color();
 
+/** The hole, where a shot has it: its place, the axis its disk turns about, and the disk's own plane. */
+interface Hole {
+  at: THREE.Vector3;
+  axis: THREE.Vector3;
+  diskX: THREE.Vector3;
+  diskZ: THREE.Vector3;
+}
+function holeAt(at: THREE.Vector3, about: THREE.Vector3): Hole {
+  const axis = about.clone().normalize();
+  const diskX = new THREE.Vector3().crossVectors(axis, new THREE.Vector3(0, 0, 1)).normalize();
+  return { at, axis, diskX, diskZ: new THREE.Vector3().crossVectors(diskX, axis).normalize() };
+}
+
 /** What each shot is: how long, what is set up before its first frame, each frame, and once at a time. */
 interface Staged {
   seconds: number;
@@ -161,6 +203,8 @@ export class OutsideScene implements GameScene {
   readonly camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 9000);
   /** Asked at the end of the opening: false while what comes after it is not ready to be seen. */
   until: (() => boolean) | null = null;
+  /** Made for the opening, which has the hole in it: its lens is linked before the first frame. */
+  opens = false;
   /** Judged by the governor nowhere: a step down for a cutscene's sake would follow the player aboard. */
   readonly governed = false;
   readonly looks = LOOK;
@@ -311,9 +355,10 @@ export class OutsideScene implements GameScene {
     await this.screen.prepare();
     this.shots = this.stageAll();
     this.cue(this.name);
+    if (this.opens) await this.linkLens();
   }
 
-  /** Linking the hole's lens is ~0.7 s of the driver's time: asked for once the opening is over, long before it is needed. */
+  /** Linking the hole's lens is ~0.7 s of the driver's time: asked for ahead, before the first frame that has the hole in it. */
   linkLens(): Promise<void> {
     return (this.lensLinked ??= this.lens.compile(this.engine.renderer).catch(() => {}));
   }
@@ -491,12 +536,29 @@ export class OutsideScene implements GameScene {
   }
 
   /** The camera placed by its rail in the hull's own axes, so that it goes with her. */
-  private alongside(rail: Rail, t: number): void {
+  private alongside(rail: Rail | WayBack, t: number): void {
     const { camera, ship } = this;
     rail.apply(camera, t);
     ship.group.updateWorldMatrix(true, true);
     camera.position.applyMatrix4(ship.body.matrixWorld);
     camera.quaternion.premultiply(_q.setFromRotationMatrix(new THREE.Matrix4().extractRotation(ship.body.matrixWorld)));
+  }
+
+  /** Where the hole is as this frame's camera sees it, for the lens. */
+  private aimLens(hole: Hole): void {
+    const { camera } = this;
+    const l = this.lens.uniforms;
+    const view = camera.matrixWorldInverse;
+    _v.copy(hole.at).applyMatrix4(view);
+    l.uBH.value.copy(_v);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    l.uTan.value.set(tanV * camera.aspect, tanV);
+    const z = Math.min(_v.z, -1e-3);
+    l.uBhUv.value.set((_v.x / -z / (tanV * camera.aspect)) * 0.5 + 0.5, (_v.y / -z / tanV) * 0.5 + 0.5);
+    _m3.setFromMatrix4(view);
+    l.uDiskN.value.copy(hole.axis).applyMatrix3(_m3).normalize();
+    l.uDiskX.value.copy(hole.diskX).applyMatrix3(_m3).normalize();
+    l.uDiskZ.value.copy(hole.diskZ).applyMatrix3(_m3).normalize();
   }
 
   /** The last of a frame: hands on the camera, the sky behind it, the star, the grade. */
@@ -531,30 +593,37 @@ export class OutsideScene implements GameScene {
     };
   }
 
-  /** The opening: the Wren under way among a few stars, along her side to a lit window, and in. */
+  /**
+   * The opening: the Wren under way among a few stars. Close by her side at first, at a lit window with three
+   * people behind it, and then slowly back until she is small; and what is a long way ahead of her is in the
+   * picture by then, a dark spot the stars bend round, a little bigger every time one looks. Nothing pulls at her
+   * and nothing bends her: it is only there.
+   */
   private cruise(): Staged {
-    const rail = new Rail([
-      [0, [-13.2, 3.9, 12.6], [0.1, -0.4, 0.2], 44],
-      [7, [-9.4, 2.7, 11.0], [0.9, -0.1, 0.6], 44],
-      [13.5, [-2.6, 1.7, 8.4], [2.6, 0.1, 1.1], 43],
-      [19.5, [2.6, 0.72, 4.6], [3.9, 0.12, 1.3], 41],
-      [25, [4.0, 0.2, 2.5], [4.05, 0.1, 1.0], 40],
-      [28.6, [4.06, 0.13, 1.62], [4.05, 0.075, 0.9], 42],
-      [30.6, [4.05, 0.1, 1.2], [4.05, 0.04, 0.8], 46],
-      // As long as it takes for there to be a ship to be aboard (`until`): a little nearer the table.
-      [46, [4.03, 0.085, 1.14], [4.05, 0.03, 0.8], 46],
-    ]);
-    const still = 23;
+    const O = OPENING;
+    const rail = new WayBack(
+      [
+        [0, [3.3, 0.62, 2.95], [4.08, 0.08, 1.1], 40],
+        [1, [2.3, 0.98, 3.9], [3.95, 0.07, 0.9], 40],
+        [2, [-3.6, 2.5, 7.3], [3.9, 0.15, 0], 42],
+        [3, [-20, 5.9, 13.4], [9.5, 1.0, -5.4], 46],
+        [4, [-29, 7.4, 17.2], [13, 1.4, -7.2], 46],
+      ],
+      LOUNGE.at,
+      [[0, 1.83], [2.6, 2.5], [O.PULL_BACK, 27.5], [O.LONGEST, 37]],
+    );
+    // Well off, and a little to port of where she is heading.
+    const hole = holeAt(new THREE.Vector3(0.95, 0.05, -0.27).normalize().multiplyScalar(O.HOLE.FAR), new THREE.Vector3(-0.3, 0.94, 0.1));
     return {
-      seconds: 30.2,
-      over: () => this.clock >= 30.2 && (this.until?.() !== false || this.clock >= 46),
+      seconds: O.CUT,
+      over: () => this.clock >= O.CUT && (this.until?.() !== false || this.clock >= O.LONGEST),
       enter: () => {
         this.under(true);
-        this.sun(5, -0.55, -10, 0.6);
+        // The star is behind what she is flying into: it lights the cloud there, her decks, and the edge of the dark spot.
+        this.sun(0.9, -0.1, -0.42, 0.55);
         this.lounge!.group.visible = true;
         this.hullCut.uCut.value = 1;
         this.dust.visible = true;
-        this.camera.near = 0.012;
         this.ship.group.rotation.set(0.05, 0, 0.03);
         const s = LOUNGE.scale * SHIP_SCALE;
         this.lamps[0].color.set(0xffb978);
@@ -569,52 +638,60 @@ export class OutsideScene implements GameScene {
       },
       cues: [
         [0.1, () => Music.play('opening')],
-        [2.2, () => void StoryCard.foot(text('pro.caption'), 5.4)],
-        [27.2, () => CinemaSounds.throughGlass(1.7)],
+        [O.CAPTION_AT, () => void StoryCard.foot(text('pro.caption'), O.CAPTION_HOLD)],
       ],
       frame: (t, dt) => {
         const { ship } = this;
-        const at = motion.reduced ? still : t;
-        this.lightUp(0.12 + 0.88 * smooth(t / 1.8));
-        ship.update(this.elapsed, 1, 0);
+        // Under reduced motion the camera stands where the way back ends.
+        const at = motion.reduced ? O.PULL_BACK : t;
+        this.lightUp(1.1);
+        ship.update(this.elapsed, 0.55, 0.35);
         this.shade.uCabinColor.value.copy(CABIN).multiplyScalar(1.1);
-        this.fly(dt, motion.reduced ? 9 : 26);
-        this.blink(t, 7);
+        this.fly(dt, motion.reduced ? 4 : 9, 0.03);
+        this.blink(t, 6);
         this.alongside(rail, at);
-        ship.body.localToWorld(_v.copy(Lounge.LAMPS[0]).multiplyScalar(LOUNGE.scale).add(LOUNGE.at));
-        this.lamps[0].position.copy(_v);
-        this.lamps[1].position.copy(ship.body.localToWorld(_v.copy(Lounge.LAMPS[1]).multiplyScalar(LOUNGE.scale).add(LOUNGE.at)));
+        this.lamps.forEach((lamp, i) => lamp.position.copy(ship.body.localToWorld(_v.copy(Lounge.LAMPS[i]).multiplyScalar(LOUNGE.scale).add(LOUNGE.at))));
         const facing = smooth(1.4 * clamp01(-_w.copy(this.camera.position).sub(ship.group.position).normalize().x));
-        this.burn(0.85 * facing);
-        const inside = smooth(range(at, 27.6, 29.4));
-        this.lounge!.update(dt, inside);
-        this.rig.handheld = 0.3 * (1 - 0.6 * smooth(range(at, 20, 27)));
-        this.star.level = 0.85 * (1 - smooth(range(at, 14, 21)));
+        this.burn(0.5 * facing);
+        this.lounge!.update(dt, 0);
+        this.rig.handheld = 0.16;
         this.star.setDust(0.45);
-        // The rail's own lens, with the push let into it.
-        this.shoot(dt, LOOK.cruise, this.camera.fov, LOOK.indoors, smooth(range(at, 19, 28)));
-        const u = this.screen.fx.uniforms;
-        if (!motion.reduced) {
-          u.uShock.value.set(0.5, 0.5, Math.max(0, t - 28.9) * 1.3, t > 28.9 ? 0.012 * Math.exp(-(t - 28.9) * 3) : 0);
-          u.uShockWidth.value = 0.14;
-          this.screen.frame(this.camera);
-        }
+        this.shoot(dt, LOOK.cruise, this.camera.fov);
+
+        const [first, back, last] = O.HOLE.SIZE;
+        const size = t < O.PULL_BACK ? mix(first, back, smooth(t / O.PULL_BACK)) : mix(back, last, range(t, O.PULL_BACK, O.LONGEST));
+        const l = this.lens.uniforms;
+        this.lens.enabled = true;
+        this.engine.setScreenEffect(this.lens);
+        l.uRs.value = size;
+        l.uDiskGain.value = 0;
+        l.uDiskOut.value = 6;
+        l.uDiskHeat.value = 0.7;
+        l.uTime.value = this.elapsed * 0.25;
+        l.uFar.value = 9;
+        // Its reach is short: she is well outside it, and her lines stay straight.
+        l.uReach.value = 3.5;
+        l.uSteps.value = this.low ? 48 : 72;
+        l.uRing.value = 0;
+        l.uRim.value.set(5.7, 8.2);
+        for (const off of [l.uFlash, l.uSwirl, l.uCA, l.uEat, l.uHaze, l.uShift]) off.value = 0;
+        l.uShock.value.set(-1, 0, 0.05);
+        l.uImplode.value.set(1, 0, 0.02);
+        this.aimLens(hole);
       },
       leave: () => {
-        // Seen once: the room, and the four of them, are not wanted again.
+        this.lens.enabled = false;
+        this.engine.setScreenEffect(null);
+        // Seen once: the room, and the three of them, are not wanted again.
         this.lounge?.dispose();
         this.lounge = null;
-        void this.linkLens();
       },
     };
   }
 
   /** Out of the fold: dark, turning over and over, as what threw her out shuts behind her. */
   private adrift(): Staged {
-    const hole = new THREE.Vector3(15, 9.5, -58);
-    const axis = new THREE.Vector3(0.24, 0.93, 0.28).normalize();
-    const diskX = new THREE.Vector3().crossVectors(axis, new THREE.Vector3(0, 0, 1)).normalize();
-    const diskZ = new THREE.Vector3().crossVectors(diskX, axis).normalize();
+    const hole = holeAt(new THREE.Vector3(15, 9.5, -58), new THREE.Vector3(0.24, 0.93, 0.28));
     const turning = new THREE.Vector3(0.62, 0.3, 0.42);
     const body = new THREE.Quaternion();
     const SHUT = 3.5;
@@ -648,7 +725,7 @@ export class OutsideScene implements GameScene {
         this.lightUp(0.5 * smooth(range(t, 1.6, 5)) + 0.08, 0);
         const u = this.shade;
         u.uSunColor.value.lerp(_tint.setRGB(1.5, 0.86, 0.42), open).multiplyScalar(0.4 + 1.3 * open);
-        this.starDir.set(-3.4, 1.4, -6).lerp(_v.copy(hole).normalize().multiplyScalar(7), open).normalize();
+        this.starDir.set(-3.4, 1.4, -6).lerp(_v.copy(hole.at).normalize().multiplyScalar(7), open).normalize();
         ship.update(this.elapsed, 0, 0);
         u.uPower.value *= 0.05;
         // A body with momentum: it tumbles about an axis that wanders, and slows only a little.
@@ -682,6 +759,7 @@ export class OutsideScene implements GameScene {
         const l = this.lens.uniforms;
         const on = t < SHUT + 1.1;
         this.lens.enabled = on;
+        this.lens.uniforms.uRim.value.set(2.62, 3.15);
         this.engine.setScreenEffect(on ? this.lens : null);
         if (!on) return;
         disk += dt * (0.8 + 3.2 * (1 - open));
@@ -704,17 +782,7 @@ export class OutsideScene implements GameScene {
         l.uEat.value = 0;
         l.uHaze.value = 0;
         l.uShift.value = 0;
-        const view = camera.matrixWorldInverse;
-        _v.copy(hole).applyMatrix4(view);
-        l.uBH.value.copy(_v);
-        const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-        l.uTan.value.set(tanV * camera.aspect, tanV);
-        const z = Math.min(_v.z, -1e-3);
-        l.uBhUv.value.set((_v.x / -z / (tanV * camera.aspect)) * 0.5 + 0.5, (_v.y / -z / tanV) * 0.5 + 0.5);
-        _m3.setFromMatrix4(view);
-        l.uDiskN.value.copy(axis).applyMatrix3(_m3).normalize();
-        l.uDiskX.value.copy(diskX).applyMatrix3(_m3).normalize();
-        l.uDiskZ.value.copy(diskZ).applyMatrix3(_m3).normalize();
+        this.aimLens(hole);
       },
       leave: () => {
         this.lens.enabled = false;

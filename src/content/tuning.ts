@@ -175,6 +175,24 @@ export const SHIP_PULL = {
   CLOSER: 2.2,
 } as const;
 
+/**
+ * The opening (src/ship/outside/OutsideScene.ts, `cruise`), in seconds: the line cut to on black, then the ship from close
+ * by, the slow way back from it into open space, and the caption over that.
+ */
+export const OPENING = {
+  /** How long the line on black is up at the least. It goes up at once, and what the shot needs is made behind it. */
+  WHEN: 2.8,
+  /** The way back: how long it takes. After it the camera all but stands. */
+  PULL_BACK: 12,
+  CAPTION_AT: 8.6,
+  CAPTION_HOLD: 5.2,
+  /** The cut to the Commons: here at the soonest, and as soon after as there is a ship to stand in, waited for this long at most. */
+  CUT: 17,
+  LONGEST: 46,
+  /** The hole ahead: how far off it is (hull lengths of the scene, one is about 9), and how big, in its own radius, as the camera first sees it, at the end of the way back, and if the shot is held to its longest. */
+  HOLE: { FAR: 400, SIZE: [0.4, 2.4, 4] },
+} as const;
+
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */
 export const HUD = {
   CONTROLS_SLIDE: 0.2,

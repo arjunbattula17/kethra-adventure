@@ -16,6 +16,9 @@ import type { OutsideScene } from '../ship/outside/OutsideScene';
 // is not asked for again, and the crossing would have a display nobody could read.
 import '../ship/eva/eva.css';
 import { EndCard } from '../ui/EndCard';
+import { StoryCard } from '../ui/StoryCard';
+import { t } from '../content/strings';
+import { OPENING } from '../content/tuning';
 import { bus } from './EventBus';
 import { PauseMenu } from '../ui/PauseMenu';
 import { LevelCard } from '../ui/LevelCard';
@@ -217,27 +220,40 @@ export class GameFlow {
     // (prepare.ts). The first time this overlapped the opening, all of the Wren's programs were compiled at
     // once and froze it for ~11 s; that is what the pacing prevents (docs/PERF_LOG.md, 2026-09-28).
     // Whatever is left when the opening ends finishes behind the handover's loading bar.
-    void UIManager.fadeToBlack();
-    await this.engine.setScene(() => scene, { onProgress: outsideLoadingProgress });
+    //
+    // First a line, cut to on the black that New game leaves: the scene is built behind it.
+    const when = StoryCard.cut(t('pro.when'));
+    const read = when.shown(OPENING.WHEN);
+    try {
+      UIManager.cutToBlack();
+      scene.opens = true;
+      await this.engine.setScene(() => scene, { onProgress: outsideLoadingProgress });
+    } catch (err) {
+      when.drop();
+      throw err;
+    }
     this.outside = scene;
-    // The last of the opening is held, at the table, until the ship is there to wake up in.
+    // The last of the opening is held, a long way back, until there is a ship to be aboard.
     scene.until = () => this.shipPrep?.finished ?? true;
     this.engine.start();
+    // The black is the line's own from here: under it the shot's first frames are drawn.
+    UIManager.cutFromBlack();
+    await read;
     mark('intro:uncovered');
     void scene.play().then(() => {
       if (this.busy) this.openingEndedEarly = true;
       else void this.go('ship', () => this.aboardAfterOpening());
     });
-    await UIManager.fadeFromBlack();
+    await when.go();
     this.shipPrep = new BackgroundPrep(this.engine, this.newShip(), PACE.playing);
     return true;
   }
 
-  /** The opening's end: the ship, built behind it, comes up as the player finds themself at the table. */
+  /** The opening's end: a cut, to the Commons, and the player on their feet in it. */
   private async aboardAfterOpening(): Promise<void> {
     const prep = this.shipPrep;
     this.shipPrep = null;
-    await UIManager.fadeToBlack();
+    UIManager.cutToBlack();
     let scene: ShipInteriorScene | null = null;
     if (prep) {
       if (!prep.finished) {
@@ -264,7 +280,7 @@ export class GameFlow {
     // Still behind the cover: the puzzle panels' first draw (WakeDirector.warmPanels).
     await this.director!.warmPanels('coffee');
     this.director!.begin('coffee');
-    await UIManager.fadeFromBlack();
+    UIManager.cutFromBlack();
     mark('ship:playable');
   }
 

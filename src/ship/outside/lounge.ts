@@ -8,8 +8,8 @@ import { Hulk, Yard } from './hulks';
 
 /**
  * The Commons as it is seen from outside, once, at the start (OutsideScene.ts, `cruise`): a long window in
- * the Wren's side with the room behind it built small, to the hull's own scale, and the four of them at their
- * round table. The hull is cut away where the room is. It is made for the opening and gone after it.
+ * the Wren's side with the room behind it built small, to the hull's own scale, and three people at a round
+ * table with a chair to spare: the fourth is up for a coffee, and is who we are about to be. The hull is cut away where the room is. It is made for the opening and gone after it.
  *
  * Metres, from the middle of the glass: +X toward the bow, +Z out.
  */
@@ -55,8 +55,7 @@ export class Lounge {
       this.people.push(figure);
       return { figure, look };
     };
-    // Whoever it is that has their back to us is the one we are going in to be.
-    const table = [seat('you', 0.5, 'tableMug', 'quill'), seat('carrow', 1.95, 'tableMug', 'mbeki'), seat('quill', 3.35, 'table', 'you'), seat('mbeki', 4.75, 'tableMug', 'carrow')];
+    const table = [seat('carrow', 1.95, 'tableMug', 'mbeki'), seat('quill', 3.35, 'table', 'carrow'), seat('mbeki', 4.75, 'tableMug', 'quill')];
     group.updateMatrixWorld(true);
     for (const { figure, look } of table) {
       const other = table.find((o) => o.figure.id === look)!.figure.object.position;
@@ -89,7 +88,6 @@ export class Lounge {
 
   /** Where the lamp over the table hangs, and the one along the back: for the scene's two lights. */
   static readonly LAMPS = [new THREE.Vector3(0, FLOOR + 1.95, TABLE.z), new THREE.Vector3(-1.4, CEILING - 0.45, -1.7)] as const;
-  static readonly MIDDLE = new THREE.Vector3(0, FLOOR + 0.95, TABLE.z);
 
   update(dt: number, through: number): void {
     this.glass.material.uniforms.uGain.value = 1 - through;
