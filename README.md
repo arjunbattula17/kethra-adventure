@@ -57,7 +57,7 @@ node tools/test-run-lost.mjs    # the last level going wrong: repairs by hand, o
 node tools/test-hud-layout.mjs  # what the story puts on the screen, at five window sizes, two of them with the largest text: nothing overlaps, nothing is cut off
 node tools/test-ship.mjs        # one ship, the title screen's, wherever it is seen from outside; the graveyard, the Anchorage, the relay, the spacewalk
 node tools/test-levels.mjs      # the level select, the level cards, the sound bed of each area
-node tools/test-opening.mjs        # the opening: the line on black, the ship from behind, the look to the right, the small warp far off, the cut
+node tools/test-opening.mjs        # the opening: the line on black, the glide held to the first build that had it, the look to the right, the hole and what goes into it, its colours, the cut
 node tools/test-opening-skip.mjs   # the opening's skip, seven ways, each ending aboard in the Commons
 node tools/test-prologue.mjs       # the coffee, the doors coming down with the lines, the two sealed bulkheads, passing out; name parts to run some of it
 node tools/test-talk.mjs           # talking to people: who is in the picture, what can be said, every key and the mouse, leaving
@@ -101,7 +101,7 @@ software renderer unless `--no-draw` is given, which leaves the drawing out and 
 | `src/ship/story/` | the story's chapters, one file each: `prologue`, `pods`, `weight`, `price`, `run`, `home`; what the prologue is made of (`strikeScript.ts`, its lines and times; `lockdown.ts`, the doors; `glance.ts`, looking to whoever speaks; `wayOut.ts`, the two sealed bulkheads); `talk.ts` and `framing.ts`, a conversation and where the eye is in it; `helpers.ts`, the robots' talk and the logs |
 | `src/ship/crew/`, `robots/` | the people aboard and the five robots |
 | `src/ship/orion/` | ORION's walking frame: its body (`body.ts`), its walk (`gait.ts`), its way over the ship's own layout and colliders (`nav.ts`), and what it does with the player (`mind.ts`) |
-| `src/ship/outside/` | everything seen from outside, one scene with eight shots: the opening, adrift, the graveyard, the crossings, the Anchorage, the jump, the relay |
+| `src/ship/outside/` | everything seen from outside, one scene with eight shots: the opening, adrift, the graveyard, the crossings, the Anchorage, the jump, the relay; for the opening, `approach.ts` (its numbers), `infall.ts` (what goes into the black hole), `breaking.ts` (an asteroid that comes apart), `bentSky.ts` (the sky as the hole bends it, behind the ship) and `lounge.ts` (the room behind the lit window) |
 | `src/ship/eva/`, `coolant/`, `thaw/`, `clearance/`, `craft/`, `check/` | the spacewalk, the coolant loop, the thaw, the debris laser, the workbench, the repair checks |
 | `src/ship/interior/` | the Watch Room's builders; `shipLayout.ts`, the whole ship's floor plan as one table; the shell, doorway, sight-culling and light-pool code every zone shares |
 | `src/ship/zones/` | one file per room or kind of hall: Commons, halls, Electrical, Turret Bay, Bridge, Cargo Hold, engine rooms, Drive Core; `bulkheads.ts`, the shutters over the ways out; `engine/`, the drive and its steam; `rooms/`, the eight rooms behind doors that open by themselves; `away/`, the Meridian and the Anchorage; `storyPieces.ts`, what the story adds to the rooms |

@@ -2938,7 +2938,7 @@ before it 17.8, 18.8 and two.
 
 ### D-66 · UPGRADE · The opening and the prologue, polished — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6ece653`; on `master` since the same day; reversible*
 The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to a commit. This entry holds, a line each, what the brief left open and how it was settled.
-(Its menu, the opening and what is round Relink's board are D-67's since, and the ship's pull is out again: D-68.)
+(Its menu and what is round Relink's board are D-67's since; the ship's pull is out again, D-68; and the opening is D-69's.)
 
 **New game: the menu goes in.**
 - The sound button goes in with the rest, being on the title's screen, and comes back as the opening fades up. The dark behind the menu fades as it goes.
@@ -3072,7 +3072,7 @@ and failed there on the build before as well: they wait by the game's own now, o
 
 ### D-67 · CHANGE · The opening and the prologue, second version: the menu only fades, the ship budges first, the distant warp, the opened cabinet — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6a55384`; on `master` since the same day; reversible*
 The owner's second version of the brief behind D-66 (same branch), one section to a commit. What it says again and D-66 already does was checked against it and left alone; this entry
-holds, a line each, what it left open and how that was settled. (The ship's pull is out again since D-68; the rest stands.)
+holds, a line each, what it left open and how that was settled. (The ship's pull is out again since D-68, and the opening is D-69's; the rest stands.)
 
 **Leaving the title.**
 - The swallowed menu of D-66 is gone. One fade (`ui/titleFade.ts`) begins every way out, New game, Continue and a level alike, and the level list goes with the title it is open over.
@@ -3198,3 +3198,62 @@ is compiled once it has opened.
 **Remaining.** What D-67 says of a real graphics card and of the new sounds still holds, but for this way in: it was live up to the 10th of December, and the owner has seen it.
 
 **To undo:** `git revert` the commits after `4894ca0` up to the one that says this way in is back, newest first. The last two alone give the one that slides in.
+
+
+### D-69 · CHANGE · The opening as it was first made is back, and in place of going in at the window the eye turns to the right, to a black hole on its way to the ship — *Built 2026-12-29 on `claude/amazing-albattani-hqwbha`, on top of `1143aa8`; not on `master` yet; reversible*
+The owner, of the opening of D-67: "I want that previous cutscene, but instead of zooming into the crew, just slowly look right to see a black hole coming closer to the ship, sucking in everything in its way, like everything is
+warping. [...] The one right now is clean and impressive, but its too much color. The previous one had a perfect shade." The previous one is the opening of D-64 (`6ece653`), the one that went in at the Commons' window.
+
+**The first seven and a half seconds are that one, frame for frame.** Its sky, its star, its light on the ship, its grade, its camera's way and pace, the lit window with people behind it. Held to a build of `6ece653` second by second,
+the eye is in the same place to a hundredth of a unit and the picture has the same mean colour to 0.3 of 255 (`test-opening`, `pictures`). The bright sky of D-67 is out, with what it added to `nebula.ts`, `spaceSky.ts` and `titleShip.ts`:
+the three files are as they were.
+
+**Then, where it went on to the window,** the glide runs down and the eye turns 24 degrees to the right in seven and a half seconds, seven degrees a second at the fastest. Her bow and the lit window stay at the left of the picture. From the
+right comes the hole: 1.2 degrees across when it is first there, out of the picture, and 16 at the cut, six seconds after the turn. It is 21 s in all, from 13.1 (D-67) and 30.2 (D-64).
+
+What the owner left open, a line each:
+- **It is the title's hole**, by the same lens (`lensPass.ts`), in this scene's colours: a white disk, a little gold on the side that turns away, and the blue of the night round it. No rose and no green anywhere: nearly half of the
+  picture was rose in D-67. At its brightest, at the cut, the picture has a quarter of full light, and until its last two seconds it has less than a fifth.
+- **"Everything in its way"** (`src/ship/outside/infall.ts`): the gas of the nebula wound into a wheel, 900 specks of dust (420 on Performance) streaming in along it, rocks, and three asteroids that come by the eye, one of them from right under
+  it, crack, and go in piece by piece. What the ship flies through slows, stands still, and goes the other way.
+- **Each asteroid is one rock** (`breaking.ts`), cut along rough lines when it is made and put together again, so there is nothing to see until it breaks. The light on it, from the side of the disk that comes this way, grows as the hole does. The small rocks are the ones the game had.
+- **What is nearer than the hole is not bent by it** (`bentSky.ts`). The title's lens is laid over the finished picture and bends all of it, as if everything were behind the hole; the rocks were pushed away from it, the wrong way.
+  So here the sky, the gas and the dust go into a picture of their own, the lens stands behind the ship and the rocks with that picture, bent, and they are drawn over it as they are. What a rock hides from us is still there to be seen
+  round the other side of the hole. (Marking the rocks in one picture was tried first. It left a ghost of each rock's outline in the ring, and a smear where nobody knew what was behind it.) That picture is taken with the scene's own draw and not with its update: taken with
+  the update it went on behind the black cover after a skip, where nothing else is drawn so that the ship can be made ready, and on a slow machine kept her waiting; `test-opening-skip`, `late`, caught it. The title's own black hole is as it was.
+- **She is not touched.** The hole gets to ten of her lengths from her. She keeps her place, her heading and her lamps; its light comes round her bow, and no rock comes within half a unit of her. It is fifty minutes before any of it
+  reaches her, and nobody aboard knows. The next thing seen is the crew over their coffee.
+- **It is worked out, not simulated** (`approach.ts`): where everything is comes from the shot's clock alone, so a slow computer shows the same film with fewer pictures in it. If the ship is not built by the cut, the hole comes to a stand by
+  degrees over a few seconds, and what is falling goes on falling.
+- **Three at the table, not four:** the window is D-66's, where the fourth is up for a coffee and is the player.
+- **Sound** (`holeSound.ts`): two low tones beating, a rumble, the wind of it all going by, on the side the hole is on; each asteroid going by, and breaking. All of it stops dead with the picture. The stand-in for the music (`openingPad.ts`)
+  sinks out of tune as the hole nears. The music itself is still the owner's.
+- **Reduced motion** has no glide and no turn: four still pictures, one along her side and three of the hole, each nearer than the last, with a moment's dark between two.
+
+**Tests.** Run on 2026-12-29 on a machine without a graphics card, with no console error in any. What looks only at what the game does ran without drawing it, and what looks at the picture ran with it. Everything that goes through
+the opening, or is seen from outside the ship, or shares a file with this; the rest of what is aboard (talking, the cabinet, the rooms, the arcade, collisions) is as D-68 left it and was not run again.
+
+| Check | Result |
+|---|---|
+| `test-opening`, written anew: its numbers; the shot; the picture held to `6ece653`, and its colours counted; reduced motion | all 50 pass |
+| `test-opening-skip`: the skip, seven ways | all 15 pass |
+| `test-ship`: one ship everywhere, and every shot from outside | all 48 pass |
+| `test-title` | all 109 pass |
+| `test-prologue` | all 85 pass |
+| `test-story-flow`: from the title to the end card, in its eight parts | all 85 pass |
+| `stress_tests` | all 276 pass |
+| `test-interruptions` | all 73 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
+| The rules in Node | all 692 pass |
+
+The shot was also gone through frame by frame (`cutscene-motion`): no jump in it anywhere, and no flash. And looked at in windows of 21:9, 16:9, 4:3 and upright, on all three settings, and held for ten seconds past its end.
+
+**Performance** (`docs/PERF_LOG.md`, 2026-12-29). Counted and not timed: at most 35 draw calls and 99,000 triangles on Performance (a frame may have 80 and 150,000) and 44 and 140,000 on Quality (160 and 300,000). Nothing is compiled while it plays.
+The download is 9 KB bigger, compressed.
+
+**Remaining.**
+- Nobody has seen this on a real graphics card, or heard its sounds. They were measured, not listened to.
+- **The music** is the owner's, and the opening has none of its own yet; the stand-in is gone the moment there is an `opening` track. It should be 21 seconds long, and its turn comes at 7.5.
+- **The prologue is eight seconds longer** than with D-67's opening. `OPENING` in `tuning.ts` has each part's length by itself: `GLIDE`, `LOOK`, `COMES`.
+
+**To undo:** `git revert` the commits after `1143aa8` up to the one that adds this paragraph, newest first: D-67's opening is back, bright sky and all.

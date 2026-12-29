@@ -4,6 +4,26 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-29 · The first opening, and a black hole in it (DECISIONS D-69)
+
+Counted and not timed, as below. The most in any frame, looked at every half second from the first of the shot to five seconds past the cut, as if the ship were not ready:
+
+| The opening | Performance: calls, triangles (80, 150,000) | Quality (160, 300,000) | Before (D-67) |
+|---|---|---|---|
+| Along her side | 24, 66k | 33, 66k | 19, 44k and 28, 44k |
+| The hole coming | 35, 99k | 44, 140k | |
+
+The room behind the window and the three people in it are back, which is the 22,000 triangles of the first line. In the second, the rocks are 72 on the wheel (40 on Performance) and up to 122 by the eye (60), in six calls; the
+asteroids are one call each; the dust is one, and so is the gas.
+
+- **What is new to pay for** is the picture of the sky that the lens bends (`bentSky.ts`): one more full-screen buffer, 13 MB at 1366 x 768 and 25 at 1920 x 1080, from the first frame to the cut. Nothing is drawn twice for it, and
+  the lens itself is not worked out where the ship or a rock is in front, as it is in the title's.
+- **Four samples a pixel for that picture**, as the rest of the frame has on Quality, were tried and taken out: 100 MB at 1920 x 1080, and the pictures with and without could not be told apart at twice their size.
+- **Nothing is compiled while it plays:** all 55 of its things have their program before the first frame, and draw with that one to the last.
+- On a machine without a graphics card a frame of it takes about half as long as one of New game's black hole: at 1366 x 768 on Performance 0.32 s in the middle and 0.45 at the slowest, against 0.83 and 0.87 (`tools/perf-cutscenes.mjs`).
+- There, making it ready takes 1.8 s on Performance, from 1.2, and 2.1 on Quality, from 1.4: behind the line on black, which is up for 2.8 s at the least.
+- The download is 9 KB bigger, compressed.
+
 ## 2026-12-28, the evening · The old way into the black hole (DECISIONS D-68)
 
 Counted and not timed, as below. New game's black hole takes 28 draw calls and 106k triangles on Performance and 37 and 156k on Quality, the most in any frame of thirteen (`tools/perf-cutscenes.mjs`): one call less, for the

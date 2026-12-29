@@ -338,10 +338,14 @@ the ship. So a cut between inside and outside loads nothing.
 - *"How are there so many ships in the graveyard?"* Six hulls, used over and over: the graphics card is told "this shape, in all of these places" once for each.
   Ninety ships on the lowest setting, a hundred and fifty above it, and the whole shot is about twenty draw calls.
 - *"Is that the same ship as on the title?"* Yes, vertex for vertex. `tools/test-ship.mjs` compares them.
-- *"Why is the sky in the opening so much brighter than in the rest of the game?"* It is the last time anybody looks out at it with nothing wrong. It has a second colour of cloud,
-  the galaxy's own band and thousands more stars, and they are switched off for good when the shot is over.
-- *"Is the small ring in that sky a picture?"* No: it is New game's black hole, drawn by the same code at a hundredth of the size. Every ray of the picture that passes near it is bent
-  round it, and the ring is a light behind it, seen bent round every side of it at once. That is what a gravitational lens does.
+- *"Is the black hole in the opening a video?"* No: it is New game's, drawn by the same code. For every pixel near it the ray of light is followed past the hole in small steps and bent by gravity at each. Some fall in: that is the black
+  part. Some come round from behind, which is why you see the far side of the glowing disk above the hole and below it at the same time. That is what a gravitational lens does.
+- *"Why is the ship not bent as well?"* (`bentSky.ts`) It is nearer to us than the hole is, so its light comes straight to us. The sky is drawn first, by itself, into a picture nobody sees; the black hole is drawn from that picture, and looks
+  up in it where each bent ray ends; and then the ship and the rocks are drawn on top, as they are.
+- *"How does everything fall into it?"* (`infall.ts`) By one formula. Something that falls to a hole from far away has, at every moment, a distance to the power one and a half that shrinks evenly with time. So nothing has to be
+  simulated: give it the time and it says where each speck and rock is, slow far out and very fast near the hole.
+- *"How does the asteroid break?"* (`breaking.ts`) It is broken from the start. It is cut into 26 pieces as it is made, with rough faces inside, and they are drawn together so that no crack shows. Later the side nearer the hole is sent off first.
+- *"Why does the ship not fall in?"* It is fifty minutes too early. The hole stops ten ship lengths away, and the scene cuts to people who have no idea.
 
 ## Talking to people (`src/ui/Conversation.ts`, `src/ship/story/talk.ts`, `framing.ts`)
 **What:** look at somebody and press E: the camera goes to them, they say something, and up to three things you can say back stand on the right.

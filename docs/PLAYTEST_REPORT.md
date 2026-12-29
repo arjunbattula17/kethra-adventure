@@ -9,7 +9,8 @@ played this build**, and nobody has yet seen it on a real graphics card or heard
 `node tools/test-story-flow.mjs <address> --timing`, in one go, by the game's own clock: a pretend first-time player who reads each objective (3.5 s), stays 38 s over the coffee, spends 38 s on
 Relink, 26 s on each lock, 55 s at the laser and 40 s on the coolant loop, skips no scene, and goes straight from one thing to the next. Nobody who looks round, talks to the robots or reads
 the notes will be as quick; the story bible asks for 20 to 25 minutes. With New game's old way into the black hole back (D-68), which is three seconds shorter, the prologue
-was timed twice more, at 2:31 and 2:33: about what one run differs from the next by, so the table below stands. It was 19:47 with the first version of this prologue, which took 2:38 of it, and 19:36 with the prologue of 2026-12-26 (2:26).
+was timed twice more, at 2:31 and 2:33: about what one run differs from the next by, so the table below stands. The first opening, back since with a black hole in it (D-69), is eight seconds longer than the one that was timed here, so
+the prologue is now about 2:41 and the whole 19:48; it was not timed again. It was 19:47 with the first version of this prologue, which took 2:38 of it, and 19:36 with the prologue of 2026-12-26 (2:26).
 
 | Part | Time |
 |---|---|
@@ -28,13 +29,14 @@ was timed twice more, at 2:31 and 2:33: about what one run differs from the next
 ### What passes
 Run on 2026-12-28 with the second version of the opening and the prologue (DECISIONS D-67), on a machine without a graphics card, with no console error in any. What looks only at what the game does ran
 without drawing it; what looks at the picture ran with it. Everything that goes through New game was run again since its old way into the black hole is back (D-68): the rules, `test-title`, `test-opening`,
-`test-opening-skip`, `test-prologue`, the story from the title to the end card in its eight parts, `stress_tests`, `test-interruptions`, `test-ship`, `test-resilience`, `test-hidden` and `smoke`.
+`test-opening-skip`, `test-prologue`, the story from the title to the end card in its eight parts, `stress_tests`, `test-interruptions`, `test-ship`, `test-resilience`, `test-hidden` and `smoke`. The same again on
+2026-12-29, since the first opening is back with a black hole in it (D-69).
 
 | Check | Result |
 |---|---|
 | The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 692 pass |
 | `test-title`: the whole menu fades, whatever starts play; the ship turns to run, is dragged back and is whirled in; a slow machine; any key; reduced motion | all 109 pass |
-| `test-opening`, `test-opening-skip`: fifty minutes earlier, the look to the right, and skipping it seven ways | all 46 pass |
+| `test-opening`, `test-opening-skip`: fifty minutes earlier, the glide as it first was, the look to the right, the black hole and what goes into it, the colours; and skipping it seven ways | all 65 pass |
 | `test-prologue`: the coffee, the doors with the lines, two sealed bulkheads, passing out | all 85 pass |
 | `test-talk`: everybody who can be spoken to, every key and the mouse | all 80 pass |
 | `test-relink-cabinet`: the opened cabinet covers none of the board at seven window sizes; its gauge, lamps and breakers; nothing on it can be clicked | all 39 pass |
@@ -43,14 +45,14 @@ without drawing it; what looks at the picture ran with it. Everything that goes 
 | `test-run-lost`: the three repairs by hand, one left too long, no hull left, the lever missed | all 20 pass |
 | `stress_tests`: Continue from every checkpoint, an older save, a broken one; keys mashed; the story with reduced motion | all 276 pass |
 | `test-interruptions`: menus, resets, held keys and Back in the middle of things | all 73 pass |
-| `test-ship`: one ship everywhere, the opening's shot, the graveyard, the Anchorage, the relay, the spacewalk | all 46 pass |
+| `test-ship`: one ship everywhere, the opening's shot, the graveyard, the Anchorage, the relay, the spacewalk | all 48 pass |
 | `test-hud-layout`: what the story puts on the screen, at five window sizes | all 28 pass |
 | `test-levels`, `test-rooms`, `test-engine-room`, `test-arcade` | all 246 pass |
 | `collision-check`: the Wren, the *Meridian* and the Anchorage | all 185 pass |
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
 | `test-low-merge`: what is left out of a frame cannot be seen; the Commons only, at six headings a place | all 27 pass |
 
-2128 passed, 0 failed.
+2149 passed, 0 failed.
 
 ### What to watch a first-time player for
 Who, set-up, what to say and the questions afterwards are as in the procedure further down (question 6 becomes: "Who did you want to get home, and why?").
@@ -59,7 +61,7 @@ The moments are these:
 | Moment | What to watch for | Notes |
 |---|---|---|
 | New game | Do they watch the ship as it turns to run? What do they say when it goes? | |
-| The opening | Do they read "fifty minutes earlier", and take it that the black hole is still to come? Do they see the small ring in the sky when the view has turned, and what do they take it for? | |
+| The opening | Do they read "fifty minutes earlier", and take it that the black hole has still to reach the ship? Do they see the people behind the lit window? What do they say when the view has turned? Do they watch it to the cut or look for the skip? | |
 | Coffee | Seconds until they walk to the machine. Does Carrow have to tell them? Do they talk to anybody first, and which of the three things do they say? Do they move with the mouse or the keys? | |
 | The lockdown | Do they stay and listen, or run for a door? Does a door ever seem to shut in their face? Can they say afterwards who said what? | |
 | Two sealed bulkheads | Do they follow ORION without being told twice? At the second one, do they think they did something wrong? | |

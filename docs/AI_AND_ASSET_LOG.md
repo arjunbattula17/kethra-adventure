@@ -13,6 +13,22 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-29 (Claude Code): the first opening, and the black hole in it
+
+**What the team asked for:** the earlier opening back, the one that went slowly in to the crew, for its look ("the previous one had a perfect shade"; the one then live had "too much color"); and in place of going in to the crew, a slow
+look to the right at a black hole coming closer to the ship, "sucking in everything in its way, like everything is warping".
+
+**What the AI did (DECISIONS D-69):** found which of the four openings that was from the team's own words, and put its first seconds back frame for frame; wrote the turn, the hole's coming, the gas, the dust, the rocks and the asteroids that
+break; put the title's lens behind the ship and the rocks, so that only the sky is bent; made the sounds in code; and rewrote the opening's tests. It decided how long each part is, what the asteroids do, that the hole does not reach
+the ship, and what reduced motion shows instead.
+
+**New assets:** none. The rocks wear the stone the title's do.
+
+**What the AI could not do:** hear the game, or see it on a real graphics card.
+
+**What the team should be able to explain:** why the light bends (each pixel's ray is followed past the hole, step by step); how a rock can be one rock and then twenty-six (it is cut up when it is made, and the pieces only move apart later);
+and why the crew does not notice (it is fifty minutes before the hole reaches them).
+
 ## Session 2026-12-28, the evening (Claude Code): the old way into the black hole
 
 **What the team asked for:** New game's old opener back, "the one that i said looked sort of robotic". There were two it could have been; shown both side by side, the team chose the older: the ship lies still, turns right

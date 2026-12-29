@@ -6,6 +6,22 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The first opening is back, with a black hole in it (2026-12-29)
+
+Details: DECISIONS D-69. On its own branch, not on `master` yet. Clip: `docs/screens/prologue-polish/3-opening-look-right.gif`.
+- **The opening:** the dark blue one is back, exactly as it was: along the *Wren*'s side, a warm star behind her, toward a lit window with the crew in it. But it does not go in at the window any more. The view turns slowly to the
+  right, past her bow, and there is the black hole, on its way to her: gas, dust, rocks and whole asteroids going into it, and the starlight bent round it. It gets bigger until the picture cuts to the Commons, where nobody knows.
+- **The pink and gold sky is gone.** Nearly half of the old picture was pink; now less than a hundredth is.
+- **It has a sound:** a low rumble that grows with the hole, asteroids going by and cracking, and then nothing at all as the picture cuts. The stand-in music goes out of tune as the hole comes.
+- **How long it is:** 21 seconds (it was 13, and the first one was 30). Holding Space still skips it.
+- **What did not change:** the title and its black hole, the line "fifty minutes earlier", the caption's words, and everything from the coffee on.
+- **How to change it:** `OPENING` in `src/content/tuning.ts`: how long the glide, the look and the hole's coming are, how big the hole gets (`HOLE.SIZE`), and each asteroid. What is drawn round the hole is in `src/ship/outside/infall.ts`.
+- **How to check it:** `node tools/test-opening.mjs`. It holds the first seconds to the original build and counts the colours in the picture.
+- **Rubric line:** storytelling (you see what is coming, and the crew does not), polish.
+- **To a judge, in two sentences:** "Every ray of light in that picture that passes near the black hole is bent round it by the real formula, so the ring you see is the far side of its own disk. And nothing in it is a recording: the asteroids
+  come apart in code, and where each piece is at any moment is worked out from the clock, so it looks the same on a slow computer."
+- **Still open:** nobody has seen it on a real graphics card or heard its sounds; they were measured. The opening still has no music of its own.
+
 ## The old way into the black hole is back (2026-12-28, the evening)
 
 Details: DECISIONS D-68. On `master`, and live. Clip: `docs/screens/prologue-polish/2-ship-turns-and-is-whirled-in.gif`.
