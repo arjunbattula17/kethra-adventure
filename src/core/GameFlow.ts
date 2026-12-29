@@ -233,7 +233,7 @@ export class GameFlow {
       throw err;
     }
     this.outside = scene;
-    // The last of the opening is held, a long way back, until there is a ship to be aboard.
+    // The last of the opening is held, the hole still coming, until there is a ship to be aboard.
     scene.until = () => this.shipPrep?.finished ?? true;
     this.engine.start();
     // The black is the line's own from here: under it the shot's first frames are drawn.

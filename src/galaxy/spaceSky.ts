@@ -30,7 +30,7 @@ export function blackbody(kelvin: number, out: THREE.Color): THREE.Color {
 }
 
 /** The galactic band's pole: the band runs round the great circle perpendicular to it. */
-export const BAND_POLE = new THREE.Vector3(0.28, 0.93, -0.24).normalize();
+const BAND_POLE = new THREE.Vector3(0.28, 0.93, -0.24).normalize();
 
 const domeVertex = /* glsl */ `
   varying vec3 vDir;
@@ -101,15 +101,11 @@ export interface SpaceSky {
   update(camera: THREE.Camera): void;
   /** Multiplies the brightness of the dome and the stars. */
   setBrightness(k: number): void;
-  /** With all of its stars, those along the band too, or only the ones it has as a rule. */
-  setRich(on: boolean): void;
 }
 
-/** `more`: how many stars besides, most of them along the band, that are only drawn when they are asked for (setRich). */
-export function buildSpaceSky(opts: { seed?: number; stars?: number; more?: number } = {}): SpaceSky {
+export function buildSpaceSky(opts: { seed?: number; stars?: number } = {}): SpaceSky {
   const rand = mulberry32(opts.seed ?? 0x5ea5);
-  const usual = opts.stars ?? 3000;
-  const count = usual + (opts.more ?? 0);
+  const count = opts.stars ?? 3000;
   const group = new THREE.Group();
   group.name = 'space-sky';
 
@@ -140,15 +136,14 @@ export function buildSpaceSky(opts: { seed?: number; stars?: number; more?: numb
   const c = new THREE.Color();
   for (let i = 0; i < count; i++) {
     // Magnitude first: the brightest stars are rare. Faint ones crowd toward the band.
-    const besides = i >= usual;
-    const m = Math.pow(rand(), besides ? 9 : 7);
+    const m = Math.pow(rand(), 7);
     for (let tries = 0; tries < 12; tries++) {
       dir.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
       const len = dir.length();
       if (len < 1e-3 || len > 1) continue;
       dir.divideScalar(len);
       const lat = dir.dot(BAND_POLE);
-      const keep = m > 0.05 ? 1 : besides ? 0.06 + 0.94 * Math.exp(-(lat * lat) / 0.013) : 0.3 + 0.7 * Math.exp(-(lat * lat) / 0.04);
+      const keep = m > 0.05 ? 1 : 0.3 + 0.7 * Math.exp(-(lat * lat) / 0.04);
       if (rand() < keep) break;
     }
     positions[i * 3] = dir.x * 9;
@@ -156,10 +151,9 @@ export function buildSpaceSky(opts: { seed?: number; stars?: number; more?: numb
     positions[i * 3 + 2] = dir.z * 9;
     // Mostly sun-like whites, a few cool blues and warm oranges.
     const tpick = rand();
-    const [warm, cool] = besides ? [0.26, 0.66] : [0.12, 0.88];
-    const kelvin = tpick < warm ? 3200 + rand() * 1200 : tpick > cool ? 9000 + rand() * 5000 : 5200 + rand() * 2600;
+    const kelvin = tpick < 0.12 ? 3200 + rand() * 1200 : tpick > 0.88 ? 9000 + rand() * 5000 : 5200 + rand() * 2600;
     blackbody(kelvin, c);
-    const intensity = (besides ? 0.22 + rand() * 0.5 : 0.1) + m * 2.4;
+    const intensity = 0.1 + m * 2.4;
     colors[i * 3] = c.r * intensity;
     colors[i * 3 + 1] = c.g * intensity;
     colors[i * 3 + 2] = c.b * intensity;
@@ -169,7 +163,6 @@ export function buildSpaceSky(opts: { seed?: number; stars?: number; more?: numb
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
   geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-  geo.setDrawRange(0, usual);
   const pixelRatio = { value: 1 };
   const stars = new THREE.Points(
     geo,
@@ -196,9 +189,6 @@ export function buildSpaceSky(opts: { seed?: number; stars?: number; more?: numb
     },
     setBrightness(k) {
       brightness.value = k;
-    },
-    setRich(on) {
-      geo.setDrawRange(0, on ? count : usual);
     },
   };
 }

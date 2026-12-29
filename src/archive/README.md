@@ -15,9 +15,9 @@ ORION's Lantern (`ship/lantern/`, `audio/lanternSounds.ts`), the small drone tha
 build, was here for a day: ORION's walking frame has its place back (D-65). Its numbers, the `LANTERN` and `NAVIGATE`
 tables, and its tests as they ran are in commit `6d8d0fe`. `ship/orion/lines.ts` is what the frame used to say of its own.
 
-The room behind the lit window of the first story opening (`ship/outside/lounge.ts`, D-66), with the three of them at the table, is
-here since the opening looks to the right instead (D-67). The hole it needed in the hull, and the camera's way back from
-the glass, are in `ship/outside/OutsideScene.ts` as of commit `6a55384`.
+The openings between the first one and today's were not kept here. The way back from the lit window (D-66) is in
+`ship/outside/OutsideScene.ts` as of commit `6a55384`; the bright sky of many colours, with the tiny warp far off (D-67), is in the
+same file, `cinema/nebula.ts`, `galaxy/spaceSky.ts` and `galaxy/title/titleShip.ts` as of `1143aa8`. The way in at the window (D-64) is as of `6ece653`.
 
 The ship's struggle with New game's black hole (`galaxy/title/singularity/shipPull.ts` and `thrusterPuffs.ts`, D-66 and D-67),
 in which it lurched, fought, tumbled and was drawn out, is here since the older way in is back (D-68). Its numbers (the

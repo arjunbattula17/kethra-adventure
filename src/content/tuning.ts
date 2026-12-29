@@ -113,35 +113,51 @@ export const TUTORIAL = {
 export const TITLE_FADE = { SECONDS: 1.2, SMALL: 0.97, SINK: 0.012 } as const;
 
 /**
- * The opening (src/ship/outside/OutsideScene.ts, `cruise`): a line cut to on black; then the ship from behind, in a bright
- * galaxy, and nothing wrong; a slow look to the right, past her side; and a very long way off, something that is. Seconds,
- * degrees (yaw is from the way she is heading, round to starboard), and the scene's units: the hull is 8.7 long.
+ * The opening (src/ship/outside/OutsideScene.ts, `cruise`): a line cut to on black; then along the ship's side toward her lit
+ * window, as it was first made; and there the eye turns, slowly, to the right, to a black hole on its way to her, with everything
+ * in its way going into it. Seconds, degrees (yaw is from the way she is heading, round to starboard) and the scene's units, of
+ * which the hull is 8.7 long. What becomes of these with time is in src/ship/outside/approach.ts.
  */
 export const OPENING = {
   /** How long the line on black is up at the least. It goes up at once, and what the shot needs is made behind it. */
   WHEN: 2.8,
-  /** Behind her, counted from when the black over it begins to lift, which takes the first second and a half; then the look to the right. */
-  BEHIND: 5.1,
-  LOOK: 6,
-  /** Then on what is there: this long at the least, and until there is a ship to be aboard, but no longer than this for all of it. Then the cut to the Commons. */
-  THERE: 2,
+  /** Along her side, counted from when the black over it begins to lift, which takes the first second and a half; then the look to the right. */
+  GLIDE: 7.5,
+  LOOK: 7.5,
+  /** Then the hole, coming: this long at the least, and until there is a ship to be aboard, but no longer than this for all of it. Then the cut to the Commons. */
+  COMES: 6,
   LONGEST: 46,
-  /** Where the eye is as it begins, and how fast it drifts forward meanwhile; once there is only the warp to look at the drift dies away over so long. */
-  EYE: [-15.6, 3.3, 6.2],
-  DRIFT: 0.34,
-  DRIFT_DIES: 9,
-  /** Where it looks before the turn and after it, and through which lens. */
-  FROM: { YAW: -12, PITCH: -7.2, LENS: 44 },
-  TO: { YAW: 62, PITCH: 4.5, LENS: 39 },
-  /** The caption comes this long into the turn, as the warp comes into the picture, and is up for so long once it is typed: past the cut, which takes it away. */
-  CAPTION_AT: 3.7,
+  CAPTION_AT: 2.2,
   CAPTION_HOLD: 3.4,
-  /**
-   * The warp: where it is; how big, as the hole's own radius against how far off it is; how much that swells and sinks as it breathes, and how
-   * long a breath is; how far round it the sky is bent (in its radii); and the light behind it that is drawn out into the ring: how far off its middle that
-   * is and how wide (degrees), and how bright.
-   */
-  WARP: { YAW: 65.5, PITCH: 6.2, SIZE: 0.00092, BREATH: 0.24, SECONDS: 5.4, REACH: 70, RING: { OFF: 0.48, WIDE: 1.35, STRENGTH: 0.12 } },
+  /** Where the eye looks once it has turned; and how much of that it gives back, by the cut, to keep the ship in the picture as the light bends. */
+  TO: { YAW: -21.5, PITCH: -2.5, BACK: 4 },
+  HOLE: {
+    /** When it is first there: out of the picture yet. */
+    FROM: 7.5,
+    /** Its own (Schwarzschild) radius; and that against how far off it is, at first and at the cut; and the seconds it takes to come to a stand if the shot is held. */
+    RADIUS: 5.2,
+    SIZE: [0.004, 0.055],
+    HELD: 2.6,
+    /** Which way it is from the eye, at first and at the cut; and what its disk turns about. */
+    YAW: [16, -6],
+    PITCH: [5, 2.5],
+    AXIS: [-0.2, 0.93, 0.33],
+    /** How fast the specks she flies through go by her, bow to stern, at first; and by the cut, when they go to it instead. */
+    WIND: [26, -46],
+    /** The asteroids that go by the eye on their way to it (src/ship/outside/infall.ts), when they do, and when they begin to come apart. */
+    ASTEROIDS: [
+      { right: -1.6, up: -5, at: 10.6, size: 2.2, speed: 7, spin: 0.16, seed: 0.31, pieces: 26, breaks: 15.5 },
+      { right: -1.4, up: 4.4, at: 13.2, size: 1.0, speed: 10, spin: -0.3, seed: 0.72, pieces: 16, breaks: 16.2 },
+      { right: -5.6, up: 3.7, at: 18.3, size: 1.5, speed: 12, spin: 0.22, seed: 0.55, pieces: 20, breaks: 20.4 },
+    ],
+  },
+  /** Reduced motion has no glide and no turn: from each of these times on, the picture is that of this moment, with a moment's dark between two. */
+  STILLS: [
+    [0, 4],
+    [8.6, 14.2],
+    [12.8, 17.4],
+    [16.9, 20.8],
+  ],
 } as const;
 
 /** On-screen furniture: the controls panel's slide (src/ui/ControlsPanel.ts) and the coach marks' fade (src/ui/CoachMark.ts), in seconds. */

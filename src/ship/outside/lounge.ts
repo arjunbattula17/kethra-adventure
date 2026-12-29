@@ -9,7 +9,8 @@ import { Hulk, Yard } from './hulks';
 /**
  * The Commons as it is seen from outside, once, at the start (OutsideScene.ts, `cruise`): a long window in
  * the Wren's side with the room behind it built small, to the hull's own scale, and three people at a round
- * table with a chair to spare: the fourth is up for a coffee, and is who we are about to be. The hull is cut away where the room is. It is made for the opening and gone after it.
+ * table with a chair to spare: the fourth is up for a coffee, and is who we are about to be. The hull is cut away
+ * where the room is. It is made for the opening and gone after it.
  *
  * Metres, from the middle of the glass: +X toward the bow, +Z out.
  */
@@ -46,6 +47,8 @@ export class Lounge {
 
     const seat = (id: PersonId, angle: number, pose: PoseName, look: PersonId | null) => {
       const figure = new Figure(id);
+      // Seen from no nearer than the ship's own length: as somebody across a room is drawn.
+      figure.far = true;
       const r = TABLE.r + 0.3;
       const x = Math.sin(angle) * r;
       const z = TABLE.z + Math.cos(angle) * r;

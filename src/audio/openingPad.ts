@@ -4,16 +4,19 @@ import { OPENING, SIGNAL } from '../content/tuning';
 /**
  * What is heard under the opening for as long as there is no track for it in public/music (Music.ts, `opening`): calm, and
  * hopeful. Four slow chords, each opening out of the one before, and a few high notes climbing over them. The last chord
- * comes with the end of the look to the right and does not quite come home; and under it, so faint that it might be
- * nothing, the story's signal says its phrase, over and over. The music is the composer's: this only keeps their place, on
- * the music's own slider, and goes the moment there is a track.
+ * comes as the eye turns to the right and does not come home: as the hole nears, it sinks, out of tune with itself, and goes
+ * dark; and under it, so faint that it might be nothing, the story's signal says its phrase, over and over. The music is the
+ * composer's: this only keeps their place, on the music's own slider, and goes the moment there is a track.
  */
 export interface OpeningPad {
   stop(seconds: number): void;
 }
 
 /** When each chord begins, and its notes (Hz): F with its ninth, C over E, G with a sixth and a ninth, and A minor, left open. */
-const LAST = OPENING.BEHIND + OPENING.LOOK - 0.6;
+const LAST = OPENING.GLIDE + OPENING.LOOK * 0.4;
+/** When it begins to sink, and by when it has, and how far (hundredths of a semitone). */
+const SINKS = [LAST + 1.6, OPENING.GLIDE + OPENING.LOOK + OPENING.COMES] as const;
+const DEPTH = 420;
 const CHORDS = [
   [0, [87.31, 130.81, 196, 220, 261.63]],
   [LAST * 0.34, [82.41, 130.81, 196, 261.63, 329.63]],
@@ -49,6 +52,8 @@ export function startOpeningPad(at: number): OpeningPad | null {
   air.Q.value = 0.3;
   air.frequency.setValueAtTime(420, c.currentTime);
   air.frequency.linearRampToValueAtTime(1500, c.currentTime + 5);
+  air.frequency.setValueAtTime(1500, Math.max(c.currentTime + 5, when(SINKS[0])));
+  air.frequency.exponentialRampToValueAtTime(260, Math.max(c.currentTime + 6, when(SINKS[1])));
   air.connect(all);
   // Room round it: two echoes, one to each side.
   const echo = c.createGain();
@@ -68,7 +73,9 @@ export function startOpeningPad(at: number): OpeningPad | null {
     const o = c.createOscillator();
     o.type = type;
     o.frequency.value = freq;
-    o.detune.value = cents;
+    o.detune.setValueAtTime(cents, c.currentTime);
+    o.detune.setValueAtTime(cents, when(SINKS[0]));
+    o.detune.linearRampToValueAtTime(cents * 3 - DEPTH, when(SINKS[1]) + 0.05);
     const g = c.createGain();
     g.gain.setValueAtTime(0, c.currentTime);
     o.connect(g).connect(to);

@@ -46,7 +46,6 @@ const FRAME = 2; // the black structure under the plates: seams, recesses, bays
 const METAL = 3; // bare gunmetal: machinery, rails, rims
 const HEAT = 4; // engine housings
 const LAMP = 5; // light strips: tint 0..1 blue-white brightness, above 1 toward white
-const WINDOW = 5.25; // somebody's window: a lamp to all else, with the ports' own colour (uPortTint)
 const BELL = 6; // inside an engine chamber: tint is how far in (glow)
 const THROAT = 7; // the white-hot core
 
@@ -325,10 +324,10 @@ function drape(b: HullBuilder, outline: P2[], surf: (a: number, b: number) => V3
 const planar = (o: V3, U: V3, V: V3) => (a: number, bb: number) => o.clone().addScaledVector(U, a).addScaledVector(V, bb);
 
 /** An emissive strip: the quad a-b-c-d lifted `lift` along `out`. */
-function lamp(b: HullBuilder, quad: V3[], out: V3, tint: number, lift = 0.006, kind = LAMP): void {
+function lamp(b: HullBuilder, quad: V3[], out: V3, tint: number, lift = 0.006): void {
   const n = out.clone().normalize();
   const q = quad.map((p) => p.clone().addScaledVector(n, lift));
-  b.use(kind, tint);
+  b.use(LAMP, tint);
   b.quadN(q[0], q[1], q[2], q[3], n);
 }
 
@@ -1347,7 +1346,7 @@ async function buildHull(rand: () => number, pace: () => Promise<void>): Promise
       const q = [at(t0, u0), at(t1, u0), at(t1, u1), at(t0, u1)];
       const n = new THREE.Vector3().crossVectors(q[2].clone().sub(q[0]), q[3].clone().sub(q[1])).normalize();
       if (n.dot(centroid(q).sub(centroid(P).add(centroid(Q)).multiplyScalar(0.5))) < 0) n.negate();
-      lamp(b, q, n, tint, 0.004, WINDOW);
+      lamp(b, q, n, tint, 0.004);
     };
     // Windows: a band across the forward slope and along both sides.
     face(A, B, 0, 0.42, 0.68, 0.06, 0.94, 0.3);
@@ -1979,8 +1978,6 @@ const HULL_FRAGMENT = /* glsl */ `
   uniform vec3 uEngineColor;
   uniform vec3 uLampColor;
   uniform vec3 uMarkerColor;
-  uniform vec3 uPortTint;
-  uniform float uPortsLit;
   uniform vec3 uFillDir;
   uniform vec3 uFillColor;
   uniform float uPower;
@@ -2045,7 +2042,7 @@ const HULL_FRAGMENT = /* glsl */ `
       vec3 e;
       // The white marker lamps follow the lamp colour's level (1 on the title), so a ship with its
       // lamps turned down (the outro's stranded ending) has no lamp left at full white.
-      if (kind < 5.5) e = mix(kind > 5.1 ? uLampColor * uPortTint : uLampColor, uMarkerColor * max(uLampColor.r, max(uLampColor.g, uLampColor.b)), clamp(tint - 1.0, 0.0, 1.0)) * (0.7 + 2.6 * min(tint, 1.0) + 2.0 * max(tint - 1.0, 0.0)) * lampLevel();
+      if (kind < 5.5) e = mix(uLampColor, uMarkerColor * max(uLampColor.r, max(uLampColor.g, uLampColor.b)), clamp(tint - 1.0, 0.0, 1.0)) * (0.7 + 2.6 * min(tint, 1.0) + 2.0 * max(tint - 1.0, 0.0)) * lampLevel();
       // The launch tubes glow as the engines do; every engine lies aft of them.
       else if (kind < 6.5) e = uEngineColor * tint * tint * 2.3 * uPower * (vLocal.x > -4.5 ? uTubes : 1.0);
       else e = mix(uEngineColor, vec3(1.0), 0.6) * 2.6 * uPower;
@@ -2150,9 +2147,8 @@ const HULL_FRAGMENT = /* glsl */ `
     float reach = dot(toCabin, toCabin);
     col += uCabinColor * max(dot(ln, toCabin * inversesqrt(reach)), 0.0) / (0.4 + reach) * (diffuse * 2.0 + F0 * 0.5) * ao;
 
-    // Lit ports from the panel sheet, on some of the dark plates; with everybody up, on more of them, and on the light ones.
-    float who = fract(seed * 13.7);
-    col += uLampColor * uPortTint * s.a * max(isPlate * step(0.6, who), uPortsLit * (isPlate + isLight) * step(0.3, who)) * 1.4 * lampLevel();
+    // Lit ports from the panel sheet, on some of the dark plates.
+    col += uLampColor * s.a * isPlate * step(0.6, fract(seed * 13.7)) * 1.4 * lampLevel();
 
     // The black recess material with a tint below 1 is inside something: that much of the light reaches it.
     col *= mix(1.0, min(tint, 1.0), isFrame);
@@ -2294,10 +2290,6 @@ export interface HullShade {
   uLampColor: { value: THREE.Color };
   /** The marker lamps' own colour, which they show at the lamps' level. */
   uMarkerColor: { value: THREE.Color };
-  /** The bridge's windows' and the lit ports' colour, times the lamps': white as built, so that they are the lamps' own. */
-  uPortTint: { value: THREE.Color };
-  /** 1: far more of the ports are lit than the few there are as built. */
-  uPortsLit: { value: number };
   uEngineColor: { value: THREE.Color };
   /** Light spilling from the bridge's windows; none as built. */
   uCabinColor: { value: THREE.Color };
@@ -2376,8 +2368,6 @@ export async function buildTitleShip(renderer: THREE.WebGLRenderer, o: TitleShip
     uEngineColor: { value: engineColor },
     uLampColor: { value: new THREE.Color(0.3, 0.72, 1.0) },
     uMarkerColor: { value: new THREE.Color(0.86, 0.93, 1.0) },
-    uPortTint: { value: new THREE.Color(1, 1, 1) },
-    uPortsLit: { value: 0 },
     uPower: power,
     uTubes: { value: 1 },
     uLampFront: { value: -1e3 },

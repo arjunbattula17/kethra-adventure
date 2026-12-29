@@ -75,6 +75,12 @@ function theHall(c: AudioContext, bus: AudioNode): AudioNode {
   return verb;
 }
 
+/** Into the hall, for a sound that is no rig's: one that goes on for as long as its picture does (holeSound.ts). Null while there is no sound. */
+export function cinemaHall(): AudioNode | null {
+  const out = AudioSystem.eventOutput();
+  return out && theHall(out.ctx, out.bus);
+}
+
 /** Builds the noise and the hall when the page is next idle, before a cutscene needs them. */
 export function prepareCinemaSound(): void {
   prepareSingularitySound();

@@ -39,6 +39,15 @@ const VERTEX = /* glsl */ `
   }
 `;
 
+/** Filling the picture, and as far off as anything can be. */
+const BACKDROP_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 1.0, 1.0);
+  }
+`;
+
 const FRAGMENT = /* glsl */ `
   precision highp float;
   uniform sampler2D tDiffuse;
@@ -63,6 +72,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uSwirl;
   uniform float uCA;
   uniform float uRing;
+  uniform float uRingFine;
   uniform float uShift;
   uniform float uEat;
   uniform float uHaze;
@@ -245,7 +255,7 @@ const FRAGMENT = /* glsl */ `
     float graze = smoothstep(uRim.x, uRim.y, b);
     col *= graze;
     col = col * (1.0 - glow.a) + glow.rgb * mix(0.55, 1.0, graze);
-    float ring = (b - 2.68) * 3.2;
+    float ring = (b - 2.68) * uRingFine;
     col += vec3(1.0, 0.86, 0.66) * exp(-ring * ring) * uRing;
     col += vec3(0.6, 0.78, 1.0) * implodeRing * uImplode.y * 1.1;
     col += vec3(1.0, 0.93, 0.85) * uFlash * (exp(-rS * rS * 160.0) * 4.0 + exp(-rS * rS * 7.0) * 0.12);
@@ -279,6 +289,8 @@ export class LensPass extends Pass {
     uSwirl: { value: 0 },
     uCA: { value: 0 },
     uRing: { value: 0 },
+    /** How fine the photon ring is: more, and it is a line. */
+    uRingFine: { value: 3.2 },
     uShift: { value: 0 },
     uEat: { value: 0 },
     uHaze: { value: 0 },
@@ -296,6 +308,17 @@ export class LensPass extends Pass {
     this.uniforms.tDiffuse.value = readBuffer.texture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);
+  }
+
+  /**
+   * The same lens as a thing in a scene, behind all the rest of it, for a shot with things in it that are nearer than the hole: over the finished
+   * picture it would bend them too (ship/outside/bentSky.ts). What it bends is whatever picture is in tDiffuse; the pass itself is then not used.
+   */
+  backdrop(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+    const triangle = new THREE.BufferGeometry();
+    triangle.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
+    triangle.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
+    return new THREE.Mesh(triangle, new THREE.ShaderMaterial({ vertexShader: BACKDROP_VERTEX, fragmentShader: FRAGMENT, uniforms: this.uniforms, depthWrite: false }));
   }
 
   /**

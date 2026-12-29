@@ -175,6 +175,22 @@ export const CinemaSounds = {
     r?.noise({ seconds: 6, from: 240, to: 170, q: 3, vol: 0.05, attack: 2, wet: 1 });
   },
 
+  /** A mountain going by, close: more felt than heard, from one side of the eye to the other. `size` 0 to 1. */
+  boulder(size: number, pan: number, panTo: number): void {
+    const r = openRig(5);
+    r?.noise({ seconds: 3.4, from: 210, to: 62, low: true, type: 'lowpass', vol: 0.2 + 0.24 * size, attack: 1.2, pan, panTo, wet: 0.35 });
+    r?.tone({ seconds: 3, from: 52, to: 33, slide: 0.9, vol: 0.1 + 0.12 * size, attack: 1.1, pan });
+    r?.noise({ seconds: 1.9, from: 900, to: 260, q: 0.8, vol: 0.02 * size, attack: 0.8, pan, panTo, wet: 0.6 });
+  },
+  /** Stone coming apart, some way off: the first crack, others after it, and the weight of it letting go. */
+  sunder(size: number, pan: number): void {
+    const r = openRig(5);
+    if (!r) return;
+    r.noise({ seconds: 0.22, from: 1500, to: 240, type: 'lowpass', vol: 0.2 * size, tear: true, pan, wet: 0.8 });
+    r.tone({ seconds: 1.8, from: 74, to: 29, slide: 0.5, vol: 0.3 * size, pan, wet: 0.5 });
+    for (let i = 0; i < 9; i++) r.noise({ at: 0.1 + between(0, 1.9) * (0.3 + i / 9), seconds: between(0.05, 0.2), from: between(280, 1300), to: between(120, 260), q: 1.6, vol: between(0.03, 0.09) * size, pan: pan + between(-0.25, 0.25), wet: 0.7 });
+  },
+
   // ---- waking
   /** A pulse in the ears: `times` slow beats, each softer. */
   heartbeat(times: number, every: number): void {
