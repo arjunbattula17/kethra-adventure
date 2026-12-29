@@ -8,7 +8,7 @@ Measured numbers cite their files; the rest is description.
 
 ## The old way into the black hole is back (2026-12-28, the evening)
 
-Details: DECISIONS D-68. **Not on `master` yet.** Clip: `docs/screens/prologue-polish/2-ship-turns-and-is-whirled-in.gif`.
+Details: DECISIONS D-68. On `master`, and live. Clip: `docs/screens/prologue-polish/2-ship-turns-and-is-whirled-in.gif`.
 - **New game:** the ship does again what it did until 10 December: it lies still, lights its engines, turns right round to run, is dragged back, and then whirls round, faster and faster, as the hole takes it. The lurch, the
   flicker of its lamps and the struggle are out, and its old sounds are back with it. It is three seconds shorter: six from the click to black.
 - **What did not change:** the menu still fades out whole before the ship moves; "fifty minutes earlier" and everything after it.

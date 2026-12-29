@@ -3161,7 +3161,7 @@ The download is 12 KB bigger, compressed.
 - **The music** is the owner's, and the opening has none of its own yet: `public/music/tracks.json` lists nothing. With an `opening` track in it the stand-in is gone.
 - **To undo:** `git revert` the commits after `6a55384` up to the one that adds this paragraph, newest first. The opened cabinet alone: `ecdb54f`.
 
-### D-68 · REVERT · New game's oldest way into the black hole is back: the ship lies still, turns right round to run, is dragged back, and is whirled in — *Built 2026-12-28 on `feat/prologue-polish`, on top of `4894ca0`; not on `master` yet; reversible*
+### D-68 · REVERT · New game's oldest way into the black hole is back: the ship lies still, turns right round to run, is dragged back, and is whirled in — *Built 2026-12-28 on `feat/prologue-polish`, on top of `4894ca0`; on `master` since the same day; reversible*
 The owner, the evening D-67 went live: "can you bring our opener from way before? the one that i said looked sort of robotic?" It could be either of two, which are the same until the ship's engines fail: the one up to
 `6ece653`, where it then slides in, turning over slowly ("robotic" is section 2 of the brief of D-66, on that one), and the one before 2026-12-10, `dfac0c7`, where it whirls round one axis, faster and faster. The first was put
 back; shown the two side by side, the owner took the second. That is what is here.
