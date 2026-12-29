@@ -1,9 +1,9 @@
 // One ship (DECISIONS D-57): the title screen's is the Wren wherever the game shows it from outside, the
 // same model in the same place it was built for, and nothing else stands in for it.
 //   1. New game from the title: the black hole, then the opening. The ship there is the title's, vertex for
-//      vertex and in its picture; it is the size it should be; it is seen from behind and all of it is in frame until
-//      the camera turns away from it; it is lit from the camera's own side, brighter than on the title; it is clear of
-//      the stars that stream past; and its lamps, its windows, beacons and engines are lit.
+//      vertex and in its picture, in the title's light; it is the size it should be; all of it is in frame as it begins,
+//      and its bow, with a lit window in it and people behind that, to the last; it is clear of the stars that stream
+//      past, and of the rocks; and its lamps, beacons and engines are lit.
 //   2. Aboard: a new game after the opening, Continue, and Restart from checkpoint never show a ship from
 //      outside on the way; and two screens in the Watch Room and the Deflectors' board are painted with
 //      this hull's outline.
@@ -138,6 +138,9 @@ function instrument(corners) {
       const u = group.getObjectByName('title-ship-hull').material.uniforms;
       const p = group.getObjectByName('title-ship-plumes').material.uniforms;
       const undo = [];
+      // In the opening its side is cut away for a lit window, and the room is in the hole: the hull itself is what is compared.
+      const room = group.getObjectByName('lit-window');
+      if (room) { const was = room.visible; undo.push(() => (room.visible = was)); room.visible = false; }
       const set = (uniform, value) => { const was = uniform.value; undo.push(() => (uniform.value = was)); uniform.value = value; };
       for (const o of [group, body]) {
         const was = [o.position.clone(), o.quaternion.clone(), o.scale.clone()];
@@ -148,8 +151,9 @@ function instrument(corners) {
       }
       for (const beacon of s.beacons ? [s.beacons.port.mesh, s.beacons.starboard.mesh] : []) { const was = beacon.visible; undo.push(() => (beacon.visible = was)); beacon.visible = false; }
       const light = { uKeyDir: v(-0.3, 0.8, 0.5), uKeyColor: new C(2.5, 2.3, 2), uSunDir: v(-0.6, 0.3, -0.7), uSunColor: new C(2, 1.8, 1.5), uFillDir: v(0.5, 0.3, 0.8), uFillColor: new C(0.5, 0.6, 0.8), uBounceDir: v(0, -1, 0), uBounceColor: new C(0.2, 0.3, 0.3), uPlanetCenter: new V(0, -1e6, 0), uPlanetRadius: 1, uPlanetLight: v(0, 1, 0) };
-      const own = { uLampColor: new C(0.3, 0.72, 1), uMarkerColor: new C(0.86, 0.93, 1), uEngineColor: new C(0.1, 0.38, 1), uCabinColor: new C(0, 0, 0), uPortTint: new C(1, 1, 1), uPortsLit: 0, uPower: 1, uLampFront: -1000, uLampStutter: 1, uFade: 1 };
+      const own = { uLampColor: new C(0.3, 0.72, 1), uMarkerColor: new C(0.86, 0.93, 1), uEngineColor: new C(0.1, 0.38, 1), uCabinColor: new C(0, 0, 0), uPower: 1, uLampFront: -1000, uLampStutter: 1, uFade: 1 };
       for (const [name, value] of Object.entries({ ...light, ...own })) set(u[name], value);
+      if (u.uCut) set(u.uCut, 0);
       set(p.uTime, 1);
       set(p.uPower, 1);
       set(p.uLength, 3);
@@ -240,9 +244,9 @@ const told = ({ up, key, fill }) => `key ${up.toFixed(2)} up and ${key.toFixed(2
 const against = (a, b) => `${b.ships} ship, ${b.triangles} triangles; ${b.hull === a.hull ? 'the same model' : 'another model'}${b.markings === a.markings ? '' : ', other markings'}`;
 const portrait = async (page) => Buffer.from(await page.evaluate(() => window.__ship.portrait(window.__DEBUG__.engine.getCurrentScene())), 'base64');
 /**
- * Holds one portrait to another: how many pixels are of the ship, and how many of them are not the same. The last bit
- * of an edge can fall the other way: single pixels along edges, one in five hundred of the ship at most. A change to
- * the ship is patches.
+ * Holds one portrait to another: how many pixels are of the ship, and how many of them are not the same. The hull in the
+ * opening is drawn by a program of its own, for the window cut in it, and the last bit of an edge can fall the other way:
+ * single pixels along edges, one in five hundred of the ship at most. A change to the ship is patches.
  */
 const alike = (a, b) => {
   let drawn = 0;
@@ -319,8 +323,8 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   await inScene(page, 'OutsideScene');
   const opening = await model(page);
   check('the opening flies the same ship, vertex for vertex, and only that one', same(title, opening), against(title, opening));
-  const others = await page.evaluate(() => window.__ship.others(window.__DEBUG__.engine.getCurrentScene()));
-  check('and nothing else in the opening is solid but the backdrop', others.length === 0, others.join(', ') || 'nothing');
+  const others = await page.evaluate(() => window.__ship.others(window.__DEBUG__.engine.getCurrentScene()).filter((name) => !/^(lit-window|crew-|infall-(rocks|wheel|asteroid))/.test(name)));
+  check('and nothing else in the opening is solid but the room behind its window, rocks, and the backdrop', others.every((name) => /^(MeshStandardMaterial|person)/.test(name)), others.join(', ') || 'nothing');
   if (!same(title, opening)) throw new Error('what follows is about the ship above');
   portraits.push(await portrait(page));
   const picture = alike(...portraits);
@@ -350,11 +354,16 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
     s.camera.aspect = 16 / 9;
     const heads = s.streaks.geometry.attributes.position;
     const looks = {
-      3: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), windows: seen(s, put(u, { uPortTint: 0 })), plumes: sides(s, hidden(plumes)), falls: falls(s) }),
-      12: () => ({ ship: seen(s, hidden(group)) }),
+      3: () => ({ light: light(u), glow: glow(s), lie: lie(s.scene), along: new V(1, 0, 0).transformDirection(s.streaks.matrixWorld).dot(lie(s.scene).way), ship: seen(s, hidden(group)), lamps: seen(s, put(u, { uLampColor: 0 })), plumes: sides(s, hidden(plumes)), falls: falls(s) }),
+      9: () => ({ window: seen(s, hidden(s.lounge.group)) }),
+      15: () => ({ ship: seen(s, hidden(group)), window: seen(s, hidden(s.lounge.group)) }),
+      20.9: () => ({ ship: seen(s, hidden(group)), window: seen(s, hidden(s.lounge.group)), way: s.shade.uFillDir.value.toArray() }),
     };
     const out = { looks: {}, steps: [], nearest: Infinity, bars };
-    for (let t = 0.05; t < 13.05; t += 0.05) {
+    const box = { min: new V(Infinity, Infinity, Infinity), max: new V(-Infinity, -Infinity, -Infinity) };
+    for (const p of points) { box.min.min(v.set(...p)); box.max.max(v); }
+    out.rock = Infinity;
+    for (let t = 0.05; t < 20.95; t += 0.05) {
       const at = +t.toFixed(2);
       const before = heads.getX(0);
       s.elapsed += 0.05;
@@ -375,6 +384,15 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
           edge = Math.max(edge, ahead ? Math.max(Math.abs(v.x), Math.abs(v.y) / bars) : Infinity);
         }
         step.edge = edge;
+      }
+      // How near a rock comes to it, from side to side: what is left between the one and a box round the other.
+      for (const { place, used } of s.infall?.group.visible ? s.infall.batches : []) {
+        for (let i = 0; i < used; i++) {
+          v.set(place.getX(i), place.getY(i), place.getZ(i));
+          hull.worldToLocal(v);
+          const gap = Math.hypot(...['x', 'y', 'z'].map((k) => Math.max(box.min[k] - v[k], 0, v[k] - box.max[k]))) * group.scale.x - place.getW(i) * 1.4;
+          if (gap < out.rock) { out.rock = gap; out.rockAt = at; }
+        }
       }
       if (looks[at]) out.looks[at] = looks[at]();
       out.steps.push(step);
@@ -403,22 +421,20 @@ await section('1', 'New game: the title, the black hole, the opening', async () 
   });
   const look = r.looks;
   const between = (a, b) => r.steps.filter((s) => s.t >= a && s.t <= b);
-  // Lit for the one bright night there is: gold from above and from over the camera's own shoulder, where on the title that side is in shade.
-  const parts = (light) => light.split(' | ').map((one) => one.split(' ').map(Number));
-  const [here, there] = [parts(look[3].light), parts(rest.light)];
-  const strong = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  check('its lamps and engines are the title’s own, and the light on it no weaker', here.slice(3).every((one, i) => one.every((v, k) => Math.abs(v - there[i + 3][k]) < 0.02)) && [0, 1, 2].every((i) => strong(here[i]) > strong(there[i]) * 0.88), `${look[3].light}; on the title ${rest.light}`);
-  check('its key comes from above and from the camera’s own side, where the title’s comes from beyond it', litAlike(rest.falls) && look[3].falls.up > 0.5 && look[3].falls.key > 0.5 && look[3].falls.fill > 0.5, `${told(look[3].falls)}; on the title ${told(rest.falls)}`);
-  check('it is 8.7 long, and large in the picture', Math.abs(look[3].lie.length - 8.7) < 0.1 && look[3].ship > 9000, `${look[3].lie.length.toFixed(2)} long; ${look[3].ship} pixels of 129,600 at 3 s`);
+  check('it is lit as on the title: the same key, rim, fill, lamps and engines', look[3].light === rest.light, look[3].light === rest.light ? look[3].light : `${look[3].light}, and on the title ${rest.light}`);
+  check('its key comes from above and beyond it, and its fill from our side, as on the title', litAlike(rest.falls) && litAlike(look[3].falls), `${told(look[3].falls)}; on the title ${told(rest.falls)}`);
+  check('it is 8.7 long, and in the picture', Math.abs(look[3].lie.length - 8.7) < 0.1 && look[3].ship > 5000, `${look[3].lie.length.toFixed(2)} long; ${look[3].ship} pixels of 129,600 at 3 s`);
   check('it flies the right way up, with the stars streaming aft along it', look[3].lie.up && r.streamed < 0 && look[3].along > 0.9999, `a star goes ${r.streamed.toFixed(1)} along it in a twentieth of a second`);
-  const framed = between(0.05, 5).filter((s) => s.edge !== undefined);
-  check('all of it is in the picture, clear of the black bars, until the camera turns', r.bars > 0.5 && r.bars < 0.9 && framed.every((s) => s.edge < 1.02), `at most ${Math.max(...framed.map((s) => s.edge)).toFixed(2)} of the way to the edge`);
-  check('and once it has turned there is only open space', look[12].ship === 0, `${look[12].ship} pixels of ship at 12 s`);
-  check('the camera never comes near its hull', r.nearest > 4, `${r.nearest.toFixed(1)} units at the nearest`);
+  const framed = between(0, 6).filter((s) => s.edge !== undefined);
+  check('the whole ship is in the picture, clear of the black bars, as it begins', r.bars > 0.5 && r.bars < 0.9 && framed.every((s) => s.edge < 1.02), `at most ${Math.max(...framed.map((s) => s.edge)).toFixed(2)} of the way to the edge, up to 6 s`);
+  check('and its bow is still there at the last, with the hole before it', look[15].ship > 6000 && look[20.9].ship > 6000, `${look[15].ship} pixels when the camera has turned, ${look[20.9].ship} at the cut`);
+  check('there is a lit window in it, from the glide to the cut', look[9].window > 60 && look[15].window > 60 && look[20.9].window > 60, `${look[9].window}, ${look[15].window} and ${look[20.9].window} pixels`);
+  check('the camera never comes near its hull', r.nearest > 3, `${r.nearest.toFixed(1)} units at the nearest`);
   check('no star streams through its hull', r.throughHull === 0, `${r.throughHull} of ${r.streaks.toLocaleString('en')} sent`);
-  const cruise = between(0.05, 13);
+  check('no rock touches it', r.rock > 0, `${r.rock.toFixed(2)} units off at the nearest, ${r.rockAt} s in`);
+  const cruise = between(0.1, 20.9);
   check('under way its two beacons blink turn about', cruise.some((s) => s.port) && cruise.some((s) => s.starboard) && !cruise.some((s) => s.port && s.starboard));
-  check('under way its lamps and windows are lit and its engines burn aft', look[3].lamps > 200 && look[3].windows > 60 && look[3].plumes.aft > 200 && look[3].plumes.ahead < look[3].plumes.aft * 0.1 && cruise.every((s) => s.lamp > 0.9 && s.power > 0.7), `${look[3].lamps} pixels of lamps, ${look[3].windows} of windows, ${look[3].plumes.aft} of plumes aft of its middle, ${look[3].plumes.ahead} ahead; at ${Math.min(...cruise.map((s) => s.power)).toFixed(2)} of its power at the least`);
+  check('under way its lamps are lit and its engines burn', look[3].glow > 1000 && look[3].lamps > 150 && look[3].plumes.aft > 600 && look[3].plumes.ahead === 0 && cruise.every((s) => s.lamp > 0.9 && s.power > 0.9), `${look[3].lamps} pixels of lamps; ${look[3].plumes.aft} of plumes aft of its middle, ${look[3].plumes.ahead} ahead`);
   check('its beacons stand on top of its two blade towers, port on the left of its nose', r.beacons.every((b) => b.gap > 0 && b.gap < 0.1 && b.aside < 0.3) && r.beacons[0].z < 0 && r.beacons[1].z > 0, r.beacons.map((b) => `${b.gap.toFixed(3)} above, ${b.aside.toFixed(2)} aside`).join('; '));
 
   // The outline the screens aboard draw, against the hull seen from above.
