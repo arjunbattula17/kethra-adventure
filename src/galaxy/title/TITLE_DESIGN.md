@@ -128,10 +128,10 @@ backdrop (or before any backdrop has arrived) fade the same menu while the backd
   click after the birth plays the rest three times as fast.
 - **The ship** (`driveShip` in `singularity.ts`): it lies as it was until the menu has gone. Then it lights its engines
   and comes about in 1.15 s, banked hard, to face straight away from the hole, and pulls clear by a couple of units.
-  From the peak it is dragged back stern first, faster and faster, in uneven surges; its engines sputter out, and it
-  slides in, turning over slowly with a momentum of its own. Its well takes hold only once they are dead, so it keeps its
-  shape until the very end. Nothing in it is chance: it is the same every time. This is how it went until D-66 and
-  again since D-68; the struggle it had between them is in `src/archive`.
+  From the peak it is dragged back stern first, faster and faster; as its engines sputter out it whirls round one axis,
+  quicker and quicker, while its own well winds it in, and all of it has gone at 4.5 s, before the camera falls. Nothing
+  in it is chance: it is the same every time. This is how it went until 2026-12-10, and again since D-68, which also says
+  where the two ways it had between them are.
 - **Lens** (`lensPass.ts`): a full-screen pass between the scene and the bloom
   (`Engine.setScreenEffect`). Each pixel's ray is traced past a Schwarzschild hole (leapfrog steps of
   the photon-orbit force inside ~15 Rs, the far-field series outside, blended), so the shadow, the

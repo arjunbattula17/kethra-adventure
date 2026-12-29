@@ -103,7 +103,7 @@ async function pick(page, label, { looks = [], over = () => document.body.classL
       const nose = hole.centre.clone().set(1, 0, 0).applyQuaternion(quaternion);
       const to = hole.centre.clone().sub(position);
       // How far from the hole's middle everything of the ship has been taken by its well (gravityWell.ts), and how bright its engines are.
-      out.ship.push({ t: hole.t, at: position.toArray(), r: to.length(), nose: nose.toArray(), off: (nose.angleTo(to) * 180) / Math.PI, taken: hole.shipWell.uniforms.uWell.value.x ** (2 / 3), engines: ship.shade.uPower.value });
+      out.ship.push({ t: hole.t, at: position.toArray(), turn: quaternion.toArray(), r: to.length(), nose: nose.toArray(), off: (nose.angleTo(to) * 180) / Math.PI, taken: hole.shipWell.uniforms.uWell.value.x ** (2 / 3), engines: ship.shade.uPower.value });
     }
     window.__clock.release();
     return out;
@@ -254,7 +254,7 @@ if (runs('newgame')) {
   const went = await pick(page, 'New game', { settled: true, looks: [1.2, 1.4, 1.8, 2.3, 2.7, 3.3, 3.9, 4.5, 5.0, 5.7] });
   const { ship, programs } = went;
   const { gone } = checkFade('New game', went);
-  // The ship: it lies as it was, comes about to run, is dragged back and slides in (DECISIONS D-68).
+  // The ship: it lies as it was, comes about to run, is dragged back and is whirled in (DECISIONS D-68).
   const T = TIMELINE;
   const at = (t) => ship.find((f) => f.t >= t) ?? ship.at(-1);
   const during = (a, b) => ship.filter((f) => f.t >= a && f.t < b);
@@ -273,10 +273,18 @@ if (runs('newgame')) {
   check('and from the explosion’s height is dragged back, faster and faster', windows.every((v, i) => (i ? v > windows[i - 1] : v > 0)), `${windows.map((v) => v.toFixed(1)).join(' ')} units/s`);
   const idle = lying[0].engines;
   check('its engines give all they have until they fail, and are out within a second', during(T.fight + 0.3, T.shipLost).every((f) => f.engines > 2 * idle) && during(T.shipLost + 0.62, T.plunge).every((f) => f.engines < 1.2 * idle));
-  const rates = during(T.shipLost, T.shipLost + 1.35).map((f, i, w) => (i ? between(f.nose, w[i - 1].nose) * 60 : 0)).slice(1);
-  check('it slides in, turning over slowly, and is not spun about', Math.max(...rates) < 130 && between(at(T.shipLost + 1.35).nose, at(T.shipLost).nose) < 90, `at most ${Math.max(...rates).toFixed(0)} degrees a second; ${between(at(T.shipLost + 1.35).nose, at(T.shipLost).nose).toFixed(0)} from the way it lay as they died`);
+  // From one frame to the next: what it turns about, in the world, and how fast (rad/s).
+  const lost = during(T.shipLost + 0.05, T.shipLost + 1.25);
+  const whirl = lost.slice(1).map((f, i) => {
+    const [ax, ay, az, aw] = lost[i].turn;
+    const [bx, by, bz, bw] = f.turn;
+    const v = [aw * bx - bw * ax + az * by - ay * bz, aw * by - bw * ay + ax * bz - az * bx, aw * bz - bw * az + ay * bx - ax * by].map((x) => x * Math.sign(aw * bw + ax * bx + ay * by + az * bz));
+    return { axis: v, rate: (2 * Math.asin(Math.min(1, size(v)))) / (f.t - lost[i].t) };
+  });
+  const lean = Math.max(...whirl.slice(3).map((w) => between(w.axis, whirl.at(-1).axis)));
+  check('once they have failed it whirls round one axis, faster and faster', lean < 1 && whirl.every((w, i) => !i || w.rate > whirl[i - 1].rate) && whirl.at(-1).rate > 4.5, `the axis within ${lean.toFixed(2)} degrees; from ${whirl[0].rate.toFixed(1)} to ${whirl.at(-1).rate.toFixed(1)} rad/s in ${(lost.at(-1).t - lost[0].t).toFixed(1)} s`);
   const takenAt = ship.find((f) => f.taken > f.r + 6)?.t ?? Infinity;
-  check('all of it has gone into the hole before the picture does', takenAt < T.horizon - 0.3, `at ${takenAt.toFixed(2)} s, of ${T.horizon}`);
+  check('and is wound in, all of it, before the camera falls in after it', takenAt < T.plunge, `gone at ${takenAt.toFixed(2)} s, of ${T.plunge}`);
   check('nothing is compiled once the hole has opened', programs.every((n) => n === programs[0]), programs.join(' '));
   const dark = await page.waitForFunction(() => document.body.classList.contains('from-void'), null, { timeout: 60000 }).then(() => true, () => false);
   check('it ends on black, and the title is gone', dark && !(await page.$('.title-screen')));
