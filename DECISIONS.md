@@ -3246,6 +3246,7 @@ the opening, or is seen from outside the ship, or shares a file with this; the r
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
 | The rules in Node | all 692 pass |
 
+One check of `test-interruptions`, which gives the sound a quarter of a second to stop when Settings opens over the opening, was missed once with another suite running beside it, and held in the seven runs after that.
 The shot was also gone through frame by frame (`cutscene-motion`): no jump in it anywhere, and no flash. And looked at in windows of 21:9, 16:9, 4:3 and upright, on all three settings, and held for ten seconds past its end.
 
 **Performance** (`docs/PERF_LOG.md`, 2026-12-29). Counted and not timed: at most 35 draw calls and 99,000 triangles on Performance (a frame may have 80 and 150,000) and 44 and 140,000 on Quality (160 and 300,000). Nothing is compiled while it plays.
