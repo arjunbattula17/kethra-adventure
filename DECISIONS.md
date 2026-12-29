@@ -2938,7 +2938,7 @@ before it 17.8, 18.8 and two.
 
 ### D-66 · UPGRADE · The opening and the prologue, polished — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6ece653`; on `master` since the same day; reversible*
 The owner's brief of 2026-12-28 (branch `feat/prologue-polish`), one section to a commit. This entry holds, a line each, what the brief left open and how it was settled.
-(Its menu, the first moments of the pull, the opening and what is round Relink's board are D-67's since.)
+(Its menu, the opening and what is round Relink's board are D-67's since, and the ship's pull is out again: D-68.)
 
 **New game: the menu goes in.**
 - The sound button goes in with the rest, being on the title's screen, and comes back as the opening fades up. The dark behind the menu fades as it goes.
@@ -3072,7 +3072,7 @@ and failed there on the build before as well: they wait by the game's own now, o
 
 ### D-67 · CHANGE · The opening and the prologue, second version: the menu only fades, the ship budges first, the distant warp, the opened cabinet — *Built 2026-12-28 on `feat/prologue-polish`, on top of `6a55384`; on `master` since the same day; reversible*
 The owner's second version of the brief behind D-66 (same branch), one section to a commit. What it says again and D-66 already does was checked against it and left alone; this entry
-holds, a line each, what it left open and how that was settled.
+holds, a line each, what it left open and how that was settled. (The ship's pull is out again since D-68; the rest stands.)
 
 **Leaving the title.**
 - The swallowed menu of D-66 is gone. One fade (`ui/titleFade.ts`) begins every way out, New game, Continue and a level alike, and the level list goes with the title it is open over.
@@ -3160,3 +3160,41 @@ The download is 12 KB bigger, compressed.
 - Nobody has seen this on a real graphics card, or heard its new sounds: the first tug, the cabinet's door, its breakers and its spark, and the stand-in under the opening. They were measured, not listened to.
 - **The music** is the owner's, and the opening has none of its own yet: `public/music/tracks.json` lists nothing. With an `opening` track in it the stand-in is gone.
 - **To undo:** `git revert` the commits after `6a55384` up to the one that adds this paragraph, newest first. The opened cabinet alone: `ecdb54f`.
+
+### D-68 · REVERT · New game's old way into the black hole is back: the ship lies still, turns right round to run, and is dragged in — *Built 2026-12-28 on `feat/prologue-polish`, on top of `4894ca0`; not on `master` yet; reversible*
+The owner, the evening D-67 went live: "can you bring our opener from way before? the one that i said looked sort of robotic?" "Robotic" is section 2 of their brief, of the ship that "sits perfectly
+still, then turns exactly 180° and slides into the black hole": the event as it was up to `6ece653`, the last build before that brief. That is what is back.
+
+- The beats, the ship, the camera, the rocks, the light and the sound are that build's own. Filmed side by side the camera is the same in every one of 762 frames, and once the menu has gone there is
+  nothing to tell the pictures apart but the sound button, which now leaves with the menu.
+- The menu is not the old one: it goes whole in 1.2 s, as D-67 has it, where it used to thin out until 2.6 s, over the ship already turning. The brief asks for that apart from the ship, and the ship's first
+  move, 1.3 s after the click, is just after it.
+- That is only a tenth of a second after it, so the hole's clock now keeps pace with the menu's fade (`until`, in `TitleScreen.collapse`). Before, it ran ahead on a machine that draws under twenty frames a second
+  and then stood still until the fade had caught up. With the old beats that would have been just as the hole opens.
+- Also kept: a New game clicked before the ship has flown in brings it in at once, any key plays the rest three times as fast, and the opening after it, "fifty minutes earlier", is untouched.
+- From click to black it is 6.05 s, from 9.35, and 6.75 in all.
+- There is a still older way in, up to 2026-12-10: the same for 3.3 s, and then the ship whirls round one axis, faster and faster, and is gone half a second sooner. If that is the one that was meant, it is the end of
+  `driveShip` in `git show dfac0c7:src/galaxy/title/singularity/singularity.ts`.
+- The struggle of D-66 and D-67 is put away and not deleted: `src/archive/README.md` says where all of it is.
+
+**Tests.** Run on 2026-12-28 on the build this entry describes, on a machine without a graphics card and as for D-67, with no console error in any: everything that goes through New game, and the story after it.
+What is aboard and nowhere near it (the cabinet, talking, the rooms, the arcade, collisions) is as D-67 left it and was not run again.
+
+| Check | Result |
+|---|---|
+| `test-title`: the fade, the ship's way in step by step, eight frames a second, any key (which nothing had checked), reduced motion | all 109 pass |
+| `test-opening`, `test-opening-skip` | all 46 pass |
+| `test-prologue` | all 85 pass |
+| `test-story-flow`: from the title to the end card, in its eight parts | all 85 pass |
+| `stress_tests` | all 276 pass |
+| `test-interruptions` | all 73 pass |
+| `test-ship` | all 46 pass |
+| `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
+| The rules in Node | all 692 pass |
+
+The prologue takes 2:31, from 2:33 (`docs/PLAYTEST_REPORT.md`). The black hole has 28 draw calls and 106,000 triangles on Performance and 37 and 156,000 on Quality, one call less without the thrusters' puffs, and nothing
+is compiled once it has opened.
+
+**Remaining.** What D-67 says of a real graphics card and of the new sounds still holds, but for this way in: it was live from the 10th to the 28th of December, and the owner has seen it.
+
+**To undo:** `git revert` the commit that adds this entry and the one before it.

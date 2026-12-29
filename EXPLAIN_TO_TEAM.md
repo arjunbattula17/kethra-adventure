@@ -120,8 +120,8 @@ thing a judge sees.
   big shapes, every face is cut into panels, and each panel becomes a raised plate, a vent, a bay of
   machinery or a black recess. The fine seams and bolts are a texture the graphics card bakes at
   load, and the markings are painted on a canvas. The whole ship is three draw calls.
-- *"Why does the ship wait for the menu to go?"* So that there is one thing to look at at a time. The black hole's clock stands still until the last of the
-  menu has faded, however slow the computer is, and only then does the ship feel the first tug.
+- *"Why does the ship wait for the menu to go?"* So that there is one thing to look at at a time. The black hole's clock never runs ahead of the
+  menu's fade, however slow the computer is, so the last of the menu has gone before the ship lights its engines and turns to run.
 - *"How does New Game work if there's a save?"* It reloads with `?newGame=1`, which clears the
   save, then removes that flag from the address bar so a later refresh continues instead of wiping
   progress. After the black hole the reload stays black: a mark in session storage tells the new page

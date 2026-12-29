@@ -4,6 +4,14 @@ One row per change: measure, change one thing, measure again, keep it only if it
 Unless noted, measurements are on the dev PC (RTX 4060) with `tools/perf-run.mjs` or a one-off
 Playwright script; "6×" means Chrome's CPU throttling at 6× slower. Full run data: `docs/perf/`.
 
+## 2026-12-28, the evening · The old way into the black hole (DECISIONS D-68)
+
+Counted and not timed, as below. New game's black hole takes 28 draw calls and 106k triangles on Performance and 37 and 156k on Quality, the most in any frame of thirteen (`tools/perf-cutscenes.mjs`): one call less, for the
+thrusters' puffs that are out again. Nothing is compiled once the hole has opened (`test-title`: 29 programs before it and after, from 30).
+
+On a machine that draws under twenty frames a second the menu's fade takes longer than the hole's clock, which used to run ahead of it and then wait. It keeps pace with it now: at eight frames a second the fade takes 3 s,
+and no frame of the hole goes on by less than 0.05 s while it does (`test-title`, `slow`).
+
 ## 2026-12-28, later · The brief's second version (DECISIONS D-67)
 
 Counted and not timed, and for the same reason as in the entry below. What is drawn differently is outside the ship; aboard nothing was added, and the counts below stand.

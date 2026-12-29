@@ -6,12 +6,25 @@ Measured numbers cite their files; the rest is description.
 
 ---
 
+## The old way into the black hole is back (2026-12-28, the evening)
+
+Details: DECISIONS D-68. **Not on `master` yet.** Clip: `docs/screens/prologue-polish/2-ship-turns-and-is-dragged-in.gif`.
+- **New game:** the ship does again what it did before this week: it lies still, lights its engines, turns right round to run, and is dragged back and slides in. The lurch, the flicker of its lamps and the tumble
+  are out, and its old sounds are back with it. It is three seconds shorter: six from the click to black.
+- **What did not change:** the menu still fades out whole before the ship moves; "fifty minutes earlier" and everything after it.
+- **Better on a slow computer:** the black hole now keeps pace with the menu's fade, and no longer has to stop and wait for it.
+- **How to change it:** the beats are in `src/galaxy/title/singularity/timeline.ts`, the ship's way in `driveShip` in `singularity.ts` beside it. The struggle is kept in `src/archive`, and its README says how to have it back.
+- **How to check it:** `node tools/test-title.mjs <address> --only=newgame,slow`.
+- **Rubric line:** polish.
+- **To a judge, in two sentences:** "We tried a version where the ship fights the black hole, looked at both, and kept the simpler one. The menu is always gone before the ship moves, however slow the computer is,
+  because the black hole's clock is tied to the menu's fade."
+
 ## A quieter way in, and an opened cabinet (2026-12-28, later the same day)
 
 Details: DECISIONS D-67. On `master`, and live. Clips: `docs/screens/prologue-polish/`. The board, before and after: `docs/screens/relink-ports/`.
 - **Leaving the title:** whatever starts play (New game, Continue or a level), the whole menu fades out together in a little over a second. Nothing is pulled into the hole any more, and nothing
   happens to the ship until the last of the menu has gone.
-- **The ship budges first:** a tug, a dip of the nose, a shudder, its lamps out and on again, and it is caught. Only then does it run, lose, tumble and go in, as before.
+- **The ship budges first:** a tug, a dip of the nose, a shudder, its lamps out and on again, and it is caught. Only then does it run, lose, tumble and go in, as before. (Out again since: see above.)
 - **The opening:** "fifty minutes earlier" the *Wren* is seen from behind, every light on her lit, in a galaxy full of colour. All is well. Then the view turns slowly to the right, to open
   space, where something very small and very far off is bending the stars into a ring. It does nothing to the ship. Then you are standing in the Commons.
 - **The power board hangs in an opened cabinet.** Its door swings open as you press `E`. Round the board are torn cables, one of them still sparking now and then, a burnt connector, and what
@@ -20,7 +33,7 @@ Details: DECISIONS D-67. On `master`, and live. Clips: `docs/screens/prologue-po
 - **A little music in the opening.** There is no track for it in `public/music` yet, so it was silent. A quiet stand-in plays there until there is one, and then it is gone by itself.
 - **What did not change:** the coffee, the lockdown, passing out, ORION's walk, talking and the *Meridian* were held to the brief again and left as they were. So was everything after the prologue.
 - **A bug found on the way:** on a slow computer, every animation of the menus ran up to twice as fast in a slow frame. Mended for the whole game.
-- **How to change it:** `TITLE_FADE`, `SHIP_PULL` (`BUDGE` is the first tug), `OPENING` (`WARP` is the thing far off) and `RELINK_CABINET` in `src/content/tuning.ts`; what is written on the cabinet is in
+- **How to change it:** `TITLE_FADE`, `OPENING` (`WARP` is the thing far off) and `RELINK_CABINET` in `src/content/tuning.ts`; what is written on the cabinet is in
   `src/content/strings.ts`, under `relink.cabinet`.
 - **How to check it:** `node tools/test-title.mjs <address>`, `test-opening.mjs`, `test-relink-cabinet.mjs`.
 - **Rubric line:** design (the gauge tells you how far you are without a word), storytelling (it starts beautiful, and one thing in the picture is wrong), polish.
@@ -30,7 +43,7 @@ Details: DECISIONS D-67. On `master`, and live. Clips: `docs/screens/prologue-po
 
 ## The opening and the prologue, polished (2026-12-28)
 
-Details: DECISIONS D-66. On `master`, and live. The menu, the first moments of the pull and the opening are different again since: see above.
+Details: DECISIONS D-66. On `master`, and live. The menu, the ship's pull and the opening are different again since: see above.
 - **New game:** the menu is swallowed again, one piece after another, each on its own curve into the hole. Then the ship fights: it lights its engines, holds for a
   moment, loses, tumbles, and is pulled in and drawn out until it is gone.
 - **The opening:** it says that what you just saw is still to come. "Day 23, 01:40, fifty minutes earlier": the *Wren* from close by, calm, and as the camera
@@ -47,8 +60,8 @@ Details: DECISIONS D-66. On `master`, and live. The menu, the first moments of t
 - **Lighter to draw:** on Quality the ship takes a third fewer draw calls than before, with the same picture, and the Commons on that night is inside the budget on both settings.
   Nobody had measured that night before, and it was over.
 - **What did not change:** everything after the prologue but how talking looks and the ship's name; saves; the music.
-- **How to change it:** the lines are in `src/content/strings.ts` (make one longer and the doors take longer by themselves), the numbers in `src/content/tuning.ts`: `SWALLOW`,
-  `SHIP_PULL`, `OPENING`, `PROLOGUE`, `LOCKDOWN`, `PASSING_OUT`, `ORION`, `SPEECH`.
+- **How to change it:** the lines are in `src/content/strings.ts` (make one longer and the doors take longer by themselves), the numbers in `src/content/tuning.ts`:
+  `OPENING`, `PROLOGUE`, `LOCKDOWN`, `PASSING_OUT`, `ORION`, `SPEECH`.
 - **How to check it:** `node tools/test-title.mjs <address>`, `test-opening.mjs`, `test-prologue.mjs`, `test-talk.mjs`, `test-orion-walk.mjs`, `test-relink.mjs`.
 - **Rubric line:** storytelling (you know from the first line that this night goes wrong), design (nobody is told what to do while somebody is still talking), polish.
 - **To a judge, in two sentences:** "The black hole you see when you press New game is fifty minutes away from where the story starts, so you drink your coffee knowing something the crew does not.

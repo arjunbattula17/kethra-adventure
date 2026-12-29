@@ -1,6 +1,6 @@
 # Playtest Report
 
-## The story, start to finish (2026-12-28, DECISIONS D-64, D-66 and D-67)
+## The story, start to finish (2026-12-28, DECISIONS D-64 and D-66 to D-68)
 
 Run against the production build with the second version of the opening and the prologue, in Chromium driven by Playwright, on a machine without a graphics card. **No person who has not seen it has
 played this build**, and nobody has yet seen it on a real graphics card or heard its new sounds. Not run on a Chromebook, a Mac or Safari.
@@ -8,11 +8,12 @@ played this build**, and nobody has yet seen it on a real graphics card or heard
 ### Time per part
 `node tools/test-story-flow.mjs <address> --timing`, in one go, by the game's own clock: a pretend first-time player who reads each objective (3.5 s), stays 38 s over the coffee, spends 38 s on
 Relink, 26 s on each lock, 55 s at the laser and 40 s on the coolant loop, skips no scene, and goes straight from one thing to the next. Nobody who looks round, talks to the robots or reads
-the notes will be as quick; the story bible asks for 20 to 25 minutes. It was 19:47 with the first version of this prologue, which took 2:38 of it, and 19:36 with the prologue of 2026-12-26 (2:26).
+the notes will be as quick; the story bible asks for 20 to 25 minutes. In one go it was 19:40, of which the prologue took 2:33; that has been timed again since New game's old way into the black hole is back
+(D-68), which is shorter, and the rest is as it was. It was 19:47 with the first version of this prologue, which took 2:38 of it, and 19:36 with the prologue of 2026-12-26 (2:26).
 
 | Part | Time |
 |---|---|
-| Prologue: New game and the opening (28 s), coffee (44), the doors (23), two sealed bulkheads (23), adrift (35) | 2:33 |
+| Prologue: New game and the opening (26 s), coffee (44), the doors (23), two sealed bulkheads (23), adrift (35) | 2:31 |
 | Level 1 · Blackout | 1:03 |
 | Level 2 · Turret | 1:49 |
 | Level 3 · Bridge, the pods and the graveyard | 2:09 |
@@ -22,16 +23,17 @@ the notes will be as quick; the story bible asks for 20 to 25 minutes. It was 19
 | Level 7 · Run: the workbench and the goodbye | 1:12 |
 | Level 7 · Run: the run, to the lever | 2:17 |
 | Epilogue, to the end card | 1:28 |
-| **From New game to the end card** | **19:40** |
+| **From New game to the end card** | **19:38** |
 
 ### What passes
 Run on 2026-12-28 with the second version of the opening and the prologue (DECISIONS D-67), on a machine without a graphics card, with no console error in any. What looks only at what the game does ran
-without drawing it; what looks at the picture ran with it.
+without drawing it; what looks at the picture ran with it. Everything that goes through New game was run again since its old way into the black hole is back (D-68): the rules, `test-title`, `test-opening`,
+`test-opening-skip`, `test-prologue`, the story from the title to the end card in its eight parts, `stress_tests`, `test-interruptions`, `test-ship`, `test-resilience`, `test-hidden` and `smoke`.
 
 | Check | Result |
 |---|---|
 | The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 692 pass |
-| `test-title`: the whole menu fades, whatever starts play; the ship budges, struggles and goes; any key; reduced motion | all 111 pass |
+| `test-title`: the whole menu fades, whatever starts play; the ship turns to run, is dragged back and slides in; a slow machine; any key; reduced motion | all 109 pass |
 | `test-opening`, `test-opening-skip`: fifty minutes earlier, the look to the right, and skipping it seven ways | all 46 pass |
 | `test-prologue`: the coffee, the doors with the lines, two sealed bulkheads, passing out | all 85 pass |
 | `test-talk`: everybody who can be spoken to, every key and the mouse | all 80 pass |
@@ -48,7 +50,7 @@ without drawing it; what looks at the picture ran with it.
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
 | `test-low-merge`: what is left out of a frame cannot be seen; the Commons only, at six headings a place | all 27 pass |
 
-2130 passed, 0 failed.
+2128 passed, 0 failed.
 
 ### What to watch a first-time player for
 Who, set-up, what to say and the questions afterwards are as in the procedure further down (question 6 becomes: "Who did you want to get home, and why?").
@@ -56,7 +58,7 @@ The moments are these:
 
 | Moment | What to watch for | Notes |
 |---|---|---|
-| New game | Do they see the first tug, before the ship runs? What do they say when it goes? | |
+| New game | Do they watch the ship as it turns to run? What do they say when it goes? | |
 | The opening | Do they read "fifty minutes earlier", and take it that the black hole is still to come? Do they see the small ring in the sky when the view has turned, and what do they take it for? | |
 | Coffee | Seconds until they walk to the machine. Does Carrow have to tell them? Do they talk to anybody first, and which of the three things do they say? Do they move with the mouse or the keys? | |
 | The lockdown | Do they stay and listen, or run for a door? Does a door ever seem to shut in their face? Can they say afterwards who said what? | |

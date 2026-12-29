@@ -13,6 +13,18 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ---
 
+## Session 2026-12-28, the evening (Claude Code): the old way into the black hole
+
+**What the team asked for:** New game's old opener back, "the one that i said looked sort of robotic": the ship that lies still, turns right round to run, and is dragged in.
+
+**What the AI did (DECISIONS D-68):** worked out which version that was from the team's own words and the history, and put its ship, camera, light and sound back as they were, with the menu's newer fade in front
+of it; filmed both builds and compared them picture by picture; tied the hole's clock to the menu's fade for slow computers; put the newer struggle away in `src/archive`; and changed the tests and these pages.
+
+**New assets:** none.
+
+**What the team should be able to explain:** why you would go back to a simpler version after building a more elaborate one; and how the menu is always gone before the ship moves (the black hole's clock may
+never run ahead of the menu's fade).
+
 ## Session 2026-12-28, later (Claude Code): the brief's second version
 
 **What the team asked for,** in the second version of the same brief: the menu to fade and not be pulled in; the ship to budge before it fights; the opening from behind the ship in a bright
@@ -29,7 +41,7 @@ on the music's own slider, and is not made at all once the team's track is there
 **What the AI could not do:** as before: hear the game, or see it on a real graphics card.
 
 **What the team should be able to explain:** why the far-off warp costs no new shader (it is the title's own lens, told that the hole is a hundredth of the size); why the ship waits for the menu
-(the black hole's clock stands still until the last of the menu has gone, however slow the computer); and how the gauge knows where to stand (it is told how many circuits are joined, and a spring does the rest).
+(the black hole's clock waited for the last of the menu, however slow the computer, and since D-68 it keeps pace with it); and how the gauge knows where to stand (it is told how many circuits are joined, and a spring does the rest).
 
 ## Session 2026-12-28 (Claude Code): the opening and the prologue, polished
 
