@@ -15,10 +15,11 @@ were theirs, and to explain every system in EXPLAIN_TO_TEAM.md in their own word
 
 ## Session 2026-12-28, the evening (Claude Code): the old way into the black hole
 
-**What the team asked for:** New game's old opener back, "the one that i said looked sort of robotic": the ship that lies still, turns right round to run, and is dragged in.
+**What the team asked for:** New game's old opener back, "the one that i said looked sort of robotic". There were two it could have been; shown both side by side, the team chose the older: the ship lies still, turns right
+round to run, is dragged back, and whirls round as the hole takes it.
 
-**What the AI did (DECISIONS D-68):** worked out which version that was from the team's own words and the history, and put its ship, camera, light and sound back as they were, with the menu's newer fade in front
-of it; filmed both builds and compared them picture by picture; tied the hole's clock to the menu's fade for slow computers; put the newer struggle away in `src/archive`; and changed the tests and these pages.
+**What the AI did (DECISIONS D-68):** found the versions in the history from the team's own words, put the first and then the chosen one back with its camera, light and sound as they were and the menu's newer fade in front
+of it, and followed the ship through the old build and the new, frame by frame, to see that they are the same; tied the hole's clock to the menu's fade for slow computers; put the newer struggle away in `src/archive`; and changed the tests and these pages.
 
 **New assets:** none.
 

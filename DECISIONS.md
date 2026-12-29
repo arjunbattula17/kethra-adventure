@@ -3161,24 +3161,24 @@ The download is 12 KB bigger, compressed.
 - **The music** is the owner's, and the opening has none of its own yet: `public/music/tracks.json` lists nothing. With an `opening` track in it the stand-in is gone.
 - **To undo:** `git revert` the commits after `6a55384` up to the one that adds this paragraph, newest first. The opened cabinet alone: `ecdb54f`.
 
-### D-68 · REVERT · New game's old way into the black hole is back: the ship lies still, turns right round to run, and is dragged in — *Built 2026-12-28 on `feat/prologue-polish`, on top of `4894ca0`; not on `master` yet; reversible*
-The owner, the evening D-67 went live: "can you bring our opener from way before? the one that i said looked sort of robotic?" "Robotic" is section 2 of their brief, of the ship that "sits perfectly
-still, then turns exactly 180° and slides into the black hole": the event as it was up to `6ece653`, the last build before that brief. That is what is back.
+### D-68 · REVERT · New game's oldest way into the black hole is back: the ship lies still, turns right round to run, is dragged back, and is whirled in — *Built 2026-12-28 on `feat/prologue-polish`, on top of `4894ca0`; not on `master` yet; reversible*
+The owner, the evening D-67 went live: "can you bring our opener from way before? the one that i said looked sort of robotic?" It could be either of two, which are the same until the ship's engines fail: the one up to
+`6ece653`, where it then slides in, turning over slowly ("robotic" is section 2 of the brief of D-66, on that one), and the one before 2026-12-10, `dfac0c7`, where it whirls round one axis, faster and faster. The first was put
+back; shown the two side by side, the owner took the second. That is what is here.
 
-- The beats, the ship, the camera, the rocks, the light and the sound are that build's own. Filmed side by side the camera is the same in every one of 762 frames, and once the menu has gone there is
-  nothing to tell the pictures apart but the sound button, which now leaves with the menu.
+- The beats, the ship's way, the pull on it, the camera, the rocks, the light and the sound are that build's own. Followed in both builds from the same instant, in every one of 402 frames, where the ship is, how it lies, the
+  pull on it and the camera are the same numbers.
 - The menu is not the old one: it goes whole in 1.2 s, as D-67 has it, where it used to thin out until 2.6 s, over the ship already turning. The brief asks for that apart from the ship, and the ship's first
   move, 1.3 s after the click, is just after it.
 - That is only a tenth of a second after it, so the hole's clock now keeps pace with the menu's fade (`until`, in `TitleScreen.collapse`). Before, it ran ahead on a machine that draws under twenty frames a second
   and then stood still until the fade had caught up. With the old beats that would have been just as the hole opens.
 - Also kept: a New game clicked before the ship has flown in brings it in at once, any key plays the rest three times as fast, and the opening after it, "fifty minutes earlier", is untouched.
 - From click to black it is 6.05 s, from 9.35, and 6.75 in all.
-- There is a still older way in, up to 2026-12-10: the same for 3.3 s, and then the ship whirls round one axis, faster and faster, and is gone half a second sooner. If that is the one that was meant, it is the end of
-  `driveShip` in `git show dfac0c7:src/galaxy/title/singularity/singularity.ts`.
-- The struggle of D-66 and D-67 is put away and not deleted: `src/archive/README.md` says where all of it is.
+- The one that slides in, fitted to today's title, is `git show 904238a:src/galaxy/title/singularity/singularity.ts`. The struggle of D-66 and D-67 is put away and not deleted: `src/archive/README.md` says where all of it is.
 
-**Tests.** Run on 2026-12-28 on the build this entry describes, on a machine without a graphics card and as for D-67, with no console error in any: everything that goes through New game, and the story after it.
-What is aboard and nowhere near it (the cabinet, talking, the rooms, the arcade, collisions) is as D-67 left it and was not run again.
+**Tests.** Run on the evening of 2026-12-28, on a machine without a graphics card and as for D-67, with no console error in any: everything that goes through New game, and the story after it. All of it ran on the build with
+the ship sliding in. The build with it whirled in differs from that in one file of its 32, the title's own, and on it all that starts from the title ran again: `test-title`, `test-opening`, `test-opening-skip`, the story as far
+as the first level, `test-interruptions`, `test-resilience`, `test-hidden` and `smoke`. What is aboard and nowhere near it (the cabinet, talking, the rooms, the arcade, collisions) is as D-67 left it and was not run again.
 
 | Check | Result |
 |---|---|
@@ -3192,9 +3192,9 @@ What is aboard and nowhere near it (the cabinet, talking, the rooms, the arcade,
 | `test-resilience`, `test-hidden`, `smoke` | all 69 pass |
 | The rules in Node | all 692 pass |
 
-The prologue takes 2:31, from 2:33 (`docs/PLAYTEST_REPORT.md`). The black hole has 28 draw calls and 106,000 triangles on Performance and 37 and 156,000 on Quality, one call less without the thrusters' puffs, and nothing
+The prologue came to 2:31 and 2:33 in two runs, from 2:33: the three seconds saved are about what one run differs from the next by. The black hole has 28 draw calls and 106,000 triangles on Performance and 37 and 156,000 on Quality, one call less without the thrusters' puffs, and nothing
 is compiled once it has opened.
 
-**Remaining.** What D-67 says of a real graphics card and of the new sounds still holds, but for this way in: it was live from the 10th to the 28th of December, and the owner has seen it.
+**Remaining.** What D-67 says of a real graphics card and of the new sounds still holds, but for this way in: it was live up to the 10th of December, and the owner has seen it.
 
-**To undo:** `git revert` the commit that adds this entry and the one before it.
+**To undo:** `git revert` the commits after `4894ca0` up to the one that says this way in is back, newest first. The last two alone give the one that slides in.

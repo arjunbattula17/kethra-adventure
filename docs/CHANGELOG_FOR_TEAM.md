@@ -8,15 +8,15 @@ Measured numbers cite their files; the rest is description.
 
 ## The old way into the black hole is back (2026-12-28, the evening)
 
-Details: DECISIONS D-68. **Not on `master` yet.** Clip: `docs/screens/prologue-polish/2-ship-turns-and-is-dragged-in.gif`.
-- **New game:** the ship does again what it did before this week: it lies still, lights its engines, turns right round to run, and is dragged back and slides in. The lurch, the flicker of its lamps and the tumble
-  are out, and its old sounds are back with it. It is three seconds shorter: six from the click to black.
+Details: DECISIONS D-68. **Not on `master` yet.** Clip: `docs/screens/prologue-polish/2-ship-turns-and-is-whirled-in.gif`.
+- **New game:** the ship does again what it did until 10 December: it lies still, lights its engines, turns right round to run, is dragged back, and then whirls round, faster and faster, as the hole takes it. The lurch, the
+  flicker of its lamps and the struggle are out, and its old sounds are back with it. It is three seconds shorter: six from the click to black.
 - **What did not change:** the menu still fades out whole before the ship moves; "fifty minutes earlier" and everything after it.
 - **Better on a slow computer:** the black hole now keeps pace with the menu's fade, and no longer has to stop and wait for it.
 - **How to change it:** the beats are in `src/galaxy/title/singularity/timeline.ts`, the ship's way in `driveShip` in `singularity.ts` beside it. The struggle is kept in `src/archive`, and its README says how to have it back.
 - **How to check it:** `node tools/test-title.mjs <address> --only=newgame,slow`.
 - **Rubric line:** polish.
-- **To a judge, in two sentences:** "We tried a version where the ship fights the black hole, looked at both, and kept the simpler one. The menu is always gone before the ship moves, however slow the computer is,
+- **To a judge, in two sentences:** "We tried two other ways for the ship to go, one where it fights the black hole, put them side by side, and went back to the first one. The menu is always gone before the ship moves, however slow the computer is,
   because the black hole's clock is tied to the menu's fade."
 
 ## A quieter way in, and an opened cabinet (2026-12-28, later the same day)

@@ -8,12 +8,12 @@ played this build**, and nobody has yet seen it on a real graphics card or heard
 ### Time per part
 `node tools/test-story-flow.mjs <address> --timing`, in one go, by the game's own clock: a pretend first-time player who reads each objective (3.5 s), stays 38 s over the coffee, spends 38 s on
 Relink, 26 s on each lock, 55 s at the laser and 40 s on the coolant loop, skips no scene, and goes straight from one thing to the next. Nobody who looks round, talks to the robots or reads
-the notes will be as quick; the story bible asks for 20 to 25 minutes. In one go it was 19:40, of which the prologue took 2:33; that has been timed again since New game's old way into the black hole is back
-(D-68), which is shorter, and the rest is as it was. It was 19:47 with the first version of this prologue, which took 2:38 of it, and 19:36 with the prologue of 2026-12-26 (2:26).
+the notes will be as quick; the story bible asks for 20 to 25 minutes. With New game's old way into the black hole back (D-68), which is three seconds shorter, the prologue
+was timed twice more, at 2:31 and 2:33: about what one run differs from the next by, so the table below stands. It was 19:47 with the first version of this prologue, which took 2:38 of it, and 19:36 with the prologue of 2026-12-26 (2:26).
 
 | Part | Time |
 |---|---|
-| Prologue: New game and the opening (26 s), coffee (44), the doors (23), two sealed bulkheads (23), adrift (35) | 2:31 |
+| Prologue: New game and the opening (28 s), coffee (44), the doors (23), two sealed bulkheads (23), adrift (35) | 2:33 |
 | Level 1 · Blackout | 1:03 |
 | Level 2 · Turret | 1:49 |
 | Level 3 · Bridge, the pods and the graveyard | 2:09 |
@@ -23,7 +23,7 @@ the notes will be as quick; the story bible asks for 20 to 25 minutes. In one go
 | Level 7 · Run: the workbench and the goodbye | 1:12 |
 | Level 7 · Run: the run, to the lever | 2:17 |
 | Epilogue, to the end card | 1:28 |
-| **From New game to the end card** | **19:38** |
+| **From New game to the end card** | **19:40** |
 
 ### What passes
 Run on 2026-12-28 with the second version of the opening and the prologue (DECISIONS D-67), on a machine without a graphics card, with no console error in any. What looks only at what the game does ran
@@ -33,7 +33,7 @@ without drawing it; what looks at the picture ran with it. Everything that goes 
 | Check | Result |
 |---|---|
 | The rules in Node: `test-story`, `test-orion-walk`, `test-orion`, `test-coolant`, `test-crossing`, `test-clearance`, `test-bypass`, `test-relink`, `test-engine`, `test-arcade-rules` | all 692 pass |
-| `test-title`: the whole menu fades, whatever starts play; the ship turns to run, is dragged back and slides in; a slow machine; any key; reduced motion | all 109 pass |
+| `test-title`: the whole menu fades, whatever starts play; the ship turns to run, is dragged back and is whirled in; a slow machine; any key; reduced motion | all 109 pass |
 | `test-opening`, `test-opening-skip`: fifty minutes earlier, the look to the right, and skipping it seven ways | all 46 pass |
 | `test-prologue`: the coffee, the doors with the lines, two sealed bulkheads, passing out | all 85 pass |
 | `test-talk`: everybody who can be spoken to, every key and the mouse | all 80 pass |
