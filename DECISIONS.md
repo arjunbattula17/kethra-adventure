@@ -3200,7 +3200,7 @@ is compiled once it has opened.
 **To undo:** `git revert` the commits after `4894ca0` up to the one that says this way in is back, newest first. The last two alone give the one that slides in.
 
 
-### D-69 · CHANGE · The opening as it was first made is back, and in place of going in at the window the eye turns to the right, to a black hole on its way to the ship — *Built 2026-12-29 on `claude/amazing-albattani-hqwbha`, on top of `1143aa8`; not on `master` yet; reversible*
+### D-69 · CHANGE · The opening as it was first made is back, and in place of going in at the window the eye turns to the right, to a black hole on its way to the ship — *Built 2026-12-29 on `claude/amazing-albattani-hqwbha`, on top of `1143aa8`; on `master` since the same day; reversible*
 The owner, of the opening of D-67: "I want that previous cutscene, but instead of zooming into the crew, just slowly look right to see a black hole coming closer to the ship, sucking in everything in its way, like everything is
 warping. [...] The one right now is clean and impressive, but its too much color. The previous one had a perfect shade." The previous one is the opening of D-64 (`6ece653`), the one that went in at the Commons' window.
 

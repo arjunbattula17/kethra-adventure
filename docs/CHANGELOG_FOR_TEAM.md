@@ -8,7 +8,7 @@ Measured numbers cite their files; the rest is description.
 
 ## The first opening is back, with a black hole in it (2026-12-29)
 
-Details: DECISIONS D-69. On its own branch, not on `master` yet. Clip: `docs/screens/prologue-polish/3-opening-look-right.gif`.
+Details: DECISIONS D-69. On `master`, and live. Clip: `docs/screens/prologue-polish/3-opening-look-right.gif`.
 - **The opening:** the dark blue one is back, exactly as it was: along the *Wren*'s side, a warm star behind her, toward a lit window with the crew in it. But it does not go in at the window any more. The view turns slowly to the
   right, past her bow, and there is the black hole, on its way to her: gas, dust, rocks and whole asteroids going into it, and the starlight bent round it. It gets bigger until the picture cuts to the Commons, where nobody knows.
 - **The pink and gold sky is gone.** Nearly half of the old picture was pink; now less than a hundredth is.
