@@ -12,7 +12,8 @@ import type { KethraTitleScene } from '../galaxy/title/kethraTitle';
 import { createTitleFade } from './titleFade';
 import type { TitleFade } from './titleFade';
 import { prepareSingularitySound, startSingularitySound } from '../audio/singularitySound';
-import { HURRY } from '../galaxy/title/singularity/timeline';
+import { HURRY, TIMELINE } from '../galaxy/title/singularity/timeline';
+import { TITLE_FADE } from '../content/tuning';
 import { UIManager } from './UIManager';
 import type { Level } from '../core/LevelsReached';
 import { LEVELS_ALL } from '../ship/wake/beats';
@@ -380,7 +381,7 @@ export const TitleScreen = {
 
   /**
    * New game: the black hole (galaxy/title/singularity). The backdrop's scene runs the event and reports its clock
-   * every frame; the sound follows it (singularitySound.ts). The UI has faded before the ship feels anything. It ends
+   * every frame; the sound follows it (singularitySound.ts). The UI has faded before the ship stirs. It ends
    * on black: the screen is covered (UIManager.enterVoid) before anything is removed, then `then` starts the game in
    * that dark, and the sound button comes back with the opening. Without the ship-over-Kethra backdrop on screen
    * (still coming, failed, or the Isilthe one) New game leaves the usual way.
@@ -411,7 +412,9 @@ export const TitleScreen = {
         sound.frame(t);
       },
       onCue: (c) => sound.cue(c),
-      clear: fade.gone,
+      // The last of the UI has gone before the ship stirs. Where long frames hold the fade up, the hole keeps pace with
+      // it: were it to wait at the end instead, it would stand still just as it has opened.
+      until: () => (fade.progress() < 1 ? TIMELINE.fight - (1 - fade.progress()) * TITLE_FADE.SECONDS : Infinity),
     });
     // A hidden tab draws no frames, so the event waits with it; this only catches frames stopping in a
     // visible one (a lost GPU), so the game still starts. A tab coming back starts the count again: an

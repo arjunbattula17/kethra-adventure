@@ -284,8 +284,6 @@ export class KethraTitleScene implements GameScene {
   /** Flight time at elapsed 0 (negative: the wait before it sets off). */
   private flightClock = -FLIGHT.delay;
   private thrust = 1;
-  /** Its running lights' colour, as built. */
-  private readonly lamps = new THREE.Color();
   private turnQ = new THREE.Quaternion();
   private bankQ = new THREE.Quaternion();
   private offset = new THREE.Vector3();
@@ -407,7 +405,6 @@ export class KethraTitleScene implements GameScene {
     await pacer?.tick();
 
     this.ship = await shipping;
-    this.lamps.copy(this.ship.shade.uLampColor.value);
     this.flyShip(this.flightClock);
     this.scene.add(this.ship.group);
     step('ship');
@@ -429,8 +426,8 @@ export class KethraTitleScene implements GameScene {
 
     // New game's black hole: readied now with everything else, used only on that click. Its well bends
     // the rocks', the dust's and the ship's shaders, so that is done before they compile.
-    this.scene.add(this.singularity.embers.points, this.singularity.puffs.points);
-    this.singularity.prepare([this.debris.group, this.fx.group], this.rocks.mesh, this.ship.group);
+    this.scene.add(this.singularity.embers.points);
+    this.singularity.prepare([this.rocks.mesh, this.debris.group, this.fx.group], this.ship.group);
     step('singularity');
 
     // Complete from the first frame: the menu's dissolve is the only arrival.
@@ -559,15 +556,15 @@ export class KethraTitleScene implements GameScene {
 
   /**
    * New game: a black hole opens in the sky and eats the picture (singularity/singularity.ts); the page
-   * follows it through `page`, whose `clear` settles when its UI has gone. Resolves on black.
+   * follows it through `page`, whose `until` says how far it may go while its UI is still there. Resolves on black.
    */
-  collapse(page: { onFrame(t: number): void; onCue(c: Cue): void; clear: Promise<void> }): Promise<void> {
+  collapse(page: { onFrame(t: number): void; onCue(c: Cue): void; until(): number }): Promise<void> {
     const engine = getActiveEngine();
     if (!this.singularity || this.disposed || !engine) return Promise.resolve();
     this.fx.setMeteors(false);
     // Clicked before the ship has set off: it comes in at once, so that there is a ship to lose.
     this.flightClock = Math.max(this.flightClock, -this.elapsed);
-    return this.singularity.start({ setScreenEffect: (p) => engine.setScreenEffect(p), setGrade: (g) => engine.setGrade(g), onFrame: page.onFrame, onCue: page.onCue, clear: page.clear }, engine.renderer, motion.reduced);
+    return this.singularity.start({ setScreenEffect: (p) => engine.setScreenEffect(p), setGrade: (g) => engine.setGrade(g), onFrame: page.onFrame, onCue: page.onCue, until: page.until }, engine.renderer, motion.reduced);
   }
 
   /** Readies New game's black hole ahead of the click (Singularity.prelink). */
@@ -593,9 +590,7 @@ export class KethraTitleScene implements GameScene {
     const hole = this.singularity?.active ? this.singularity : null;
     hole?.advance(dt);
     this.flyShip(this.flightTime(e + this.flightClock));
-    const burn = hole ? hole.driveShip(this.ship.group, this.thrust) : this.thrust;
-    this.ship.update(e, burn, Math.max(0, 1 - burn) * (hole?.shipAdrift ?? 1));
-    if (hole) this.ship.shade.uLampColor.value.copy(this.lamps).multiplyScalar(hole.shipLit);
+    this.ship.update(e, hole ? hole.driveShip(this.ship.group, this.thrust) : this.thrust);
     // More dust lit up as the hole feeds on it.
     if (hole) this.fx.setDust(0.9 + 0.8 * clamp01((hole.t - 1.2) / 2.5));
 

@@ -7,15 +7,15 @@
 // motion, and the menu held back until it can come in with the backdrop.
 //
 //   npx vite preview --port 4190 --strictPort   (in another terminal)
-//   node tools/test-title.mjs [baseUrl] [--only=menu,newgame,early,continue,level,isilthe,unreadable,reduced,held]
+//   node tools/test-title.mjs [baseUrl] [--only=menu,newgame,early,slow,hurry,continue,level,isilthe,unreadable,reduced,held]
 //
 // The parts do not depend on each other, so a slow machine can run them side by side.
 import { chromium } from 'playwright';
 import { takeClock } from './lib/clock.mjs';
 import './lib/ts-hooks.mjs';
 
-const { TIMELINE, shipEffort, shipLamps } = await import('../src/galaxy/title/singularity/timeline.ts');
-const { SHIP_PULL, TITLE_FADE } = await import('../src/content/tuning.ts');
+const { HURRY, TIMELINE } = await import('../src/galaxy/title/singularity/timeline.ts');
+const { TITLE_FADE } = await import('../src/content/tuning.ts');
 const BASE = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://localhost:4190/kethra-adventure/';
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const runs = (part) => !only || only.includes(part);
@@ -52,10 +52,11 @@ const labels = (page) => page.$$eval('.title-btn', (bs) => bs.map((b) => ({ labe
  * Picks something that starts play, on a clock of the test's own, 60 even frames a second whatever this machine can
  * draw, and writes down in every one of them how much there is left of the title's UI and where it is, until `over` (a
  * function of the page) says so. `key`: pressed on the button in focus, in place of a click on `label`. `looks`: when,
- * on New game's own clock, a frame is drawn, to see that nothing is left to compile.
+ * on New game's own clock, a frame is drawn, to see that nothing is left to compile. `settled`: the ship has long come in
+ * by then, and lies where it stops. `fps`: how many frames a second the machine draws, if not 60.
  */
-async function pick(page, label, { looks = [], over = () => document.body.classList.contains('from-void'), lensLinks = true, key = null } = {}) {
-  await page.evaluate(async (lensLinks) => {
+async function pick(page, label, { looks = [], over = () => document.body.classList.contains('from-void'), lensLinks = true, key = null, settled = false, fps = 60 } = {}) {
+  await page.evaluate(async ({ lensLinks, settled }) => {
     const { engine } = window.__DEBUG__;
     const { singularity: hole } = engine.getCurrentScene();
     if (lensLinks) engine.getCurrentScene().prelink?.();
@@ -64,6 +65,7 @@ async function pick(page, label, { looks = [], over = () => document.body.classL
     window.__clock.hold();
     // The time since the last frame this machine drew is behind us before anything is picked.
     await window.__clock.step(2, 1000 / 60, false);
+    while (settled && engine.getCurrentScene().elapsed < 8) await window.__clock.step(1, 1000 / 60, false);
     const panel = document.querySelector('.panel-overlay.visible');
     // What fades, and things on it that are to keep their places among each other.
     const parts = ['.ts-column', '.ts-hud', '.ts-scrim', '.sound-button'].map((q) => document.querySelector(q));
@@ -76,11 +78,11 @@ async function pick(page, label, { looks = [], over = () => document.body.classL
     const left = () => parts.map((e) => (e.isConnected && getComputedStyle(e).visibility !== 'hidden' ? Number(getComputedStyle(e).opacity) : 0));
     const read = () => ({ ui: performance.now(), t: hole?.active ? hole.t : null, left: left(), at: marks.map(box) });
     window.__title = { panel, left, read, names: marks.map((e) => e.querySelector('.tb-label')?.textContent ?? e.classList[0]), before: read() };
-  }, lensLinks);
+  }, { lensLinks, settled });
   // The page's own click, or a key on the button in focus: with the clock held no frame comes between it and what is read next.
   if (key) await page.keyboard.press(key);
   else await page.evaluate((label) => [...document.querySelectorAll(window.__title.panel ? '.level-pick' : '.title-btn')].find((b) => b.textContent.includes(label)).click(), label);
-  return page.evaluate(async ({ looks, over }) => {
+  return page.evaluate(async ({ looks, over, fps }) => {
     const done = (0, eval)(`(${over})`);
     const { left, read, names, before } = window.__title;
     const { engine } = window.__DEBUG__;
@@ -92,18 +94,20 @@ async function pick(page, label, { looks = [], over = () => document.body.classL
     for (let i = 0; i < 1200 && !done(); i++) {
       const drawn = looks.length > 0 && hole.t >= looks[0];
       if (drawn) looks.shift();
-      await window.__clock.step(1, 1000 / 60, drawn);
+      await window.__clock.step(1, 1000 / fps, drawn);
       if (drawn) out.programs.push(engine.renderer.info.programs.length);
       // Taken away with the last of it: what is in its place by then is the game's.
       out.frames.push(document.querySelector('.title-screen') ? read() : { ...out.frames.at(-1), ui: performance.now(), left: before.left.map(() => 0) });
-      if (!hole?.active || !hole.pull) continue;
-      const p = hole.pull.probe(hole.t);
-      const nose = hole.centre.clone().set(1, 0, 0).applyQuaternion(p.quaternion);
-      out.ship.push({ t: hole.t, r: p.distance, at: p.middle.toArray(), turn: p.quaternion.toArray(), lamps: ship.shade.uLampColor.value.r, spin: p.spin.toArray(), nose: nose.toArray(), off: (nose.angleTo(hole.centre.clone().sub(p.middle)) * 180) / Math.PI, drawnOut: p.stretch, seen: ship.group.visible, flash: hole.lens.uniforms.uFlash.value });
+      if (!hole?.active) continue;
+      const { position, quaternion } = ship.group;
+      const nose = hole.centre.clone().set(1, 0, 0).applyQuaternion(quaternion);
+      const to = hole.centre.clone().sub(position);
+      // How far from the hole's middle everything of the ship has been taken by its well (gravityWell.ts), and how bright its engines are.
+      out.ship.push({ t: hole.t, at: position.toArray(), r: to.length(), nose: nose.toArray(), off: (nose.angleTo(to) * 180) / Math.PI, taken: hole.shipWell.uniforms.uWell.value.x ** (2 / 3), engines: ship.shade.uPower.value });
     }
     window.__clock.release();
     return out;
-  }, { looks, over: over.toString() });
+  }, { looks, over: over.toString(), fps });
 }
 
 /** What every way out of the title has in common, whatever was picked. */
@@ -136,6 +140,9 @@ function checkFade(what, { atOnce, frames, names, window: [w, h] }, { still = fa
   }
   return { gone, clicked };
 }
+const size = (v) => Math.hypot(...v);
+/** The angle between two directions, in degrees. */
+const between = (a, b) => (Math.acos(Math.min(1, Math.max(-1, a.reduce((s, x, i) => s + x * b[i], 0) / size(a) / size(b)))) * 180) / Math.PI;
 const selectedLabel = async (page) => (await labels(page)).find((b) => b.selected)?.label ?? null;
 const backdropLive = (page) => page.waitForFunction(() => document.querySelector('.title-screen.backdrop-live') && window.__DEBUG__?.engine.getCurrentScene()?.kind === 'TitleScene', null, { timeout: 90000 }).then(() => true, () => false);
 
@@ -238,64 +245,38 @@ if (runs('menu')) {
   await context.close();
 }
 
-// 2. New game: the UI fades, all of it together; then, and not before, the ship feels the hole that has opened over it. Then
+// 2. New game: the UI fades, all of it together; then, and not before, the ship turns to run from the hole that has opened over it. Then
 // the game loads in the dark the hole leaves.
 if (runs('newgame')) {
   const { page, context, errors } = await open({ clock: true });
   await backdropLive(page);
   await page.waitForTimeout(5000);
-  const went = await pick(page, 'New game', { looks: [1.2, 1.7, 2.2, 3.2, 4.6, 5.5, 7.5, 8.2, 8.5, 9] });
+  const went = await pick(page, 'New game', { settled: true, looks: [1.2, 1.4, 1.8, 2.3, 2.7, 3.3, 3.9, 4.5, 5.0, 5.7] });
   const { ship, programs } = went;
   const { gone } = checkFade('New game', went);
-  check('New game: the UI has gone before the ship begins to react', gone.t < TIMELINE.budge && ship[0].t > gone.t, `gone at ${gone.t.toFixed(2)} s, the ship from ${ship[0].t.toFixed(2)} s`);
-  // The ship: it fights, loses, and falls in, as a heavy thing would, and never by turning round and sliding back.
+  // The ship: it lies as it was, comes about to run, is dragged back and slides in (DECISIONS D-68).
   const T = TIMELINE;
-  const lasts = [T.fight - T.budge, T.shipLost - T.fight, T.capture - T.shipLost, T.vanish - T.capture];
-  check('it budges for 1.5 s, tries to escape for 1.5, is out of control for 2.5 and pulled in over 1.5', lasts.every((v, i) => Math.abs(v - [1.5, 1.5, 2.5, 1.5][i]) < 1e-9), lasts.map((v) => v.toFixed(1)).join(', '));
+  const at = (t) => ship.find((f) => f.t >= t) ?? ship.at(-1);
   const during = (a, b) => ship.filter((f) => f.t >= a && f.t < b);
-  const size = (v) => Math.hypot(...v);
-  const between = (a, b) => (Math.acos(Math.min(1, Math.max(-1, a.reduce((s, x, i) => s + x * b[i], 0) / size(a) / size(b)))) * 180) / Math.PI;
-  // The first of it: a tug, felt all through her, and caught.
-  const tug = during(T.budge, T.fight);
-  const DEG = Math.PI / 180;
-  // Her attitude against the one she had: small turns, so twice a quaternion's own parts, about her axes: roll, yaw, pitch.
-  const [qx, qy, qz, qw] = tug[0].turn;
-  const tipped = tug.map(({ turn: [x, y, z, w] }) => [qw * x - qx * w - qy * z + qz * y, qw * y + qx * z - qy * w - qz * x, qw * z - qx * y + qy * x - qz * w].map((v) => (2 * v) / DEG));
-  const lurch = tug.map((f) => tug[0].r - f.r);
-  check('first it budges: a lurch toward the hole, of a few metres', Math.max(...lurch) > 0.5 && Math.max(...lurch) < 1.3 && lurch.indexOf(Math.max(...lurch)) / 60 < 0.6, `${Math.max(...lurch).toFixed(2)} units, of a hull 12 long, ${(lurch.indexOf(Math.max(...lurch)) / 60).toFixed(2)} s in`);
-  const [rolls, , dips] = [0, 1, 2].map((i) => tipped.map((v) => v[i]));
-  const [roll, dip] = [Math.max(...rolls.map(Math.abs)), -Math.min(...dips)];
-  check('the nose dips, and it rolls, by 3 to 5 degrees each', roll >= 3 && roll <= 5.3 && dip >= 3 && dip <= 5.3, `rolled ${roll.toFixed(1)}, nose down ${dip.toFixed(1)}`);
-  // What is quick in it: where the hull is against the middle of where it was and will be, three frames off.
-  const shaking = tug.map((f, i) => (i < 3 || i > tug.length - 4 ? 0 : size(f.at.map((v, k) => v - (tug[i - 3].at[k] + tug[i + 3].at[k]) / 2))));
-  const [early, late] = [Math.max(...shaking.slice(0, 25)), Math.max(...shaking.slice(60))];
-  check('a shudder goes through the hull and dies away', early > 0.03 && late < early / 6, `${early.toFixed(3)} units off its way at first, ${late.toFixed(3)} by the end`);
-  const lit = ship.map((f) => f.lamps / tug[0].lamps);
-  const outs = lit.filter((v, i) => v < 0.5 && (i === 0 || lit[i - 1] >= 0.5)).length;
-  check('its running lights flicker, once, and stay on after that', Math.min(...lit) < 0.2 && outs <= 2 && lit.every((v, i) => ship[i].t < T.budge + 0.55 || v > 0.999) && shipLamps(T.budge) === 1, `down to ${(Math.min(...lit) * 100).toFixed(0)}%`);
-  const end = tug.at(-1);
-  const pace = size(end.at.map((v, k) => v - tug.at(-6).at[k])) * 12;
-  check('and it steadies, a little nearer than it was: somebody has caught it', size(tipped.at(-1)) < 0.4 && pace < 0.1 && Math.abs(lurch.at(-1) - SHIP_PULL.BUDGE.LURCH * SHIP_PULL.BUDGE.KEPT) < 0.05, `${size(tipped.at(-1)).toFixed(2)} degrees off, ${lurch.at(-1).toFixed(2)} units nearer`);
-  const before = during(T.fight, T.fight + 0.35);
-  check('the ship burns more than it can keep up, holding its heading for a moment', shipEffort(T.fight + 0.5) > 1.5 && before.every((f) => size(f.spin) < 0.12), `${shipEffort(T.shipLost - 0.1).toFixed(1)} times flat out`);
-  const slipped = before[0].r - during(T.shipLost - 0.05, T.shipLost).at(-1).r;
-  check('and begins to slip back all the same', slipped > 0.3 && slipped < 3, `${slipped.toFixed(1)} units of ${before[0].r.toFixed(0)}`);
-  const lost = during(T.shipLost, T.vanish);
-  const share = [0, 1, 2].map((i) => lost.reduce((s, f) => s + Math.abs(f.spin[i]), 0) / 60);
-  check('out of control, it turns about all three of its axes at once', Math.min(...share) > 0.45 * Math.max(...share), `roll ${share[0].toFixed(1)}, yaw ${share[1].toFixed(1)}, pitch ${share[2].toFixed(1)} rad`);
-  const wander = Math.max(...lost.map((f) => between(f.spin, lost[0].spin)));
-  check('about no set axis: which way it goes over keeps changing', wander > 60, `by up to ${wander.toFixed(0)} degrees`);
-  const paces = [0, 1, 2, 3, 4, 5, 6].map((i) => during(T.shipLost + i * 0.5, T.shipLost + (i + 1) * 0.5)).map((w) => w.reduce((s, f) => s + size(f.spin), 0) / w.length);
-  check('faster and faster', paces.every((p, i) => i === 0 || p > paces[i - 1]) && paces.at(-1) > 1.8 * paces[0], `${paces.map((p) => p.toFixed(2)).join(' ')} rad/s`);
-  const snap = Math.max(...lost.slice(1).map((f, i) => size(f.spin.map((v, k) => v - lost[i].spin[k]))));
-  check('and smoothly', snap < 0.12, `at most ${snap.toFixed(2)} rad/s from one frame to the next`);
-  const falling = during(T.fight, T.vanish - 0.2);
-  check('it is never turned round to face away from the hole', Math.max(...falling.map((f) => f.off)) < 140 && falling.at(-1).off < 40, `at most ${Math.max(...falling.map((f) => f.off)).toFixed(0)} degrees off it, ${falling.at(-1).off.toFixed(0)} as it goes in`);
-  check('it never holds still on the way', lost.slice(15).every((f, i) => between(f.nose, lost[i].nose) > 4 || size(f.spin) > 0.9));
-  const speeds = [0, 1, 2, 3, 4, 5].map((i) => during(T.shipLost + i * 0.6, T.shipLost + (i + 1) * 0.6)).map((w) => (w[0].r - w.at(-1).r) / (w.at(-1).t - w[0].t));
-  const gains = speeds.slice(1).map((v, i) => v - speeds[i]);
-  check('the nearer it comes the harder it is pulled', gains.every((g) => g > 0) && gains.at(-1) > 2 * gains[0], `${speeds.map((v) => v.toFixed(1)).join(' ')} units/s`);
-  check('drawn out toward the hole before it goes, and gone with one last flash', during(T.vanish - 0.4, T.vanish).every((f) => f.drawnOut > 0.9) && during(T.vanish, T.end).every((f) => !f.seen) && during(T.vanish - 0.3, T.vanish).every((f) => f.flash < 0.01) && Math.max(...during(T.vanish, T.vanish + 0.1).map((f) => f.flash)) > 0.3);
+  const pace = (w) => size(w.at(-1).at.map((v, k) => v - w[0].at[k])) / (w.at(-1).t - w[0].t);
+  const lying = during(0.05, T.fight - 0.02);
+  check('New game: the UI has gone before the ship stirs, and until then it lies as it was', gone.t < T.fight && pace(lying) < 0.4 && lying.every((f) => between(f.nose, lying[0].nose) < 0.5), `gone at ${gone.t.toFixed(2)} s, the ship from ${T.fight} s; till then ${pace(lying).toFixed(2)} units/s`);
+  const run = at(T.fight + 1.16);
+  check('it lights its engines and comes about, to face straight away from the hole', run.off > 176 && between(run.nose, lying[0].nose) > 90 && at(T.fight + 0.4).engines > 2 * lying[0].engines, `${run.off.toFixed(0)} degrees off it, ${between(run.nose, lying[0].nose).toFixed(0)} from the way it lay`);
+  const turning = during(T.fight, T.fight + 1.15);
+  const swing = turning.slice(1).map((f, i) => between(f.nose, turning[i].nose));
+  check('in one smooth turn', Math.max(...swing.slice(1).map((v, i) => Math.abs(v - swing[i]))) < 0.4 && turning.every((f, i) => !i || f.off > turning[i - 1].off - 0.2), `at most ${(Math.max(...swing) * 60).toFixed(0)} degrees a second`);
+  const clear = Math.max(...ship.map((f) => f.r));
+  const from = ship[0].r;
+  check('it pulls clear a little', clear - from > 1.4 && clear - from < 3 && ship.find((f) => f.r === clear).t > T.fight + 1, `${(clear - from).toFixed(1)} units, at ${ship.find((f) => f.r === clear).t.toFixed(1)} s`);
+  const windows = [0, 1, 2, 3, 4].map((i) => during(T.peak + 0.25 + i * 0.4, T.peak + 0.25 + (i + 1) * 0.4)).map((w) => (w[0].r - w.at(-1).r) / (w.at(-1).t - w[0].t));
+  check('and from the explosion’s height is dragged back, faster and faster', windows.every((v, i) => (i ? v > windows[i - 1] : v > 0)), `${windows.map((v) => v.toFixed(1)).join(' ')} units/s`);
+  const idle = lying[0].engines;
+  check('its engines give all they have until they fail, and are out within a second', during(T.fight + 0.3, T.shipLost).every((f) => f.engines > 2 * idle) && during(T.shipLost + 0.62, T.plunge).every((f) => f.engines < 1.2 * idle));
+  const rates = during(T.shipLost, T.shipLost + 1.35).map((f, i, w) => (i ? between(f.nose, w[i - 1].nose) * 60 : 0)).slice(1);
+  check('it slides in, turning over slowly, and is not spun about', Math.max(...rates) < 130 && between(at(T.shipLost + 1.35).nose, at(T.shipLost).nose) < 90, `at most ${Math.max(...rates).toFixed(0)} degrees a second; ${between(at(T.shipLost + 1.35).nose, at(T.shipLost).nose).toFixed(0)} from the way it lay as they died`);
+  const takenAt = ship.find((f) => f.taken > f.r + 6)?.t ?? Infinity;
+  check('all of it has gone into the hole before the picture does', takenAt < T.horizon - 0.3, `at ${takenAt.toFixed(2)} s, of ${T.horizon}`);
   check('nothing is compiled once the hole has opened', programs.every((n) => n === programs[0]), programs.join(' '));
   const dark = await page.waitForFunction(() => document.body.classList.contains('from-void'), null, { timeout: 60000 }).then(() => true, () => false);
   check('it ends on black, and the title is gone', dark && !(await page.$('.title-screen')));
@@ -317,7 +298,54 @@ if (runs('early')) {
   await context.close();
 }
 
-// 4. A saved journey: Continue first, into the Wren.
+// 4. New game on a machine that draws eight frames a second: the fade takes longer there, and the hole with it.
+if (runs('slow')) {
+  const { page, context, errors } = await open({ clock: true });
+  await backdropLive(page);
+  const { frames, ship } = await pick(page, 'New game', { settled: true, fps: 8, over: () => window.__DEBUG__.engine.getCurrentScene()?.singularity?.t > 3 });
+  const gone = frames.slice(1).find((f) => f.left.every((k) => k === 0));
+  const seconds = (gone.ui - frames[0].ui) / 1000;
+  const turned = ship.find((f) => between(f.nose, ship[0].nose) > 0.5);
+  check('New game at eight frames a second: the UI still goes before the ship stirs', gone.t <= TIMELINE.fight + 0.101 && turned.t > gone.t && seconds > 2, `gone after ${seconds.toFixed(1)} s, at ${gone.t.toFixed(2)} on the hole's clock; the ship turns from ${turned.t.toFixed(2)}`);
+  const steps = ship.slice(1).map((f, i) => f.t - ship[i].t);
+  check('and the hole never stands still to wait for that', Math.min(...steps) > 0.04, `at least ${Math.min(...steps).toFixed(3)} s of it to a frame, at most ${Math.max(...steps).toFixed(3)}`);
+  check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await context.close();
+}
+
+// 5. Any key, once the hole has opened, plays the rest of it faster; before that a key does nothing.
+if (runs('hurry')) {
+  const { page, context, errors } = await open({ clock: true });
+  await backdropLive(page);
+  await pick(page, 'New game', { settled: true, over: () => window.__DEBUG__.engine.getCurrentScene()?.singularity?.t > 0.4 });
+  const pace = await page.evaluate(async (opened) => {
+    const { singularity: hole } = window.__DEBUG__.engine.getCurrentScene();
+    const step = (n) => window.__clock.step(n, 1000 / 60, false);
+    const press = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF', key: 'f' }));
+    const rate = async () => {
+      const t = hole.t;
+      await step(6);
+      return (hole.t - t) * 10;
+    };
+    window.__clock.hold();
+    await step(2);
+    press();
+    const soon = { t: hole.t, rate: await rate() };
+    while (hole.t < opened) await step(1);
+    const still = await rate();
+    press();
+    const then = await rate();
+    window.__clock.release();
+    return { soon, still, then };
+  }, TIMELINE.birth + 0.35);
+  check('a key before the hole has opened does nothing', pace.soon.t < TIMELINE.birth && Math.abs(pace.soon.rate - 1) < 0.01 && Math.abs(pace.still - 1) < 0.01, `pressed at ${pace.soon.t.toFixed(2)} s: ${pace.soon.rate.toFixed(2)} times as fast`);
+  check(`and one after it plays the rest ${HURRY} times as fast`, Math.abs(pace.then - HURRY) < 0.01, `${pace.then.toFixed(2)} times`);
+  check('it ends on black all the same', await page.waitForFunction(() => document.body.classList.contains('from-void'), null, { timeout: 60000 }).then(() => true, () => false));
+  check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await context.close();
+}
+
+// 6. A saved journey: Continue first, into the Wren.
 if (runs('continue')) {
   const save = await makeSave();
   const { page, context, errors } = await open({ save, clock: true });
@@ -332,7 +360,7 @@ if (runs('continue')) {
   await context.close();
 }
 
-// 5. A level picked from the list: the list goes with the title it is open over.
+// 7. A level picked from the list: the list goes with the title it is open over.
 if (runs('level')) {
   const { page, context, errors } = await open({ levels: 2, clock: true });
   await backdropLive(page);
@@ -348,7 +376,7 @@ if (runs('level')) {
   await context.close();
 }
 
-// 6. The astronaut by Isilthe, kept as an alternative backdrop (?title=isilthe).
+// 8. The astronaut by Isilthe, kept as an alternative backdrop (?title=isilthe).
 if (runs('isilthe')) {
   const { page, context, errors } = await open({ query: '?title=isilthe', clock: true });
   await backdropLive(page);
@@ -384,7 +412,7 @@ if (runs('isilthe')) {
   await context.close();
 }
 
-// 7. An unreadable save: Continue stays off and says why.
+// 9. An unreadable save: Continue stays off and says why.
 if (runs('unreadable')) {
   const { page, context } = await open({ save: '{not json' });
   const b = await labels(page);
@@ -392,7 +420,7 @@ if (runs('unreadable')) {
   await context.close();
 }
 
-// 8. Reduced motion.
+// 10. Reduced motion.
 if (runs('reduced')) {
   const { page, context, errors } = await open({ reducedMotion: true, clock: true });
   check('reduced motion: the backdrop still comes up', await backdropLive(page));
@@ -408,7 +436,7 @@ if (runs('reduced')) {
   await context.close();
 }
 
-// 9. The menu, held back until it comes in with the backdrop.
+// 11. The menu, held back until it comes in with the backdrop.
 if (runs('held')) {
   // Before the backdrop: only the dark sky, nothing on the menu visible or reachable.
   const context2 = await browser.newContext({ viewport: { width: 1366, height: 768 } });

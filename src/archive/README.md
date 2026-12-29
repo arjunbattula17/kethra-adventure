@@ -19,6 +19,11 @@ The room behind the lit window of the first story opening (`ship/outside/lounge.
 here since the opening looks to the right instead (D-67). The hole it needed in the hull, and the camera's way back from
 the glass, are in `ship/outside/OutsideScene.ts` as of commit `6a55384`.
 
+The ship's struggle with New game's black hole (`galaxy/title/singularity/shipPull.ts` and `thrusterPuffs.ts`, D-66 and D-67),
+in which it lurched, fought, tumbled and was drawn out, is here since the older way in is back (D-68). Its numbers (the
+`SHIP_PULL` table), its beats (`timeline.ts`), its part in `singularity.ts` and in the sound, and its tests as they ran are in
+commit `4894ca0`.
+
 It is kept, not shipped. Nothing in `src/` outside this folder imports from it, `tsconfig.json`
 excludes it, and `node tools/test-hidden.mjs` fails the build's check if any of it reaches `dist/`.
 

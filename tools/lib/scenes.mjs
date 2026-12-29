@@ -20,7 +20,7 @@ const shot = (name, beat, seconds, at) => ({
 });
 export const SCENES = {
   blackhole: {
-    seconds: 9.8,
+    seconds: 6.5,
     query: '',
     ready: () => !!document.querySelector('.title-screen.backdrop-live'),
     // The ship is in, and drifting, by the time anybody has read the menu.
@@ -31,7 +31,7 @@ export const SCENES = {
       await s.singularity?.linking;
       [...document.querySelectorAll('.title-btn')].find((b) => /New game/.test(b.textContent)).click();
     },
-    at: [0.3, 0.9, 1.3, 1.55, 1.8, 2.1, 2.7, 3.2, 3.8, 4.4, 5.0, 5.6, 6.2, 6.8, 7.3, 7.7, 8.1, 8.42, 8.8, 9.2],
+    at: [0.3, 0.7, 1.0, 1.25, 1.5, 1.8, 2.1, 2.5, 2.9, 3.3, 3.7, 4.0, 4.3, 4.6, 4.9, 5.2, 5.5, 5.8, 6.0],
     clock: () => window.__DEBUG__.engine.getCurrentScene()?.singularity?.t,
   },
   opening: {

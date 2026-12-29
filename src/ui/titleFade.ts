@@ -16,6 +16,8 @@ import { motion } from '../motion';
 export interface TitleFade {
   /** Settles when there is nothing left of it. */
   readonly gone: Promise<void>;
+  /** How far through it is, 0 to 1. */
+  progress(): number;
   /** What is left of it plays so many times as fast. */
   hurry(rate: number): void;
   /** What is not the title's own (the sound button) is given back as it was. */
@@ -70,7 +72,6 @@ export function createTitleFade(root: HTMLElement, besides: readonly HTMLElement
 
   let settle!: () => void;
   const gone = new Promise<void>((resolve) => (settle = resolve));
-  /** How far through it is, 0 to 1. */
   let k = 0;
   let rate = 1;
   let last = motion.clocks.ui.time;
@@ -92,6 +93,7 @@ export function createTitleFade(root: HTMLElement, besides: readonly HTMLElement
 
   return {
     gone,
+    progress: () => k,
     hurry(faster) {
       rate = Math.max(rate, faster);
     },
